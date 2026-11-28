@@ -27,3 +27,11 @@ b3_1_hadamard_bonsai/data/
 b3_1_hadamard_bonsai/.build/
 b3_1_hadamard_bonsai/logits/
 artifacts/b3_1_smoke/
+
+# B3.2 Gemma 4 Edge Sub-2-Bit (pesos GGUF, calibracion, caches y logits en D:)
+b3_2_gemma4_edge/models/
+b3_2_gemma4_edge/data/
+b3_2_gemma4_edge/.build/
+b3_2_gemma4_edge/.cache_meta/
+b3_2_gemma4_edge/.tmp/
+b3_2_gemma4_edge/logits/

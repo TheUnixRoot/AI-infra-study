@@ -1,0 +1,127 @@
+{
+  "builds": {
+    "prism": {
+      "git_rev": "43f31f4",
+      "bin_dir": "b3_1_hadamard_bonsai/.build/bin-prism",
+      "supports_gemma4_arch": true,
+      "supports_prism_hadamard_kv": true,
+      "supported_quants": {
+        "Q2_0": "41  or  Q2_0    :  2.25 bpw quantization (group 64)",
+        "PQ2_0": "141  or  PQ2_0   :  2.13 bpw quantization (group 128, Prism)",
+        "PTQ1_0": "143  or  PTQ1_0  :  1.75 bpw ternarization (group 128, Prism)",
+        "PQ1_0": "144  or  PQ1_0   :  1.25 bpw binary (group 64, Prism)",
+        "Q4_0": "2  or  Q4_0    :  4.34G, +0.4685 ppl @ Llama-3-8B",
+        "TQ1_0": "36  or  TQ1_0   :  1.69 bpw ternarization",
+        "TQ2_0": "37  or  TQ2_0   :  2.06 bpw ternarization",
+        "Q4_K_M": "15  or  Q4_K_M  :  4.58G, +0.1754 ppl @ Llama-3-8B",
+        "Q6_K": "18  or  Q6_K    :  6.14G, +0.0217 ppl @ Llama-3-8B"
+      },
+      "symbols_matched": [
+        "gemma4",
+        "gemma4-assistant",
+        "prism.hadamard.%u",
+        "prism.hadamard.axis",
+        "prism.hadamard.block_size",
+        "prism.hadamard.gdn_v_grouped",
+        "prism.hadamard.inverse_weight_names",
+        "prism.hadamard.sign_mode",
+        "prism.hadamard.sign_mode is explicit but sign_widths is empty",
+        "prism.hadamard.sign_values",
+        "prism.hadamard.sign_values length mismatch",
+        "prism.hadamard.sign_widths",
+        "prism.hadamard.signs.%u",
+        "prism.hadamard.tied_output",
+        "prism.hadamard.tied_output is not bound to the token embedding",
+        "prism.hadamard.tied_output requires a latent token embedding",
+        "prism.hadamard.tied_output requires output.weight to be absent",
+        "prism.hadamard.tied_output requires version 2",
+        "prism.hadamard.transform",
+        "prism.hadamard.version",
+        "prism.hadamard.weight_names",
+        "prism.hadamard.weight_names is empty"
+      ]
+    },
+    "upstream": {
+      "git_rev": "ca123ba",
+      "bin_dir": "b3_1_hadamard_bonsai/.build/bin-upstream",
+      "supports_gemma4_arch": true,
+      "supports_prism_hadamard_kv": true,
+      "supported_quants": {
+        "Q2_0": "41  or  Q2_0    :  2.25 bpw quantization (group 64)",
+        "Q4_0": "2  or  Q4_0    :  4.34G, +0.4685 ppl @ Llama-3-8B",
+        "TQ1_0": "36  or  TQ1_0   :  1.69 bpw ternarization",
+        "TQ2_0": "37  or  TQ2_0   :  2.06 bpw ternarization",
+        "Q4_K_M": "15  or  Q4_K_M  :  4.58G, +0.1754 ppl @ Llama-3-8B",
+        "Q6_K": "18  or  Q6_K    :  6.14G, +0.0217 ppl @ Llama-3-8B"
+      },
+      "symbols_matched": [
+        "gemma4",
+        "gemma4-assistant",
+        "prism.hadamard.%u",
+        "prism.hadamard.axis",
+        "prism.hadamard.block_size",
+        "prism.hadamard.gdn_v_grouped",
+        "prism.hadamard.inverse_weight_names",
+        "prism.hadamard.sign_mode",
+        "prism.hadamard.sign_mode is explicit but sign_widths is empty",
+        "prism.hadamard.sign_values",
+        "prism.hadamard.sign_values length mismatch",
+        "prism.hadamard.sign_widths",
+        "prism.hadamard.signs.%u",
+        "prism.hadamard.tied_output",
+        "prism.hadamard.tied_output is not bound to the token embedding",
+        "prism.hadamard.tied_output requires a latent token embedding",
+        "prism.hadamard.tied_output requires output.weight to be absent",
+        "prism.hadamard.tied_output requires version 2",
+        "prism.hadamard.transform",
+        "prism.hadamard.version",
+        "prism.hadamard.weight_names",
+        "prism.hadamard.weight_names is empty"
+      ]
+    }
+  },
+  "cpp_contract": {
+    "hadamard_arch_allowlist_has_gemma4": true,
+    "is_foldable_weight_kinds": [
+      "attn_q",
+      "attn_k",
+      "attn_v",
+      "attn_qkv",
+      "attn_gate",
+      "attn_output",
+      "ffn_gate",
+      "ffn_up",
+      "ffn_down",
+      "ffn_gate_exps",
+      "ffn_up_exps",
+      "ffn_down_exps",
+      "ffn_gate_up_exps",
+      "ffn_gate_shexp",
+      "ffn_up_shexp",
+      "ffn_down_shexp",
+      "ssm_out",
+      "nextn.draft_head"
+    ],
+    "inverse_weight_names_only_token_embd": true,
+    "bf16_quant_input_supported": true,
+    "gemma4_uses_build_lora_mm_on_output": true,
+    "cpp_findings": [
+      "PrismML-Eng/llama.cpp (rev 43f31f4) natively enables LLM_ARCH_GEMMA4 inside the prism.hadamard switch (llama-model.cpp:2175).",
+      "is_foldable_weight only permits attn_q/k/v/qkv/gate/output, ffn_gate/up/down, ssm_out, and output.weight; PLE tensors blk.*.inp_gate.weight, blk.*.proj.weight and per_layer_token_embd.weight MUST stay outside weight_names/inverse_weight_names.",
+      "llama-quant.cpp keeps per_layer_model_proj unquantized (F16/F32) and defaults per_layer_token_embd.weight to --token-embedding-type unless --tensor-type per_layer_token_embd=<type> is passed.",
+      "WARNING: blk.*.inp_gate.weight and blk.*.proj.weight allow quantization by default in llama-quant.cpp, so PQ2_0 MUST explicitly override --tensor-type inp_gate=<protect> and --tensor-type proj=<protect> to prevent unrotated ternarization."
+    ]
+  },
+  "selected_runtime": {
+    "priority": 1,
+    "engine": "prism",
+    "git_rev": "43f31f4",
+    "bin_dir": "b3_1_hadamard_bonsai/.build/bin-prism",
+    "target_ternary_type": "PQ2_0",
+    "ggml_type_id": 142,
+    "group_size": 128,
+    "bpw": 2.13,
+    "fallback_block_multiple_warning": "Tensors with ne[0] % 128 != 0 auto-fallback to Q4_0 in llama-quantize.",
+    "gate_passed": true
+  }
+}

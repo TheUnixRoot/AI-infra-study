@@ -1,0 +1,6146 @@
+{
+  "models": {
+    "gemma4_e2b_bf16": {
+      "label": "gemma4_e2b_bf16",
+      "repo": "ggml-org/gemma-4-E2B-it-GGUF",
+      "filename": "gemma-4-E2B-it-BF16.gguf",
+      "remote_header_fetched_mib": 16.0,
+      "n_tensors": 601,
+      "tensor_types_count": {
+        "F32": 283,
+        "BF16": 318
+      },
+      "bucket_counts": {
+        "DECODER_LINEAR": 245,
+        "PROTECTED_TEXT": 73,
+        "EXCLUDED_MULTIMODAL": 0,
+        "CONTINUOUS_F32": 283
+      },
+      "tied_output": true,
+      "decoder_linear_in_dims": {
+        "1536": 175,
+        "2048": 28,
+        "4096": 7,
+        "6144": 15,
+        "12288": 20
+      },
+      "decoder_linear_suffix_shapes": {
+        "attn_k.weight": [
+          [
+            1536,
+            256
+          ],
+          [
+            1536,
+            512
+          ]
+        ],
+        "attn_output.weight": [
+          [
+            2048,
+            1536
+          ],
+          [
+            4096,
+            1536
+          ]
+        ],
+        "attn_q.weight": [
+          [
+            1536,
+            2048
+          ],
+          [
+            1536,
+            4096
+          ]
+        ],
+        "attn_v.weight": [
+          [
+            1536,
+            256
+          ],
+          [
+            1536,
+            512
+          ]
+        ],
+        "ffn_down.weight": [
+          [
+            6144,
+            1536
+          ],
+          [
+            12288,
+            1536
+          ]
+        ],
+        "ffn_gate.weight": [
+          [
+            1536,
+            6144
+          ],
+          [
+            1536,
+            12288
+          ]
+        ],
+        "ffn_up.weight": [
+          [
+            1536,
+            6144
+          ],
+          [
+            1536,
+            12288
+          ]
+        ]
+      },
+      "non_divisible_128_decoder_tensors": [],
+      "max_hadamard_pow2_divisor": 512,
+      "recommended_hadamard_block_size": 512,
+      "special_tokens_found": {
+        "<bos>": 2,
+        "<eos>": 1,
+        "<|turn>": 105,
+        "<turn|>": 106,
+        "<|think|>": 98
+      },
+      "chat_template_preview": "{#\n  Template: Google Gemma 4 Canonical Chat Template\n  Author: Google Gemma Engineering Team\n  Published: 2026-07-09\n  Context: Fixed tool-calling loops, turn closures, and thinking content-ordering.\n#}\n{%- macro format_parameters(properties, required, filter_keys=false) -%}\n    {%- set standard_keys = ['description', 'type', 'properties', 'required', 'nullable'] -%}\n    {%- set ns = namespace(found_first=false) -%}\n    {%- for key, value in properties | dictsort -%}\n        {%- set add_comma = false -%}\n        {%- if not filter_keys or key not in standard_keys -%}\n            {%- if ns.found_first %},{% endif -%}\n            {%- set ns.found_first = true -%}\n            {{ key }}:{\n            {%- if value['description'] -%}\n                description:<|\"|>{{ value['description'] }}<|\"|>\n                {%- set add_comma = true -%}\n            {%- endif -%}\n            {%- if value['type'] | upper == 'STRING' -%}\n                {%- if value['enum'] -%}\n                    {%- if add_comma %},{%- else -%} {%- set add_comma = true -%} {% endif -%}\n                    enum:{{ format_argument(value['enum']) }}\n                {%- endif -%}\n            {%- elif value['type'] | uppe",
+      "arch_hparams": {
+        "general.architecture": "gemma4",
+        "general.type": "model",
+        "general.sampling.top_k": 64,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "gemma-4-E2B-it",
+        "general.size_label": "4.6B",
+        "general.license": "apache-2.0",
+        "general.license.link": "https://ai.google.dev/gemma/docs/gemma_4_license",
+        "general.base_model.count": 1,
+        "general.base_model.0.name": "Gemma 4 E2B",
+        "general.base_model.0.organization": "Google",
+        "general.base_model.0.repo_url": "https://huggingface.co/google/gemma-4-E2B",
+        "general.tags": "<arr[str] len=1>",
+        "gemma4.block_count": 35,
+        "gemma4.context_length": 131072,
+        "gemma4.embedding_length": 1536,
+        "gemma4.feed_forward_length": [
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288
+        ],
+        "gemma4.attention.head_count": 8,
+        "gemma4.attention.head_count_kv": 1,
+        "gemma4.rope.freq_base": 1000000.0,
+        "gemma4.rope.freq_base_swa": 10000.0,
+        "gemma4.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "gemma4.attention.key_length": 512,
+        "gemma4.attention.value_length": 512,
+        "general.file_type": 32,
+        "gemma4.final_logit_softcapping": 30.0,
+        "gemma4.attention.sliding_window": 512,
+        "gemma4.attention.shared_kv_layers": 20,
+        "gemma4.embedding_length_per_layer_input": 256,
+        "gemma4.attention.sliding_window_pattern": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "gemma4.attention.key_length_swa": 256,
+        "gemma4.attention.value_length_swa": 256,
+        "gemma4.rope.dimension_count": 512,
+        "gemma4.rope.dimension_count_swa": 256,
+        "general.quantization_version": 2
+      },
+      "protected_text_tensors": [
+        {
+          "name": "token_embd.weight",
+          "dims": [
+            1536,
+            262144
+          ],
+          "type": "BF16",
+          "raw_mib": 768.0
+        },
+        {
+          "name": "per_layer_token_embd.weight",
+          "dims": [
+            8960,
+            262144
+          ],
+          "type": "BF16",
+          "raw_mib": 4480.0
+        },
+        {
+          "name": "blk.0.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.0.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.1.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.1.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.10.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.10.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.11.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.11.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.12.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.12.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.13.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.13.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.14.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.14.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.15.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.15.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.16.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.16.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.17.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.17.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.18.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.18.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.19.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.19.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.2.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.2.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.20.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.20.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.21.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.21.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.22.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.22.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.23.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.23.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.24.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.24.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.25.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.25.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.26.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.26.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.27.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.27.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.28.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.28.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.29.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.29.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.3.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.3.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.30.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.30.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.31.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.31.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.32.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.32.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.33.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.33.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.34.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.34.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.4.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.4.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.5.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.5.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.6.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.6.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.7.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.7.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.8.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.8.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.9.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.9.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "BF16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "per_layer_model_proj.weight",
+          "dims": [
+            1536,
+            8960
+          ],
+          "type": "BF16",
+          "raw_mib": 26.25
+        }
+      ],
+      "mib_budgets": {
+        "source_raw_mib": {
+          "CONTINUOUS_F32": 1.1,
+          "PROTECTED_TEXT": 5326.8,
+          "DECODER_LINEAR": 3537.0,
+          "TOTAL_MIB": 8864.9
+        },
+        "pq2_embd_q6k_ple_q6k": {
+          "DECODER_LINEAR": 469.8,
+          "PROTECTED_TEXT": 2200.3,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2671.2,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 833.7,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 469.8,
+            "token_embd_tied_mib": 315.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q6k_ple_q8_0": {
+          "DECODER_LINEAR": 469.8,
+          "PROTECTED_TEXT": 2742.8,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3213.7,
+          "HOST_LAZY_PLE_MIB": 2380.0,
+          "GPU_VRAM_WEIGHTS_MIB": 833.7,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 469.8,
+            "token_embd_tied_mib": 315.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q6k": {
+          "DECODER_LINEAR": 469.8,
+          "PROTECTED_TEXT": 2094.5,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2565.4,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 727.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 469.8,
+            "token_embd_tied_mib": 216.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q4_0": {
+          "DECODER_LINEAR": 469.8,
+          "PROTECTED_TEXT": 1517.0,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 1987.9,
+          "HOST_LAZY_PLE_MIB": 1260.0,
+          "GPU_VRAM_WEIGHTS_MIB": 727.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 469.8,
+            "token_embd_tied_mib": 216.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q6k": {
+          "DECODER_LINEAR": 469.8,
+          "PROTECTED_TEXT": 1987.3,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2458.2,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 620.7,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 469.8,
+            "token_embd_tied_mib": 102.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q4_0": {
+          "DECODER_LINEAR": 469.8,
+          "PROTECTED_TEXT": 1403.0,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 1873.9,
+          "HOST_LAZY_PLE_MIB": 1260.0,
+          "GPU_VRAM_WEIGHTS_MIB": 613.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 469.8,
+            "token_embd_tied_mib": 102.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        }
+      }
+    },
+    "gemma4_e2b_qat_f16": {
+      "label": "gemma4_e2b_qat_f16",
+      "repo": "prithivMLmods/gemma-4-E2B-it-qat-GGUF",
+      "filename": "gemma-4-E2B-it-qat.F16.gguf",
+      "remote_header_fetched_mib": 16.0,
+      "n_tensors": 541,
+      "tensor_types_count": {
+        "F32": 263,
+        "F16": 278
+      },
+      "bucket_counts": {
+        "DECODER_LINEAR": 205,
+        "PROTECTED_TEXT": 73,
+        "EXCLUDED_MULTIMODAL": 0,
+        "CONTINUOUS_F32": 263
+      },
+      "tied_output": true,
+      "decoder_linear_in_dims": {
+        "1536": 135,
+        "2048": 28,
+        "4096": 7,
+        "6144": 15,
+        "12288": 20
+      },
+      "decoder_linear_suffix_shapes": {
+        "attn_k.weight": [
+          [
+            1536,
+            256
+          ],
+          [
+            1536,
+            512
+          ]
+        ],
+        "attn_output.weight": [
+          [
+            2048,
+            1536
+          ],
+          [
+            4096,
+            1536
+          ]
+        ],
+        "attn_q.weight": [
+          [
+            1536,
+            2048
+          ],
+          [
+            1536,
+            4096
+          ]
+        ],
+        "attn_v.weight": [
+          [
+            1536,
+            256
+          ],
+          [
+            1536,
+            512
+          ]
+        ],
+        "ffn_down.weight": [
+          [
+            6144,
+            1536
+          ],
+          [
+            12288,
+            1536
+          ]
+        ],
+        "ffn_gate.weight": [
+          [
+            1536,
+            6144
+          ],
+          [
+            1536,
+            12288
+          ]
+        ],
+        "ffn_up.weight": [
+          [
+            1536,
+            6144
+          ],
+          [
+            1536,
+            12288
+          ]
+        ]
+      },
+      "non_divisible_128_decoder_tensors": [],
+      "max_hadamard_pow2_divisor": 512,
+      "recommended_hadamard_block_size": 512,
+      "special_tokens_found": {
+        "<bos>": 2,
+        "<eos>": 1,
+        "<|turn>": 105,
+        "<turn|>": 106,
+        "<|think|>": 98
+      },
+      "chat_template_preview": "{%- macro format_parameters(properties, required, filter_keys=false) -%}\n    {%- set standard_keys = ['description', 'type', 'properties', 'required', 'nullable'] -%}\n    {%- set ns = namespace(found_first=false) -%}\n    {%- for key, value in properties | dictsort -%}\n        {%- set add_comma = false -%}\n        {%- if not filter_keys or key not in standard_keys -%}\n            {%- if ns.found_first %},{% endif -%}\n            {%- set ns.found_first = true -%}\n            {{ key }}:{\n            {%- if value['description'] -%}\n                description:<|\"|>{{ value['description'] }}<|\"|>\n                {%- set add_comma = true -%}\n            {%- endif -%}\n            {%- if value['type'] | upper == 'STRING' -%}\n                {%- if value['enum'] -%}\n                    {%- if add_comma %},{%- else -%} {%- set add_comma = true -%} {% endif -%}\n                    enum:{{ format_argument(value['enum']) }}\n                {%- endif -%}\n            {%- elif value['type'] | upper == 'ARRAY' -%}\n                {%- if value['items'] is mapping and value['items'] -%}\n                    {%- if add_comma %},{%- else -%} {%- set add_comma = true -%} {% endif -%}\n                    ",
+      "arch_hparams": {
+        "general.architecture": "gemma4",
+        "general.type": "model",
+        "general.sampling.top_k": 64,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "Gemma 4 E2B It Qat",
+        "general.size_label": "4.6B",
+        "general.license": "apache-2.0",
+        "general.license.link": "https://ai.google.dev/gemma/docs/gemma_4_license",
+        "general.base_model.count": 1,
+        "general.base_model.0.name": "Gemma 4 E2B It",
+        "general.base_model.0.organization": "Google",
+        "general.base_model.0.repo_url": "https://huggingface.co/google/gemma-4-E2B-it",
+        "general.tags": "<arr[str] len=1>",
+        "gemma4.block_count": 35,
+        "gemma4.context_length": 131072,
+        "gemma4.embedding_length": 1536,
+        "gemma4.feed_forward_length": [
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288
+        ],
+        "gemma4.attention.head_count": 8,
+        "gemma4.attention.head_count_kv": 1,
+        "gemma4.rope.freq_base": 1000000.0,
+        "gemma4.rope.freq_base_swa": 10000.0,
+        "gemma4.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "gemma4.attention.key_length": 512,
+        "gemma4.attention.value_length": 512,
+        "general.file_type": 1,
+        "gemma4.final_logit_softcapping": 30.0,
+        "gemma4.attention.sliding_window": 512,
+        "gemma4.attention.shared_kv_layers": 20,
+        "gemma4.embedding_length_per_layer_input": 256,
+        "gemma4.attention.sliding_window_pattern": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "gemma4.attention.key_length_swa": 256,
+        "gemma4.attention.value_length_swa": 256,
+        "gemma4.rope.dimension_count": 512,
+        "gemma4.rope.dimension_count_swa": 256,
+        "general.quantization_version": 2
+      },
+      "protected_text_tensors": [
+        {
+          "name": "token_embd.weight",
+          "dims": [
+            1536,
+            262144
+          ],
+          "type": "F16",
+          "raw_mib": 768.0
+        },
+        {
+          "name": "per_layer_token_embd.weight",
+          "dims": [
+            8960,
+            262144
+          ],
+          "type": "F16",
+          "raw_mib": 4480.0
+        },
+        {
+          "name": "blk.0.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.0.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.1.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.1.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.10.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.10.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.11.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.11.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.12.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.12.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.13.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.13.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.14.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.14.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.15.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.15.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.16.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.16.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.17.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.17.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.18.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.18.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.19.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.19.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.2.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.2.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.20.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.20.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.21.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.21.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.22.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.22.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.23.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.23.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.24.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.24.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.25.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.25.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.26.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.26.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.27.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.27.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.28.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.28.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.29.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.29.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.3.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.3.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.30.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.30.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.31.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.31.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.32.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.32.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.33.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.33.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.34.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.34.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.4.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.4.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.5.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.5.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.6.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.6.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.7.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.7.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.8.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.8.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.9.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "blk.9.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "F16",
+          "raw_mib": 0.75
+        },
+        {
+          "name": "per_layer_model_proj.weight",
+          "dims": [
+            1536,
+            8960
+          ],
+          "type": "F16",
+          "raw_mib": 26.25
+        }
+      ],
+      "mib_budgets": {
+        "source_raw_mib": {
+          "CONTINUOUS_F32": 1.1,
+          "PROTECTED_TEXT": 5326.8,
+          "DECODER_LINEAR": 3501.0,
+          "TOTAL_MIB": 8828.8
+        },
+        "pq2_embd_q6k_ple_q6k": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 2200.3,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2666.4,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 828.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 315.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q6k_ple_q8_0": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 2742.8,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3208.9,
+          "HOST_LAZY_PLE_MIB": 2380.0,
+          "GPU_VRAM_WEIGHTS_MIB": 828.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 315.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q6k": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 2094.5,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2560.6,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 723.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 216.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q4_0": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 1517.0,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 1983.1,
+          "HOST_LAZY_PLE_MIB": 1260.0,
+          "GPU_VRAM_WEIGHTS_MIB": 723.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 216.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q6k": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 1987.3,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2453.4,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 615.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 102.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q4_0": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 1403.0,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 1869.1,
+          "HOST_LAZY_PLE_MIB": 1260.0,
+          "GPU_VRAM_WEIGHTS_MIB": 609.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 102.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        }
+      }
+    },
+    "gemma4_e2b_qat_q4_0_google": {
+      "label": "gemma4_e2b_qat_q4_0_google",
+      "repo": "google/gemma-4-E2B-it-qat-q4_0-gguf",
+      "filename": "gemma-4-E2B_q4_0-it.gguf",
+      "remote_header_fetched_mib": 16.0,
+      "n_tensors": 541,
+      "tensor_types_count": {
+        "F32": 263,
+        "F16": 1,
+        "Q6_K": 2,
+        "Q4_0": 275
+      },
+      "bucket_counts": {
+        "DECODER_LINEAR": 205,
+        "PROTECTED_TEXT": 73,
+        "EXCLUDED_MULTIMODAL": 0,
+        "CONTINUOUS_F32": 263
+      },
+      "tied_output": true,
+      "decoder_linear_in_dims": {
+        "1536": 135,
+        "2048": 28,
+        "4096": 7,
+        "6144": 15,
+        "12288": 20
+      },
+      "decoder_linear_suffix_shapes": {
+        "attn_k.weight": [
+          [
+            1536,
+            256
+          ],
+          [
+            1536,
+            512
+          ]
+        ],
+        "attn_output.weight": [
+          [
+            2048,
+            1536
+          ],
+          [
+            4096,
+            1536
+          ]
+        ],
+        "attn_q.weight": [
+          [
+            1536,
+            2048
+          ],
+          [
+            1536,
+            4096
+          ]
+        ],
+        "attn_v.weight": [
+          [
+            1536,
+            256
+          ],
+          [
+            1536,
+            512
+          ]
+        ],
+        "ffn_down.weight": [
+          [
+            6144,
+            1536
+          ],
+          [
+            12288,
+            1536
+          ]
+        ],
+        "ffn_gate.weight": [
+          [
+            1536,
+            6144
+          ],
+          [
+            1536,
+            12288
+          ]
+        ],
+        "ffn_up.weight": [
+          [
+            1536,
+            6144
+          ],
+          [
+            1536,
+            12288
+          ]
+        ]
+      },
+      "non_divisible_128_decoder_tensors": [],
+      "max_hadamard_pow2_divisor": 512,
+      "recommended_hadamard_block_size": 512,
+      "special_tokens_found": {
+        "<bos>": 2,
+        "<eos>": 1,
+        "<|turn>": 105,
+        "<turn|>": 106,
+        "<|think|>": 98
+      },
+      "chat_template_preview": "{#\n  Template: Google Gemma 4 Canonical Chat Template\n  Author: Google Gemma Engineering Team\n  Published: 2026-07-09\n  Context: Fixed tool-calling loops, turn closures, and thinking content-ordering.\n#}\n{%- macro format_parameters(properties, required, filter_keys=false) -%}\n    {%- set standard_keys = ['description', 'type', 'properties', 'required', 'nullable'] -%}\n    {%- set ns = namespace(found_first=false) -%}\n    {%- for key, value in properties | dictsort -%}\n        {%- set add_comma = false -%}\n        {%- if not filter_keys or key not in standard_keys -%}\n            {%- if ns.found_first %},{% endif -%}\n            {%- set ns.found_first = true -%}\n            {{ key }}:{\n            {%- if value['description'] -%}\n                description:<|\"|>{{ value['description'] }}<|\"|>\n                {%- set add_comma = true -%}\n            {%- endif -%}\n            {%- if value['type'] | upper == 'STRING' -%}\n                {%- if value['enum'] -%}\n                    {%- if add_comma %},{%- else -%} {%- set add_comma = true -%} {% endif -%}\n                    enum:{{ format_argument(value['enum']) }}\n                {%- endif -%}\n            {%- elif value['type'] | uppe",
+      "arch_hparams": {
+        "general.architecture": "gemma4",
+        "general.type": "model",
+        "general.sampling.top_k": 64,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "Hf",
+        "general.size_label": "4.6B",
+        "general.license": "apache-2.0",
+        "general.license.link": "https://ai.google.dev/gemma/docs/gemma_4_license",
+        "general.base_model.count": 1,
+        "general.base_model.0.name": "Gemma 4 E2B It",
+        "general.base_model.0.organization": "Google",
+        "general.base_model.0.repo_url": "https://huggingface.co/google/gemma-4-E2B-it",
+        "general.tags": "<arr[str] len=1>",
+        "gemma4.block_count": 35,
+        "gemma4.context_length": 131072,
+        "gemma4.embedding_length": 1536,
+        "gemma4.feed_forward_length": [
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          6144,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288,
+          12288
+        ],
+        "gemma4.attention.head_count": 8,
+        "gemma4.attention.head_count_kv": 1,
+        "gemma4.rope.freq_base": 1000000.0,
+        "gemma4.rope.freq_base_swa": 10000.0,
+        "gemma4.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "gemma4.attention.key_length": 512,
+        "gemma4.attention.value_length": 512,
+        "gemma4.final_logit_softcapping": 30.0,
+        "gemma4.attention.sliding_window": 512,
+        "gemma4.attention.shared_kv_layers": 20,
+        "gemma4.embedding_length_per_layer_input": 256,
+        "gemma4.attention.sliding_window_pattern": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "gemma4.attention.key_length_swa": 256,
+        "gemma4.attention.value_length_swa": 256,
+        "gemma4.rope.dimension_count": 512,
+        "gemma4.rope.dimension_count_swa": 256,
+        "general.quantization_version": 2,
+        "general.file_type": 2
+      },
+      "protected_text_tensors": [
+        {
+          "name": "per_layer_model_proj.weight",
+          "dims": [
+            1536,
+            8960
+          ],
+          "type": "F16",
+          "raw_mib": 26.25
+        },
+        {
+          "name": "per_layer_token_embd.weight",
+          "dims": [
+            8960,
+            262144
+          ],
+          "type": "Q6_K",
+          "raw_mib": 1837.5
+        },
+        {
+          "name": "token_embd.weight",
+          "dims": [
+            1536,
+            262144
+          ],
+          "type": "Q6_K",
+          "raw_mib": 315.0
+        },
+        {
+          "name": "blk.0.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.0.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.1.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.1.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.2.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.2.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.3.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.3.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.4.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.4.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.5.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.5.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.6.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.6.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.7.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.7.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.8.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.8.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.9.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.9.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.10.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.10.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.11.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.11.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.12.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.12.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.13.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.13.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.14.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.14.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.15.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.15.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.16.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.16.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.17.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.17.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.18.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.18.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.19.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.19.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.20.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.20.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.21.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.21.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.22.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.22.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.23.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.23.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.24.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.24.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.25.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.25.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.26.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.26.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.27.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.27.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.28.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.28.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.29.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.29.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.30.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.30.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.31.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.31.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.32.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.32.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.33.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.33.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.34.inp_gate.weight",
+          "dims": [
+            1536,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        },
+        {
+          "name": "blk.34.proj.weight",
+          "dims": [
+            256,
+            1536
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.211
+        }
+      ],
+      "mib_budgets": {
+        "source_raw_mib": {
+          "CONTINUOUS_F32": 1.1,
+          "PROTECTED_TEXT": 2193.5,
+          "DECODER_LINEAR": 984.7,
+          "TOTAL_MIB": 3179.3
+        },
+        "pq2_embd_q6k_ple_q6k": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 2200.3,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2666.4,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 828.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 315.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q6k_ple_q8_0": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 2742.8,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3208.9,
+          "HOST_LAZY_PLE_MIB": 2380.0,
+          "GPU_VRAM_WEIGHTS_MIB": 828.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 315.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q6k": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 2094.5,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2560.6,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 723.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 216.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q4_0": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 1517.0,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 1983.1,
+          "HOST_LAZY_PLE_MIB": 1260.0,
+          "GPU_VRAM_WEIGHTS_MIB": 723.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 216.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q6k": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 1987.3,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2453.4,
+          "HOST_LAZY_PLE_MIB": 1837.5,
+          "GPU_VRAM_WEIGHTS_MIB": 615.9,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 102.0,
+            "ple_proj_and_gates_mib": 47.8,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q4_0": {
+          "DECODER_LINEAR": 465.0,
+          "PROTECTED_TEXT": 1403.0,
+          "CONTINUOUS_F32": 1.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 1869.1,
+          "HOST_LAZY_PLE_MIB": 1260.0,
+          "GPU_VRAM_WEIGHTS_MIB": 609.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 465.0,
+            "token_embd_tied_mib": 102.0,
+            "ple_proj_and_gates_mib": 41.0,
+            "continuous_f32_mib": 1.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        }
+      }
+    },
+    "gemma4_e4b_bf16": {
+      "label": "gemma4_e4b_bf16",
+      "repo": "ggml-org/gemma-4-E4B-it-GGUF",
+      "filename": "gemma-4-E4B-it-BF16.gguf",
+      "remote_header_fetched_mib": 16.0,
+      "n_tensors": 720,
+      "tensor_types_count": {
+        "F32": 339,
+        "BF16": 381
+      },
+      "bucket_counts": {
+        "DECODER_LINEAR": 294,
+        "PROTECTED_TEXT": 87,
+        "EXCLUDED_MULTIMODAL": 0,
+        "CONTINUOUS_F32": 339
+      },
+      "tied_output": true,
+      "decoder_linear_in_dims": {
+        "2048": 35,
+        "2560": 210,
+        "4096": 7,
+        "10240": 42
+      },
+      "decoder_linear_suffix_shapes": {
+        "attn_k.weight": [
+          [
+            2560,
+            512
+          ],
+          [
+            2560,
+            1024
+          ]
+        ],
+        "attn_output.weight": [
+          [
+            2048,
+            2560
+          ],
+          [
+            4096,
+            2560
+          ]
+        ],
+        "attn_q.weight": [
+          [
+            2560,
+            2048
+          ],
+          [
+            2560,
+            4096
+          ]
+        ],
+        "attn_v.weight": [
+          [
+            2560,
+            512
+          ],
+          [
+            2560,
+            1024
+          ]
+        ],
+        "ffn_down.weight": [
+          [
+            10240,
+            2560
+          ]
+        ],
+        "ffn_gate.weight": [
+          [
+            2560,
+            10240
+          ]
+        ],
+        "ffn_up.weight": [
+          [
+            2560,
+            10240
+          ]
+        ]
+      },
+      "non_divisible_128_decoder_tensors": [],
+      "max_hadamard_pow2_divisor": 512,
+      "recommended_hadamard_block_size": 512,
+      "special_tokens_found": {
+        "<bos>": 2,
+        "<eos>": 1,
+        "<|turn>": 105,
+        "<turn|>": 106,
+        "<|think|>": 98
+      },
+      "chat_template_preview": "{#\n  Template: Google Gemma 4 Canonical Chat Template\n  Author: Google Gemma Engineering Team\n  Published: 2026-07-09\n  Context: Fixed tool-calling loops, turn closures, and thinking content-ordering.\n#}\n{%- macro format_parameters(properties, required, filter_keys=false) -%}\n    {%- set standard_keys = ['description', 'type', 'properties', 'required', 'nullable'] -%}\n    {%- set ns = namespace(found_first=false) -%}\n    {%- for key, value in properties | dictsort -%}\n        {%- set add_comma = false -%}\n        {%- if not filter_keys or key not in standard_keys -%}\n            {%- if ns.found_first %},{% endif -%}\n            {%- set ns.found_first = true -%}\n            {{ key }}:{\n            {%- if value['description'] -%}\n                description:<|\"|>{{ value['description'] }}<|\"|>\n                {%- set add_comma = true -%}\n            {%- endif -%}\n            {%- if value['type'] | upper == 'STRING' -%}\n                {%- if value['enum'] -%}\n                    {%- if add_comma %},{%- else -%} {%- set add_comma = true -%} {% endif -%}\n                    enum:{{ format_argument(value['enum']) }}\n                {%- endif -%}\n            {%- elif value['type'] | uppe",
+      "arch_hparams": {
+        "general.architecture": "gemma4",
+        "general.type": "model",
+        "general.sampling.top_k": 64,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "gemma-4-E4B-it",
+        "general.size_label": "7.5B",
+        "general.license": "apache-2.0",
+        "general.license.link": "https://ai.google.dev/gemma/docs/gemma_4_license",
+        "general.base_model.count": 1,
+        "general.base_model.0.name": "Gemma 4 E4B",
+        "general.base_model.0.organization": "Google",
+        "general.base_model.0.repo_url": "https://huggingface.co/google/gemma-4-E4B",
+        "general.tags": "<arr[str] len=1>",
+        "gemma4.block_count": 42,
+        "gemma4.context_length": 131072,
+        "gemma4.embedding_length": 2560,
+        "gemma4.feed_forward_length": 10240,
+        "gemma4.attention.head_count": 8,
+        "gemma4.attention.head_count_kv": 2,
+        "gemma4.rope.freq_base": 1000000.0,
+        "gemma4.rope.freq_base_swa": 10000.0,
+        "gemma4.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "gemma4.attention.key_length": 512,
+        "gemma4.attention.value_length": 512,
+        "general.file_type": 32,
+        "gemma4.final_logit_softcapping": 30.0,
+        "gemma4.attention.sliding_window": 512,
+        "gemma4.attention.shared_kv_layers": 18,
+        "gemma4.embedding_length_per_layer_input": 256,
+        "gemma4.attention.sliding_window_pattern": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "gemma4.attention.key_length_swa": 256,
+        "gemma4.attention.value_length_swa": 256,
+        "gemma4.rope.dimension_count": 512,
+        "gemma4.rope.dimension_count_swa": 256,
+        "general.quantization_version": 2
+      },
+      "protected_text_tensors": [
+        {
+          "name": "token_embd.weight",
+          "dims": [
+            2560,
+            262144
+          ],
+          "type": "BF16",
+          "raw_mib": 1280.0
+        },
+        {
+          "name": "per_layer_token_embd.weight",
+          "dims": [
+            10752,
+            262144
+          ],
+          "type": "BF16",
+          "raw_mib": 5376.0
+        },
+        {
+          "name": "blk.0.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.0.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.1.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.1.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.10.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.10.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.11.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.11.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.12.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.12.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.13.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.13.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.14.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.14.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.15.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.15.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.16.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.16.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.17.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.17.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.18.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.18.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.19.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.19.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.2.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.2.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.20.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.20.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.21.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.21.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.22.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.22.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.23.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.23.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.24.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.24.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.25.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.25.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.26.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.26.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.27.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.27.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.28.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.28.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.29.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.29.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.3.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.3.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.30.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.30.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.31.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.31.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.32.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.32.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.33.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.33.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.34.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.34.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.35.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.35.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.36.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.36.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.37.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.37.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.38.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.38.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.39.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.39.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.4.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.4.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.40.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.40.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.41.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.41.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.5.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.5.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.6.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.6.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.7.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.7.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.8.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.8.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.9.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.9.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "BF16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "per_layer_model_proj.weight",
+          "dims": [
+            2560,
+            10752
+          ],
+          "type": "BF16",
+          "raw_mib": 52.5
+        }
+      ],
+      "mib_budgets": {
+        "source_raw_mib": {
+          "CONTINUOUS_F32": 2.2,
+          "PROTECTED_TEXT": 6813.5,
+          "DECODER_LINEAR": 7525.0,
+          "TOTAL_MIB": 14340.7
+        },
+        "pq2_embd_q6k_ple_q6k": {
+          "DECODER_LINEAR": 999.4,
+          "PROTECTED_TEXT": 2825.6,
+          "CONTINUOUS_F32": 2.2,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3827.1,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1622.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 999.4,
+            "token_embd_tied_mib": 525.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.2
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q6k_ple_q8_0": {
+          "DECODER_LINEAR": 999.4,
+          "PROTECTED_TEXT": 3476.6,
+          "CONTINUOUS_F32": 2.2,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 4478.1,
+          "HOST_LAZY_PLE_MIB": 2856.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1622.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 999.4,
+            "token_embd_tied_mib": 525.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.2
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q6k": {
+          "DECODER_LINEAR": 999.4,
+          "PROTECTED_TEXT": 2647.0,
+          "CONTINUOUS_F32": 2.2,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3648.6,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1443.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 999.4,
+            "token_embd_tied_mib": 360.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.2
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q4_0": {
+          "DECODER_LINEAR": 999.4,
+          "PROTECTED_TEXT": 1954.0,
+          "CONTINUOUS_F32": 2.2,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2955.6,
+          "HOST_LAZY_PLE_MIB": 1512.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1443.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 999.4,
+            "token_embd_tied_mib": 360.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.2
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q6k": {
+          "DECODER_LINEAR": 999.4,
+          "PROTECTED_TEXT": 2470.6,
+          "CONTINUOUS_F32": 2.2,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3472.1,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1267.1,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 999.4,
+            "token_embd_tied_mib": 170.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.2
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q4_0": {
+          "DECODER_LINEAR": 999.4,
+          "PROTECTED_TEXT": 1764.0,
+          "CONTINUOUS_F32": 2.2,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2765.6,
+          "HOST_LAZY_PLE_MIB": 1512.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1253.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 999.4,
+            "token_embd_tied_mib": 170.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.2
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        }
+      }
+    },
+    "gemma4_e4b_qat_f16": {
+      "label": "gemma4_e4b_qat_f16",
+      "repo": "prithivMLmods/gemma-4-E4B-it-qat-GGUF",
+      "filename": "gemma-4-E4B-it-qat.F16.gguf",
+      "remote_header_fetched_mib": 16.0,
+      "n_tensors": 666,
+      "tensor_types_count": {
+        "F32": 321,
+        "F16": 345
+      },
+      "bucket_counts": {
+        "DECODER_LINEAR": 258,
+        "PROTECTED_TEXT": 87,
+        "EXCLUDED_MULTIMODAL": 0,
+        "CONTINUOUS_F32": 321
+      },
+      "tied_output": true,
+      "decoder_linear_in_dims": {
+        "2048": 35,
+        "2560": 174,
+        "4096": 7,
+        "10240": 42
+      },
+      "decoder_linear_suffix_shapes": {
+        "attn_k.weight": [
+          [
+            2560,
+            512
+          ],
+          [
+            2560,
+            1024
+          ]
+        ],
+        "attn_output.weight": [
+          [
+            2048,
+            2560
+          ],
+          [
+            4096,
+            2560
+          ]
+        ],
+        "attn_q.weight": [
+          [
+            2560,
+            2048
+          ],
+          [
+            2560,
+            4096
+          ]
+        ],
+        "attn_v.weight": [
+          [
+            2560,
+            512
+          ],
+          [
+            2560,
+            1024
+          ]
+        ],
+        "ffn_down.weight": [
+          [
+            10240,
+            2560
+          ]
+        ],
+        "ffn_gate.weight": [
+          [
+            2560,
+            10240
+          ]
+        ],
+        "ffn_up.weight": [
+          [
+            2560,
+            10240
+          ]
+        ]
+      },
+      "non_divisible_128_decoder_tensors": [],
+      "max_hadamard_pow2_divisor": 512,
+      "recommended_hadamard_block_size": 512,
+      "special_tokens_found": {
+        "<bos>": 2,
+        "<eos>": 1,
+        "<|turn>": 105,
+        "<turn|>": 106,
+        "<|think|>": 98
+      },
+      "chat_template_preview": "{%- macro format_parameters(properties, required, filter_keys=false) -%}\n    {%- set standard_keys = ['description', 'type', 'properties', 'required', 'nullable'] -%}\n    {%- set ns = namespace(found_first=false) -%}\n    {%- for key, value in properties | dictsort -%}\n        {%- set add_comma = false -%}\n        {%- if not filter_keys or key not in standard_keys -%}\n            {%- if ns.found_first %},{% endif -%}\n            {%- set ns.found_first = true -%}\n            {{ key }}:{\n            {%- if value['description'] -%}\n                description:<|\"|>{{ value['description'] }}<|\"|>\n                {%- set add_comma = true -%}\n            {%- endif -%}\n            {%- if value['type'] | upper == 'STRING' -%}\n                {%- if value['enum'] -%}\n                    {%- if add_comma %},{%- else -%} {%- set add_comma = true -%} {% endif -%}\n                    enum:{{ format_argument(value['enum']) }}\n                {%- endif -%}\n            {%- elif value['type'] | upper == 'ARRAY' -%}\n                {%- if value['items'] is mapping and value['items'] -%}\n                    {%- if add_comma %},{%- else -%} {%- set add_comma = true -%} {% endif -%}\n                    ",
+      "arch_hparams": {
+        "general.architecture": "gemma4",
+        "general.type": "model",
+        "general.sampling.top_k": 64,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "Gemma 4 E4B It Qat",
+        "general.size_label": "7.5B",
+        "general.license": "apache-2.0",
+        "general.license.link": "https://ai.google.dev/gemma/docs/gemma_4_license",
+        "general.base_model.count": 1,
+        "general.base_model.0.name": "Gemma 4 E4B It",
+        "general.base_model.0.organization": "Google",
+        "general.base_model.0.repo_url": "https://huggingface.co/google/gemma-4-E4B-it",
+        "general.tags": "<arr[str] len=1>",
+        "gemma4.block_count": 42,
+        "gemma4.context_length": 131072,
+        "gemma4.embedding_length": 2560,
+        "gemma4.feed_forward_length": 10240,
+        "gemma4.attention.head_count": 8,
+        "gemma4.attention.head_count_kv": 2,
+        "gemma4.rope.freq_base": 1000000.0,
+        "gemma4.rope.freq_base_swa": 10000.0,
+        "gemma4.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "gemma4.attention.key_length": 512,
+        "gemma4.attention.value_length": 512,
+        "general.file_type": 1,
+        "gemma4.final_logit_softcapping": 30.0,
+        "gemma4.attention.sliding_window": 512,
+        "gemma4.attention.shared_kv_layers": 18,
+        "gemma4.embedding_length_per_layer_input": 256,
+        "gemma4.attention.sliding_window_pattern": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "gemma4.attention.key_length_swa": 256,
+        "gemma4.attention.value_length_swa": 256,
+        "gemma4.rope.dimension_count": 512,
+        "gemma4.rope.dimension_count_swa": 256,
+        "general.quantization_version": 2
+      },
+      "protected_text_tensors": [
+        {
+          "name": "token_embd.weight",
+          "dims": [
+            2560,
+            262144
+          ],
+          "type": "F16",
+          "raw_mib": 1280.0
+        },
+        {
+          "name": "per_layer_token_embd.weight",
+          "dims": [
+            10752,
+            262144
+          ],
+          "type": "F16",
+          "raw_mib": 5376.0
+        },
+        {
+          "name": "blk.0.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.0.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.1.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.1.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.10.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.10.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.11.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.11.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.12.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.12.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.13.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.13.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.14.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.14.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.15.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.15.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.16.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.16.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.17.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.17.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.18.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.18.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.19.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.19.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.2.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.2.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.20.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.20.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.21.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.21.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.22.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.22.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.23.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.23.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.24.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.24.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.25.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.25.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.26.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.26.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.27.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.27.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.28.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.28.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.29.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.29.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.3.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.3.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.30.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.30.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.31.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.31.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.32.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.32.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.33.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.33.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.34.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.34.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.35.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.35.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.36.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.36.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.37.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.37.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.38.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.38.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.39.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.39.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.4.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.4.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.40.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.40.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.41.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.41.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.5.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.5.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.6.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.6.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.7.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.7.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.8.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.8.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.9.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "blk.9.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "F16",
+          "raw_mib": 1.25
+        },
+        {
+          "name": "per_layer_model_proj.weight",
+          "dims": [
+            2560,
+            10752
+          ],
+          "type": "F16",
+          "raw_mib": 52.5
+        }
+      ],
+      "mib_budgets": {
+        "source_raw_mib": {
+          "CONTINUOUS_F32": 2.1,
+          "PROTECTED_TEXT": 6813.5,
+          "DECODER_LINEAR": 7420.0,
+          "TOTAL_MIB": 14235.6
+        },
+        "pq2_embd_q6k_ple_q6k": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 2825.6,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3813.2,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1608.2,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 525.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q6k_ple_q8_0": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 3476.6,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 4464.2,
+          "HOST_LAZY_PLE_MIB": 2856.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1608.2,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 525.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q6k": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 2647.0,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3634.6,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1429.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 360.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q4_0": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 1954.0,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2941.6,
+          "HOST_LAZY_PLE_MIB": 1512.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1429.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 360.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q6k": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 2470.6,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3458.2,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1253.2,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 170.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q4_0": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 1764.0,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2751.6,
+          "HOST_LAZY_PLE_MIB": 1512.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1239.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 170.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        }
+      }
+    },
+    "gemma4_e4b_qat_q4_0_google": {
+      "label": "gemma4_e4b_qat_q4_0_google",
+      "repo": "google/gemma-4-E4B-it-qat-q4_0-gguf",
+      "filename": "gemma-4-E4B_q4_0-it.gguf",
+      "remote_header_fetched_mib": 16.0,
+      "n_tensors": 666,
+      "tensor_types_count": {
+        "F32": 321,
+        "F16": 1,
+        "Q6_K": 2,
+        "Q4_0": 342
+      },
+      "bucket_counts": {
+        "DECODER_LINEAR": 258,
+        "PROTECTED_TEXT": 87,
+        "EXCLUDED_MULTIMODAL": 0,
+        "CONTINUOUS_F32": 321
+      },
+      "tied_output": true,
+      "decoder_linear_in_dims": {
+        "2048": 35,
+        "2560": 174,
+        "4096": 7,
+        "10240": 42
+      },
+      "decoder_linear_suffix_shapes": {
+        "attn_k.weight": [
+          [
+            2560,
+            512
+          ],
+          [
+            2560,
+            1024
+          ]
+        ],
+        "attn_output.weight": [
+          [
+            2048,
+            2560
+          ],
+          [
+            4096,
+            2560
+          ]
+        ],
+        "attn_q.weight": [
+          [
+            2560,
+            2048
+          ],
+          [
+            2560,
+            4096
+          ]
+        ],
+        "attn_v.weight": [
+          [
+            2560,
+            512
+          ],
+          [
+            2560,
+            1024
+          ]
+        ],
+        "ffn_down.weight": [
+          [
+            10240,
+            2560
+          ]
+        ],
+        "ffn_gate.weight": [
+          [
+            2560,
+            10240
+          ]
+        ],
+        "ffn_up.weight": [
+          [
+            2560,
+            10240
+          ]
+        ]
+      },
+      "non_divisible_128_decoder_tensors": [],
+      "max_hadamard_pow2_divisor": 512,
+      "recommended_hadamard_block_size": 512,
+      "special_tokens_found": {
+        "<bos>": 2,
+        "<eos>": 1,
+        "<|turn>": 105,
+        "<turn|>": 106,
+        "<|think|>": 98
+      },
+      "chat_template_preview": "{#\n  Template: Google Gemma 4 Canonical Chat Template\n  Author: Google Gemma Engineering Team\n  Published: 2026-07-09\n  Context: Fixed tool-calling loops, turn closures, and thinking content-ordering.\n#}\n{%- macro format_parameters(properties, required, filter_keys=false) -%}\n    {%- set standard_keys = ['description', 'type', 'properties', 'required', 'nullable'] -%}\n    {%- set ns = namespace(found_first=false) -%}\n    {%- for key, value in properties | dictsort -%}\n        {%- set add_comma = false -%}\n        {%- if not filter_keys or key not in standard_keys -%}\n            {%- if ns.found_first %},{% endif -%}\n            {%- set ns.found_first = true -%}\n            {{ key }}:{\n            {%- if value['description'] -%}\n                description:<|\"|>{{ value['description'] }}<|\"|>\n                {%- set add_comma = true -%}\n            {%- endif -%}\n            {%- if value['type'] | upper == 'STRING' -%}\n                {%- if value['enum'] -%}\n                    {%- if add_comma %},{%- else -%} {%- set add_comma = true -%} {% endif -%}\n                    enum:{{ format_argument(value['enum']) }}\n                {%- endif -%}\n            {%- elif value['type'] | uppe",
+      "arch_hparams": {
+        "general.architecture": "gemma4",
+        "general.type": "model",
+        "general.sampling.top_k": 64,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "Hf",
+        "general.size_label": "7.5B",
+        "general.license": "apache-2.0",
+        "general.license.link": "https://ai.google.dev/gemma/docs/gemma_4_license",
+        "general.base_model.count": 1,
+        "general.base_model.0.name": "Gemma 4 E4B It",
+        "general.base_model.0.organization": "Google",
+        "general.base_model.0.repo_url": "https://huggingface.co/google/gemma-4-E4B-it",
+        "general.tags": "<arr[str] len=1>",
+        "gemma4.block_count": 42,
+        "gemma4.context_length": 131072,
+        "gemma4.embedding_length": 2560,
+        "gemma4.feed_forward_length": 10240,
+        "gemma4.attention.head_count": 8,
+        "gemma4.attention.head_count_kv": 2,
+        "gemma4.rope.freq_base": 1000000.0,
+        "gemma4.rope.freq_base_swa": 10000.0,
+        "gemma4.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "gemma4.attention.key_length": 512,
+        "gemma4.attention.value_length": 512,
+        "gemma4.final_logit_softcapping": 30.0,
+        "gemma4.attention.sliding_window": 512,
+        "gemma4.attention.shared_kv_layers": 18,
+        "gemma4.embedding_length_per_layer_input": 256,
+        "gemma4.attention.sliding_window_pattern": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "gemma4.attention.key_length_swa": 256,
+        "gemma4.attention.value_length_swa": 256,
+        "gemma4.rope.dimension_count": 512,
+        "gemma4.rope.dimension_count_swa": 256,
+        "general.quantization_version": 2,
+        "general.file_type": 2
+      },
+      "protected_text_tensors": [
+        {
+          "name": "per_layer_model_proj.weight",
+          "dims": [
+            2560,
+            10752
+          ],
+          "type": "F16",
+          "raw_mib": 52.5
+        },
+        {
+          "name": "per_layer_token_embd.weight",
+          "dims": [
+            10752,
+            262144
+          ],
+          "type": "Q6_K",
+          "raw_mib": 2205.0
+        },
+        {
+          "name": "token_embd.weight",
+          "dims": [
+            2560,
+            262144
+          ],
+          "type": "Q6_K",
+          "raw_mib": 525.0
+        },
+        {
+          "name": "blk.0.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.0.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.1.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.1.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.2.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.2.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.3.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.3.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.4.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.4.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.5.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.5.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.6.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.6.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.7.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.7.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.8.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.8.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.9.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.9.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.10.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.10.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.11.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.11.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.12.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.12.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.13.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.13.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.14.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.14.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.15.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.15.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.16.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.16.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.17.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.17.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.18.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.18.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.19.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.19.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.20.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.20.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.21.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.21.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.22.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.22.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.23.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.23.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.24.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.24.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.25.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.25.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.26.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.26.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.27.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.27.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.28.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.28.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.29.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.29.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.30.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.30.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.31.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.31.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.32.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.32.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.33.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.33.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.34.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.34.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.35.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.35.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.36.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.36.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.37.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.37.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.38.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.38.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.39.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.39.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.40.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.40.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.41.inp_gate.weight",
+          "dims": [
+            2560,
+            256
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        },
+        {
+          "name": "blk.41.proj.weight",
+          "dims": [
+            256,
+            2560
+          ],
+          "type": "Q4_0",
+          "raw_mib": 0.352
+        }
+      ],
+      "mib_budgets": {
+        "source_raw_mib": {
+          "CONTINUOUS_F32": 2.1,
+          "PROTECTED_TEXT": 2812.0,
+          "DECODER_LINEAR": 2086.9,
+          "TOTAL_MIB": 4901.0
+        },
+        "pq2_embd_q6k_ple_q6k": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 2825.6,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3813.2,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1608.2,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 525.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q6k_ple_q8_0": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 3476.6,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 4464.2,
+          "HOST_LAZY_PLE_MIB": 2856.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1608.2,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 525.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q6k": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 2647.0,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3634.6,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1429.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 360.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_embd_q4_0_ple_q4_0": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 1954.0,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2941.6,
+          "HOST_LAZY_PLE_MIB": 1512.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1429.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 360.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q6k": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 2470.6,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 3458.2,
+          "HOST_LAZY_PLE_MIB": 2205.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1253.2,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 170.0,
+            "ple_proj_and_gates_mib": 95.6,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        },
+        "pq2_compact_embd_pq2_ple_q4_0": {
+          "DECODER_LINEAR": 985.5,
+          "PROTECTED_TEXT": 1764.0,
+          "CONTINUOUS_F32": 2.1,
+          "EXCLUDED_MULTIMODAL": 0.0,
+          "TOTAL_MIB": 2751.6,
+          "HOST_LAZY_PLE_MIB": 1512.0,
+          "GPU_VRAM_WEIGHTS_MIB": 1239.6,
+          "GPU_BREAKDOWN": {
+            "decoder_linear_mib": 985.5,
+            "token_embd_tied_mib": 170.0,
+            "ple_proj_and_gates_mib": 82.0,
+            "continuous_f32_mib": 2.1
+          },
+          "FITS_GTX1050_2048MIB_WITH_KV": true
+        }
+      }
+    }
+  }
+}
