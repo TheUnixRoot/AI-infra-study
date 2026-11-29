@@ -1,0 +1,15 @@
+{
+  "model": "gemma-4-E2B-it-qat.F16.gguf",
+  "n_tokens": 96,
+  "cos_mean": 0.9999964833259583,
+  "cos_min": 0.999896228313446,
+  "top1_agree_pct": 100.0,
+  "max_abs_logit_diff": 0.08755123615264893,
+  "has_ple": true,
+  "n_kv_shared": 20,
+  "k_eq_v_layers": [],
+  "sliding_window": 512,
+  "note": "con n_tokens <= sliding_window la mascara SWA no se ejercita",
+  "threshold_cos": 0.999,
+  "passed": true
+}

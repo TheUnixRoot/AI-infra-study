@@ -37,9 +37,10 @@ GGML_TYPE_Q4_0 = 2
 GGML_TYPE_Q8_0 = 8
 GGML_TYPE_Q6_K = 14
 GGML_TYPE_BF16 = 30
-GGML_TYPE_PQ1_0 = 140
-GGML_TYPE_PTQ1_0 = 141
+# Tensor type ids (ggml.h of prism-src). Note: llama-quantize ftype PQ2_0 is 141, but the tensor type is 142.
 GGML_TYPE_PQ2_0 = 142
+GGML_TYPE_PTQ1_0 = 143
+GGML_TYPE_PQ1_0 = 144
 
 GGML_TYPE_NAMES: dict[int, str] = {
     GGML_TYPE_F32: "F32",

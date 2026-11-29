@@ -1,0 +1,16 @@
+{
+  "base_file": "gemma-4-E2B-it-qat.F16.gguf",
+  "rotated_file": "gemma-4-E2B-it-qat.F16-hadamard.gguf",
+  "chunks": 8,
+  "ctx": 512,
+  "ppl_base": 54.223542,
+  "ppl_rotated": 55.822219,
+  "kld_mean": 4e-06,
+  "kld_p99": 4.7e-05,
+  "same_top_pct": 99.902,
+  "thresholds": {
+    "kld_mean_max": 0.001,
+    "same_top_min_pct": 99.5
+  },
+  "passed": true
+}

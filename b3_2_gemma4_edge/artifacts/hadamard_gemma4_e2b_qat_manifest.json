@@ -1,0 +1,23 @@
+{
+  "input_name": "gemma-4-E2B-it-qat.F16.gguf",
+  "output_name": "gemma-4-E2B-it-qat.F16-hadamard.gguf",
+  "architecture": "gemma4",
+  "mode": "hadamard",
+  "block_size": 512,
+  "seed": 42,
+  "sign_mode": "explicit",
+  "rotate_embd": false,
+  "version": 1,
+  "n_weight_names": 205,
+  "n_rotated_tensors": 205,
+  "sign_widths": [
+    1536,
+    2048,
+    4096,
+    6144,
+    12288
+  ],
+  "spot_roundtrip_max_abs_err": 5.21540641784668e-08,
+  "output_mib": 8844.03,
+  "elapsed_sec": 246.81
+}

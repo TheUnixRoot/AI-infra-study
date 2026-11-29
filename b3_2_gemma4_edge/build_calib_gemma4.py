@@ -281,6 +281,8 @@ int main(int argc, char ** argv) {
         "docker",
         "run",
         "--rm",
+        "--gpus",
+        "all",  # libggml-cuda.so needs libcuda (link + load time)
         "-v",
         f"{host_repo}:/work",
         DOCKER_IMAGE,
@@ -306,6 +308,8 @@ def run_dump_tokens(dump_bin: Path, model_path: Path, text_path: Path, out_i32: 
         "docker",
         "run",
         "--rm",
+        "--gpus",
+        "all",  # libggml-cuda.so needs libcuda (link + load time)
         "-v",
         f"{host_repo}:/work",
         "-e",
@@ -348,6 +352,7 @@ def main() -> int:
     parser.add_argument("--out-i32", type=Path, default=None)
     parser.add_argument("--manifest-out", type=Path, default=None)
     args = parser.parse_args()
+    args.model_path = args.model_path.resolve()
 
     if not args.model_path.is_file():
         raise FileNotFoundError(f"Model GGUF not found: {args.model_path}")

@@ -1,0 +1,34 @@
+{
+  "base": "gemma-4-E2B-it-qat.F16.gguf",
+  "chunks": 16,
+  "ctx": 512,
+  "ppl_base_f16": 61.0601,
+  "candidates": {
+    "f16_n3a15_prepack": {
+      "file": "gemma-4-E2B-it-qat.F16-N3A15.gguf",
+      "file_mib": 8844.0,
+      "ngl": 0,
+      "ppl": 121.236899,
+      "ppl_base_in_run": 59.724494,
+      "kld_mean": 1.224638,
+      "kld_median": 0.760097,
+      "kld_p99": 6.931347,
+      "same_top_pct": 53.407,
+      "delta_vram_mib_sampled": 3,
+      "seconds": 431.9
+    },
+    "n3a15_pq2": {
+      "file": "gemma-4-E2B-it-qat-N3A15-PQ2_0.gguf",
+      "file_mib": 2681.5,
+      "ngl": 99,
+      "ppl": 122.535798,
+      "ppl_base_in_run": 59.724494,
+      "kld_mean": 1.23663,
+      "kld_median": 0.764325,
+      "kld_p99": 7.025,
+      "same_top_pct": 53.309,
+      "delta_vram_mib_sampled": 1494,
+      "seconds": 78.2
+    }
+  }
+}

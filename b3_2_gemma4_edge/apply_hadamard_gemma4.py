@@ -62,7 +62,10 @@ def apply_hadamard_gguf(
     seed: int,
     rotate_embd: bool,
     manifest_out: Path | None = None,
+    replace_rot: dict[str, Path] | None = None,
 ) -> dict:
+    """`replace_rot` maps tensor name -> .npy of values ALREADY in the rotated space (GPTQ output), written as-is."""
+    replace_rot = replace_rot or {}
     t0 = time.monotonic()
     hdr = read_gguf_header(input_path)
     kv_dict = kv_as_dict(hdr)
@@ -203,7 +206,14 @@ def apply_hadamard_gguf(
 
         for t in tensors:
             nbytes = int(t["nbytes"])
-            if mode == "hadamard" and t["name"] in fold_set:
+            if t["name"] in replace_rot:
+                arr = np.load(replace_rot[t["name"]]).astype(np.float32)
+                assert list(arr.shape) == list(reversed(t["dims"])), (t["name"], arr.shape, t["dims"])
+                raw = encode_float_tensor_bytes(arr, int(t["type"]))
+                assert len(raw) == nbytes, f"Encoded byte count mismatch for {t['name']}: {len(raw)} != {nbytes}"
+                fout.write(raw)
+                rotated += 1
+            elif mode == "hadamard" and t["name"] in fold_set:
                 w_f32 = read_float_tensor_f32(fin, data_start, t)
                 in_dim = int(t["dims"][0])
                 w_rot = fold_hadamard_f32(w_f32, signs_by_width[in_dim], H)
