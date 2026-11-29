@@ -103,6 +103,12 @@ nav:
   - "M5 · Practicum":
       - "Mapa y Plan de Navidades (14 días)": ai_infra_bootcamp/README.md
       - Mi Progreso del Bootcamp: ai_infra_bootcamp/PROGRESS.md
+      - "P3 · System design: método y rúbrica": ai_infra_bootcamp/07_system_design_nebius/README.md
+      - "P3 · SD-01 Inferencia LLM multi-tenant": ai_infra_bootcamp/07_system_design_nebius/sd_01_multitenant_llm_serving.md
+      - "P3 · SD-02 Scheduler de clúster GPU": ai_infra_bootcamp/07_system_design_nebius/sd_02_gpu_cluster_scheduler.md
+      - "P3 · SD-03 Salud y auto-remediación GPU": ai_infra_bootcamp/07_system_design_nebius/sd_03_gpu_health_remediation.md
+      - "P3 · SD-04 Checkpoints distribuidos": ai_infra_bootcamp/07_system_design_nebius/sd_04_distributed_checkpoint_storage.md
+      - "P4 · Packaging de carrera (Logfit y CV)": ai_infra_bootcamp/08_career_packaging/README.md
   - Guías y Entorno:
       - Configuración por SO (Win/Linux/WSL2/Docker/Termux): AGENTS.md
 

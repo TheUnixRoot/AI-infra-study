@@ -40,8 +40,8 @@ Todo está preparado ("turnkey") para que el 100 % del tiempo sea **practicar y 
 | [`b5_5_slurm_lab/`](../b5_5_slurm_lab/README.md) (Curso 1, A5) | Slurm multinodo en Docker con GRES de GPU simulado y 5 ejercicios | 💻 local | 🟡 smoke ✅, sin ejecutar |
 | [`b2_2_vllm_vs_sglang/`](../b2_2_vllm_vs_sglang/README.md) (Curso 1, B2.2) | se amplía con el kit: vLLM + barrido de concurrencia + Prometheus/Grafana (1×L40S/A100, ~10–15 €) | ☁️ cloud, 1 tarde | ⬜ Fase 5 |
 | [`b4_4_nccl_tests/`](../b4_4_nccl_tests/README.md) (Curso 1, B4.4) | `nccl-tests` + parser `algbw/busbw` + gráfica P2P on/off (≥ 2 GPUs, ~1 h) | ☁️ cloud, 1 h | 🟡 kit listo (smoke ✅) |
-| `07_system_design_nebius/` | 4 blueprints de 60 min + cuentas de servilleta + rúbricas de mock | 📱/💻 | ⬜ Fase 6 |
-| `08_career_packaging/` | README de `Logfit` y bullets de CV Senior AI Infra | 💻 | ⬜ Fase 6 |
+| [`07_system_design_nebius/`](07_system_design_nebius/README.md) | 4 cuadernos de 60 min (enunciado + plantilla en blanco) + método por fases + rúbrica de mock | 📱/💻 | ✅ |
+| [`08_career_packaging/`](08_career_packaging/README.md) | Borrador del README de `Logfit` (con datos de Barnes-Hut del TFG a confirmar) y bullets de CV en inglés | 💻 | ✅ (rellenar huecos) |
 | `99_solutions_locked/` | Soluciones y pistas escalonadas (**no abrir antes de intentarlo**) | 🔒 | ✅ (coding) |
 
 Estado en vivo y métricas: [`PROGRESS.md`](PROGRESS.md).
