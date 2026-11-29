@@ -6,8 +6,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "build_src"
-SKIP_FILES = {"CLAUDE.md", "GEMINI.md", "mkdocs.yml", ".gitattributes", ".gitignore", ".dockerignore"}
-SKIP_PREFIX = ("tools/", ".github/")
+SKIP_FILES = {"CLAUDE.md", "GEMINI.md", "mkdocs.yml", ".gitattributes", ".gitignore", ".dockerignore",
+              "ai_infra_bootcamp/.gym_state.json"}
+# 99_solutions_locked/ no se publica como ficheros sueltos: el Coding Gym web sirve pistas/solución desde
+# un JSON generado por tools/gym_web.py y solo cuando se desbloquean tras varios intentos fallidos.
+SKIP_PREFIX = ("tools/", ".github/", "ai_infra_bootcamp/99_solutions_locked/")
 
 DISPLAY = re.compile(r"^(\s*)\$\$(.+?)\$\$\s*$")
 
@@ -46,4 +49,8 @@ for rel in files:
         shutil.copy2(ROOT / rel, dst)
     n += 1
 print(f"[site] {n} ficheros copiados a {SRC.name}/")
+sys.path.insert(0, str(ROOT / "tools"))
+import gym_web  # noqa: E402
+
+gym_web.build(ROOT, SRC)
 sys.exit(subprocess.call([sys.executable, "-m", "mkdocs", "build", "--strict" if "--strict" in sys.argv else "-q"], cwd=ROOT))
