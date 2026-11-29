@@ -36,10 +36,10 @@ Todo está preparado ("turnkey") para que el 100 % del tiempo sea **practicar y 
 | [`00_study_guides_mobile/`](00_study_guides_mobile/01_llm_serving_internals.md) | 6 guías densas en micro-lecturas de 15–20 min con autoevaluación | 📱 móvil | ✅ |
 | [`01_coding_gym/`](01_coding_gym/README.md) | 35 problemas (25 algoritmos + 10 de sistemas/AI Infra) con tests, CLI y cronómetro | 💻 local / 🌐 web | ✅ |
 | [`02_linux_fire_drills/`](02_linux_fire_drills/README.md) | 8 averías Linux/redes reales en Docker para troubleshooting en vivo (`drill.sh start/check/reset`) | 💻 local (Docker) | ✅ (07: verificar con la imagen base) |
-| `b5_4_k8s_gpu_lab/` (Curso 1, B5.4) | `kind` + KWOK (nodos GPU falsos) + Kueue + simulador DCGM/XID | 💻 local (< 4 GB RAM) | ⬜ Fase 4 |
-| `b5_5_slurm_lab/` (Curso 1, A5) | Slurm multinodo en Docker con GRES de GPU simulado | 💻 local | ⬜ Fase 5 |
+| [`b5_4_k8s_gpu_lab/`](../b5_4_k8s_gpu_lab/README.md) (Curso 1, B5.4) | `kind` + KWOK (nodos GPU falsos) + Kueue + simulador DCGM/XID + controlador de auto-remediación (ejercicio) | 💻 local (< 4 GB RAM) | 🟡 smoke ✅, clúster sin ejecutar |
+| [`b5_5_slurm_lab/`](../b5_5_slurm_lab/README.md) (Curso 1, A5) | Slurm multinodo en Docker con GRES de GPU simulado y 5 ejercicios | 💻 local | 🟡 smoke ✅, sin ejecutar |
 | [`b2_2_vllm_vs_sglang/`](../b2_2_vllm_vs_sglang/README.md) (Curso 1, B2.2) | se amplía con el kit: vLLM + barrido de concurrencia + Prometheus/Grafana (1×L40S/A100, ~10–15 €) | ☁️ cloud, 1 tarde | ⬜ Fase 5 |
-| `b4_4_nccl_tests/` (Curso 1, B4.4) | `nccl-tests` + parser `algbw/busbw` (2×GPU, 1 h, ~3–5 €) | ☁️ cloud, 1 h | ⬜ Fase 5 |
+| [`b4_4_nccl_tests/`](../b4_4_nccl_tests/README.md) (Curso 1, B4.4) | `nccl-tests` + parser `algbw/busbw` + gráfica P2P on/off (≥ 2 GPUs, ~1 h) | ☁️ cloud, 1 h | 🟡 kit listo (smoke ✅) |
 | `07_system_design_nebius/` | 4 blueprints de 60 min + cuentas de servilleta + rúbricas de mock | 📱/💻 | ⬜ Fase 6 |
 | `08_career_packaging/` | README de `Logfit` y bullets de CV Senior AI Infra | 💻 | ⬜ Fase 6 |
 | `99_solutions_locked/` | Soluciones y pistas escalonadas (**no abrir antes de intentarlo**) | 🔒 | ✅ (coding) |

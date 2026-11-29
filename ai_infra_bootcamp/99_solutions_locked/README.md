@@ -17,7 +17,8 @@ ejercicio, cierra la carpeta.** El valor del entrenamiento está en bloquearte, 
 | :--- | :--- |
 | `coding/pXX_slug.py` | Solución de referencia del problema (misma API que el esqueleto de `01_coding_gym/problems/`). |
 | `coding/pXX_slug.md` | `Hint 1`, `Hint 2` y `Solución` con complejidad, errores típicos y variantes de entrevista. |
-| `linux/` | *(Fase 3)* Guías de diagnóstico y solución de los 8 *fire drills*. |
+| `linux/` | Pistas, diagnóstico y solución de los 8 *fire drills* + arreglos de referencia (`fixes/`) y `verify_all.sh`. |
+| `k8s/` | Solución del controlador de auto-remediación del lab `b5_4_k8s_gpu_lab` (pistas y explicación). |
 | `system_design/` | *(Fase 6)* Diseños de referencia de los 4 *system design*. |
 
 > Nota técnica: esta carpeta **no se publica** como ficheros sueltos en el sitio web. El campus sirve las pistas y la solución desde un JSON

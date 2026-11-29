@@ -73,8 +73,13 @@ nav:
       - "A2 · Lab B2.2 vLLM vs SGLang (+ kit cloud)": b2_2_vllm_vs_sglang/README.md
       - "B3 · Cuantización y SpecDecode (A3 + TC3)": docs/campus/curso1/b3-cuantizacion-pareto.md
       - "B4 · Paralelismo, MoE y NCCL (A4)": docs/campus/curso1/b4-paralelismo-moe-nccl.md
+      - "A4 · Lab B4.4 nccl-tests (kit cloud)": b4_4_nccl_tests/README.md
       - "A4 · Ficha: paralelismo distribuido y NCCL": ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl.md
       - "B5 · Benchmarking y Clústeres (TC3 + A5)": docs/campus/curso1/b5-cluster-benchmarking.md
+      - "A5 · Lab B5.4 Kubernetes GPU (KWOK + Kueue + DCGM)": b5_4_k8s_gpu_lab/README.md
+      - "A5 · Lab B5.4 · 6 ejercicios": b5_4_k8s_gpu_lab/LAB_EXERCISES.md
+      - "A5 · Lab Slurm (GPUs simuladas)": b5_5_slurm_lab/README.md
+      - "A5 · Lab Slurm · 5 ejercicios": b5_5_slurm_lab/LAB_SLURM.md
       - "A5 · Ficha: fiabilidad GPU (XID/DCGM)": ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md
       - "A5 · Ficha: K8s y Slurm para IA": ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md
       - Playbook Maestro (Curso 1): docs/temario/00-master-playbook.md

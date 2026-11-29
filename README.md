@@ -48,7 +48,7 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 | ID | Unidad | Modo | Estado | Práctica |
 | :--- | :--- | :---: | :---: | :--- |
 | B2.1 | Aritmética del KV-Cache | `[MOB]` `[LOC]` | ✅ | [`b2_1_kv_cache/`](b2_1_kv_cache/README.md) |
-| B2.2 | vLLM vs SGLang y FlashInfer | `[PREP]` ✅ `[CLD]` | 🟡 PREP hecho, Cloud-2 pendiente | [`b2_2_vllm_vs_sglang/`](b2_2_vllm_vs_sglang/README.md) |
+| B2.2 | vLLM vs SGLang y FlashInfer (+ kit cloud con observabilidad y suite `vllm bench serve`) | `[PREP]` ✅ `[CLD]` | 🟡 PREP hecho, Cloud-2 pendiente | [`b2_2_vllm_vs_sglang/`](b2_2_vllm_vs_sglang/README.md) |
 | B2.3 | TensorRT-LLM y NVIDIA Dynamo | `[MOB]` `[LOC]` | ⬜ | [Unidad B2.3](docs/campus/curso1/b2-motores-kv-cache.md) |
 | B2.4 | Cargas agénticas (prefix cache + JSON) | `[PREP]` `[CLD]` | ⬜ Cloud-2 | [Unidad B2.4](docs/campus/curso1/b2-motores-kv-cache.md) |
 
@@ -75,7 +75,7 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 | B4.1 | Paralelismo (TP/PP/DP/CP) y NCCL | `[MOB]` | ⬜ | [Bloque 4](docs/campus/curso1/b4-paralelismo-moe-nccl.md) |
 | B4.2 | MoE y Wide Expert Parallelism | `[MOB]` | ⬜ | [Bloque 4](docs/campus/curso1/b4-paralelismo-moe-nccl.md) |
 | B4.3 | PDD, LMCache y routing cache-aware | `[PREP]` `[CLD]` | ⬜ Cloud-4 | [Bloque 4](docs/campus/curso1/b4-paralelismo-moe-nccl.md) |
-| B4.4 | Interconexiones y `nccl-tests` | `[PREP]` `[CLD]` | ⬜ Cloud-4 | [Bloque 4](docs/campus/curso1/b4-paralelismo-moe-nccl.md) |
+| B4.4 | Interconexiones y `nccl-tests` | `[PREP]` ✅ `[CLD]` | 🟡 kit y parser listos (smoke ✅), Cloud-4 pendiente | [`b4_4_nccl_tests/`](b4_4_nccl_tests/README.md) |
 
 #### [Bloque 5: Benchmarking científico y cluster acceptance](docs/campus/curso1/b5-cluster-benchmarking.md)
 
@@ -84,7 +84,7 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 | B5.1 | Metodología de benchmarking reproducible | `[MOB]` `[LOC]` | ⬜ | [Bloque 5](docs/campus/curso1/b5-cluster-benchmarking.md) |
 | B5.2 | Cluster acceptance (`dcgmi` + Xid) | `[PREP]` `[CLD]` | ⬜ Cloud-5 | [Bloque 5](docs/campus/curso1/b5-cluster-benchmarking.md) |
 | B5.3 | Entrenamiento con Megatron-LM y MFU | `[PREP]` `[CLD]` | ⬜ Cloud-5 | [Bloque 5](docs/campus/curso1/b5-cluster-benchmarking.md) |
-| B5.4 | K8s, DCGM y cold starts | `[MOB]` `[LOC]` | ⬜ | [Bloque 5](docs/campus/curso1/b5-cluster-benchmarking.md) |
+| B5.4 | K8s, DCGM y cold starts (+ lab `kind` + KWOK + Kueue + simulador DCGM/XID; lab Slurm) | `[MOB]` `[LOC]` | 🟡 labs listos (smoke ✅), sin ejecutar el clúster | [`b5_4_k8s_gpu_lab/`](b5_4_k8s_gpu_lab/README.md) · [`b5_5_slurm_lab/`](b5_5_slurm_lab/README.md) |
 
 ### Curso 2 · Enterprise MLOps & Agentic Platform ([Portal del Curso 2](docs/campus/curso2/index.md))
 
