@@ -1,0 +1,2 @@
+# Los arreglos de referencia se copian dentro de contenedores Linux: LF siempre (APPLY, .env, .conf, .tmpl...).
+* text=auto eol=lf
