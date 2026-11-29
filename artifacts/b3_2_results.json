@@ -1,0 +1,247 @@
+{
+  "study": "B3.2 Gemma 4 E2B QAT F16 -> PQ2_0 con Hadamard + GPTQ ternario (N3A-1.5), PTQ puro",
+  "outcome": "negativo: calidad insuficiente (KLD 1,106; SameTop 56,7 %) frente a Q4_0 de Google (KLD 0,059; SameTop 88,0 %)",
+  "hardware": "GTX 1050 2 GiB sm_61 (forward), CPU 8 hilos / 16 GiB RAM (Hessianos y GPTQ)",
+  "calibration": {
+    "model_tag": "gemma4_e2b",
+    "source_type": "qat",
+    "model_file": "gemma-4-E2B-it-qat.F16.gguf",
+    "add_bos_token_meta": true,
+    "n_chunks": 256,
+    "seq_len": 512,
+    "total_tokens": 131072,
+    "n_prose_chunks": 154,
+    "n_chat_chunks": 102,
+    "prose_pool_tokens": 308525,
+    "chat_pool_tokens": 103178,
+    "verified_single_token_ids": {
+      "<eos>": 1,
+      "<bos>": 2,
+      "<|tool>": 46,
+      "<tool|>": 47,
+      "<|tool_call>": 48,
+      "<tool_call|>": 49,
+      "<|tool_response>": 50,
+      "<tool_response|>": 51,
+      "<|\"|>": 52,
+      "<|think|>": 98,
+      "<|channel>": 100,
+      "<channel|>": 101,
+      "<|turn>": 105,
+      "<turn|>": 106
+    },
+    "calib_special_token_counts": {
+      "<eos>": 212,
+      "<bos>": 214,
+      "<|tool>": 19,
+      "<tool|>": 19,
+      "<|tool_call>": 19,
+      "<tool_call|>": 19,
+      "<|tool_response>": 19,
+      "<tool_response|>": 19,
+      "<|\"|>": 414,
+      "<|think|>": 109,
+      "<|channel>": 126,
+      "<channel|>": 126,
+      "<|turn>": 323,
+      "<turn|>": 322
+    },
+    "out_i32_name": "calib_gemma4_e2b_qat_256c.i32"
+  },
+  "hadamard": {
+    "input_name": "gemma-4-E2B-it-qat.F16.gguf",
+    "output_name": "gemma-4-E2B-it-qat.F16-hadamard.gguf",
+    "architecture": "gemma4",
+    "mode": "hadamard",
+    "block_size": 512,
+    "seed": 42,
+    "sign_mode": "explicit",
+    "rotate_embd": false,
+    "version": 1,
+    "n_weight_names": 205,
+    "n_rotated_tensors": 205,
+    "sign_widths": [
+      1536,
+      2048,
+      4096,
+      6144,
+      12288
+    ],
+    "spot_roundtrip_max_abs_err": 5.21540641784668e-08,
+    "output_mib": 8844.03,
+    "elapsed_sec": 246.81
+  },
+  "identity_gate_f16": {
+    "base_file": "gemma-4-E2B-it-qat.F16.gguf",
+    "rotated_file": "gemma-4-E2B-it-qat.F16-hadamard.gguf",
+    "chunks": 8,
+    "ctx": 512,
+    "ppl_base": 54.223542,
+    "ppl_rotated": 55.822219,
+    "kld_mean": 4e-06,
+    "kld_p99": 4.7e-05,
+    "same_top_pct": 99.902,
+    "thresholds": {
+      "kld_mean_max": 0.001,
+      "same_top_min_pct": 99.5
+    },
+    "passed": true
+  },
+  "parity_gate_96_tokens": {
+    "model": "gemma-4-E2B-it-qat.F16.gguf",
+    "n_tokens": 96,
+    "cos_mean": 0.9999964833259583,
+    "cos_min": 0.999896228313446,
+    "top1_agree_pct": 100.0,
+    "max_abs_logit_diff": 0.08755123615264893,
+    "has_ple": true,
+    "n_kv_shared": 20,
+    "k_eq_v_layers": [],
+    "sliding_window": 512,
+    "note": "con n_tokens <= sliding_window la mascara SWA no se ejercita",
+    "threshold_cos": 0.999,
+    "passed": true
+  },
+  "parity_gate_640_tokens_swa": {
+    "model": "gemma-4-E2B-it-qat.F16.gguf",
+    "n_tokens": 640,
+    "cos_mean": 0.9999987483024597,
+    "cos_min": 0.9998963475227356,
+    "top1_agree_pct": 100.0,
+    "max_abs_logit_diff": 0.10265541076660156,
+    "has_ple": true,
+    "n_kv_shared": 20,
+    "k_eq_v_layers": [],
+    "sliding_window": 512,
+    "note": "con n_tokens <= sliding_window la mascara SWA no se ejercita",
+    "threshold_cos": 0.999,
+    "passed": true
+  },
+  "quality_32_chunks": {
+    "base": "gemma-4-E2B-it-qat.F16.gguf",
+    "chunks": 32,
+    "ctx": 512,
+    "ppl_base_f16": 38.2769,
+    "candidates": {
+      "n3a15_pq2": {
+        "file": "gemma-4-E2B-it-qat-N3A15-PQ2_0.gguf",
+        "file_mib": 2681.5,
+        "ngl": 99,
+        "ppl": 71.090856,
+        "ppl_base_in_run": 37.475042,
+        "kld_mean": 1.105601,
+        "kld_median": 0.632307,
+        "kld_p99": 6.531158,
+        "same_top_pct": 56.716,
+        "delta_vram_mib_sampled": 1494,
+        "seconds": 128.6
+      },
+      "google_q4_0": {
+        "file": "gemma-4-E2B_q4_0-it.gguf",
+        "file_mib": 3194.3,
+        "ngl": 99,
+        "ppl": 40.842352,
+        "ppl_base_in_run": 37.475042,
+        "kld_mean": 0.059161,
+        "kld_median": 0.029138,
+        "kld_p99": 0.47623,
+        "same_top_pct": 87.99,
+        "delta_vram_mib_sampled": 1761,
+        "seconds": 120.6
+      }
+    }
+  },
+  "packing_check_16_chunks": {
+    "base": "gemma-4-E2B-it-qat.F16.gguf",
+    "chunks": 16,
+    "ctx": 512,
+    "ppl_base_f16": 61.0601,
+    "candidates": {
+      "f16_n3a15_prepack": {
+        "file": "gemma-4-E2B-it-qat.F16-N3A15.gguf",
+        "file_mib": 8844.0,
+        "ngl": 0,
+        "ppl": 121.236899,
+        "ppl_base_in_run": 59.724494,
+        "kld_mean": 1.224638,
+        "kld_median": 0.760097,
+        "kld_p99": 6.931347,
+        "same_top_pct": 53.407,
+        "delta_vram_mib_sampled": 3,
+        "seconds": 431.9
+      },
+      "n3a15_pq2": {
+        "file": "gemma-4-E2B-it-qat-N3A15-PQ2_0.gguf",
+        "file_mib": 2681.5,
+        "ngl": 99,
+        "ppl": 122.535798,
+        "ppl_base_in_run": 59.724494,
+        "kld_mean": 1.23663,
+        "kld_median": 0.764325,
+        "kld_p99": 7.025,
+        "same_top_pct": 53.309,
+        "delta_vram_mib_sampled": 1494,
+        "seconds": 78.2
+      }
+    }
+  },
+  "gptq_run": {
+    "algo": "N3A-1.5 (orden lineal, alpha* ponderado por diag(H), ridge 0,08, Gauss-Seidel x3, g128, B=512)",
+    "total_seconds": 17379.8,
+    "seconds_layers_0_14_mean": 258.2,
+    "seconds_layers_15_34_mean": 675.3,
+    "final_layer_rel_err": 0.017177,
+    "max_rel_err": 0.26657,
+    "kv_donor_rel_diff_K": {
+      "13": 0.1246,
+      "14": 0.1741
+    },
+    "verify_output": {
+      "signs_identical": true,
+      "n_decoder_ternary": 205,
+      "n_untouched": 336,
+      "mean_zero_fraction": 0.4538
+    }
+  },
+  "packaging": {
+    "quant_size_mib": 2666.35,
+    "file_mib": 2681.54,
+    "guard": {
+      "DECODER_LINEAR": {
+        "PQ2_0": 205
+      },
+      "TOKEN_EMBD": {
+        "Q6_K": 1
+      },
+      "PER_LAYER_TOKEN_EMBD": {
+        "Q6_K": 1
+      },
+      "PLE_PROJECTIONS": {
+        "Q6_K": 70
+      },
+      "CONTINUOUS_OR_OTHER": {
+        "F32": 263,
+        "F16": 1
+      },
+      "leaked_pq2": 0
+    }
+  },
+  "qwen_context_b3_1b": {
+    "N3A-1": {
+      "kld": 1.3776,
+      "same_top": 47.06,
+      "ppl": 53.12,
+      "f16_ppl": 13.4057
+    },
+    "N3A-2": {
+      "kld": 1.4286,
+      "same_top": 47.5,
+      "ppl": 54.42
+    },
+    "Bonsai2_QAT": {
+      "kld": 0.5238,
+      "same_top": 64.46,
+      "ppl": 25.48
+    }
+  }
+}

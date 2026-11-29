@@ -31,7 +31,7 @@ flowchart LR
 | :--- | :--- | :---: | :---: | :--- |
 | **E0 + E1** | Infra `llama.cpp`/PrismML, telemetría `mWh/token` y baseline `Qwen3.5-2B` vs `Bonsai 2` | `4 + 4` | `H0`, `H1` | [Abrir E0–E1 (Infra & Baseline) →](e0-e1-infra-baseline.md) |
 | **E2** | Bit-packing `TQ1_0`/`TQ2_0`, *Fast Hadamard Transform* (`FHT`) y `GPTQ` CPU `g128` | `6` | `H2` | [Abrir E2 (Matemáticas & PTQ) →](e2-ptq-hadamard-gptq.md) |
-| **E3** | Anatomía `Gemma 4 E2B` (`PLE`, `lm_head`, KV `q4_0`), `GSM8K`/`IFEval`/`<|think|>` y Pareto | `5` | `H3` | [Abrir E3 (Gemma 4 & Evals) →](e3-gemma4-evals-pareto.md) |
+| **E3** | Anatomía `Gemma 4 E2B` (`PLE`, `lm_head`, KV `q4_0`), `GSM8K`/`IFEval`/`<|think|>` y Pareto · *ejecutado: PTQ con resultado negativo (`KLD 1,106`)* | `5` | `H3` | [Abrir E3 (Gemma 4 & Evals) →](e3-gemma4-evals-pareto.md) |
 | **E4** | Kernels desde cero: `gemv_tq2_0_dp4a` CUDA `sm_61` + `FHT 1024` + Vulkan GLSL/SPIR-V | `7` | `H4` | [Abrir E4 (Kernels CUDA & Vulkan) →](e4-kernels-cuda-vulkan.md) |
 | **E5 + E6** | API `< 8 W` en casa, *LogFit-Edge* heterogéneo, Dossier UMA y Bonus QAT (`STE + KL`) | `4 + 3` | `H5`, `H6` | [Abrir E5–E6 (Edge Server, UMA & QAT) →](e5-e6-edge-server-logfit-qat.md) |
 

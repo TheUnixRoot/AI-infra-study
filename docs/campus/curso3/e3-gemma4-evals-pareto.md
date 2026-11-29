@@ -2,6 +2,9 @@
 
 <span class="campus-pill pill-mob">[MOB]</span> <span class="campus-pill pill-loc-pc">[LOC-PC] CPU + GTX 1050</span> <span class="campus-pill pill-loc-and">[LOC-AND] Termux KV q4_0</span> <span class="campus-pill pill-agent">[AGENT]</span>
 
+!!! failure "Resultado real de este módulo (ejecutado): negativo"
+    El PTQ ternario N3A-1.5 sobre `Gemma 4 E2B` dio un `PQ2_0` de `2,62 GiB` con `PPL 71,09` (F16 `38,28`), `KLD 1,106` y `SameTop 56,7 %`, frente al `Q4_0` oficial (`KLD 0,059`, `SameTop 88,0 %`). El hito `H3` no se alcanzó y la línea se cerró. Pipeline, gates (identidad `KLD 4e-6`, paridad coseno `0,9999`), gráficas y lecciones: [`b3_2_gemma4_edge/README.md`](../../../b3_2_gemma4_edge/README.md) · anexo de metodología en el [playbook del Curso 3](../../temario/03-edge-ai-ternary-playbook.md).
+
 **Objetivo (`H3`):** Trasladar el pipeline Hadamard + GPTQ de `Qwen3.5-2B` a **`Gemma 4 E2B`**, respetando sus capas arquitectónicas críticas (*Per-Layer Embeddings*, torres multimodales y `lm_head`), empaquetar un modelo **`< 1 GB`**, y evaluarlo en la frontera de Pareto real (`KLD`, `GSM8K`, `IFEval`, JSON/`<|think|>`, `mWh/token`).
 
 ```mermaid

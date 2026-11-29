@@ -1,4 +1,4 @@
-# Informe de resultados: prácticas B1.1, B1.2, B1.3, B2.1 y B3.1b
+# Informe de resultados: prácticas B1.1, B1.2, B1.3, B2.1, B3.1b y B3.2e
 
 Learning path MLOps / ML Engineer (AI Infra). Repositorio: `TheUnixRoot/AI-infra-study`.
 Todas las cifras proceden de los artefactos de `artifacts/` generados por los runners reales del repo.
@@ -178,3 +178,42 @@ Resultados medidos en contenedor `ai-infra-study:llama-cuda12.6` (GTX 1050 2 GB 
 ![Escalera de ablación Hadamard en PQ2_0](artifacts/b3_1_ablation_ladder.png)
 
 Detalle completo, tabla completa por modelo (`PTQ1_0`, `Q4_K_M`, sonda `#21383`), explicación matemática y fuentes en [`b3_1_hadamard_bonsai/README.md`](b3_1_hadamard_bonsai/README.md).
+
+## 9. B3.2e — Gemma 4 E2B ternario con Hadamard + GPTQ (receta N3A-1.5): resultado negativo
+
+> Práctica completa, código, gates y lecciones: [`b3_2_gemma4_edge/README.md`](b3_2_gemma4_edge/README.md). Todos los datos: [`artifacts/b3_2_results.json`](artifacts/b3_2_results.json). Línea de investigación **cerrada con resultado negativo**.
+
+**Qué se hizo.** Se llevó a `Gemma 4 E2B` (QAT F16 limpio, 35 capas, 20 con KV compartido, PLE) el pipeline PTQ de B3.1b: rotación Hadamard `B=512` + GPTQ ternario `g128` en orden lineal con $\alpha^*$ ponderado por $\mathrm{diag}(H)$, proyección asimétrica ridge `0,08` y refinado Gauss-Seidel (receta **N3A-1.5**), calibración mixta `256×512` tokens y empaquetado a `PQ2_0` con `token_embd`, `per_layer_token_embd` y proyecciones PLE protegidos en `Q6_K`.
+
+| Verificación | Resultado |
+| :--- | :--- |
+| Gate de identidad F16 (Hadamard plegado, 8 chunks) | `KLD 4e-6`, `SameTop 99,90 %` |
+| Paridad forward Python vs `llama.cpp` (96 y 640 tokens; el segundo ejercita SWA) | coseno mín. `0,99990`, top-1 `100 %` |
+| GGUF cuantizado (`--verify-output`) | signos idénticos, 205 tensores ternarios g128, 336 intactos |
+| Guardia `PQ2_0` | 205 `PQ2_0`, PLE y embeddings en `Q6_K`, 0 fugas |
+| Corrida GPTQ completa | ~4,8 h (258 s/capa en 0–14; 675 s/capa en 15–34), Hessianos en CPU |
+
+**Calidad medida** (32 chunks `wikitext-2-raw`, ctx 512, referencia F16 `PPL 38,28`; ambos candidatos con `-ngl 99` en la GTX 1050):
+
+| Modelo | Fichero | PPL | Mean KLD | KLD p99 | SameTop | VRAM extra |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **N3A-1.5 `PQ2_0`** | 2,62 GiB | 71,09 | **1,106** | 6,53 | **56,7 %** | ~1,46 GiB |
+| `Q4_0` oficial de Google | 3,12 GiB | 40,84 | 0,059 | 0,48 | 88,0 % | ~1,72 GiB |
+
+![Calidad N3A-1.5 en Gemma 4 E2B](artifacts/b3_2_quality.png)
+
+![Composición del fichero y VRAM medida](artifacts/b3_2_footprint.png)
+
+![Deriva por capa y tiempo por capa](artifacts/b3_2_layer_trace.png)
+
+![Empaquetado PQ2_0: coste del paso F16 a PQ2_0](artifacts/b3_2_packing_check.png)
+
+**Conclusiones.**
+
+1. El PTQ ternario pierde un `+86 %` de PPL y deja `SameTop 56,7 %`: **inutilizable** frente al `Q4_0` oficial, que también cabe en la GTX 1050. No se cumple el hito `H3` (`< 1 GB` y calidad usable).
+2. **No es un bug del pipeline ni algo propio de Gemma:** con la misma receta `Qwen3.5-2B` dio `KLD 1,38` / `SameTop 47 %` (sección 8). El hueco hasta `Bonsai 2` (`KLD 0,52`) lo explica el post-entrenamiento QAT.
+3. **El empaquetado no es la causa:** con 16 chunks, F16 N3A-1.5 `KLD 1,2246` / `53,41 %` frente a `PQ2_0` `1,2366` / `53,31 %` (`+1 %`).
+4. `rel_err` por capa (subió a `0,27` y acabó en `0,017`) **no predijo** la calidad real; manda la `KLD` medida en `llama.cpp`.
+5. `E4B` no se ejecutó: la condición previa (poca pérdida en `E2B`) no se cumplió.
+
+**Limitaciones.** Wikitext-2 con 32 chunks (16 en el diagnóstico de empaquetado) mide perplejidad y KLD, no `GSM8K`/`IFEval`/tool-calls (no se lanzaron al ser la KLD ya inviable). La rama `k_eq_v` del pipeline no se ejercitó (E2B no la usa). El PPL del modo KLD de la referencia sale ~2 % por debajo del real (logits guardados comprimidos), por lo que se compara siempre contra el PPL real del F16. No se midió `tok/s` ni `mWh/token`.

@@ -261,13 +261,13 @@ Crea dos archivos en `quant/`:
 
 #### Micro-sprints (`5 × 20 min`)
 
-- `[ ]` **E3.1 `[MOB]` + `[LOC-PC]`:** Inspeccionar el `config.json` y los nombres de tensores de `Gemma 4 E2B` (versión BF16 y *checkpoint* QAT oficial). Mapear qué tensores pertenecen al *decoder* de texto, cuáles son **Per-Layer Embeddings (PLE)**, cuáles son *encoders* de visión/audio y cuáles son `RMSNorm` / `QK-Norm`. Documentar el mapa en `docs/03_gemma4_anatomy.md`.
-- `[ ]` **E3.2 `[LOC-PC]`:** Adaptar la lista de exclusiones de `quant/ternary_gptq.py` para `Gemma 4 E2B`:
+- `[x]` **E3.1 `[MOB]` + `[LOC-PC]`** *(hecho solo con el QAT F16; no se descargó el BF16)*: Inspeccionar el `config.json` y los nombres de tensores de `Gemma 4 E2B` (versión BF16 y *checkpoint* QAT oficial). Mapear qué tensores pertenecen al *decoder* de texto, cuáles son **Per-Layer Embeddings (PLE)**, cuáles son *encoders* de visión/audio y cuáles son `RMSNorm` / `QK-Norm`. Documentar el mapa en `docs/03_gemma4_anatomy.md`.
+- `[x]` **E3.2 `[LOC-PC]`** *(implementado en `b3_2_gemma4_edge/gptq_gemma4.py`)*: Adaptar la lista de exclusiones de `quant/ternary_gptq.py` para `Gemma 4 E2B`:
   - **Ternarizar (`g128` + Hadamard):** proyecciones `q/k/v/o_proj` y `gate/up/down_proj` del *decoder*.
   - **Dejar protegidos (`FP16` o `Q4_0`):** `vision_tower`, `audio_tower`, *Per-Layer Embeddings (PLE)* y `lm_head`.
-- `[ ]` **E3.3 `[LOC-PC]`:** Ejecutar el *pipeline* PTQ + Hadamard + GPTQ sobre `Gemma 4 E2B` (comparando partir desde el *checkpoint* BF16 vs. partir desde el *checkpoint* Gemma 4 QAT oficial) y empaquetar el resultado en GGUF ejecutable en `llama.cpp`.
-- `[ ]` **E3.4 `[AGENT]` + `[LOC-PC]`:** Configurar una mini-suite de evaluación rápida con `lm-evaluation-harness` (*subset* manejable en local: 200 muestras de `GSM8K`, `IFEval` y una batería propia de 30 prompts de JSON / *Tool Calling* y modo `<|think|>`). Evaluar tu `Gemma-4-E2B-Ternary` frente a `Gemma-4-E2B-Q4_0` y frente a `Bonsai 2 2B`.
-- `[ ]` **E3.5 `[LOC-AND]`:** Transferir tu `Gemma-4-E2B-Ternary` (`< 1 GB`) al móvil Android, activar KV-cache de 4 bits (`-ctk q4_0 -ctv q4_0`) y medir `tok/s`, RAM pico y `mWh/token` con `bench/measure_energy_and.sh`.
+- `[~]` **E3.3 `[LOC-PC]`** *(ejecutado sobre el QAT F16: GGUF `PQ2_0` de 2,62 GiB, no `< 1 GB`; calidad insuficiente)*: Ejecutar el *pipeline* PTQ + Hadamard + GPTQ sobre `Gemma 4 E2B` (comparando partir desde el *checkpoint* BF16 vs. partir desde el *checkpoint* Gemma 4 QAT oficial) y empaquetar el resultado en GGUF ejecutable en `llama.cpp`.
+- `[ ]` **E3.4 `[AGENT]` + `[LOC-PC]`** *(no ejecutado: la KLD ya era inviable; solo PPL/KLD/SameTop)*: Configurar una mini-suite de evaluación rápida con `lm-evaluation-harness` (*subset* manejable en local: 200 muestras de `GSM8K`, `IFEval` y una batería propia de 30 prompts de JSON / *Tool Calling* y modo `<|think|>`). Evaluar tu `Gemma-4-E2B-Ternary` frente a `Gemma-4-E2B-Q4_0` y frente a `Bonsai 2 2B`.
+- `[ ]` **E3.5 `[LOC-AND]`** *(no ejecutado)*: Transferir tu `Gemma-4-E2B-Ternary` (`< 1 GB`) al móvil Android, activar KV-cache de 4 bits (`-ctk q4_0 -ctv q4_0`) y medir `tok/s`, RAM pico y `mWh/token` con `bench/measure_energy_and.sh`.
 
 #### Ejercicios de papel y boli (`[MOB]`)
 
@@ -278,6 +278,26 @@ Crea dos archivos en `quant/`:
 
 - Modelo `Gemma-4-E2B-Ternary` (`< 1 GB`) ejecutándose en tu GTX 1050 y en tu móvil Android.
 - Gráfica/tabla de **frontera de Pareto** (Tamaño en MB y `mWh/token` en el eje X vs. `KLD` / puntuación `IFEval+GSM8K` en el eje Y) comparando `Gemma 4 E2B` (`Q4` vs. tu ternario) con `Qwen3.5-2B` y `Bonsai 2 2B`.
+
+---
+
+### Anexo — Resultado de campo del módulo `E3` (`Gemma 4 E2B`, ejecutado) y lecciones de metodología
+
+> Datos y código: [`b3_2_gemma4_edge/README.md`](../../b3_2_gemma4_edge/README.md) · [`artifacts/b3_2_results.json`](../../artifacts/b3_2_results.json). **El hito `H3` NO se alcanzó** y la línea se cerró con resultado negativo.
+
+**Qué salió.** El PTQ ternario N3A-1.5 (Hadamard `B=512` + GPTQ `g128` + ridge + Gauss-Seidel) sobre `Gemma 4 E2B` QAT produjo un `PQ2_0` de `2,62 GiB` con `PPL 71,09` (F16 `38,28`), `KLD 1,106` y `SameTop 56,7 %`, frente al `Q4_0` oficial (`3,12 GiB`, `PPL 40,84`, `KLD 0,059`, `SameTop 88,0 %`), que además cabe en la GTX 1050. Con la misma receta `Qwen3.5-2B` dio `KLD 1,38` / `SameTop 47 %`: **es el techo del PTQ ternario, no un bug**; el hueco hasta `Bonsai 2` (`KLD 0,52`) lo cierra el QAT (`E6`). El empaquetado a `PQ2_0` solo añadió `~1 %` de KLD. El hito de `< 1 GB` tampoco es alcanzable sin ternarizar también `token_embd` y el PLE, que en E2B pesan `~2,2 GiB` en `Q6_K` (la mayor parte, `1.838 MiB`, es `per_layer_token_embd`, que vive en RAM del host).
+
+**Qué se verificó bien (reutilizable).** Gate de identidad F16 (`KLD 4e-6`), paridad del forward Python contra `llama.cpp` (coseno `> 0,9999`, con 640 tokens para ejercitar SWA), comprobación de signos y ternariedad del GGUF y guardia `PQ2_0` contra fugas en PLE.
+
+**Lecciones de metodología (aplican a cualquier PTQ sub-2-bit):**
+
+1. **Gate de identidad antes de cuantizar** y **paridad del forward propio contra el motor** antes de cualquier corrida larga: en arquitecturas con KV compartido, PLE y softcap, un forward que diverja daría Hessianos erróneos sin avisar.
+2. **Mide la calidad en el motor de inferencia (KLD/PPL de `llama.cpp`), no en una métrica interna.** Aquí el error relativo por capa (`0,27` como máximo, `0,017` al final) no anticipó una KLD de `1,1`.
+3. **Compara siempre contra un baseline cuantizado oficial** (aquí `Q4_0`): decide si el esfuerzo compensa en lugar de mirar solo el F16.
+4. **Define el criterio de parada antes** (aquí: "si hay poca pérdida en `E2B`, hacer `E4B`"). Evitó gastar ~9 h de CPU y 16 GiB de descarga en `E4B`.
+5. **Guardas de empaquetado:** forzar `--tensor-type` para los tensores protegidos (PLE, embeddings) y auditar el GGUF resultante; `PQ2_0` es `ftype 141` pero **tipo de tensor `142`**.
+6. **Higiene de entorno:** `-ngl 0` no basta para evitar la GPU (`CUDA_VISIBLE_DEVICES=-1`); los binarios del fork enlazan `libggml-cuda` y necesitan `--gpus all` en contenedor aun para tokenizar; redirige todos los temporales a `D:` y borra los intermedios F16 tras empaquetar.
+7. **Un resultado negativo bien medido es un entregable válido:** delimita dónde acaba el PTQ y dónde empieza el QAT.
 
 ---
 
@@ -372,8 +392,8 @@ Copia esta tabla al `README.md` de `edge-ternary-lab` y ve completándola al cer
 | `Qwen3.5-2B` | `TQ1_0` (naive) | `~1.73` | `~550` | GTX 1050 CUDA | — | — | — | — | — | — | — |
 | `Bonsai 2 2B` | `PTQ1_0` / `PQ2_0` | `~1.73` | `~450` | GTX 1050 / Android | — | — | — | — | — | — | — |
 | `Qwen3.5-2B` (Tuyo) | Hadamard + GPTQ `g128` | `~1.73` | `~550` | GTX 1050 / Android | — | — | — | — | — | — | — |
-| `Gemma 4 E2B` | `Q4_0` (Oficial) | `~4.50` | — | GTX 1050 / Android | — | — | — | — | — | — | — |
-| `Gemma 4 E2B` (Tuyo) | Hadamard + GPTQ `g128` | `~1.9`* | `< 1000` | GTX 1050 / Android | — | — | — | — | — | — | — |
+| `Gemma 4 E2B` | `Q4_0` (Oficial) | `~4.50` | `3.194` (MiB) | GTX 1050 (`-ngl 99`) | — | — | `40,84` (F16 `38,28`) | `0,059` (`SameTop 88,0 %`) | — | — | — |
+| `Gemma 4 E2B` (Tuyo) | Hadamard + GPTQ `g128` (N3A-1.5, medido; PLE y embeddings en `Q6_K`) | `4,83` | `2.682` (MiB; ~829 MiB de pesos en VRAM + 1.838 MiB de PLE en RAM host) | GTX 1050 (`-ngl 99`) | — | — | `71,09` | `1,106` (`SameTop 56,7 %`): **no usable** | — | — | — |
 | `Gemma 4 E2B` (Tuyo) | Tu Kernel Vulkan/CUDA | `~1.9`* | `< 1000` | GTX 1050 / Android | — | — | — | — | — | — | — |
 
 *\*Incluye capas protegidas (`PLE`/`lm_head`) en mayor precisión.*
@@ -406,9 +426,9 @@ Copia esta tabla al `README.md` de `edge-ternary-lab` y ve completándola al cer
 | `E2.4` | `E2` | `quant/hadamard.py` + tests ortogonalidad y outliers | `[AGENT]` `[LOC-PC]` | `[ ]` |
 | `E2.5` | `E2` | `quant/ternary_gptq.py` layer-by-layer en CPU | `[AGENT]` `[LOC-PC]` | `[ ]` |
 | `E2.6` | `E2` | Cuantizar `Qwen3.5-2B` y comparar vs Bonsai 2 | `[LOC-PC]` | `[ ]` |
-| `E3.1` | `E3` | Anatomía `Gemma 4 E2B` (`PLE`, visión/audio, `QK-Norm`) | `[MOB]` `[LOC-PC]` | `[ ]` |
-| `E3.2` | `E3` | Reglas de exclusión `Gemma 4 E2B` en `ternary_gptq.py` | `[LOC-PC]` | `[ ]` |
-| `E3.3` | `E3` | PTQ+FHT+GPTQ sobre `Gemma 4 E2B` (BF16 vs QAT) → GGUF | `[LOC-PC]` | `[ ]` |
+| `E3.1` | `E3` | Anatomía `Gemma 4 E2B` (`PLE`, visión/audio, `QK-Norm`) | `[MOB]` `[LOC-PC]` | `[x]` |
+| `E3.2` | `E3` | Reglas de exclusión `Gemma 4 E2B` en `ternary_gptq.py` | `[LOC-PC]` | `[x]` |
+| `E3.3` | `E3` | PTQ+FHT+GPTQ sobre `Gemma 4 E2B` (BF16 vs QAT) → GGUF | `[LOC-PC]` | `[~]` |
 | `E3.4` | `E3` | Evals reales (`GSM8K`, `IFEval`, JSON/Tools, `<|think|>`) | `[AGENT]` `[LOC-PC]` | `[ ]` |
 | `E3.5` | `E3` | Despliegue Android `< 1 GB` + KV `q4_0` + `mWh/token` | `[LOC-AND]` | `[ ]` |
 | `E4.1` | `E4` | Equivalencias CUDA $\leftrightarrow$ Vulkan Compute (`subgroup`) | `[MOB]` | `[ ]` |

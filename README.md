@@ -54,11 +54,17 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 
 | ID | Unidad | Modo | Estado | Práctica |
 | :--- | :--- | :---: | :---: | :--- |
-| B3.1 | Teoría de cuantización (FP8/INT4/NVFP4) | \[MOB]\ | ⬜ | [Bloque 3](docs/campus/curso1/b3-cuantizacion-pareto.md) |
-| B3.1b | Cuantización extrema con Hadamard: Qwen3.5-2B vs Ternary-Bonsai-2-2B | \[LOC]\ | ✅ Completado (Docker + KV A/B/C) | [\3_1_hadamard_bonsai/\](b3_1_hadamard_bonsai/README.md) |
-| B3.2 | FP8 vs AWQ + KV-Cache FP8 | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](docs/campus/curso1/b3-cuantizacion-pareto.md) |
-| B3.3 | Speculative decoding | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](docs/campus/curso1/b3-cuantizacion-pareto.md) |
-| B3.4 | Evals de calidad y frontera de Pareto | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](docs/campus/curso1/b3-cuantizacion-pareto.md) |
+| B3.1 | Teoría de cuantización (FP8/INT4/NVFP4) | \[MOB]\ | ⬜ | [Bloque 3](docs/campus/curso1/b3-cuantizacion-pareto.md) |
+
+| B3.1b | Cuantización extrema con Hadamard: Qwen3.5-2B vs Ternary-Bonsai-2-2B | \[LOC]\ | ✅ Completado (Docker + KV A/B/C) | [\3_1_hadamard_bonsai/\](b3_1_hadamard_bonsai/README.md) |
+
+| B3.1c | Gemma 4 E2B ternario (Hadamard + GPTQ N3A-1.5), PTQ puro | \[LOC]\ | ❌ Resultado negativo documentado (`KLD 1,106`) | [`b3_2_gemma4_edge/`](b3_2_gemma4_edge/README.md) |
+| B3.2 | FP8 vs AWQ + KV-Cache FP8 | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](docs/campus/curso1/b3-cuantizacion-pareto.md) |
+
+| B3.3 | Speculative decoding | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](docs/campus/curso1/b3-cuantizacion-pareto.md) |
+
+| B3.4 | Evals de calidad y frontera de Pareto | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](docs/campus/curso1/b3-cuantizacion-pareto.md) |
+
 
 #### [Bloque 4: Inferencia distribuida, MoE y redes](docs/campus/curso1/b4-paralelismo-moe-nccl.md)
 
@@ -96,7 +102,7 @@ Extensión `B3-Edge` (`0 €`, 33 micro-sprints) que construye el repositorio `e
 | `E0` | Infra `llama.cpp`/PrismML + Termux + telemetría `mWh/token` (`H0`) | `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `4` | [Módulos E0–E1 →](docs/campus/curso3/e0-e1-infra-baseline.md) |
 | `E1` | Baseline `Qwen3.5-2B` vs `Ternary Bonsai 2 2B` + Roofline (`H1`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E0–E1 →](docs/campus/curso3/e0-e1-infra-baseline.md) |
 | `E2` | Packing base-3 `TQ1_0`, Hadamard (`FHT`) y `GPTQ` CPU capa a capa (`H2`) | `[MOB]` `[LOC-PC]` `[AGENT]` | `6` | [Módulo E2 →](docs/campus/curso3/e2-ptq-hadamard-gptq.md) |
-| `E3` | Portabilidad a `Gemma 4 E2B` (`< 1 GB`), `GSM8K`/`IFEval` y Pareto (`H3`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `5` | [Módulo E3 →](docs/campus/curso3/e3-gemma4-evals-pareto.md) |
+| `E3` | Portabilidad a `Gemma 4 E2B` (`< 1 GB`), `GSM8K`/`IFEval` y Pareto (`H3`) · **ejecutado en parte: PTQ N3A-1.5 con resultado negativo** ([resultados](b3_2_gemma4_edge/README.md)) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `5` | [Módulo E3 →](docs/campus/curso3/e3-gemma4-evals-pareto.md) |
 | `E4` | Kernels `GEMV` ternario `__dp4a` (`sm_61`), `FHT 1024` y Vulkan GLSL (`H4`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `7` | [Módulo E4 →](docs/campus/curso3/e4-kernels-cuda-vulkan.md) |
 | `E5` | API doméstica `< 8 W`, *LogFit-Edge* CPU+GPU, `Logfit` + Dossier UMA (`H5`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E5–E6 →](docs/campus/curso3/e5-e6-edge-server-logfit-qat.md) |
 | `E6` | Bonus opcional: QAT mínimo con `STE` + destilación KL en T4 (`H6`) | `[MOB]` `[AGENT]` `[LOC-PC]` | `3` | [Módulos E5–E6 →](docs/campus/curso3/e5-e6-edge-server-logfit-qat.md) |
@@ -132,6 +138,7 @@ Ediciones autocontenidas con infografías vectoriales, temario extendido, ejerci
 | B1.3 | `pin_memory` 2,1× en H2D; paso total 1,01× (domina el cómputo sin fusionar: fusión pendiente en B1.4) |
 | B2.1 | Llama-3-8B FP16: 26 peticiones de 8k tokens en L40S, 55 en H100 |
 | B3.1b | Hadamard + QAT (`Bonsai-2 PQ2_0`, `493 MiB`): **`70,1 tok/s`** y `PPL 25,48` (`KLD 0,524`) frente al colapso de `TQ1_0` (`PPL 1,93M`); Hadamard KV `q4_0` conserva calidad (`+0,031` PPL) pero `KV F16` es `+30 %` más rápido a `d=4096` en Pascal `sm_61` |
+| B3.1c | Gemma 4 E2B `PQ2_0` ternario PTQ (N3A-1.5, `2,62 GiB`): `PPL 71,09` (F16 `38,28`), `KLD 1,106`, `SameTop 56,7 %` frente a `Q4_0` oficial (`PPL 40,84`, `KLD 0,059`, `88,0 %`). Pipeline verificado (identidad `KLD 4e-6`, paridad coseno `0,9999`) pero calidad inutilizable: línea cerrada, ver [`b3_2_gemma4_edge/README.md`](b3_2_gemma4_edge/README.md) |
 
 Detalle, tablas y limitaciones: [`INFORME_RESULTADOS.md`](INFORME_RESULTADOS.md).
 
@@ -166,7 +173,9 @@ con `sudo shutdown -h +90`.
 ├── b1_3_profiling/        # B1.3 antipatrones y nsys
 ├── b2_1_kv_cache/         # B2.1 calculadora de KV-cache
 ├── b2_2_vllm_vs_sglang/   # B2.2 comparativa vLLM vs SGLang + FlashInfer ([PREP])
-├── b3_1_hadamard_bonsai/  # B3.1b Hadamard: Qwen3.5-2B vs Ternary-Bonsai-2-2B (Docker + KV A/B/C)
+├── b3_1_hadamard_bonsai/  # B3.1b Hadamard: Qwen3.5-2B vs Ternary-Bonsai-2-2B (Docker + KV A/B/C)
+├── b3_2_gemma4_edge/      # B3.1c/E3 Gemma 4 E2B ternario PTQ (N3A-1.5): pipeline, gates y resultado negativo
+
 ├── artifacts/             # Salidas JSON/CSV/TXT reales generadas por los runners
 ├── tests/                 # Suite unitaria offline (sin GPU)
 ├── tools/                 # Generador del sitio estático (MkDocs + KaTeX)

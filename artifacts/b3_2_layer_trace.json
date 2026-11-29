@@ -1,0 +1,184 @@
+{
+  "layers": [
+    {
+      "layer": 0,
+      "seconds": 225.9,
+      "rel_err": 0.010798
+    },
+    {
+      "layer": 1,
+      "seconds": 238.6,
+      "rel_err": 0.021568
+    },
+    {
+      "layer": 2,
+      "seconds": 248.3,
+      "rel_err": 0.087462
+    },
+    {
+      "layer": 3,
+      "seconds": 242.3,
+      "rel_err": 0.046638
+    },
+    {
+      "layer": 4,
+      "seconds": 302.2,
+      "rel_err": 0.037328
+    },
+    {
+      "layer": 5,
+      "seconds": 245.5,
+      "rel_err": 0.054115
+    },
+    {
+      "layer": 6,
+      "seconds": 244.8,
+      "rel_err": 0.069816
+    },
+    {
+      "layer": 7,
+      "seconds": 245.1,
+      "rel_err": 0.096654
+    },
+    {
+      "layer": 8,
+      "seconds": 244.1,
+      "rel_err": 0.078947
+    },
+    {
+      "layer": 9,
+      "seconds": 304.3,
+      "rel_err": 0.16545
+    },
+    {
+      "layer": 10,
+      "seconds": 253.3,
+      "rel_err": 0.20047
+    },
+    {
+      "layer": 11,
+      "seconds": 254.1,
+      "rel_err": 0.26657
+    },
+    {
+      "layer": 12,
+      "seconds": 250.0,
+      "rel_err": 0.13032
+    },
+    {
+      "layer": 13,
+      "seconds": 255.7,
+      "rel_err": 0.12621
+    },
+    {
+      "layer": 14,
+      "seconds": 319.4,
+      "rel_err": 0.065025
+    },
+    {
+      "layer": 15,
+      "seconds": 664.4,
+      "rel_err": 0.058833
+    },
+    {
+      "layer": 16,
+      "seconds": 663.1,
+      "rel_err": 0.053672
+    },
+    {
+      "layer": 17,
+      "seconds": 663.6,
+      "rel_err": 0.054095
+    },
+    {
+      "layer": 18,
+      "seconds": 659.4,
+      "rel_err": 0.040516
+    },
+    {
+      "layer": 19,
+      "seconds": 725.1,
+      "rel_err": 0.11435
+    },
+    {
+      "layer": 20,
+      "seconds": 664.1,
+      "rel_err": 0.090577
+    },
+    {
+      "layer": 21,
+      "seconds": 664.7,
+      "rel_err": 0.07997
+    },
+    {
+      "layer": 22,
+      "seconds": 662.8,
+      "rel_err": 0.064323
+    },
+    {
+      "layer": 23,
+      "seconds": 660.4,
+      "rel_err": 0.069172
+    },
+    {
+      "layer": 24,
+      "seconds": 717.9,
+      "rel_err": 0.088148
+    },
+    {
+      "layer": 25,
+      "seconds": 666.7,
+      "rel_err": 0.094276
+    },
+    {
+      "layer": 26,
+      "seconds": 664.2,
+      "rel_err": 0.075548
+    },
+    {
+      "layer": 27,
+      "seconds": 664.2,
+      "rel_err": 0.052925
+    },
+    {
+      "layer": 28,
+      "seconds": 666.2,
+      "rel_err": 0.032845
+    },
+    {
+      "layer": 29,
+      "seconds": 727.0,
+      "rel_err": 0.041469
+    },
+    {
+      "layer": 30,
+      "seconds": 669.0,
+      "rel_err": 0.038591
+    },
+    {
+      "layer": 31,
+      "seconds": 661.3,
+      "rel_err": 0.036784
+    },
+    {
+      "layer": 32,
+      "seconds": 659.8,
+      "rel_err": 0.038146
+    },
+    {
+      "layer": 33,
+      "seconds": 661.1,
+      "rel_err": 0.034851
+    },
+    {
+      "layer": 34,
+      "seconds": 721.2,
+      "rel_err": 0.017177
+    }
+  ],
+  "kv_donor_rel_diff_K": {
+    "13": 0.1246,
+    "14": 0.1741
+  },
+  "note": "rel_err = ||X_q - X_fp||^2 / ||X_fp||^2 sobre la trayectoria de calibracion (256x512 tokens); capas 0-14: FFN 6144; capas 15-34: FFN 12288 y KV compartido (donantes 13 y 14)."
+}
