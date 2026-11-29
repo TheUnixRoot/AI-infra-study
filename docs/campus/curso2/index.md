@@ -4,6 +4,10 @@
   <p>4 bloques (<code>CHAT-B1</code> a <code>CHAT-B4</code>) y 12 unidades ejecutadas en micro-sprints de 20 minutos para construir el proyecto integrador <code>agentic-platform-golden-path</code>: Databricks Mosaic AI, MLflow 3, Unity Catalog, Evals, RAG, Seldon/Knative/Istio/ArgoCD/Crossplane y SRE.</p>
 </div>
 
+!!! abstract "Dentro del Máster: Módulo 3 · Especialidad B"
+    Asignaturas **B1** Databricks/MLflow/gobernanza · **B2** Evaluación agéntica y RAG · **B3** Serving cloud-native y GitOps · **B4** Operación multi-región. B2.3 (OTel/FinOps) y B4.1 (SLOs y capacity) se imparten en el **Tronco Común** (TC4); B4.3 (preparación de entrevista) pasa al **Practicum**.
+    Mapa completo, fuente canónica de cada tema y orden de estudio en el [Plan de Estudios (Máster)](../../temario/04-plan-de-estudios-master.md).
+
 ## Mapa de Dependencias (`agentic-platform-golden-path`)
 
 ```mermaid

@@ -4,6 +4,10 @@
   <p>7 módulos (<code>E0</code>–<code>E6</code>) y 33 micro-sprints de 20 minutos a presupuesto <strong>0 €</strong> para replicar el rendimiento de <strong>Ternary Bonsai (PrismML)</strong> sobre <code>Qwen3.5-2B</code> → <code>Gemma 4 E2B</code>, programar kernels <code>GEMV</code> y <code>FHT</code> en CUDA <code>sm_61</code> y Vulkan Compute (GLSL), y desplegar inferencia doméstica <code>&lt; 8 W</code> + Dossier HPAC/UMA.</p>
 </div>
 
+!!! abstract "Dentro del Máster: Módulo 4 · Especialidad C"
+    Asignaturas **C1** Infraestructura edge y energía · **C2** Cuantización sub-2-bit (teoría compartida con A3) · **C3** Kernels portables (continúa A1) · **C4** Producto edge y QAT. E3 (resultado negativo) es además el caso de estudio de **TC3**; E5.3 (README de `Logfit`) pasa al **Practicum**.
+    Mapa completo, fuente canónica de cada tema y orden de estudio en el [Plan de Estudios (Máster)](../../temario/04-plan-de-estudios-master.md).
+
 ## Grafo de Módulos e Hitos (`edge-ternary-lab`)
 
 ```mermaid

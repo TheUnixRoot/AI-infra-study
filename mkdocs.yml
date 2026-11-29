@@ -47,51 +47,52 @@ theme:
 nav:
   - Campus:
       - Inicio y Mapa General: README.md
+      - "Plan de Estudios (Máster): módulos y asignaturas": docs/temario/04-plan-de-estudios-master.md
       - Tour del Campus y Rutas de Estudio: docs/campus/index.md
       - Mi Progreso y Handover (20 min): docs/campus/progreso.md
       - Biblioteca PDF y Fuentes Typst: docs/campus/biblioteca-pdf.md
-  - Tronco Común:
-      - 6 Pilares y Sistema Operativo: docs/campus/tronco-comun.md
-      - Mapa Comparativo (Referencia): docs/temario/02-tronco-comun-y-itinerarios.md
-  - "Curso 1 · AI Infra":
-      - Portal del Curso 1: docs/campus/curso1/index.md
-      - B1 · GPU, CUDA C++ y Profiling: docs/campus/curso1/b1-arquitectura-cuda.md
-      - B2 · Motores, KV-Cache y Agentes: docs/campus/curso1/b2-motores-kv-cache.md
-      - B3 · Cuantización y SpecDecode: docs/campus/curso1/b3-cuantizacion-pareto.md
-      - B4 · Paralelismo, MoE y NCCL: docs/campus/curso1/b4-paralelismo-moe-nccl.md
-      - B5 · Benchmarking y Clústeres: docs/campus/curso1/b5-cluster-benchmarking.md
+      - Informe de Resultados Reales (GTX 1050): INFORME_RESULTADOS.md
+  - "M0 · Nivelación":
+      - "M0.2 · Coding Gym en vivo (35 problemas)": docs/campus/bootcamp/gym.md
+      - "M0.2 · Coding Gym: CLI y uso local": ai_infra_bootcamp/01_coding_gym/README.md
+      - "M0.3 · Método: micro-sprints y Tronco": docs/campus/tronco-comun.md
+  - "M1 · Tronco Común":
+      - "Mapa comparativo de itinerarios": docs/temario/02-tronco-comun-y-itinerarios.md
+      - "TC1 · Lab B1.1 Roofline, strides y .contiguous()": b1_1_strides/README.md
+      - "TC1 · Lab B1.3 Profiling con nsys": b1_3_profiling/README.md
+      - "TC2 · Lab B2.1 Calculadora KV-Cache": b2_1_kv_cache/README.md
+  - "M2 · Esp. A · AI Infra":
+      - Portal de la Especialidad A: docs/campus/curso1/index.md
+      - "B1 · GPU, CUDA C++ y Profiling (TC1 + A1)": docs/campus/curso1/b1-arquitectura-cuda.md
+      - "A1 · Lab B1.2 CUDA C++ (GEMM y Softmax)": b1_2_cuda_gemm/README.md
+      - "B2 · Motores, KV-Cache y Agentes (TC2 + A2)": docs/campus/curso1/b2-motores-kv-cache.md
+      - "A2 · Lab B2.2 vLLM vs SGLang (+ kit cloud)": b2_2_vllm_vs_sglang/README.md
+      - "B3 · Cuantización y SpecDecode (A3 + TC3)": docs/campus/curso1/b3-cuantizacion-pareto.md
+      - "B4 · Paralelismo, MoE y NCCL (A4)": docs/campus/curso1/b4-paralelismo-moe-nccl.md
+      - "B5 · Benchmarking y Clústeres (TC3 + A5)": docs/campus/curso1/b5-cluster-benchmarking.md
       - Playbook Maestro (Curso 1): docs/temario/00-master-playbook.md
-  - "Curso 2 · Agentic MLOps":
-      - Portal del Curso 2: docs/campus/curso2/index.md
-      - B1 · Databricks, MLflow 3 y Unity Catalog: docs/campus/curso2/b1-databricks-mlflow-uc.md
-      - B2 · Evals, RAG Health y OTel/FinOps: docs/campus/curso2/b2-evals-rag-observabilidad.md
-      - B3 · Seldon, Istio, ArgoCD y Crossplane: docs/campus/curso2/b3-serving-gitops-crossplane.md
-      - B4 · SRE SLOs, GameDay y Multi-Región: docs/campus/curso2/b4-sre-slos-multiregion.md
+  - "M3 · Esp. B · MLOps":
+      - Portal de la Especialidad B: docs/campus/curso2/index.md
+      - "B1 · Databricks, MLflow 3 y Unity Catalog": docs/campus/curso2/b1-databricks-mlflow-uc.md
+      - "B2 · Evals, RAG Health y OTel/FinOps (B2 + TC4)": docs/campus/curso2/b2-evals-rag-observabilidad.md
+      - "B3 · Seldon, Istio, ArgoCD y Crossplane": docs/campus/curso2/b3-serving-gitops-crossplane.md
+      - "B4 · SRE SLOs, GameDay y Multi-Región (TC4 + B4)": docs/campus/curso2/b4-sre-slos-multiregion.md
       - Playbook Maestro (Curso 2): docs/temario/01-agentic-mlops-playbook.md
-  - "Curso 3 · Edge-AI":
-      - Portal del Curso 3: docs/campus/curso3/index.md
+  - "M4 · Esp. C · Edge-AI":
+      - Portal de la Especialidad C: docs/campus/curso3/index.md
       - E0–E1 · Infra, mWh/tok y Baseline: docs/campus/curso3/e0-e1-infra-baseline.md
       - E2 · Packing, Hadamard y GPTQ CPU: docs/campus/curso3/e2-ptq-hadamard-gptq.md
-      - E3 · Gemma 4 E2B y Calidad Real: docs/campus/curso3/e3-gemma4-evals-pareto.md
+      - "C2 · Lab B3.1b Hadamard y Bonsai 2": b3_1_hadamard_bonsai/README.md
+      - "E3 · Gemma 4 E2B y Calidad Real (caso de TC3)": docs/campus/curso3/e3-gemma4-evals-pareto.md
+      - "C2 · Lab B3.1c Gemma 4 E2B ternario (resultado negativo)": b3_2_gemma4_edge/README.md
       - E4 · Kernels CUDA sm_61 y Vulkan: docs/campus/curso3/e4-kernels-cuda-vulkan.md
       - E5–E6 · Casa <8W, UMA y Bonus QAT: docs/campus/curso3/e5-e6-edge-server-logfit-qat.md
       - Playbook Maestro (Curso 3): docs/temario/03-edge-ai-ternary-playbook.md
-  - Labs y Resultados:
-      - Informe GTX 1050 (Resultados Reales): INFORME_RESULTADOS.md
-      - B1.1 Strides y .contiguous(): b1_1_strides/README.md
-      - B1.2 CUDA C++ (GEMM y Softmax): b1_2_cuda_gemm/README.md
-      - B1.3 Profiling con nsys: b1_3_profiling/README.md
-      - B2.1 Calculadora KV-Cache: b2_1_kv_cache/README.md
-
-      - B2.2 vLLM vs SGLang ([PREP]): b2_2_vllm_vs_sglang/README.md
-
-      - B3.1b Hadamard y Bonsai 2: b3_1_hadamard_bonsai/README.md
-      - B3.1c Gemma 4 E2B ternario (resultado negativo): b3_2_gemma4_edge/README.md
-
+  - "M5 · Practicum":
+      - "Mapa y Plan de Navidades (14 días)": ai_infra_bootcamp/README.md
+      - Mi Progreso del Bootcamp: ai_infra_bootcamp/PROGRESS.md
   - Guías y Entorno:
-
       - Configuración por SO (Win/Linux/WSL2/Docker/Termux): AGENTS.md
-
 
 markdown_extensions:
   - tables
@@ -119,8 +120,10 @@ markdown_extensions:
 extra_javascript:
   - docs/javascripts/katex.js
   - docs/javascripts/campus.js
+  - docs/javascripts/gym.js
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js
 extra_css:
   - docs/stylesheets/campus.css
+  - docs/stylesheets/gym.css
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css

@@ -4,6 +4,10 @@
   <p>5 bloques y 20 unidades didácticas (`B1.1`–`B5.4`) para dominar memoria GPU, kernels CUDA/Triton, motores vLLM/SGLang/TensorRT-LLM, cuantización FP8, MoE/NCCL y benchmarking reproducible de clústeres.</p>
 </div>
 
+!!! abstract "Dentro del Máster: Módulo 2 · Especialidad A"
+    Asignaturas **A1** Programación GPU · **A2** Motores de serving · **A3** Cuantización · **A4** Distribuido y NCCL · **A5** Operación de clústeres GPU. B1.1/B1.3 y B2.1 se imparten en el **Tronco Común** (TC1, TC2), y B3.4/B5.1 en **TC3**. Las fichas de repaso del Bootcamp (guías 01–04) y los labs cloud (vLLM, `nccl-tests`, K8s GPU) son prácticas de este curso, no contenido aparte.
+    Mapa completo, fuente canónica de cada tema y orden de estudio en el [Plan de Estudios (Máster)](../../temario/04-plan-de-estudios-master.md).
+
 ## Grafo de Dependencias y Proyectos del Curso 1
 
 ```mermaid

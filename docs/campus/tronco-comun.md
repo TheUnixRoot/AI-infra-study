@@ -1,5 +1,10 @@
 # Tronco Común: Lo Común, Lo Específico y Sistema Operativo
 
+!!! abstract "Dentro del Máster: Módulo 1 · Tronco Común"
+    Los 6 pilares son **competencias transversales**. Se enseñan en cuatro asignaturas con contenido propio: **TC1** Rendimiento GPU (pilar 4),
+    **TC2** Física de la inferencia (pilar 1), **TC3** Metodología, evals y Pareto (pilar 3) y **TC4** Observabilidad, SRE y economía (pilar 4).
+    El pilar 2 se trabaja en A2/B2, el 5 en A5/B3 y el 6 (método) en M0.3. Ver el [Plan de Estudios](../temario/04-plan-de-estudios-master.md).
+
 Partiendo de un perfil **Senior DevOps / SRE** (Kubernetes, CI/CD, IaC en AWS/Azure, gestión de secretos/identidades, SLOs, Prometheus/Grafana) más base en sistemas C++/CUDA (`LogFit` + `B1.1`–`B2.1`), los **tres cursos** comparten ~35–40 % de fundamentos invariantes (**Tronco Común de 6 Pilares**) y divergen con precisión en sus especializaciones: **Datacenter GPU** (Curso 1), **Enterprise Agentic Platform** (Curso 2) y **Edge-AI Sub-2-Bit & Portable Kernels** (Curso 3).
 
 ## Arquitectura Unificada de los Tres Cursos

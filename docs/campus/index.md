@@ -4,25 +4,35 @@
   <p>Tres especializaciones técnicas diseñadas sobre un <strong>Tronco Común de 6 pilares</strong>, combinando micro-sprints de 20 minutos, laboratorios reproducibles en local/móvil y manuales PDF compilados en Typst.</p>
 </div>
 
-## Mapa de Especialización del Campus
+## Plan de Estudios: un único Máster
+
+Todo el campus es **un solo plan de estudios** con módulos y asignaturas: cada tema tiene una fuente canónica y el resto la enlaza.
+Detalle completo, registro de solapes y orden recomendado en el [Plan de Estudios (Máster)](../temario/04-plan-de-estudios-master.md).
 
 ```mermaid
 flowchart TB
-    BASE["Baseline Técnico<br/>Senior DevOps/SRE + Fundamentos C++/CUDA"] --> TC["TRONCO COMÚN (6 Pilares)<br/>Prefill/Decode · KV-Cache · Evals/Pareto · Trazabilidad/FinOps · Portabilidad · Micro-sprints 20m"]
-    TC --> C1["⚙️ CURSO 1: AI Infrastructure & GPU Systems<br/>CUDA C++ · Triton · vLLM/SGLang · FP8 · MoE/NCCL · Cluster Burn-in"]
-    TC --> C2["🤖 CURSO 2: Enterprise MLOps & Agentic Platform<br/>Databricks · MLflow 3 · Unity Catalog · RAG Health · Seldon/Istio/Argo · SRE"]
-    TC --> C3["📱 CURSO 3: Edge-AI Sub-2-Bit & Portable Kernels<br/>Bonsai 2 · Hadamard + GPTQ CPU · Gemma 4 E2B · CUDA __dp4a + Vulkan GLSL · <8W"]
-    C1 <-->|"Enganche B2/B3 ↔ B3-Edge (0 EUR)"| C3
-    C1 --> P1["Portfolio: agentic-inference-opt-lab + gpu-cluster-acceptance-profiler"]
-    C2 --> P2["Portfolio: agentic-platform-golden-path (Audit-Ready + GitOps)"]
-    C3 --> P3["Portfolio: edge-ternary-lab + Logfit + Dossier UMA (Rafael Asenjo)"]
+    M0["M0 · Nivelación<br/>Linux/SRE · Algoritmia (Coding Gym) · Método"] --> M1["M1 · Tronco Común<br/>TC1 Rendimiento GPU · TC2 Física de la inferencia<br/>TC3 Metodología y evals · TC4 Observabilidad, SRE y economía"]
+    M1 --> A["M2 · Especialidad A · AI Infrastructure & GPU (Curso 1)"]
+    M1 --> B["M3 · Especialidad B · Agentic MLOps (Curso 2)"]
+    M1 --> C["M4 · Especialidad C · Edge-AI y kernels (Curso 3)"]
+    A <-.->|"kernels y cuantización compartidos"| C
+    A & B & C --> P["M5 · Practicum · Bootcamp de entrevistas<br/>coding de sistemas · troubleshooting · system design · portfolio"]
+    P --> TFM["TFM · proyecto de portfolio"]
 ```
 
 ## Elige tu Itinerario o Sección
 
 <div class="grid cards" markdown>
 
--   **🧭 Tronco Común (Empezar aquí)**
+-   **🎓 Plan de Estudios (Empezar aquí)**
+
+    ---
+
+    Módulos, asignaturas, horas estimadas, **fuente canónica de cada tema** y orden recomendado de estudio.
+
+    [Ver el Plan de Estudios →](../temario/04-plan-de-estudios-master.md)
+
+-   **🧭 Tronco Común**
 
     ---
 
@@ -61,6 +71,14 @@ flowchart TB
     Descarga los manuales de nivel Máster en **PDF** (y código fuente Typst), marca unidades completadas en los 3 cursos y genera bloques **Handover**.
 
     [Biblioteca PDF](biblioteca-pdf.md) · [Mi Progreso](progreso.md)
+
+-   **🏋️ Practicum · Bootcamp de entrevistas**
+
+    ---
+
+    Coding Gym en vivo (35 problemas con tests en el navegador), fichas de repaso para el móvil y plan intensivo de 14 días.
+
+    [Coding Gym →](bootcamp/gym.md) · [Plan del Bootcamp](../../ai_infra_bootcamp/README.md)
 
 </div>
 
