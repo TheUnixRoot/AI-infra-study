@@ -1,0 +1,825 @@
+{
+ "version": 1,
+ "problems": [
+  {
+   "id": "p01",
+   "slug": "p01_two_sum",
+   "title": "Two Sum",
+   "block": "A",
+   "topic": "Arrays y Hashmaps",
+   "difficulty": "easy",
+   "minutes": 15,
+   "complexity": "O(n) tiempo · O(n) memoria",
+   "docs": [
+    {
+     "title": "Python · dict (tipo mapping)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#dict"
+    },
+    {
+     "title": "Python · enumerate()",
+     "url": "https://docs.python.org/3/library/functions.html#enumerate"
+    },
+    {
+     "title": "Python Wiki · TimeComplexity de las operaciones",
+     "url": "https://wiki.python.org/moin/TimeComplexity"
+    }
+   ]
+  },
+  {
+   "id": "p02",
+   "slug": "p02_group_anagrams",
+   "title": "Group Anagrams",
+   "block": "A",
+   "topic": "Arrays y Hashmaps",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n·k log k) u O(n·k)",
+   "docs": [
+    {
+     "title": "Python · collections.defaultdict",
+     "url": "https://docs.python.org/3/library/collections.html#collections.defaultdict"
+    },
+    {
+     "title": "Python · sorted() y HOWTO de ordenación",
+     "url": "https://docs.python.org/3/howto/sorting.html"
+    },
+    {
+     "title": "Python · métodos de str",
+     "url": "https://docs.python.org/3/library/stdtypes.html#string-methods"
+    }
+   ]
+  },
+  {
+   "id": "p03",
+   "slug": "p03_top_k_frequent",
+   "title": "Top K Frequent Elements",
+   "block": "A",
+   "topic": "Arrays y Hashmaps",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n) con buckets · O(n log k) con heap",
+   "docs": [
+    {
+     "title": "Python · collections.Counter",
+     "url": "https://docs.python.org/3/library/collections.html#collections.Counter"
+    },
+    {
+     "title": "Python · heapq (cola de prioridad)",
+     "url": "https://docs.python.org/3/library/heapq.html"
+    },
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    }
+   ]
+  },
+  {
+   "id": "p04",
+   "slug": "p04_product_except_self",
+   "title": "Product of Array Except Self",
+   "block": "A",
+   "topic": "Arrays y Hashmaps",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n) tiempo · O(1) memoria extra (sin contar la salida)",
+   "docs": [
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    },
+    {
+     "title": "Python · itertools.accumulate",
+     "url": "https://docs.python.org/3/library/itertools.html#itertools.accumulate"
+    },
+    {
+     "title": "Python Wiki · TimeComplexity de las operaciones",
+     "url": "https://wiki.python.org/moin/TimeComplexity"
+    }
+   ]
+  },
+  {
+   "id": "p05",
+   "slug": "p05_longest_consecutive",
+   "title": "Longest Consecutive Sequence",
+   "block": "A",
+   "topic": "Arrays y Hashmaps",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n) tiempo",
+   "docs": [
+    {
+     "title": "Python · set y frozenset",
+     "url": "https://docs.python.org/3/library/stdtypes.html#set-types-set-frozenset"
+    },
+    {
+     "title": "Python Wiki · TimeComplexity de las operaciones",
+     "url": "https://wiki.python.org/moin/TimeComplexity"
+    }
+   ]
+  },
+  {
+   "id": "p06",
+   "slug": "p06_three_sum",
+   "title": "3Sum",
+   "block": "A",
+   "topic": "Two Pointers y Sliding Window",
+   "difficulty": "medium",
+   "minutes": 25,
+   "complexity": "O(n²) tiempo",
+   "docs": [
+    {
+     "title": "Python · sorted() y HOWTO de ordenación",
+     "url": "https://docs.python.org/3/howto/sorting.html"
+    },
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    },
+    {
+     "title": "Python Wiki · TimeComplexity de las operaciones",
+     "url": "https://wiki.python.org/moin/TimeComplexity"
+    }
+   ]
+  },
+  {
+   "id": "p07",
+   "slug": "p07_container_most_water",
+   "title": "Container With Most Water",
+   "block": "A",
+   "topic": "Two Pointers y Sliding Window",
+   "difficulty": "medium",
+   "minutes": 15,
+   "complexity": "O(n) tiempo · O(1) memoria",
+   "docs": [
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    },
+    {
+     "title": "Python · math (ceil, inf…)",
+     "url": "https://docs.python.org/3/library/math.html"
+    }
+   ]
+  },
+  {
+   "id": "p08",
+   "slug": "p08_longest_substring_no_repeat",
+   "title": "Longest Substring Without Repeating Characters",
+   "block": "A",
+   "topic": "Two Pointers y Sliding Window",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n) tiempo",
+   "docs": [
+    {
+     "title": "Python · dict (tipo mapping)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#dict"
+    },
+    {
+     "title": "Python · métodos de str",
+     "url": "https://docs.python.org/3/library/stdtypes.html#string-methods"
+    },
+    {
+     "title": "Python Wiki · TimeComplexity de las operaciones",
+     "url": "https://wiki.python.org/moin/TimeComplexity"
+    }
+   ]
+  },
+  {
+   "id": "p09",
+   "slug": "p09_min_window_substring",
+   "title": "Minimum Window Substring",
+   "block": "A",
+   "topic": "Two Pointers y Sliding Window",
+   "difficulty": "hard",
+   "minutes": 30,
+   "complexity": "O(n + m) tiempo",
+   "docs": [
+    {
+     "title": "Python · collections.Counter",
+     "url": "https://docs.python.org/3/library/collections.html#collections.Counter"
+    },
+    {
+     "title": "Python · dict (tipo mapping)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#dict"
+    },
+    {
+     "title": "Python · métodos de str",
+     "url": "https://docs.python.org/3/library/stdtypes.html#string-methods"
+    }
+   ]
+  },
+  {
+   "id": "p10",
+   "slug": "p10_valid_parentheses",
+   "title": "Valid Parentheses",
+   "block": "A",
+   "topic": "Stacks, Queues y Heaps",
+   "difficulty": "easy",
+   "minutes": 10,
+   "complexity": "O(n) tiempo · O(n) memoria",
+   "docs": [
+    {
+     "title": "Python Tutorial · listas como pilas",
+     "url": "https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-stacks"
+    },
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    }
+   ]
+  },
+  {
+   "id": "p11",
+   "slug": "p11_daily_temperatures",
+   "title": "Daily Temperatures (monotonic stack)",
+   "block": "A",
+   "topic": "Stacks, Queues y Heaps",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n) tiempo",
+   "docs": [
+    {
+     "title": "Python Tutorial · listas como pilas",
+     "url": "https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-stacks"
+    },
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    },
+    {
+     "title": "Python Wiki · TimeComplexity de las operaciones",
+     "url": "https://wiki.python.org/moin/TimeComplexity"
+    }
+   ]
+  },
+  {
+   "id": "p12",
+   "slug": "p12_kth_largest_stream",
+   "title": "Kth Largest Element in a Stream",
+   "block": "A",
+   "topic": "Stacks, Queues y Heaps",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(log k) por inserción",
+   "docs": [
+    {
+     "title": "Python · heapq (cola de prioridad)",
+     "url": "https://docs.python.org/3/library/heapq.html"
+    },
+    {
+     "title": "Python Wiki · TimeComplexity de las operaciones",
+     "url": "https://wiki.python.org/moin/TimeComplexity"
+    }
+   ]
+  },
+  {
+   "id": "p13",
+   "slug": "p13_median_finder",
+   "title": "Find Median from Data Stream",
+   "block": "A",
+   "topic": "Stacks, Queues y Heaps",
+   "difficulty": "hard",
+   "minutes": 30,
+   "complexity": "O(log n) por inserción · O(1) mediana",
+   "docs": [
+    {
+     "title": "Python · heapq (cola de prioridad)",
+     "url": "https://docs.python.org/3/library/heapq.html"
+    },
+    {
+     "title": "Python Wiki · TimeComplexity de las operaciones",
+     "url": "https://wiki.python.org/moin/TimeComplexity"
+    }
+   ]
+  },
+  {
+   "id": "p14",
+   "slug": "p14_search_rotated",
+   "title": "Search in Rotated Sorted Array",
+   "block": "A",
+   "topic": "Binary Search",
+   "difficulty": "medium",
+   "minutes": 25,
+   "complexity": "O(log n) tiempo",
+   "docs": [
+    {
+     "title": "Python · bisect (búsqueda binaria)",
+     "url": "https://docs.python.org/3/library/bisect.html"
+    },
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    }
+   ]
+  },
+  {
+   "id": "p15",
+   "slug": "p15_min_eating_speed",
+   "title": "Koko Eating Bananas (búsqueda binaria sobre la respuesta)",
+   "block": "A",
+   "topic": "Binary Search",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n log m) tiempo",
+   "docs": [
+    {
+     "title": "Python · math (ceil, inf…)",
+     "url": "https://docs.python.org/3/library/math.html"
+    },
+    {
+     "title": "Python · bisect (búsqueda binaria)",
+     "url": "https://docs.python.org/3/library/bisect.html"
+    }
+   ]
+  },
+  {
+   "id": "p16",
+   "slug": "p16_time_map",
+   "title": "Time Based Key-Value Store",
+   "block": "A",
+   "topic": "Binary Search",
+   "difficulty": "medium",
+   "minutes": 25,
+   "complexity": "set O(1) · get O(log n)",
+   "docs": [
+    {
+     "title": "Python · bisect (búsqueda binaria)",
+     "url": "https://docs.python.org/3/library/bisect.html"
+    },
+    {
+     "title": "Python · dict (tipo mapping)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#dict"
+    },
+    {
+     "title": "Python · collections.defaultdict",
+     "url": "https://docs.python.org/3/library/collections.html#collections.defaultdict"
+    }
+   ]
+  },
+  {
+   "id": "p17",
+   "slug": "p17_level_order",
+   "title": "Binary Tree Level Order Traversal",
+   "block": "A",
+   "topic": "Trees, Graphs, BFS/DFS y Topological Sort",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n) tiempo",
+   "docs": [
+    {
+     "title": "Python · collections.deque",
+     "url": "https://docs.python.org/3/library/collections.html#collections.deque"
+    },
+    {
+     "title": "Python Tutorial · colas con deque",
+     "url": "https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-queues"
+    }
+   ]
+  },
+  {
+   "id": "p18",
+   "slug": "p18_validate_bst",
+   "title": "Validate Binary Search Tree",
+   "block": "A",
+   "topic": "Trees, Graphs, BFS/DFS y Topological Sort",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n) tiempo",
+   "docs": [
+    {
+     "title": "Python Tutorial · estructuras de datos",
+     "url": "https://docs.python.org/3/tutorial/datastructures.html"
+    }
+   ]
+  },
+  {
+   "id": "p19",
+   "slug": "p19_number_of_islands",
+   "title": "Number of Islands",
+   "block": "A",
+   "topic": "Trees, Graphs, BFS/DFS y Topological Sort",
+   "difficulty": "medium",
+   "minutes": 25,
+   "complexity": "O(filas·columnas) tiempo",
+   "docs": [
+    {
+     "title": "Python · collections.deque",
+     "url": "https://docs.python.org/3/library/collections.html#collections.deque"
+    },
+    {
+     "title": "Python · set y frozenset",
+     "url": "https://docs.python.org/3/library/stdtypes.html#set-types-set-frozenset"
+    }
+   ]
+  },
+  {
+   "id": "p20",
+   "slug": "p20_course_schedule_order",
+   "title": "Course Schedule II (Topological Sort)",
+   "block": "A",
+   "topic": "Trees, Graphs, BFS/DFS y Topological Sort",
+   "difficulty": "medium",
+   "minutes": 25,
+   "complexity": "O(V + E) tiempo",
+   "docs": [
+    {
+     "title": "Python · collections.deque",
+     "url": "https://docs.python.org/3/library/collections.html#collections.deque"
+    },
+    {
+     "title": "Python · graphlib.TopologicalSorter",
+     "url": "https://docs.python.org/3/library/graphlib.html"
+    },
+    {
+     "title": "Python · collections.defaultdict",
+     "url": "https://docs.python.org/3/library/collections.html#collections.defaultdict"
+    }
+   ]
+  },
+  {
+   "id": "p21",
+   "slug": "p21_network_delay_time",
+   "title": "Network Delay Time (Dijkstra)",
+   "block": "A",
+   "topic": "Trees, Graphs, BFS/DFS y Topological Sort",
+   "difficulty": "medium",
+   "minutes": 30,
+   "complexity": "O(E log V) tiempo",
+   "docs": [
+    {
+     "title": "Python · heapq (cola de prioridad)",
+     "url": "https://docs.python.org/3/library/heapq.html"
+    },
+    {
+     "title": "Python · collections.defaultdict",
+     "url": "https://docs.python.org/3/library/collections.html#collections.defaultdict"
+    },
+    {
+     "title": "Python · math (ceil, inf…)",
+     "url": "https://docs.python.org/3/library/math.html"
+    }
+   ]
+  },
+  {
+   "id": "p22",
+   "slug": "p22_word_ladder",
+   "title": "Word Ladder (BFS)",
+   "block": "A",
+   "topic": "Trees, Graphs, BFS/DFS y Topological Sort",
+   "difficulty": "hard",
+   "minutes": 35,
+   "complexity": "O(N · L²) tiempo",
+   "docs": [
+    {
+     "title": "Python · collections.deque",
+     "url": "https://docs.python.org/3/library/collections.html#collections.deque"
+    },
+    {
+     "title": "Python · set y frozenset",
+     "url": "https://docs.python.org/3/library/stdtypes.html#set-types-set-frozenset"
+    },
+    {
+     "title": "Python · métodos de str",
+     "url": "https://docs.python.org/3/library/stdtypes.html#string-methods"
+    }
+   ]
+  },
+  {
+   "id": "p23",
+   "slug": "p23_merge_intervals",
+   "title": "Merge Intervals",
+   "block": "A",
+   "topic": "Intervals y Greedy",
+   "difficulty": "medium",
+   "minutes": 15,
+   "complexity": "O(n log n) tiempo",
+   "docs": [
+    {
+     "title": "Python · sorted() y HOWTO de ordenación",
+     "url": "https://docs.python.org/3/howto/sorting.html"
+    },
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    }
+   ]
+  },
+  {
+   "id": "p24",
+   "slug": "p24_min_meeting_rooms",
+   "title": "Meeting Rooms II (mínimo de salas / GPUs)",
+   "block": "A",
+   "topic": "Intervals y Greedy",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n log n) tiempo",
+   "docs": [
+    {
+     "title": "Python · heapq (cola de prioridad)",
+     "url": "https://docs.python.org/3/library/heapq.html"
+    },
+    {
+     "title": "Python · sorted() y HOWTO de ordenación",
+     "url": "https://docs.python.org/3/howto/sorting.html"
+    }
+   ]
+  },
+  {
+   "id": "p25",
+   "slug": "p25_gas_station",
+   "title": "Gas Station (greedy)",
+   "block": "A",
+   "topic": "Intervals y Greedy",
+   "difficulty": "medium",
+   "minutes": 20,
+   "complexity": "O(n) tiempo · O(1) memoria",
+   "docs": [
+    {
+     "title": "Python · list (tipos secuencia)",
+     "url": "https://docs.python.org/3/library/stdtypes.html#list"
+    }
+   ]
+  },
+  {
+   "id": "p26",
+   "slug": "p26_rate_limiter",
+   "title": "Token Bucket y Sliding Window Rate Limiter (thread-safe)",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "hard",
+   "minutes": 40,
+   "complexity": "O(1) por petición (token bucket) · amortizado O(1) (ventana deslizante)",
+   "docs": [
+    {
+     "title": "Python · threading.Lock",
+     "url": "https://docs.python.org/3/library/threading.html#lock-objects"
+    },
+    {
+     "title": "Python · time.monotonic()",
+     "url": "https://docs.python.org/3/library/time.html#time.monotonic"
+    },
+    {
+     "title": "Envoy · local rate limit (token bucket)",
+     "url": "https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/local_rate_limit_filter"
+    },
+    {
+     "title": "Nginx · ngx_http_limit_req_module (leaky bucket)",
+     "url": "https://nginx.org/en/docs/http/ngx_http_limit_req_module.html"
+    },
+    {
+     "title": "Python · collections.deque",
+     "url": "https://docs.python.org/3/library/collections.html#collections.deque"
+    }
+   ]
+  },
+  {
+   "id": "p27",
+   "slug": "p27_lru_ttl_cache",
+   "title": "LRU Cache con TTL y métricas de hit-rate",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "medium",
+   "minutes": 35,
+   "complexity": "O(1) por operación",
+   "docs": [
+    {
+     "title": "Python · collections.OrderedDict",
+     "url": "https://docs.python.org/3/library/collections.html#collections.OrderedDict"
+    },
+    {
+     "title": "Python · time.monotonic()",
+     "url": "https://docs.python.org/3/library/time.html#time.monotonic"
+    },
+    {
+     "title": "Python · dataclasses",
+     "url": "https://docs.python.org/3/library/dataclasses.html"
+    }
+   ]
+  },
+  {
+   "id": "p28",
+   "slug": "p28_consistent_hash_ring",
+   "title": "Consistent Hashing Ring con nodos virtuales",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "medium",
+   "minutes": 35,
+   "complexity": "lookup O(log(N·V)) · alta/baja de nodo O(V log(N·V))",
+   "docs": [
+    {
+     "title": "Python · bisect (búsqueda binaria)",
+     "url": "https://docs.python.org/3/library/bisect.html"
+    },
+    {
+     "title": "Python · hashlib",
+     "url": "https://docs.python.org/3/library/hashlib.html"
+    },
+    {
+     "title": "Google Research · Consistent Hashing with Bounded Loads",
+     "url": "https://research.google/blog/consistent-hashing-with-bounded-loads/"
+    },
+    {
+     "title": "vLLM · Automatic Prefix Caching",
+     "url": "https://docs.vllm.ai/en/latest/features/automatic_prefix_caching.html"
+    }
+   ]
+  },
+  {
+   "id": "p29",
+   "slug": "p29_continuous_batching",
+   "title": "Mini Continuous Batching Scheduler",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "hard",
+   "minutes": 45,
+   "complexity": "O(pasos · peticiones activas) tiempo",
+   "docs": [
+    {
+     "title": "vLLM · arquitectura (scheduler y engine)",
+     "url": "https://docs.vllm.ai/en/latest/design/arch_overview.html"
+    },
+    {
+     "title": "vLLM · PagedAttention",
+     "url": "https://docs.vllm.ai/en/latest/design/paged_attention.html"
+    },
+    {
+     "title": "Orca (OSDI 2022) · iteration-level scheduling",
+     "url": "https://www.usenix.org/conference/osdi22/presentation/yu"
+    },
+    {
+     "title": "Python · collections.deque",
+     "url": "https://docs.python.org/3/library/collections.html#collections.deque"
+    }
+   ]
+  },
+  {
+   "id": "p30",
+   "slug": "p30_streaming_percentiles",
+   "title": "Parser streaming de logs con p50/p95/p99 en memoria O(1)",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "hard",
+   "minutes": 40,
+   "complexity": "O(n) tiempo · O(1) memoria (independiente del nº de líneas)",
+   "docs": [
+    {
+     "title": "Python · re (expresiones regulares)",
+     "url": "https://docs.python.org/3/library/re.html"
+    },
+    {
+     "title": "Python Tutorial · generadores",
+     "url": "https://docs.python.org/3/tutorial/classes.html#generators"
+    },
+    {
+     "title": "Prometheus · histogramas y cuantiles",
+     "url": "https://prometheus.io/docs/practices/histograms/"
+    },
+    {
+     "title": "Nginx · ngx_http_log_module (formato de access_log)",
+     "url": "https://nginx.org/en/docs/http/ngx_http_log_module.html"
+    },
+    {
+     "title": "NVIDIA · nvidia-smi",
+     "url": "https://docs.nvidia.com/deploy/nvidia-smi/index.html"
+    },
+    {
+     "title": "NVIDIA · catálogo de errores XID",
+     "url": "https://docs.nvidia.com/deploy/xid-errors/index.html"
+    }
+   ]
+  },
+  {
+   "id": "p31",
+   "slug": "p31_async_worker_pool",
+   "title": "Worker Pool asyncio con backpressure, timeouts y graceful shutdown",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "hard",
+   "minutes": 45,
+   "complexity": "cola acotada · O(1) por tarea",
+   "docs": [
+    {
+     "title": "Python · asyncio.Queue",
+     "url": "https://docs.python.org/3/library/asyncio-queue.html"
+    },
+    {
+     "title": "Python · asyncio tareas, timeouts y cancelación",
+     "url": "https://docs.python.org/3/library/asyncio-task.html"
+    },
+    {
+     "title": "Python · asyncio primitivas de sincronización",
+     "url": "https://docs.python.org/3/library/asyncio-sync.html"
+    }
+   ]
+  },
+  {
+   "id": "p32",
+   "slug": "p32_straggler_detector",
+   "title": "Detector de stragglers en telemetría de clúster GPU",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "medium",
+   "minutes": 35,
+   "complexity": "O(W log W) por ventana · W = tamaño de ventana",
+   "docs": [
+    {
+     "title": "Python · collections.deque",
+     "url": "https://docs.python.org/3/library/collections.html#collections.deque"
+    },
+    {
+     "title": "Python · statistics (median, quantiles)",
+     "url": "https://docs.python.org/3/library/statistics.html"
+    },
+    {
+     "title": "NVIDIA · DCGM field IDs",
+     "url": "https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html"
+    },
+    {
+     "title": "NVIDIA · DCGM (documentación)",
+     "url": "https://docs.nvidia.com/datacenter/dcgm/latest/index.html"
+    }
+   ]
+  },
+  {
+   "id": "p33",
+   "slug": "p33_merge_k_log_streams",
+   "title": "Merge K streams de logs ordenados por timestamp",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "medium",
+   "minutes": 25,
+   "complexity": "O(N log K) tiempo · O(K) memoria",
+   "docs": [
+    {
+     "title": "Python · heapq.merge",
+     "url": "https://docs.python.org/3/library/heapq.html#heapq.merge"
+    },
+    {
+     "title": "Python · heapq (cola de prioridad)",
+     "url": "https://docs.python.org/3/library/heapq.html"
+    },
+    {
+     "title": "Python Tutorial · generadores",
+     "url": "https://docs.python.org/3/tutorial/classes.html#generators"
+    }
+   ]
+  },
+  {
+   "id": "p34",
+   "slug": "p34_dag_job_scheduler",
+   "title": "Jobs en DAG: ciclos, niveles y ejecución paralela",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "hard",
+   "minutes": 40,
+   "complexity": "O(V + E) niveles · O((V+E) log V) planificación",
+   "docs": [
+    {
+     "title": "Python · graphlib.TopologicalSorter",
+     "url": "https://docs.python.org/3/library/graphlib.html"
+    },
+    {
+     "title": "Python · heapq (cola de prioridad)",
+     "url": "https://docs.python.org/3/library/heapq.html"
+    },
+    {
+     "title": "Python · collections.deque",
+     "url": "https://docs.python.org/3/library/collections.html#collections.deque"
+    }
+   ]
+  },
+  {
+   "id": "p35",
+   "slug": "p35_retry_circuit_breaker",
+   "title": "Retry con Exponential Backoff + Full Jitter + Circuit Breaker",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "hard",
+   "minutes": 40,
+   "complexity": "O(1) por llamada",
+   "docs": [
+    {
+     "title": "AWS Architecture Blog · Exponential Backoff And Jitter",
+     "url": "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+    },
+    {
+     "title": "Azure Architecture · patrón Retry",
+     "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry"
+    },
+    {
+     "title": "Azure Architecture · patrón Circuit Breaker",
+     "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker"
+    },
+    {
+     "title": "Python · random",
+     "url": "https://docs.python.org/3/library/random.html"
+    },
+    {
+     "title": "Python · time.monotonic()",
+     "url": "https://docs.python.org/3/library/time.html#time.monotonic"
+    }
+   ]
+  }
+ ]
+}
