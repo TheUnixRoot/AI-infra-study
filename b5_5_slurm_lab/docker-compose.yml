@@ -1,0 +1,37 @@
+# Clúster Slurm de laboratorio: 1 slurmctld + 2 nodos con 4 GPUs falsas cada uno (gres.conf). ~300 MB de imagen, < 1 GB RAM.
+#   docker compose -f b5_5_slurm_lab/docker-compose.yml up -d --build
+#   docker exec -it slurm-ctld bash      # sinfo, sbatch /jobs/..., squeue, scontrol...
+x-slurm: &slurm
+  build: .
+  image: ai-bootcamp/slurm-lab:24.11
+  volumes:
+    - munge:/shared-munge
+    - shared:/shared
+    - ./etc/slurm.conf:/etc/slurm/slurm.conf:ro
+    - ./etc/gres.conf:/etc/slurm/gres.conf:ro
+    - ./jobs:/jobs:ro
+
+services:
+  slurmctld:
+    <<: *slurm
+    hostname: slurmctld
+    container_name: slurm-ctld
+    command: ["controller"]
+
+  node1:
+    <<: *slurm
+    hostname: node1
+    container_name: slurm-node1
+    command: ["node"]
+    depends_on: [slurmctld]
+
+  node2:
+    <<: *slurm
+    hostname: node2
+    container_name: slurm-node2
+    command: ["node"]
+    depends_on: [slurmctld]
+
+volumes:
+  munge: {}
+  shared: {}
