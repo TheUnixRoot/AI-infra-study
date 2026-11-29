@@ -1,0 +1,43 @@
+# Observabilidad del kit cloud de B2.2 (en la VM con vLLM corriendo en :8000):
+#   docker compose -f b2_2_vllm_vs_sglang/observability/docker-compose.observability.yml up -d                 # Prometheus + Grafana
+#   DCGM_EXPORTER_IMAGE=nvcr.io/nvidia/k8s/dcgm-exporter:<tag> docker compose -f ... --profile gpu up -d       # + métricas de GPU
+# Grafana: desde tu PC, ssh -L 3000:localhost:3000 <vm> y abre http://localhost:3000. Prometheus y Grafana escuchan solo
+# en 127.0.0.1; dcgm-exporter (:9400) escucha en todas las interfaces: no abras ese puerto en el firewall de la VM.
+# network_mode host: Prometheus alcanza vLLM (:8000) y dcgm-exporter (:9400) en localhost. Solo Linux (la VM).
+# Versiones de Prometheus y Grafana: las mismas que fija b5_4_k8s_gpu_lab/versions.env (comprobadas el 2026-11-29).
+services:
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.16.0
+    network_mode: host
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d", "--web.listen-address=127.0.0.1:9090"]
+    restart: unless-stopped
+
+  grafana:
+    image: docker.io/grafana/grafana:13.3.2
+    network_mode: host
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1    # solo accesible por túnel SSH, nada en la IP pública de la VM
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/vllm-serving.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
+  dcgm-exporter:
+    # Elige el tag en el catálogo NGC (nvcr.io/nvidia/k8s/dcgm-exporter) compatible con el driver de la VM.
+    # Desde la 4.9.0 las métricas por defecto usan nombres nuevos (p. ej. DCGM_FI_DEV_GPU_UTIL_RATIO); el dashboard acepta ambos.
+    image: ${DCGM_EXPORTER_IMAGE:-set-DCGM_EXPORTER_IMAGE}
+    profiles: ["gpu"]
+    network_mode: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
