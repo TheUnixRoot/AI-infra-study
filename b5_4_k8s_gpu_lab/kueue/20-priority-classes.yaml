@@ -1,0 +1,24 @@
+# Prioridades de Workload de Kueue (cluster-scoped). Un Job las referencia con la etiqueta
+# kueue.x-k8s.io/priority-class. La prioridad del Workload (no la del Pod) decide la preemption.
+# Doc: https://kueue.sigs.k8s.io/docs/concepts/workload_priority_class/
+# Valores ilustrativos: lo que importa es el orden.
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  name: inference-critical
+value: 10000
+description: "Serving de producción: puede desalojar entrenamiento"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  name: training-standard
+value: 1000
+description: "Entrenamiento con checkpoints: desalojable"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  name: batch-low
+value: 100
+description: "Experimentos y barridos de hiperparámetros"

@@ -1,0 +1,15 @@
+# Clúster kind del lab B5.4: 1 control-plane + 1 worker real (donde corren Kueue, KWOK, el simulador y
+# Prometheus/Grafana). Las 8 "máquinas GPU" son nodos falsos de KWOK (kwok/nodes-gpu.yaml): no consumen RAM.
+# Imagen de nodo fijada por digest, como exigen las notas de la release de kind v0.33.0:
+# https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0
+# Campos de configuración (name, nodes[].image, nodes[].labels): https://kind.sigs.k8s.io/docs/user/configuration/
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: b5-gpu-lab
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+  - role: worker
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    labels:
+      lab.ai-infra-study/role: system

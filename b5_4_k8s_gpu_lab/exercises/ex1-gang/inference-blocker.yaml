@@ -1,0 +1,27 @@
+# Ejercicio 1 · Paso 1: inferencia ocupa 8 H100 de su cuota nominal (1 pod x 8 GPU).
+# Deja libres 24 H100 en la cohorte: el job de entrenamiento 4x8 (32 GPU) ya no cabe entero.
+# Los pods de Job en nodos KWOK no terminan solos (sin anotación lab.ai-infra-study/run-duration).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: inference-blocker
+  namespace: inference
+  labels:
+    kueue.x-k8s.io/queue-name: inference-lq
+    kueue.x-k8s.io/priority-class: inference-critical
+spec:
+  suspend: true
+  parallelism: 1
+  completions: 1
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+      containers:
+        - name: server
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "8"}
+            limits: {nvidia.com/gpu: "8"}

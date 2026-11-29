@@ -1,0 +1,98 @@
+# Simulador de dcgm-exporter desplegado en el worker REAL de kind (los nodos KWOK no ejecutan contenedores).
+# Un solo pod publica las métricas de las 48 GPUs simuladas; la etiqueta hostname dice a qué nodo KWOK pertenece
+# cada serie. (El dcgm-exporter real es un DaemonSet: un pod por nodo GPU, cada uno con sus propias GPUs.)
+#
+# El código (exporter.py, faultstate.py, inventory.py) lo monta setup_cluster.sh como ConfigMap
+# "gpu-fault-simulator-code" (kubectl create configmap --from-file), así que la imagen es un Python oficial sin
+# dependencias. Puerto 9400 = puerto por defecto de dcgm-exporter.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gpu-sim
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-fault-simulator
+  namespace: gpu-sim
+  labels:
+    app.kubernetes.io/name: gpu-fault-simulator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gpu-fault-simulator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gpu-fault-simulator
+    spec:
+      nodeSelector:
+        lab.ai-infra-study/role: system
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+      containers:
+        - name: exporter
+          image: docker.io/library/python:3.14-slim
+          imagePullPolicy: IfNotPresent
+          command: ["python", "/app/exporter.py"]
+          args: ["--host", "0.0.0.0", "--port", "9400", "--state-file", "/state/faults.json", "--seed", "42"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          ports:
+            - name: metrics
+              containerPort: 9400
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: code
+              mountPath: /app
+              readOnly: true
+            - name: state
+              mountPath: /state
+      volumes:
+        - name: code
+          configMap:
+            name: gpu-fault-simulator-code
+        - name: state
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gpu-fault-simulator
+  namespace: gpu-sim
+  labels:
+    app.kubernetes.io/name: gpu-fault-simulator
+spec:
+  selector:
+    app.kubernetes.io/name: gpu-fault-simulator
+  ports:
+    - name: metrics
+      port: 9400
+      targetPort: metrics

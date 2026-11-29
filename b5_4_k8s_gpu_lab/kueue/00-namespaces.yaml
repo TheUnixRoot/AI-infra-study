@@ -1,0 +1,20 @@
+# Un namespace por equipo; cada uno tendrá su LocalQueue (40-local-queues.yaml).
+# "no-kueue" sirve para comparar, en el ejercicio 1, con un Job que NO pasa por Kueue.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: training
+  labels:
+    lab.ai-infra-study/team: training
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: inference
+  labels:
+    lab.ai-infra-study/team: inference
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: no-kueue

@@ -1,0 +1,27 @@
+# Ejercicio 3 · Paso 1: 2 pods x 8 H100 que DEBEN caer en el mismo dominio nvlink de laboratorio (rail-0 o rail-1).
+# Anotación de TAS: https://kueue.sigs.k8s.io/docs/concepts/topology_aware_scheduling/
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tas-2x8-required
+  namespace: research
+  labels:
+    kueue.x-k8s.io/queue-name: research-lq
+    kueue.x-k8s.io/priority-class: training-standard
+spec:
+  suspend: true
+  parallelism: 2
+  completions: 2
+  backoffLimit: 6
+  template:
+    metadata:
+      annotations:
+        kueue.x-k8s.io/podset-required-topology: "topology.nebius.ai/nvlink-domain"
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: main
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "8"}
+            limits: {nvidia.com/gpu: "8"}

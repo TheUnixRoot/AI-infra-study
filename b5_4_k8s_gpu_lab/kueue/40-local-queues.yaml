@@ -1,0 +1,17 @@
+# Una LocalQueue por namespace. Los Jobs la eligen con la etiqueta kueue.x-k8s.io/queue-name.
+# Doc: https://kueue.sigs.k8s.io/docs/concepts/local_queue/
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: training-lq
+  namespace: training
+spec:
+  clusterQueue: training-team
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: inference-lq
+  namespace: inference
+spec:
+  clusterQueue: inference-team

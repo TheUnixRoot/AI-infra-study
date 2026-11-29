@@ -1,0 +1,37 @@
+# Ejercicio 3 · Paso 4 (Kubernetes nativo, sin Kueue): lo CONTRARIO de empaquetar. 4 réplicas de inferencia de
+# 1 GPU repartidas entre dominios para que la caída de uno no tumbe el servicio.
+# topologySpreadConstraints: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+# Resultado esperado: 2 réplicas en rail-0 y 2 en rail-1 (maxSkew 1).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-replicas
+  namespace: no-kueue
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: llm-replicas
+  template:
+    metadata:
+      labels:
+        app: llm-replicas
+    spec:
+      nodeSelector:
+        nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+      tolerations:
+        - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+        - {key: kwok.x-k8s.io/node, operator: Exists, effect: NoSchedule}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.nebius.ai/nvlink-domain
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: llm-replicas
+      containers:
+        - name: server
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: {cpu: "4", memory: 32Gi, nvidia.com/gpu: "1"}
+            limits: {nvidia.com/gpu: "1"}

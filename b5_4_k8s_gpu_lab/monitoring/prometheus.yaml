@@ -1,0 +1,145 @@
+# Prometheus mínimo (sin operador): un Deployment con configuración estática que scrapea el simulador DCGM.
+# Imagen fijada: quay.io/prometheus/prometheus:v3.16.0 (release 2026-11-05,
+# https://github.com/prometheus/prometheus/releases/tag/v3.16.0). Sin almacenamiento persistente (emptyDir).
+# Configuración: https://prometheus.io/docs/prometheus/latest/configuration/configuration/
+# Reglas de alerta: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+# Umbrales y duraciones de las alertas: ILUSTRATIVOS.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    rule_files:
+      - /etc/prometheus/gpu-alerts.yml
+    scrape_configs:
+      - job_name: dcgm-exporter-sim
+        # honor_labels: el simulador publica "hostname" por serie (en el exporter real lo pondría cada pod).
+        honor_labels: true
+        static_configs:
+          - targets: ["gpu-fault-simulator.gpu-sim.svc:9400"]
+            labels:
+              cluster: b5-gpu-lab
+      - job_name: prometheus
+        static_configs:
+          - targets: ["localhost:9090"]
+  gpu-alerts.yml: |
+    # Las expresiones aceptan los nombres de dcgm-exporter 4.9.0 (DCGM_FI_DEV_XID_ERROR, ..._GPU_TEMP_CELSIUS) y
+    # los de <= 4.8.4 (DCGM_FI_DEV_XID_ERRORS, ..._GPU_TEMP) con un regex sobre __name__.
+    groups:
+      - name: gpu-health
+        rules:
+          - alert: GpuCriticalXid
+            expr: '{__name__=~"DCGM_FI_DEV_XID_ERRORS?", err_code=~"48|64|74|79|95|119|120"} > 0'
+            for: 0m
+            labels:
+              severity: critical
+            annotations:
+              summary: "XID {{ $labels.err_code }} en {{ $labels.hostname }} gpu {{ $labels.gpu }}"
+              description: "{{ $labels.err_msg }}. Acción: cordon + drain del nodo y abrir caso (ver guía 03)."
+          - alert: GpuEccDbe
+            expr: increase(DCGM_FI_DEV_ECC_DBE_VOL_TOTAL[10m]) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "ECC DBE en {{ $labels.hostname }} gpu {{ $labels.gpu }}"
+          - alert: GpuThermalSlowdown
+            expr: DCGM_EXP_CLOCK_EVENTS_COUNT{clock_event="hw_thermal"} > 0
+            for: 1m
+            labels:
+              severity: warning
+            annotations:
+              summary: "HW thermal slowdown en {{ $labels.hostname }} gpu {{ $labels.gpu }} (posible straggler)"
+          - alert: GpuTelemetryMissing
+            # Con XID 79 la GPU deja de publicar lecturas: alerta por ausencia, no por valor.
+            # (GPUs con XID publicado) > (GPUs con temperatura publicada), o el nodo ya no publica ninguna temperatura.
+            expr: >-
+              count by (hostname) ({__name__=~"DCGM_FI_DEV_XID_ERRORS?"})
+                > count by (hostname) ({__name__=~"DCGM_FI_DEV_GPU_TEMP(_CELSIUS)?"})
+              or (count by (hostname) ({__name__=~"DCGM_FI_DEV_XID_ERRORS?"})
+                unless count by (hostname) ({__name__=~"DCGM_FI_DEV_GPU_TEMP(_CELSIUS)?"}))
+            for: 1m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Faltan lecturas de GPU en {{ $labels.hostname }}"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: prometheus
+    spec:
+      nodeSelector:
+        lab.ai-infra-study/role: system
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+      containers:
+        - name: prometheus
+          image: quay.io/prometheus/prometheus:v3.16.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=2d
+            - --web.enable-lifecycle
+          ports:
+            - name: web
+              containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: web
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  selector:
+    app.kubernetes.io/name: prometheus
+  ports:
+    - name: web
+      port: 9090
+      targetPort: web

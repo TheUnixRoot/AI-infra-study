@@ -1,0 +1,69 @@
+# Ejercicio 3 (opcional, se aplica y se borra a mano): Topology-Aware Scheduling (TAS) de Kueue sobre la etiqueta de
+# laboratorio topology.nebius.ai/nvlink-domain (ILUSTRATIVA: no es una API de Nebius).
+# TAS es beta y está activo por defecto desde Kueue v0.14: https://kueue.sigs.k8s.io/docs/concepts/topology_aware_scheduling/
+#
+# Se usa un flavor y una ClusterQueue APARTE (h100-nvlink / research-tas) para no cambiar el comportamiento de las
+# colas base de los ejercicios 1, 2 y 4. TAS calcula la capacidad libre a partir del allocatable de los nodos
+# Ready y no cordoneados, restando el uso de los pods que no son de TAS (ver la doc), así que no hay doble conteo
+# real aunque los nodos H100 también estén en el flavor "h100". Ejecuta el ejercicio con las colas base vacías.
+#
+# Los niveles van del más grande al más pequeño; el último es kubernetes.io/hostname (los nodos KWOK lo llevan).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: research
+  labels:
+    lab.ai-infra-study/team: research
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: Topology
+metadata:
+  name: nvlink-topology
+spec:
+  levels:
+    - nodeLabel: topology.nebius.ai/nvlink-domain
+    - nodeLabel: kubernetes.io/hostname
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: h100-nvlink
+spec:
+  nodeLabels:
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+  topologyName: nvlink-topology
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+    - key: kwok.x-k8s.io/node
+      operator: Exists
+      effect: NoSchedule
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: research-tas
+spec:
+  namespaceSelector:
+    matchLabels:
+      lab.ai-infra-study/team: research
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        - name: h100-nvlink
+          resources:
+            - name: cpu
+              nominalQuota: 896
+            - name: memory
+              nominalQuota: 8Ti
+            - name: nvidia.com/gpu
+              nominalQuota: 32
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: research-lq
+  namespace: research
+spec:
+  clusterQueue: research-tas

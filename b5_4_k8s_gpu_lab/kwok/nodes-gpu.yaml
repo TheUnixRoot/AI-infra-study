@@ -1,0 +1,319 @@
+# 8 nodos GPU simulados con KWOK (no ejecutan contenedores: el controlador KWOK actualiza su estado y el de sus pods).
+# Estructura de nodo falso según https://kwok.sigs.k8s.io/docs/user/kwok-manage-nodes-and-pods/ (anotación
+# kwok.x-k8s.io/node=fake, que es el selector por defecto del ConfigMap de kwok.yaml v0.8.0, y taint kwok.x-k8s.io/node).
+#
+# Etiquetas de GPU como las de GPU Feature Discovery (https://github.com/NVIDIA/k8s-device-plugin/blob/main/docs/gpu-feature-discovery/README.md):
+#   nvidia.com/gpu.product (nombre NVML con '-' en vez de espacios), nvidia.com/gpu.count, nvidia.com/gpu.compute.major/minor.
+# Taint nvidia.com/gpu=present:NoSchedule: convención que GKE aplica a los node pools de GPU (con el admission
+# controller ExtendedResourceToleration, que añade la toleración a los pods que piden GPU):
+#   https://docs.cloud.google.com/kubernetes-engine/docs/how-to/gpus
+# topology.nebius.ai/nvlink-domain: ETIQUETA ILUSTRATIVA DEL LABORATORIO, no es una API ni una etiqueta de Nebius.
+# cpu/memory: ilustrativos (orden de magnitud de un servidor HGX/DGX H100 y de un servidor 4x L40S).
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-h100-01
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: kwok-h100-01
+    kubernetes.io/role: agent
+    node-role.kubernetes.io/agent: ""
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+    nvidia.com/gpu.count: "8"
+    nvidia.com/gpu.compute.major: "9"
+    nvidia.com/gpu.compute.minor: "0"
+    topology.nebius.ai/nvlink-domain: rail-0
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+    - key: nvidia.com/gpu
+      value: present
+      effect: NoSchedule
+status:
+  allocatable:
+    cpu: "224"
+    memory: 2Ti
+    pods: "110"
+    nvidia.com/gpu: "8"
+  capacity:
+    cpu: "224"
+    memory: 2Ti
+    pods: "110"
+    nvidia.com/gpu: "8"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-h100-02
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: kwok-h100-02
+    kubernetes.io/role: agent
+    node-role.kubernetes.io/agent: ""
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+    nvidia.com/gpu.count: "8"
+    nvidia.com/gpu.compute.major: "9"
+    nvidia.com/gpu.compute.minor: "0"
+    topology.nebius.ai/nvlink-domain: rail-0
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+    - key: nvidia.com/gpu
+      value: present
+      effect: NoSchedule
+status:
+  allocatable:
+    cpu: "224"
+    memory: 2Ti
+    pods: "110"
+    nvidia.com/gpu: "8"
+  capacity:
+    cpu: "224"
+    memory: 2Ti
+    pods: "110"
+    nvidia.com/gpu: "8"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-h100-03
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: kwok-h100-03
+    kubernetes.io/role: agent
+    node-role.kubernetes.io/agent: ""
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+    nvidia.com/gpu.count: "8"
+    nvidia.com/gpu.compute.major: "9"
+    nvidia.com/gpu.compute.minor: "0"
+    topology.nebius.ai/nvlink-domain: rail-1
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+    - key: nvidia.com/gpu
+      value: present
+      effect: NoSchedule
+status:
+  allocatable:
+    cpu: "224"
+    memory: 2Ti
+    pods: "110"
+    nvidia.com/gpu: "8"
+  capacity:
+    cpu: "224"
+    memory: 2Ti
+    pods: "110"
+    nvidia.com/gpu: "8"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-h100-04
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: kwok-h100-04
+    kubernetes.io/role: agent
+    node-role.kubernetes.io/agent: ""
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+    nvidia.com/gpu.count: "8"
+    nvidia.com/gpu.compute.major: "9"
+    nvidia.com/gpu.compute.minor: "0"
+    topology.nebius.ai/nvlink-domain: rail-1
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+    - key: nvidia.com/gpu
+      value: present
+      effect: NoSchedule
+status:
+  allocatable:
+    cpu: "224"
+    memory: 2Ti
+    pods: "110"
+    nvidia.com/gpu: "8"
+  capacity:
+    cpu: "224"
+    memory: 2Ti
+    pods: "110"
+    nvidia.com/gpu: "8"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-l40s-01
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: kwok-l40s-01
+    kubernetes.io/role: agent
+    node-role.kubernetes.io/agent: ""
+    nvidia.com/gpu.product: NVIDIA-L40S
+    nvidia.com/gpu.count: "4"
+    nvidia.com/gpu.compute.major: "8"
+    nvidia.com/gpu.compute.minor: "9"
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+    - key: nvidia.com/gpu
+      value: present
+      effect: NoSchedule
+status:
+  allocatable:
+    cpu: "64"
+    memory: 512Gi
+    pods: "110"
+    nvidia.com/gpu: "4"
+  capacity:
+    cpu: "64"
+    memory: 512Gi
+    pods: "110"
+    nvidia.com/gpu: "4"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-l40s-02
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: kwok-l40s-02
+    kubernetes.io/role: agent
+    node-role.kubernetes.io/agent: ""
+    nvidia.com/gpu.product: NVIDIA-L40S
+    nvidia.com/gpu.count: "4"
+    nvidia.com/gpu.compute.major: "8"
+    nvidia.com/gpu.compute.minor: "9"
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+    - key: nvidia.com/gpu
+      value: present
+      effect: NoSchedule
+status:
+  allocatable:
+    cpu: "64"
+    memory: 512Gi
+    pods: "110"
+    nvidia.com/gpu: "4"
+  capacity:
+    cpu: "64"
+    memory: 512Gi
+    pods: "110"
+    nvidia.com/gpu: "4"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-l40s-03
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: kwok-l40s-03
+    kubernetes.io/role: agent
+    node-role.kubernetes.io/agent: ""
+    nvidia.com/gpu.product: NVIDIA-L40S
+    nvidia.com/gpu.count: "4"
+    nvidia.com/gpu.compute.major: "8"
+    nvidia.com/gpu.compute.minor: "9"
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+    - key: nvidia.com/gpu
+      value: present
+      effect: NoSchedule
+status:
+  allocatable:
+    cpu: "64"
+    memory: 512Gi
+    pods: "110"
+    nvidia.com/gpu: "4"
+  capacity:
+    cpu: "64"
+    memory: 512Gi
+    pods: "110"
+    nvidia.com/gpu: "4"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-l40s-04
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: kwok-l40s-04
+    kubernetes.io/role: agent
+    node-role.kubernetes.io/agent: ""
+    nvidia.com/gpu.product: NVIDIA-L40S
+    nvidia.com/gpu.count: "4"
+    nvidia.com/gpu.compute.major: "8"
+    nvidia.com/gpu.compute.minor: "9"
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+    - key: nvidia.com/gpu
+      value: present
+      effect: NoSchedule
+status:
+  allocatable:
+    cpu: "64"
+    memory: 512Gi
+    pods: "110"
+    nvidia.com/gpu: "4"
+  capacity:
+    cpu: "64"
+    memory: 512Gi
+    pods: "110"
+    nvidia.com/gpu: "4"

@@ -1,0 +1,79 @@
+# Cohorte "gpu-pool" con dos ClusterQueues (una por equipo). Kueue v0.20.8, API kueue.x-k8s.io/v1beta2
+# (en v1beta2 el campo es .spec.cohortName; v1beta1 ya no se sirve en los CRDs de v0.20.8).
+# Docs: https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/ · https://kueue.sigs.k8s.io/docs/concepts/cohort/
+#       https://kueue.sigs.k8s.io/docs/concepts/preemption/
+#
+# Capacidad física simulada: 32 H100 (4 nodos x 8) + 16 L40S (4 nodos x 4).
+#   training-team : 16 H100 nominales y puede tomar prestadas hasta 16 más de la cohorte (borrowingLimit).
+#   inference-team: 16 L40S + 16 H100 nominales. Recupera su cuota prestada desalojando (reclaimWithinCohort: Any)
+#                   y puede desalojar trabajo de menor prioridad cuando ella misma toma prestado (borrowWithinCohort).
+# Las cuotas de cpu/memory son holgadas e ilustrativas: el recurso escaso del laboratorio es nvidia.com/gpu.
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: Cohort
+metadata:
+  name: gpu-pool
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: training-team
+spec:
+  cohortName: gpu-pool
+  namespaceSelector:
+    matchLabels:
+      lab.ai-infra-study/team: training
+  queueingStrategy: BestEffortFIFO
+  preemption:
+    withinClusterQueue: LowerPriority
+    reclaimWithinCohort: Any
+    borrowWithinCohort:
+      policy: Never
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        - name: h100
+          resources:
+            - name: cpu
+              nominalQuota: 448
+            - name: memory
+              nominalQuota: 4Ti
+            - name: nvidia.com/gpu
+              nominalQuota: 16
+              borrowingLimit: 16
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: inference-team
+spec:
+  cohortName: gpu-pool
+  namespaceSelector:
+    matchLabels:
+      lab.ai-infra-study/team: inference
+  queueingStrategy: BestEffortFIFO
+  preemption:
+    withinClusterQueue: LowerPriority
+    reclaimWithinCohort: Any
+    borrowWithinCohort:
+      policy: LowerPriority
+      maxPriorityThreshold: 1000
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        # Orden = preferencia: primero L40S; si no cabe (o el pod exige H100 por nodeSelector), H100.
+        - name: l40s
+          resources:
+            - name: cpu
+              nominalQuota: 256
+            - name: memory
+              nominalQuota: 2Ti
+            - name: nvidia.com/gpu
+              nominalQuota: 16
+        - name: h100
+          resources:
+            - name: cpu
+              nominalQuota: 448
+            - name: memory
+              nominalQuota: 4Ti
+            - name: nvidia.com/gpu
+              nominalQuota: 16

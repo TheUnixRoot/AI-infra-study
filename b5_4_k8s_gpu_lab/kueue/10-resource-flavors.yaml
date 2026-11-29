@@ -1,0 +1,34 @@
+# Un ResourceFlavor por tipo de GPU (Kueue v0.20.8, API kueue.x-k8s.io/v1beta2).
+# Doc: https://kueue.sigs.k8s.io/docs/concepts/resource_flavor/
+# - nodeLabels: al admitir un Workload con este flavor, Kueue añade estas etiquetas como nodeSelector de sus pods.
+# - tolerations: Kueue las añade a los pods admitidos con este flavor (los nodos KWOK llevan el taint de KWOK y el
+#   taint nvidia.com/gpu=present:NoSchedule; ver kwok/nodes-gpu.yaml).
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: h100
+spec:
+  nodeLabels:
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+    - key: kwok.x-k8s.io/node
+      operator: Exists
+      effect: NoSchedule
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: l40s
+spec:
+  nodeLabels:
+    nvidia.com/gpu.product: NVIDIA-L40S
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+    - key: kwok.x-k8s.io/node
+      operator: Exists
+      effect: NoSchedule

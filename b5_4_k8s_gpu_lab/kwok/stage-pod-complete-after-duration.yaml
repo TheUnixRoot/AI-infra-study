@@ -1,0 +1,57 @@
+# Stage de KWOK del laboratorio: un pod de Job en un nodo falso termina (Succeeded) solo cuando ha pasado el tiempo
+# indicado en su anotación lab.ai-infra-study/run-duration (formato time.ParseDuration de Go: "90s", "10m").
+# Sin esa anotación el pod sigue Running indefinidamente (útil para ver preemption y cordon/drain).
+#
+# setup_cluster.sh aplica primero el stage-fast.yaml oficial de KWOK v0.8.0 y BORRA su Stage "pod-complete" (que
+# completaría al instante todos los pods de Job); este Stage lo sustituye. La plantilla de estado está copiada del
+# Stage "pod-complete" de stage-fast.yaml v0.8.0 (Apache-2.0):
+#   https://github.com/kubernetes-sigs/kwok/releases/download/v0.8.0/stage-fast.yaml
+# Campos delay.durationFrom.jq / selector.matchExpressions: CRD Stage (kwok.x-k8s.io/v1alpha1) de kwok.yaml v0.8.0
+# y https://kwok.sigs.k8s.io/docs/user/stages-configuration/
+apiVersion: kwok.x-k8s.io/v1alpha1
+kind: Stage
+metadata:
+  name: pod-complete-after-run-duration
+spec:
+  resourceRef:
+    apiGroup: v1
+    kind: Pod
+  selector:
+    matchExpressions:
+      - key: .metadata.deletionTimestamp
+        operator: DoesNotExist
+      - key: .status.phase
+        operator: In
+        values:
+          - Running
+      - key: .metadata.ownerReferences.[].kind
+        operator: In
+        values:
+          - Job
+      - key: '.metadata.annotations["lab.ai-infra-study/run-duration"]'
+        operator: Exists
+  delay:
+    durationMilliseconds: 60000
+    durationFrom:
+      jq:
+        expression: '.metadata.annotations["lab.ai-infra-study/run-duration"]'
+  next:
+    statusTemplate: |
+      {{ $now := Now }}
+      {{ $root := . }}
+      containerStatuses:
+      {{ range $index, $item := .spec.containers }}
+      {{ $origin := index $root.status.containerStatuses $index }}
+      - image: {{ $item.image | Quote }}
+        name: {{ $item.name | Quote }}
+        ready: false
+        restartCount: 0
+        started: false
+        state:
+          terminated:
+            exitCode: 0
+            finishedAt: {{ $now | Quote }}
+            reason: Completed
+            startedAt: {{ $now | Quote }}
+      {{ end }}
+      phase: Succeeded

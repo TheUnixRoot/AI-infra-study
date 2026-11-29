@@ -1,0 +1,23 @@
+# Ejercicio 4: entrenamiento de larga duración (sin run-duration: sigue Running) sobre 2 nodos H100.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: train-long-2x8
+  namespace: training
+  labels:
+    kueue.x-k8s.io/queue-name: training-lq
+    kueue.x-k8s.io/priority-class: training-standard
+spec:
+  suspend: true
+  parallelism: 2
+  completions: 2
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: main
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "8"}
+            limits: {nvidia.com/gpu: "8"}

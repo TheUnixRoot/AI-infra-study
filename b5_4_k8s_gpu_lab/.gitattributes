@@ -1,0 +1,8 @@
+# B5.4: todo lo que se ejecuta o se aplica en Linux/kind va con LF (los .sh y .py ya los cubre el .gitattributes raíz).
+*.sh   text eol=lf
+*.py   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.json text eol=lf
+*.env  text eol=lf
+*.md   text eol=lf

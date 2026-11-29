@@ -1,0 +1,26 @@
+# Ejercicio 2 · Paso 3: inferencia pide 8 H100 de SU cuota nominal (el nodeSelector descarta el flavor l40s).
+# Esa cuota está prestada a training -> reclaimWithinCohort: Any -> Kueue desaloja un Workload de training.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: serve-h100
+  namespace: inference
+  labels:
+    kueue.x-k8s.io/queue-name: inference-lq
+    kueue.x-k8s.io/priority-class: inference-critical
+spec:
+  suspend: true
+  parallelism: 1
+  completions: 1
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+      containers:
+        - name: main
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "8"}
+            limits: {nvidia.com/gpu: "8"}

@@ -1,0 +1,26 @@
+# Ejercicio 1 · Paso 2 (contraejemplo): el MISMO entrenamiento 4x8 SIN Kueue. El kube-scheduler coloca pod a pod:
+# arranca los que caben y deja el resto Pending, reteniendo GPUs sin hacer trabajo útil (el problema que resuelve
+# el gang scheduling). Sin Kueue no hay flavor que inyecte nodeSelector/tolerations: van a mano.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: train-4x8-plain
+  namespace: no-kueue
+spec:
+  parallelism: 4
+  completions: 4
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+      tolerations:
+        - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+        - {key: kwok.x-k8s.io/node, operator: Exists, effect: NoSchedule}
+      containers:
+        - name: trainer
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "8"}
+            limits: {nvidia.com/gpu: "8"}
