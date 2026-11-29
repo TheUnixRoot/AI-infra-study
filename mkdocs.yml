@@ -53,6 +53,7 @@ nav:
       - Biblioteca PDF y Fuentes Typst: docs/campus/biblioteca-pdf.md
       - Informe de Resultados Reales (GTX 1050): INFORME_RESULTADOS.md
   - "M0 · Nivelación":
+      - "M0.1 · Linux, redes y troubleshooting (chuleta SRE)": ai_infra_bootcamp/00_study_guides_mobile/05_linux_networking_sre_cheatsheet.md
       - "M0.2 · Coding Gym en vivo (35 problemas)": docs/campus/bootcamp/gym.md
       - "M0.2 · Coding Gym: CLI y uso local": ai_infra_bootcamp/01_coding_gym/README.md
       - "M0.3 · Método: micro-sprints y Tronco": docs/campus/tronco-comun.md
@@ -60,7 +61,9 @@ nav:
       - "Mapa comparativo de itinerarios": docs/temario/02-tronco-comun-y-itinerarios.md
       - "TC1 · Lab B1.1 Roofline, strides y .contiguous()": b1_1_strides/README.md
       - "TC1 · Lab B1.3 Profiling con nsys": b1_3_profiling/README.md
+      - "TC2 · Ficha: LLM Serving internals": ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals.md
       - "TC2 · Lab B2.1 Calculadora KV-Cache": b2_1_kv_cache/README.md
+      - "TC1–TC4 · Ficha: números que hay que saberse": ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers.md
   - "M2 · Esp. A · AI Infra":
       - Portal de la Especialidad A: docs/campus/curso1/index.md
       - "B1 · GPU, CUDA C++ y Profiling (TC1 + A1)": docs/campus/curso1/b1-arquitectura-cuda.md
@@ -69,7 +72,10 @@ nav:
       - "A2 · Lab B2.2 vLLM vs SGLang (+ kit cloud)": b2_2_vllm_vs_sglang/README.md
       - "B3 · Cuantización y SpecDecode (A3 + TC3)": docs/campus/curso1/b3-cuantizacion-pareto.md
       - "B4 · Paralelismo, MoE y NCCL (A4)": docs/campus/curso1/b4-paralelismo-moe-nccl.md
+      - "A4 · Ficha: paralelismo distribuido y NCCL": ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl.md
       - "B5 · Benchmarking y Clústeres (TC3 + A5)": docs/campus/curso1/b5-cluster-benchmarking.md
+      - "A5 · Ficha: fiabilidad GPU (XID/DCGM)": ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md
+      - "A5 · Ficha: K8s y Slurm para IA": ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md
       - Playbook Maestro (Curso 1): docs/temario/00-master-playbook.md
   - "M3 · Esp. B · MLOps":
       - Portal de la Especialidad B: docs/campus/curso2/index.md

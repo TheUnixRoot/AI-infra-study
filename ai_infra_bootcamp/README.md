@@ -33,7 +33,7 @@ Todo está preparado ("turnkey") para que el 100 % del tiempo sea **practicar y 
 
 | Carpeta | Qué contiene | Entorno | Estado |
 | :--- | :--- | :---: | :---: |
-| `00_study_guides_mobile/` | 6 guías densas en micro-lecturas de 15–20 min con autoevaluación | 📱 móvil | 🟡 en preparación |
+| [`00_study_guides_mobile/`](00_study_guides_mobile/01_llm_serving_internals.md) | 6 guías densas en micro-lecturas de 15–20 min con autoevaluación | 📱 móvil | ✅ |
 | [`01_coding_gym/`](01_coding_gym/README.md) | 35 problemas (25 algoritmos + 10 de sistemas/AI Infra) con tests, CLI y cronómetro | 💻 local / 🌐 web | ✅ |
 | `02_linux_fire_drills/` | 8 averías Linux/redes reales en Docker para troubleshooting en vivo | 💻 local (Docker) | ⬜ Fase 3 |
 | `b5_4_k8s_gpu_lab/` (Curso 1, B5.4) | `kind` + KWOK (nodos GPU falsos) + Kueue + simulador DCGM/XID | 💻 local (< 4 GB RAM) | ⬜ Fase 4 |
@@ -48,17 +48,14 @@ Estado en vivo y métricas: [`PROGRESS.md`](PROGRESS.md).
 
 ## 3. Guías de estudio móvil (Fase 1)
 
-!!! note "En preparación"
-    Las 6 guías se están redactando y verificando contra documentación oficial; se publicarán en cuanto pasen la revisión.
-
 Orden recomendado (una micro-lectura por bloque de 20 min; cada una termina con autoevaluación tipo entrevista):
 
-1. `01_llm_serving_internals.md` — prefill/decode, roofline, KV-cache, PagedAttention, continuous batching, SLA y réplicas.
-2. `02_distributed_and_nccl.md` — DP/TP/PP/EP/ZeRO, colectivas NCCL, `algbw` vs `busbw`, NVLink/PCIe/InfiniBand.
-3. `03_gpu_reliability_xid_dcgm.md` — XID, DCGM, health checks, cordon/drain, stragglers.
-4. `04_k8s_and_slurm_for_ai.md` — GPU Operator, DRA, MIG vs time-slicing, gang scheduling, checkpoints.
-5. `05_linux_networking_sre_cheatsheet.md` — chuleta de consola en vivo por síntoma → comando.
-6. `06_interview_cheat_numbers.md` — los números que hay que saberse y cuentas de servilleta.
+1. [`01_llm_serving_internals.md`](00_study_guides_mobile/01_llm_serving_internals.md) — prefill/decode, roofline, KV-cache, PagedAttention, continuous batching, SLA y réplicas.
+2. [`02_distributed_and_nccl.md`](00_study_guides_mobile/02_distributed_and_nccl.md) — DP/TP/PP/EP/ZeRO, colectivas NCCL, `algbw` vs `busbw`, NVLink/PCIe/InfiniBand.
+3. [`03_gpu_reliability_xid_dcgm.md`](00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md) — XID, DCGM, health checks, cordon/drain, stragglers.
+4. [`04_k8s_and_slurm_for_ai.md`](00_study_guides_mobile/04_k8s_and_slurm_for_ai.md) — GPU Operator, DRA, MIG vs time-slicing, gang scheduling, checkpoints.
+5. [`05_linux_networking_sre_cheatsheet.md`](00_study_guides_mobile/05_linux_networking_sre_cheatsheet.md) — chuleta de consola en vivo por síntoma → comando.
+6. [`06_interview_cheat_numbers.md`](00_study_guides_mobile/06_interview_cheat_numbers.md) — los números que hay que saberse y cuentas de servilleta.
 
 ## 4. Calendario hasta el 1 de marzo
 
