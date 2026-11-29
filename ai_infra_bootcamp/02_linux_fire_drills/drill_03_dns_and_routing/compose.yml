@@ -1,0 +1,26 @@
+services:
+  app:
+    image: ${DRILL_IMAGE:-ai-bootcamp/drill-base:1}
+    container_name: drill03-app
+    init: true
+    cap_add: [SYS_PTRACE, NET_ADMIN]
+    ports: ["127.0.0.1:18103:8080"]
+    volumes:
+      - ./app:/opt/app
+      - ./_common:/opt/common:ro
+    command: ["sh", "/opt/common/supervise.sh", "sh", "-c", "sh /opt/app/bootstrap.sh && exec python /opt/app/app.py"]
+    networks: [shop]
+
+  backend:
+    image: ${DRILL_IMAGE:-ai-bootcamp/drill-base:1}
+    container_name: drill03-backend
+    init: true
+    volumes:
+      - ./backend:/opt/backend:ro
+    command: ["python", "/opt/backend/backend.py"]
+    networks:
+      shop:
+        aliases: [inventory.internal]
+
+networks:
+  shop: {}

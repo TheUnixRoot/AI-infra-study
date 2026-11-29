@@ -54,6 +54,7 @@ nav:
       - Informe de Resultados Reales (GTX 1050): INFORME_RESULTADOS.md
   - "M0 · Nivelación":
       - "M0.1 · Linux, redes y troubleshooting (chuleta SRE)": ai_infra_bootcamp/00_study_guides_mobile/05_linux_networking_sre_cheatsheet.md
+      - "M0.1 · Fire drills: 8 averías Linux en Docker": ai_infra_bootcamp/02_linux_fire_drills/README.md
       - "M0.2 · Coding Gym en vivo (35 problemas)": docs/campus/bootcamp/gym.md
       - "M0.2 · Coding Gym: CLI y uso local": ai_infra_bootcamp/01_coding_gym/README.md
       - "M0.3 · Método: micro-sprints y Tronco": docs/campus/tronco-comun.md

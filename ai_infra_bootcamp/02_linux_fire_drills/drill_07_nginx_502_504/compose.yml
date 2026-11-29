@@ -1,0 +1,20 @@
+services:
+  proxy:
+    image: ${DRILL_IMAGE:-ai-bootcamp/drill-base:1}
+    container_name: drill07-proxy
+    init: true
+    depends_on: [backend]
+    ports: ["127.0.0.1:18107:80"]
+    volumes:
+      - ./proxy:/opt/proxy
+    command: ["nginx", "-c", "/opt/proxy/nginx.conf", "-g", "daemon off;"]
+
+  backend:
+    image: ${DRILL_IMAGE:-ai-bootcamp/drill-base:1}
+    container_name: drill07-backend
+    init: true
+    cap_add: [SYS_PTRACE]
+    volumes:
+      - ./backend:/opt/backend
+      - ./_common:/opt/common:ro
+    command: ["sh", "/opt/common/supervise.sh", "python", "/opt/backend/api.py"]

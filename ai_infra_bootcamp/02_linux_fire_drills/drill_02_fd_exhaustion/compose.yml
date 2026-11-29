@@ -1,0 +1,13 @@
+services:
+  app:
+    image: ${DRILL_IMAGE:-ai-bootcamp/drill-base:1}
+    container_name: drill02-app
+    init: true
+    cap_add: [SYS_PTRACE]
+    ulimits:
+      nofile: {soft: 128, hard: 128}
+    ports: ["127.0.0.1:18102:8080"]
+    volumes:
+      - ./app:/opt/app
+      - ./_common:/opt/common:ro
+    command: ["sh", "/opt/common/supervise.sh", "python", "/opt/app/server.py"]

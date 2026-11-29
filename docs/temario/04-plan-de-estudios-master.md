@@ -46,7 +46,7 @@ pilar 1 → TC2 · pilar 2 → A2 y B2 · pilar 3 → TC3 · pilar 4 → TC1 y T
 
 | Asignatura | Contenido canónico | Práctica | Horas |
 | :--- | :--- | :--- | ---: |
-| **M0.1 Linux, redes y troubleshooting SRE** | Guía bootcamp 05 (chuleta por síntoma) | 8 *fire drills* en Docker (`02_linux_fire_drills/`, Fase 3) | ~6 |
+| **M0.1 Linux, redes y troubleshooting SRE** | Guía bootcamp 05 (chuleta por síntoma) | [8 *fire drills* en Docker](../../ai_infra_bootcamp/02_linux_fire_drills/README.md) | ~6 |
 | **M0.2 Algoritmia y codificación en vivo** | [Coding Gym](../campus/bootcamp/gym.md) Bloque A (p01–p25) | Editor web + tests, sin IA | ~10 |
 | **M0.3 Método de estudio** | [Sistema de micro-sprints](../campus/tronco-comun.md) y [Progreso](../campus/progreso.md) | Handover YAML, `PROGRESS.md` | ~1 |
 

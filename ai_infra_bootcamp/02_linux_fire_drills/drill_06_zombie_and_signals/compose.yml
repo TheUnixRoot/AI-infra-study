@@ -1,0 +1,10 @@
+services:
+  app:
+    image: ${DRILL_IMAGE:-ai-bootcamp/drill-base:1}
+    container_name: drill06-app
+    pids_limit: 128
+    cap_add: [SYS_PTRACE]
+    ports: ["127.0.0.1:18106:8080"]
+    volumes:
+      - ./app:/opt/app
+    command: ["python", "/opt/app/agent.py"]

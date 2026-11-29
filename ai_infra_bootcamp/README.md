@@ -35,7 +35,7 @@ Todo está preparado ("turnkey") para que el 100 % del tiempo sea **practicar y 
 | :--- | :--- | :---: | :---: |
 | [`00_study_guides_mobile/`](00_study_guides_mobile/01_llm_serving_internals.md) | 6 guías densas en micro-lecturas de 15–20 min con autoevaluación | 📱 móvil | ✅ |
 | [`01_coding_gym/`](01_coding_gym/README.md) | 35 problemas (25 algoritmos + 10 de sistemas/AI Infra) con tests, CLI y cronómetro | 💻 local / 🌐 web | ✅ |
-| `02_linux_fire_drills/` | 8 averías Linux/redes reales en Docker para troubleshooting en vivo | 💻 local (Docker) | ⬜ Fase 3 |
+| [`02_linux_fire_drills/`](02_linux_fire_drills/README.md) | 8 averías Linux/redes reales en Docker para troubleshooting en vivo (`drill.sh start/check/reset`) | 💻 local (Docker) | ✅ (07: verificar con la imagen base) |
 | `b5_4_k8s_gpu_lab/` (Curso 1, B5.4) | `kind` + KWOK (nodos GPU falsos) + Kueue + simulador DCGM/XID | 💻 local (< 4 GB RAM) | ⬜ Fase 4 |
 | `b5_5_slurm_lab/` (Curso 1, A5) | Slurm multinodo en Docker con GRES de GPU simulado | 💻 local | ⬜ Fase 5 |
 | [`b2_2_vllm_vs_sglang/`](../b2_2_vllm_vs_sglang/README.md) (Curso 1, B2.2) | se amplía con el kit: vLLM + barrido de concurrencia + Prometheus/Grafana (1×L40S/A100, ~10–15 €) | ☁️ cloud, 1 tarde | ⬜ Fase 5 |

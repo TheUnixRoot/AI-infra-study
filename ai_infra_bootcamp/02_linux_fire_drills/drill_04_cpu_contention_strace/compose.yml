@@ -1,0 +1,13 @@
+services:
+  app:
+    image: ${DRILL_IMAGE:-ai-bootcamp/drill-base:1}
+    container_name: drill04-app
+    init: true
+    cpus: 1.0
+    cap_add: [SYS_PTRACE]
+    ports: ["127.0.0.1:18104:8080"]
+    volumes:
+      - ./app:/opt/app
+      - ./_common:/opt/common:ro
+    # Simulación del incidente (no es parte del código del servicio): el nodo se apagó a mitad de un informe.
+    command: ["sh", "-c", "mkdir -p /var/lib/reports && echo 4242 > /var/lib/reports/report.lock; exec sh /opt/common/supervise.sh python /opt/app/service.py"]

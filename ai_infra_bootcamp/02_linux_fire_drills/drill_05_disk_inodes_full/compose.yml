@@ -1,0 +1,15 @@
+services:
+  app:
+    image: ${DRILL_IMAGE:-ai-bootcamp/drill-base:1}
+    container_name: drill05-app
+    init: true
+    cap_add: [SYS_PTRACE]
+    ports: ["127.0.0.1:18105:8080"]
+    tmpfs:
+      - /var/spool/uploads:size=64m,nr_inodes=2048
+    volumes:
+      - ./app:/opt/app
+      - ./sim:/opt/sim:ro
+      - ./_common:/opt/common:ro
+    # sim/ simula el estado del incidente y el tráfico normal; no es parte del servicio.
+    command: ["sh", "-c", "python /opt/sim/backlog.py && (python /opt/sim/traffic.py &) && exec sh /opt/common/supervise.sh python /opt/app/server.py"]

@@ -1,0 +1,2 @@
+# Todo lo de los drills se ejecuta dentro de contenedores Linux: LF siempre (también .env, .conf, .tmpl).
+* text=auto eol=lf
