@@ -180,14 +180,19 @@ DBE, páginas retiradas y XID críticos en la recepción de un clúster).
 métricas de **profiling** (`DCGM_FI_PROF_*`) miden actividad real de unidades
 ([DCGM Field Identifiers](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)).
 
-!!! warning "Renombrado en DCGM 4.6"
+!!! warning "Renombrados: DCGM 4.6 y dcgm-exporter 4.9"
     DCGM 4.6.0 renombró los campos de profiling (`..._ACTIVE` → `..._UTIL_RATIO`) manteniendo los IDs numéricos y el nombre antiguo como alias *deprecated*
-    ([DCGM Release Notes](https://docs.nvidia.com/datacenter/dcgm/latest/release-notes/changelog.html)). **dcgm-exporter
-    sigue publicando los nombres antiguos** en Prometheus y documenta el campo canónico de cada uno
-    ([DCGM Exporter Metrics](https://docs.nvidia.com/datacenter/dcgm/latest/reference/dcgm-exporter-metrics.html)).
-    En una entrevista usa el nombre del exporter y menciona el ID.
+    ([DCGM Release Notes](https://docs.nvidia.com/datacenter/dcgm/latest/release-notes/changelog.html)). Hasta la serie 4.8,
+    dcgm-exporter publicaba en Prometheus los nombres antiguos. **dcgm-exporter 4.9.0 (noviembre de 2026) pasa a los nombres
+    nuevos y cambia unidades**: p. ej. `DCGM_FI_DEV_GPU_UTIL` → `DCGM_FI_DEV_GPU_UTIL_RATIO` (de % a ratio 0–1),
+    `DCGM_FI_DEV_FB_USED` → `DCGM_FI_DEV_FB_USED_BYTES` (de MiB a bytes), `DCGM_FI_DEV_GPU_TEMP` → `DCGM_FI_DEV_GPU_TEMP_CELSIUS`,
+    `DCGM_FI_PROF_GR_ENGINE_ACTIVE` → `DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO`
+    ([release 4.9.0](https://github.com/NVIDIA/dcgm-exporter/releases),
+    [`default-counters.csv`](https://github.com/NVIDIA/dcgm-exporter/blob/main/etc/default-counters.csv)).
+    Dashboards y alertas escritos con los nombres viejos **dejan de mostrar datos** al actualizar: en una entrevista, menciona
+    el ID del campo y la versión del exporter.
 
-| Métrica (exporter) | ID | Qué mide |
+| Métrica (nombre clásico) | ID | Qué mide |
 | :--- | :---: | :--- |
 | `PROF_GR_ENGINE_ACTIVE` | 1001 | tiempo con contexto activo |
 | `PROF_SM_ACTIVE` | 1002 | ciclos con ≥1 warp en el SM |
@@ -235,9 +240,10 @@ Etiquetas por GPU en el exporter: `gpu`, `UUID`, `pci_bus_id`, `device`, `modelN
 increase(DCGM_EXP_XID_ERRORS_TOTAL
   {xid=~"79|48|95"}[10m]) > 0
 # GPU por debajo del 50 % de la mediana del job
-DCGM_FI_PROF_GR_ENGINE_ACTIVE
+# (exporter >= 4.9: ..._UTIL_RATIO; antes: ..._ACTIVE)
+DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO
   < 0.5 * scalar(quantile(0.5,
-    DCGM_FI_PROF_GR_ENGINE_ACTIVE))
+    DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO))
 ```
 
 **Dónde se profundiza:** [B5.4 · Orquestación K8s y observabilidad DCGM](../../docs/temario/00-master-playbook.md) (Playbook
@@ -259,8 +265,10 @@ Maestro, sección 6) · [B5.2 · contadores DBE y retired pages](../../docs/camp
     a la mitad o menos y se convierte en straggler.
 
 ??? question "Te preguntan por `DCGM_FI_PROF_GR_ENGINE_ACTIVE` y en la doc de DCGM no aparece. ¿Qué ha pasado?"
-    DCGM 4.6.0 lo renombró a `DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO` (mismo ID 1001). dcgm-exporter mantiene el nombre antiguo en
-    Prometheus y mapea al canónico, así que dashboards y alertas siguen funcionando.
+    DCGM 4.6.0 lo renombró a `DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO` (mismo ID 1001). dcgm-exporter mantuvo el nombre antiguo en
+    Prometheus hasta la serie 4.8; desde la 4.9.0 publica el nuevo, así que dashboards y alertas con el nombre viejo se quedan sin
+    datos tras actualizar. Solución: consultas que acepten ambos (`nuevo or viejo`) durante la migración y revisar unidades
+    (`GPU_UTIL` pasó de % a ratio 0–1).
 
 ---
 
