@@ -26,8 +26,9 @@ for arg in "$@"; do
     esac
 done
 
-# Temporales fuera del disco del sistema si estamos en el portátil Windows (AGENTS.md §5.5); respeta TMP si ya existe.
-if [[ -z "${TMP:-}" && -d /d/tmp ]]; then
+# Temporales fuera del disco del sistema si estamos en el portátil Windows (AGENTS.md §5.5). Git Bash ya define TMP con el
+# temporal de Windows (C:), así que se redirige si TMP falta o apunta a C:; respeta cualquier otro TMP.
+if [[ -d /d/tmp ]] && [[ -z "${TMP:-}" || "${TMP}" =~ ^(/c/|[Cc]:) ]]; then
     mkdir -p /d/tmp/bootcamp && export TMP=/d/tmp/bootcamp TEMP=/d/tmp/bootcamp TMPDIR=/d/tmp/bootcamp
 fi
 
