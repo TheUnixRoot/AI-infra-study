@@ -10,6 +10,7 @@ no se sabe **defender**, y la entrevista consiste justo en defenderlo frente a p
 | [`sd_02_gpu_cluster_scheduler.md`](sd_02_gpu_cluster_scheduler.md) | [SD-02](../../07_system_design_nebius/sd_02_gpu_cluster_scheduler.md) |
 | [`sd_03_gpu_health_remediation.md`](sd_03_gpu_health_remediation.md) | [SD-03](../../07_system_design_nebius/sd_03_gpu_health_remediation.md) |
 | [`sd_04_distributed_checkpoint_storage.md`](sd_04_distributed_checkpoint_storage.md) | [SD-04](../../07_system_design_nebius/sd_04_distributed_checkpoint_storage.md) |
+| [`sd_05_self_service_training_platform.md`](sd_05_self_service_training_platform.md) | [SD-05](../../07_system_design_nebius/sd_05_self_service_training_platform.md) |
 
 Cómo usarlas:
 

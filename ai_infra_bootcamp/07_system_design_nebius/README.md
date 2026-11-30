@@ -1,7 +1,7 @@
 # 07 · System design para AI Cloud (P3)
 
 Asignatura **P3 · System design** del Practicum ([Plan de Estudios](../../docs/temario/04-plan-de-estudios-master.md)).
-Cuatro cuadernos de 60 minutos con el formato de una ronda de diseño Senior de **AI Infrastructure / ML Platform / GPU SRE**
+Cinco cuadernos de 60 minutos con el formato de una ronda de diseño Senior de **AI Infrastructure / ML Platform / GPU SRE**
 en un proveedor de AI Cloud. Los escenarios son **genéricos "estilo AI Cloud"**: no describen la arquitectura interna de
 Nebius ni de ningún otro proveedor. Las cifras de hardware, modelos y precios salen de la
 [guía 06 · números](../00_study_guides_mobile/06_interview_cheat_numbers.md) (fuentes consultadas el 2026-11-29); todo lo
@@ -13,6 +13,7 @@ que sea hipótesis del enunciado va marcado como *ilustrativo*.
 | [SD-02](sd_02_gpu_cluster_scheduler.md) | Planificador de 1.000+ GPUs | [Guía 04](../00_study_guides_mobile/04_k8s_and_slurm_for_ai.md) · [lab K8s](../../b5_4_k8s_gpu_lab/README.md) · [lab Slurm](../../b5_5_slurm_lab/README.md) |
 | [SD-03](sd_03_gpu_health_remediation.md) | Salud y auto-remediación de flota | [Guía 03](../00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md) · [lab K8s, ej. 4–6](../../b5_4_k8s_gpu_lab/LAB_EXERCISES.md) |
 | [SD-04](sd_04_distributed_checkpoint_storage.md) | Checkpoints de entrenamiento | [Guía 04 §5](../00_study_guides_mobile/04_k8s_and_slurm_for_ai.md) · [Guía 02](../00_study_guides_mobile/02_distributed_and_nccl.md) |
+| [SD-05](sd_05_self_service_training_platform.md) | Plataforma *self-service* de training e inferencia batch | [Guía 07](../00_study_guides_mobile/07_ray_flyte_ml_platform.md) · [Guía 08](../00_study_guides_mobile/08_multitenancy_isolation_cost.md) · [lab B5.6](../../b5_6_ml_platform_lab/README.md) |
 
 ---
 
