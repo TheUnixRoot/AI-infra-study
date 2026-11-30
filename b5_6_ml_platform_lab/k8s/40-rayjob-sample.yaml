@@ -1,0 +1,61 @@
+# GENERADO por tools/render_rayjob.py a partir de examples/job_ray.yaml (no editar a mano; lo comprueba
+# tests/test_kuberay.py). RayJob ray.io/v1 (KubeRay v1.8.0) gestionado por Kueue: nace suspendido y Kueue lo
+# libera al admitirlo en la LocalQueue del tenant. Aplicar: ver LAB_EXERCISES.md, ejercicio 6.
+apiVersion: ray.io/v1
+kind: RayJob
+metadata:
+  name: ray-train-demo-job-1
+  namespace: team-a
+  labels:
+    kueue.x-k8s.io/queue-name: team-a-lq
+    kueue.x-k8s.io/priority-class: batch-low
+    platform.ai-infra-study/tenant: team-a
+    platform.ai-infra-study/job-id: job-1
+    platform.ai-infra-study/attempt: '1'
+spec:
+  entrypoint: python /home/ray/app/train_ray.py --num-workers 2 --max-failures 1
+  suspend: true
+  shutdownAfterJobFinishes: true
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 0
+  submissionMode: K8sJobMode
+  runtimeEnvYAML: |
+    env_vars:
+      CHECKPOINT_DIR: /mnt/checkpoints/ray-train-demo
+      MLP_ATTEMPT: '1'
+      MLP_JOB_ID: job-1
+  rayClusterSpec:
+    rayVersion: 2.60.1
+    headGroupSpec:
+      rayStartParams: {}
+      template:
+        spec:
+          containers:
+          - name: ray-head
+            image: rayproject/ray:2.60.1
+            resources:
+              requests:
+                cpu: '1'
+                memory: 2Gi
+              limits:
+                cpu: '1'
+                memory: 2Gi
+    workerGroupSpecs:
+    - groupName: workers
+      replicas: 2
+      minReplicas: 2
+      maxReplicas: 2
+      rayStartParams: {}
+      template:
+        spec:
+          containers:
+          - name: ray-worker
+            image: rayproject/ray:2.60.1
+            resources:
+              requests:
+                cpu: '4'
+                memory: 16Gi
+              limits:
+                cpu: '4'
+                memory: 16Gi
+                nvidia.com/gpu: '1'

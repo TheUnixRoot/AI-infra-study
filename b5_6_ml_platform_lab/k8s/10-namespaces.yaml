@@ -1,0 +1,16 @@
+# Un namespace por tenant de la plataforma (mismo nombre que JobSpec.tenant). La plataforma crea ahí el RayJob.
+# La etiqueta la usa el namespaceSelector de la ClusterQueue del tenant (20-cluster-queues.yaml).
+# En producción cuelgan también de aquí ResourceQuota, RBAC y NetworkPolicy (guía 08).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+  labels:
+    platform.ai-infra-study/tenant: team-a
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-b
+  labels:
+    platform.ai-infra-study/tenant: team-b

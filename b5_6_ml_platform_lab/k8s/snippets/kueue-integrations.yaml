@@ -1,0 +1,13 @@
+# FRAGMENTO (no se aplica tal cual) de controller_manager_config.yaml, dentro del ConfigMap kueue-manager-config
+# (namespace kueue-system). Kueue solo gestiona los tipos de job listados en integrations.frameworks.
+# - El manifests.yaml oficial de Kueue v0.21.0 YA trae "ray.io/rayjob", "ray.io/raycluster" y "ray.io/rayservice"
+#   activados, y la copia de b5_4 (b5_4_k8s_gpu_lab/kueue/kueue-manager-config.yaml, v0.20.8) también: no hay que
+#   cambiar nada. Compruébalo con:
+#     kubectl -n kueue-system get cm kueue-manager-config -o jsonpath='{.data.controller_manager_config\.yaml}' | grep ray.io
+# - Si lo añades a mano: edita el ConfigMap y reinicia kueue-controller-manager para que relea la configuración.
+# - Antes de Kueue v0.8.1 había que reiniciar Kueue tras instalar KubeRay (doc "Run a RayJob"); desde entonces no.
+integrations:
+  frameworks:
+  - "batch/job"
+  - "ray.io/rayjob"
+  - "ray.io/raycluster"

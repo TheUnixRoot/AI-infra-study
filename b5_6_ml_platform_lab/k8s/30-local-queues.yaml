@@ -1,0 +1,17 @@
+# Una LocalQueue por namespace de tenant. El renderer de la plataforma pone la etiqueta
+# kueue.x-k8s.io/queue-name: <tenant>-lq en cada RayJob. Doc: https://kueue.sigs.k8s.io/docs/concepts/local_queue/
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: team-a-lq
+  namespace: team-a
+spec:
+  clusterQueue: team-a
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: team-b-lq
+  namespace: team-b
+spec:
+  clusterQueue: team-b

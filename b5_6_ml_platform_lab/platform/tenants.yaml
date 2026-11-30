@@ -1,0 +1,11 @@
+# Cuotas por tenant de la plataforma local (ilustrativas). Misma idea que una ClusterQueue de Kueue por equipo en una
+# cohorte: "nominal" es lo garantizado; "borrowing_limit", lo que puede tomar prestado de lo que otros no usan.
+# Los recursos son por job completo: cpu = num_workers * cpu; gpu = num_workers * gpus_per_worker.
+cohort: platform-pool
+tenants:
+  team-a:
+    nominal: {cpu: 4, gpu: 8}
+    borrowing_limit: {cpu: 2, gpu: 8}
+  team-b:
+    nominal: {cpu: 2, gpu: 8}
+    borrowing_limit: {cpu: 0, gpu: 0}

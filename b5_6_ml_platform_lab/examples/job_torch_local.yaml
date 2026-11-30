@@ -1,0 +1,15 @@
+# Job de entrenamiento DDP en CPU para el LocalExecutor (se ejecuta de verdad en local).
+# El worker 1 falla una vez en el paso 12 con exit 75 (fallo de infraestructura): la plataforma reintenta
+# y el intento 2 reanuda desde el checkpoint del paso 10.
+tenant: team-a
+name: ddp-demo
+image: registry.example/ddp-demo:1.0      # ilustrativo: el LocalExecutor no usa imágenes
+entrypoint: [python, training/train_ddp.py, --steps, "30", --ckpt-every, "5",
+             --crash-at-step, "12", --crash-rank, "1", --crash-kind, infra, --pg-timeout, "10"]
+framework: torch
+num_workers: 2
+gpus_per_worker: 0
+cpu: 1
+memory: 2Gi
+priority_class: training-standard
+max_retries: 2

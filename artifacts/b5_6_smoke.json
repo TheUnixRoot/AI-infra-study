@@ -1,0 +1,136 @@
+{
+  "lab": "b5_6_ml_platform_lab",
+  "unit": "B5.6",
+  "mode": "smoke-test",
+  "generated_at": "2026-11-30T23:14:45Z",
+  "python": "3.11.0",
+  "platform": "Windows",
+  "steps": {
+    "deps": {
+      "torch": "2.14.1+cu126",
+      "pydantic": "2.14.4",
+      "fastapi": "0.165.0",
+      "httpx": "0.29.0",
+      "uvicorn": "0.55.0",
+      "yaml": "6.0.4",
+      "ray": "2.60.1",
+      "flytekit": null
+    },
+    "py_compile": {
+      "ok": true,
+      "files": 37,
+      "errors": [],
+      "seconds": 0.12
+    },
+    "yaml": {
+      "ok": true,
+      "files": 9,
+      "errors": []
+    },
+    "tests_solutions": {
+      "target": "solutions",
+      "returncode": 0,
+      "ran": 60,
+      "ok": 60,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "not_implemented_failures": 0,
+      "skipped_reasons": [],
+      "seconds": 22.56,
+      "passed_all": true
+    },
+    "tests_template": {
+      "target": "template",
+      "returncode": 1,
+      "ran": 60,
+      "ok": 18,
+      "failures": 55,
+      "errors": 0,
+      "skipped": 0,
+      "not_implemented_failures": 55,
+      "skipped_reasons": [],
+      "seconds": 6.59,
+      "only_todo_failures": true
+    },
+    "e2e_local_ddp": {
+      "target": "solutions",
+      "job_state": "SUCCEEDED",
+      "attempts": 2,
+      "exit_code_last": 0,
+      "history": [
+        "PENDING",
+        "ADMITTED",
+        "RUNNING",
+        "PENDING",
+        "ADMITTED",
+        "RUNNING",
+        "SUCCEEDED"
+      ],
+      "workers": 2,
+      "backend": "gloo",
+      "steps": 30,
+      "ckpt_every": 5,
+      "crash": {
+        "step": 12,
+        "rank": 1,
+        "kind": "infra",
+        "exit_code": 75,
+        "classified_as": "infra"
+      },
+      "attempt_starts": [
+        {
+          "attempt": 1,
+          "resumed_from_step": 0
+        },
+        {
+          "attempt": 2,
+          "resumed_from_step": 10
+        }
+      ],
+      "final_step": 30,
+      "final_loss": 0.5472217798233032,
+      "first_loss": 6.716057777404785,
+      "losses": [
+        6.716058,
+        6.923342,
+        6.959425,
+        1.633582,
+        0.904756,
+        0.477858,
+        1.556702,
+        2.010591,
+        1.025296,
+        1.196834,
+        1.559304,
+        1.517504,
+        0.922509,
+        1.323834,
+        1.773309,
+        1.694802,
+        0.530431,
+        0.855283,
+        1.852172,
+        0.675372,
+        0.64327,
+        0.41748,
+        0.519879,
+        0.515012,
+        0.278846,
+        0.651669,
+        0.167255,
+        0.175482,
+        0.383393,
+        0.547222
+      ],
+      "seconds": 14.68
+    }
+  },
+  "not_run_in_smoke": {
+    "ray": "Ray 2.60.1 instalado: ray/train_ray.py se ejecuta con ./run.sh --full (> 30 s)",
+    "flyte": "flyte/wf_train.py: no ejecutado en local (requiere flytekit y un backend de Flyte); solo py_compile",
+    "k8s": "k8s/: solo manifiestos (YAML validado); aplicar en el clúster kind de b5_4 (LAB_EXERCISES, ejercicio 6)"
+  },
+  "ok": true,
+  "seconds": 22.9
+}

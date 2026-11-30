@@ -85,6 +85,7 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 | B5.2 | Cluster acceptance (`dcgmi` + Xid) | `[PREP]` `[CLD]` | ⬜ Cloud-5 | [Bloque 5](docs/campus/curso1/b5-cluster-benchmarking.md) |
 | B5.3 | Entrenamiento con Megatron-LM y MFU | `[PREP]` `[CLD]` | ⬜ Cloud-5 | [Bloque 5](docs/campus/curso1/b5-cluster-benchmarking.md) |
 | B5.4 | K8s, DCGM y cold starts (+ lab `kind` + KWOK + Kueue + simulador DCGM/XID; lab Slurm) | `[MOB]` `[LOC]` | 🟡 labs listos (smoke ✅), sin ejecutar el clúster | [`b5_4_k8s_gpu_lab/`](b5_4_k8s_gpu_lab/README.md) · [`b5_5_slurm_lab/`](b5_5_slurm_lab/README.md) |
+| B5.6 | Plataforma ML *self-service*: API + SDK, ciclo de vida de jobs, torchrun elástico, Ray Train, RayJob + Kueue (asignatura A6) | `[LOC]` | 🟡 local ✅ (API, DDP en CPU, Ray Train), RayJob en `kind` sin ejecutar | [`b5_6_ml_platform_lab/`](b5_6_ml_platform_lab/README.md) |
 
 ### Curso 2 · Enterprise MLOps & Agentic Platform ([Portal del Curso 2](docs/campus/curso2/index.md))
 

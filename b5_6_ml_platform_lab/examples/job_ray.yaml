@@ -1,0 +1,14 @@
+# Job Ray con GPUs: en el clúster se traduce a un RayJob (ray.io/v1) encolado en Kueue.
+# Lo usa k8s/40-rayjob-sample.yaml (generado con: python tools/render_rayjob.py examples/job_ray.yaml --job-id job-1).
+tenant: team-a
+name: ray-train-demo
+image: rayproject/ray:2.60.1               # imagen oficial (~0,9 GB comprimida para amd64)
+entrypoint: [python, /home/ray/app/train_ray.py, --num-workers, "2", --max-failures, "1"]
+framework: ray
+num_workers: 2
+gpus_per_worker: 1
+cpu: 4
+memory: 16Gi
+priority_class: batch-low
+max_retries: 2
+checkpoint_dir: /mnt/checkpoints/ray-train-demo

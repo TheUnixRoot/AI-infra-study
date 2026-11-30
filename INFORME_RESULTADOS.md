@@ -217,3 +217,21 @@ Detalle completo, tabla completa por modelo (`PTQ1_0`, `Q4_K_M`, sonda `#21383`)
 5. `E4B` no se ejecutó: la condición previa (poca pérdida en `E2B`) no se cumplió.
 
 **Limitaciones.** Wikitext-2 con 32 chunks (16 en el diagnóstico de empaquetado) mide perplejidad y KLD, no `GSM8K`/`IFEval`/tool-calls (no se lanzaron al ser la KLD ya inviable). La rama `k_eq_v` del pipeline no se ejercitó (E2B no la usa). El PPL del modo KLD de la referencia sale ~2 % por debajo del real (logits guardados comprimidos), por lo que se compara siempre contra el PPL real del F16. No se midió `tok/s` ni `mWh/token`.
+
+## 10. B5.6 — Plataforma ML *self-service* en CPU (API + SDK, torchrun elástico, Ray Train)
+
+Lab [`b5_6_ml_platform_lab/`](b5_6_ml_platform_lab/README.md), ejecutado el 2026-11-30 en el portátil (Windows 10, Python 3.11, CPU, sin GPU):
+`torch 2.14.1`, `ray 2.60.1`, `fastapi 0.165.0`. Datos en [`artifacts/b5_6_smoke.json`](artifacts/b5_6_smoke.json) y
+[`artifacts/b5_6_full.json`](artifacts/b5_6_full.json). Modelo diminuto con datos sintéticos y semillas fijas: mide **el ciclo de vida**
+(caída → clasificación → reintento → reanudación), no rendimiento.
+
+| Prueba | Resultado medido |
+| :--- | :--- |
+| Tests del lab contra la solución / contra la plantilla | 60/60 OK · 55 fallos, todos `NotImplementedError` |
+| Plataforma `LocalExecutor`: DDP 2 procesos (gloo), rank 1 sale con 75 en el paso 12 | clasificado como fallo de infraestructura → intento 2 reanuda en el paso 10 → `SUCCEEDED`; loss 6,716 → 0,547 (14,7 s) |
+| `torchrun --max-restarts=1` con la misma caída | 1 reinicio, reanuda en el paso 10, loss final **idéntica** a la ejecución sin caída (40,8 s frente a 24,4 s) |
+| Ray Train `TorchTrainer` (2 workers CPU, `FailureConfig(max_failures=1)`), excepción en la época 3 | reinicio desde el checkpoint de la época 3 y fin en la época 5 (56,5 s); con `max_failures=0`, falla el job |
+
+**Limitaciones.** Windows: `torchrun` necesita forzar `use_libuv=False` en `TCPStore` (`training/torchrun_win.py`) y los reinicios
+tardan más porque el rank superviviente queda bloqueado en el colectivo de gloo (`--pg-timeout`). Flyte y los manifiestos de
+KubeRay/Kueue (`k8s/`) no se ejecutaron (necesitan un backend de Flyte y el clúster `kind` de B5.4, sin espacio en `C:`).

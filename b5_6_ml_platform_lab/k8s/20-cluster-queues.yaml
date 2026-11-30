@@ -1,0 +1,66 @@
+# Cuotas por tenant en Kueue (API kueue.x-k8s.io/v1beta2; vale para Kueue v0.20.8 del lab b5_4 y v0.21.0).
+# Docs: https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/ · https://kueue.sigs.k8s.io/docs/concepts/cohort/
+#
+# Reutiliza el ResourceFlavor "h100" y las WorkloadPriorityClass (training-standard, batch-low) de
+# b5_4_k8s_gpu_lab/kueue/: aplica este directorio DESPUÉS de ./setup_cluster.sh de b5_4.
+# Cohorte propia "platform-pool" (no la gpu-pool de b5_4): los dos ClusterQueues solo se prestan entre sí.
+# Ojo: las cuotas de Kueue no comprueban la capacidad física. b5_4 ya reparte las 32 H100 simuladas entre
+# training-team e inference-team; si llenas las dos cohortes a la vez, los pods admitidos quedarán Pending en el
+# kube-scheduler. Para el ejercicio 6 basta con no tener cargas de b5_4 corriendo.
+# Cifras ilustrativas (mismas proporciones que platform/tenants.yaml para GPU).
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: Cohort
+metadata:
+  name: platform-pool
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: team-a
+spec:
+  cohortName: platform-pool
+  namespaceSelector:
+    matchLabels:
+      platform.ai-infra-study/tenant: team-a
+  queueingStrategy: BestEffortFIFO
+  preemption:
+    withinClusterQueue: LowerPriority
+    reclaimWithinCohort: Any
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        - name: h100
+          resources:
+            - name: cpu
+              nominalQuota: 64
+            - name: memory
+              nominalQuota: 512Gi
+            - name: nvidia.com/gpu
+              nominalQuota: 8
+              borrowingLimit: 8
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: team-b
+spec:
+  cohortName: platform-pool
+  namespaceSelector:
+    matchLabels:
+      platform.ai-infra-study/tenant: team-b
+  queueingStrategy: BestEffortFIFO
+  preemption:
+    withinClusterQueue: LowerPriority
+    reclaimWithinCohort: Any
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        - name: h100
+          resources:
+            - name: cpu
+              nominalQuota: 64
+            - name: memory
+              nominalQuota: 512Gi
+            - name: nvidia.com/gpu
+              nominalQuota: 8
+              borrowingLimit: 0
