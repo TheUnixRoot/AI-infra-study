@@ -34,13 +34,14 @@ Todo está preparado ("turnkey") para que el 100 % del tiempo sea **practicar y 
 | Carpeta | Qué contiene | Entorno | Estado |
 | :--- | :--- | :---: | :---: |
 | [`00_study_guides_mobile/`](00_study_guides_mobile/01_llm_serving_internals.md) | 6 guías densas en micro-lecturas de 15–20 min con autoevaluación | 📱 móvil | ✅ |
-| [`01_coding_gym/`](01_coding_gym/README.md) | 35 problemas (25 algoritmos + 10 de sistemas/AI Infra) con tests, CLI y cronómetro | 💻 local / 🌐 web | ✅ |
+| [`01_coding_gym/`](01_coding_gym/README.md) | 38 problemas (25 algoritmos + 13 de sistemas/AI Infra) con tests, CLI y cronómetro | 💻 local / 🌐 web | ✅ |
 | [`02_linux_fire_drills/`](02_linux_fire_drills/README.md) | 8 averías Linux/redes reales en Docker para troubleshooting en vivo (`drill.sh start/check/reset`) | 💻 local (Docker) | ✅ (07: verificar con la imagen base) |
 | [`b5_4_k8s_gpu_lab/`](../b5_4_k8s_gpu_lab/README.md) (Curso 1, B5.4) | `kind` + KWOK (nodos GPU falsos) + Kueue + simulador DCGM/XID + controlador de auto-remediación (ejercicio) | 💻 local (< 4 GB RAM) | 🟡 smoke ✅, clúster sin ejecutar |
 | [`b5_5_slurm_lab/`](../b5_5_slurm_lab/README.md) (Curso 1, A5) | Slurm multinodo en Docker con GRES de GPU simulado y 5 ejercicios | 💻 local | 🟡 smoke ✅, sin ejecutar |
+| [`b5_6_ml_platform_lab/`](../b5_6_ml_platform_lab/README.md) (Curso 1, A6) | Plataforma ML *self-service*: API FastAPI + SDK, torchrun elástico en CPU, Ray Train, RayJob + Kueue, ejercicios | 💻 local (CPU) | 🟡 local ✅, RayJob en `kind` sin ejecutar |
 | [`b2_2_vllm_vs_sglang/`](../b2_2_vllm_vs_sglang/README.md) (Curso 1, B2.2) | se amplía con el kit: vLLM + barrido de concurrencia + Prometheus/Grafana (1×L40S/A100, ~10–15 €) | ☁️ cloud, 1 tarde | ⬜ Fase 5 |
 | [`b4_4_nccl_tests/`](../b4_4_nccl_tests/README.md) (Curso 1, B4.4) | `nccl-tests` + parser `algbw/busbw` + gráfica P2P on/off (≥ 2 GPUs, ~1 h) | ☁️ cloud, 1 h | 🟡 kit listo (smoke ✅) |
-| [`07_system_design_nebius/`](07_system_design_nebius/README.md) | 4 cuadernos de 60 min (enunciado + plantilla en blanco) + método por fases + rúbrica de mock | 📱/💻 | ✅ |
+| [`07_system_design_nebius/`](07_system_design_nebius/README.md) | 5 cuadernos de 60 min (enunciado + plantilla en blanco) + método por fases + rúbrica de mock | 📱/💻 | ✅ |
 | [`08_career_packaging/`](08_career_packaging/README.md) | Borrador del README de `Logfit` (con datos de Barnes-Hut del TFG a confirmar) y bullets de CV en inglés | 💻 | ✅ (rellenar huecos) |
 | `99_solutions_locked/` | Soluciones y pistas escalonadas (**no abrir antes de intentarlo**) | 🔒 | ✅ (coding) |
 
@@ -56,6 +57,8 @@ Orden recomendado (una micro-lectura por bloque de 20 min; cada una termina con 
 4. [`04_k8s_and_slurm_for_ai.md`](00_study_guides_mobile/04_k8s_and_slurm_for_ai.md) — GPU Operator, DRA, MIG vs time-slicing, gang scheduling, checkpoints.
 5. [`05_linux_networking_sre_cheatsheet.md`](00_study_guides_mobile/05_linux_networking_sre_cheatsheet.md) — chuleta de consola en vivo por síntoma → comando.
 6. [`06_interview_cheat_numbers.md`](00_study_guides_mobile/06_interview_cheat_numbers.md) — los números que hay que saberse y cuentas de servilleta.
+7. [`07_ray_flyte_ml_platform.md`](00_study_guides_mobile/07_ray_flyte_ml_platform.md) — Ray y KubeRay, Flyte, torchrun elástico y cómo diseñar la API/SDK de una plataforma *self-service*.
+8. [`08_multitenancy_isolation_cost.md`](00_study_guides_mobile/08_multitenancy_isolation_cost.md) — tenancy en Kubernetes, aislamiento, MPS y DRF, modelo de coste de OpenCost (teoría) y métricas por equipo.
 
 ## 4. Calendario hasta el 1 de marzo
 

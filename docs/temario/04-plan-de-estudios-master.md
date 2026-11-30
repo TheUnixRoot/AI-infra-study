@@ -27,12 +27,12 @@ flowchart TB
 | :--- | :--- | :--- | ---: |
 | **0 · Nivelación** | Obligatorio si hay carencias | M0.1 Linux y troubleshooting · M0.2 Algoritmia en vivo · M0.3 Método | ~17 |
 | **1 · Tronco Común** | Obligatorio | TC1 · TC2 · TC3 · TC4 | ~17 |
-| **2 · Especialidad A** (Curso 1) | Obligatorio · primera en el orden (objetivo AI Cloud) | A1 · A2 · A3 · A4 · A5 | ~40 |
+| **2 · Especialidad A** (Curso 1) | Obligatorio · primera en el orden (objetivo AI Cloud) | A1 · A2 · A3 · A4 · A5 · A6 | ~50 |
 | **3 · Especialidad B** (Curso 2) | Obligatorio | B1 · B2 · B3 · B4 | ~25 |
 | **4 · Especialidad C** (Curso 3) | Obligatorio | C1 · C2 · C3 · C4 | ~20 |
 | **5 · Practicum** (Bootcamp) | Obligatorio | P1 · P2 · P3 · P4 | ~18 |
 | **TFM** | Obligatorio | Un proyecto de portfolio | ~10 |
-| **Total** | | | **~147** |
+| **Total** | | | **~157** |
 
 **Todas las asignaturas forman parte del máster.** El calendario solo fija el **orden**: el ritmo lo marca el estudiante.
 
@@ -70,11 +70,12 @@ Es la parte **nueva** del bootcamp: ninguno de los tres cursos tenía troublesho
 | **A3 Cuantización** *(compartida con C2)* | [B3.1, B3.2](../campus/curso1/b3-cuantizacion-pareto.md) | Cloud-3 · [`b3_1_hadamard_bonsai`](../../b3_1_hadamard_bonsai/README.md) ✅ | — | ~6 |
 | **A4 Inferencia y entrenamiento distribuidos** | [B4.1, B4.2, B4.4](../campus/curso1/b4-paralelismo-moe-nccl.md), [B5.3 MFU](../campus/curso1/b5-cluster-benchmarking.md) | **kit NCCL = ejecución `[CLD]` de B4.4** | Guía 02 · SD-04 | ~8 |
 | **A5 Operación y fiabilidad de clústeres GPU** | [B5.2 Acceptance/XID, B5.4 K8s/DCGM](../campus/curso1/b5-cluster-benchmarking.md) | **Lab K8s GPU (KWOK+Kueue) = práctica local de B5.4** · Lab Slurm (nuevo) | Guías 03, 04 · Gym p32, p34 · SD-02, SD-03 | ~12 |
+| **A6 Plataforma ML *self-service* y multi-tenancy** | API/SDK de envío, ciclo de vida de jobs, Ray/KubeRay, Flyte, torchrun elástico, aislamiento y visibilidad de coste (teoría) | [`b5_6_ml_platform_lab`](../../b5_6_ml_platform_lab/README.md) (local: API + SDK + DDP en CPU; RayJob + Kueue sobre el clúster de B5.4) | Guías 07, 08 · Gym p36–p38 · SD-05 | ~10 |
 
 **Dónde viven las prácticas de A** (decisión: una sola versión de cada práctica, dentro de los labs del Curso 1, con `run.sh`,
 `--smoke-test` y `artifacts/` como el resto): el kit vLLM con Prometheus/Grafana **amplía** `b2_2_vllm_vs_sglang/`; el kit de `nccl-tests` será
 `b4_4_nccl_tests/`; el lab local de Kubernetes GPU (`kind` + KWOK + Kueue + simulador DCGM/XID) será `b5_4_k8s_gpu_lab/`; el lab de Slurm,
-`b5_5_slurm_lab/`. El bootcamp las enlaza; no tiene copias propias.
+`b5_5_slurm_lab/`; y la plataforma ML de A6, `b5_6_ml_platform_lab/` (reutiliza el clúster `kind` de B5.4). El bootcamp las enlaza; no tiene copias propias.
 
 ### Módulo 3 · Especialidad B · Enterprise Agentic MLOps (Curso 2)
 
@@ -98,9 +99,9 @@ Es la parte **nueva** del bootcamp: ninguno de los tres cursos tenía troublesho
 
 | Asignatura | Contenido | Absorbe | Horas |
 | :--- | :--- | :--- | ---: |
-| **P1 Coding de sistemas** | Gym Bloque B (p26–p35): rate limiter, LRU-TTL, hashing consistente, batching, percentiles, worker pool, stragglers, merge K, DAG, retry | — | ~7 |
+| **P1 Coding de sistemas** | Gym Bloque B (p26–p38): rate limiter, LRU-TTL, hashing consistente, batching, percentiles, worker pool, stragglers, merge K, DAG, retry, ciclo de vida de jobs, DRF, cuotas con préstamo | — | ~7 |
 | **P2 Troubleshooting en vivo** | *Fire drills* cronometrados (los mismos de M0.1, sin chuleta) | — | ~2 |
-| **P3 System design** | 4 cuadernos SD-01…SD-04 (`07_system_design_nebius/`, Fase 6) + mocks | — | ~6 |
+| **P3 System design** | 5 cuadernos SD-01…SD-05 (`07_system_design_nebius/`) + mocks | — | ~7 |
 | **P4 Portfolio y candidatura** | `08_career_packaging/`: CV, README de `Logfit`, guion técnico en inglés | C2 **B4.3** y C3 **E5.3** (eran duplicados) | ~3 |
 
 ### TFM · Proyecto de portfolio
@@ -125,6 +126,7 @@ Cada especialidad produce su proyecto de portfolio; **uno** se presenta como TFM
 | `nccl-tests`, `algbw`/`busbw` | C1 B4.4, guía 02, kit NCCL | **A4** (C1 B4.4) | El kit es la práctica `[CLD]` de B4.4 |
 | XID y DCGM | C1 B5.2, guía 03, simulador del lab K8s, Gym p30 | **A5** (C1 B5.2) | Guía 03 = ficha de repaso |
 | GPU en Kubernetes (Operator, MIG, DRA, Kueue) | C1 B5.4, Tronco (pilar 5), C2 B3.1, guía 04, lab K8s | **A5** (C1 B5.4) | C2 B3 se centra en serving/GitOps, no en scheduling de GPU |
+| Plataforma ML *self-service* (API/SDK, Ray, Flyte, multi-tenancy, coste) | guías 07 y 08, lab B5.6, Gym p36–p38, SD-05; C2 B2.3 (FinOps) y B3 (GitOps) | **A6** | Kueue (cuotas y cohortes) se explica en A5/guía 04 y A6 lo usa; FinOps de tokens sigue en TC4, el coste de GPU por equipo en A6 |
 | SLOs, error budgets, incidentes | C2 B4.1, Tronco (pilar 4), SD-01/SD-03 | **TC4** (C2 B4.1) | — |
 | Prefix caching y routing | C1 B2.4 y B4.3, guía 01, Gym p28, SD-01 | **A2** | — |
 | Cuantización | C1 B3.1–B3.2, C3 E2, `b3_1` | **A3** (formatos datacenter) + **C2** (sub-2-bit) | Teoría común una sola vez en A3; C2 enlaza |
@@ -145,19 +147,20 @@ Cada especialidad produce su proyecto de portfolio; **uno** se presenta como TFM
 
 - **Almacenamiento para entrenamiento** (checkpoints, Lustre/Weka/object storage): solo SD-04 y una parte de la guía 04. Candidato a unidad en A4.
 - **Operación de fabric InfiniBand/RoCE** (contadores, congestión, *rail-optimized*): solo teoría en B4.4 y guía 02.
-- **Entrevista conductual** (STAR, incidentes que has vivido, liderazgo técnico): no existe. Candidato a P4.
+- **Entrevista conductual** (STAR, incidentes que has vivido, liderazgo técnico): cubierta en parte por P4
+  ([`PLATFORM_ROLE_PREP.md`](../../ai_infra_bootcamp/08_career_packaging/PLATFORM_ROLE_PREP.md): 5 historias STAR por escribir).
 - **Inglés técnico oral**: solo el guion de C2 B4.3. Candidato a P3 (mocks en inglés).
 
 ## 5. Orden de estudio recomendado (objetivo: entrevistas AI Cloud antes del 1 de marzo)
 
-Todo el plan (~147 h) entra en el máster; esta tabla solo da el **orden**, priorizando lo que antes se evalúa en una entrevista de AI Infrastructure.
+Todo el plan (~157 h) entra en el máster; esta tabla solo da el **orden**, priorizando lo que antes se evalúa en una entrevista de AI Infrastructure.
 Las especialidades B y C se pueden intercalar en cualquier momento (por ejemplo, en los ratos `[MOB]`/`[LOC-AND]` del Curso 3).
 
 | Orden | Contenido | Horas | Por qué en este orden |
 | :--- | :--- | ---: | :--- |
 | 1 | M0.1 + M0.2 (en paralelo, bloques cortos) | ~16 | Lo que más se evalúa en vivo y lo que ningún curso cubría |
 | 2 | Tronco Común TC1–TC4 | ~17 | Base de cualquier pregunta de diseño |
-| 3 | Especialidad A (A2, A4, A5 primero; A1 y A3 después) | ~40 | Núcleo del puesto: serving, distribuido, operación de clústeres |
+| 3 | Especialidad A (A2, A4, A5, A6 primero; A1 y A3 después) | ~50 | Núcleo del puesto: serving, distribuido, operación de clústeres |
 | 4 | Practicum P1–P4 | ~18 | Mocks semanales desde enero |
 | 5 | TFM (recomendado `gpu-cluster-acceptance-profiler`) | ~10 | Lo que se enseña en la entrevista |
 | 6 | Especialidad B (Curso 2) | ~25 | Amplía hacia puestos de ML Platform / MLOps empresarial |

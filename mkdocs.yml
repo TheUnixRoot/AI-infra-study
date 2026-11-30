@@ -55,7 +55,7 @@ nav:
   - "M0 · Nivelación":
       - "M0.1 · Linux, redes y troubleshooting (chuleta SRE)": ai_infra_bootcamp/00_study_guides_mobile/05_linux_networking_sre_cheatsheet.md
       - "M0.1 · Fire drills: 8 averías Linux en Docker": ai_infra_bootcamp/02_linux_fire_drills/README.md
-      - "M0.2 · Coding Gym en vivo (35 problemas)": docs/campus/bootcamp/gym.md
+      - "M0.2 · Coding Gym en vivo (38 problemas)": docs/campus/bootcamp/gym.md
       - "M0.2 · Coding Gym: CLI y uso local": ai_infra_bootcamp/01_coding_gym/README.md
       - "M0.3 · Método: micro-sprints y Tronco": docs/campus/tronco-comun.md
   - "M1 · Tronco Común":
@@ -82,6 +82,10 @@ nav:
       - "A5 · Lab Slurm · 5 ejercicios": b5_5_slurm_lab/LAB_SLURM.md
       - "A5 · Ficha: fiabilidad GPU (XID/DCGM)": ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md
       - "A5 · Ficha: K8s y Slurm para IA": ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md
+      - "A6 · Ficha: Ray, Flyte y plataformas ML self-service": ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform.md
+      - "A6 · Ficha: multi-tenancy, aislamiento y coste": ai_infra_bootcamp/00_study_guides_mobile/08_multitenancy_isolation_cost.md
+      - "A6 · Lab B5.6 Plataforma ML (API + SDK + torchrun + Ray + RayJob)": b5_6_ml_platform_lab/README.md
+      - "A6 · Lab B5.6 · ejercicios": b5_6_ml_platform_lab/LAB_EXERCISES.md
       - Playbook Maestro (Curso 1): docs/temario/00-master-playbook.md
   - "M3 · Esp. B · MLOps":
       - Portal de la Especialidad B: docs/campus/curso2/index.md
@@ -108,7 +112,9 @@ nav:
       - "P3 · SD-02 Scheduler de clúster GPU": ai_infra_bootcamp/07_system_design_nebius/sd_02_gpu_cluster_scheduler.md
       - "P3 · SD-03 Salud y auto-remediación GPU": ai_infra_bootcamp/07_system_design_nebius/sd_03_gpu_health_remediation.md
       - "P3 · SD-04 Checkpoints distribuidos": ai_infra_bootcamp/07_system_design_nebius/sd_04_distributed_checkpoint_storage.md
+      - "P3 · SD-05 Plataforma self-service de training": ai_infra_bootcamp/07_system_design_nebius/sd_05_self_service_training_platform.md
       - "P4 · Packaging de carrera (Logfit y CV)": ai_infra_bootcamp/08_career_packaging/README.md
+      - "P4 · Preparar un puesto de AI Platform Engineer": ai_infra_bootcamp/08_career_packaging/PLATFORM_ROLE_PREP.md
   - Guías y Entorno:
       - Configuración por SO (Win/Linux/WSL2/Docker/Termux): AGENTS.md
 
