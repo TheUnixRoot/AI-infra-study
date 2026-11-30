@@ -1,8 +1,8 @@
-# Coding Gym · 35 problemas para entrevistas Infra/SRE (sin IA)
+# Coding Gym · 38 problemas para entrevistas Infra/SRE (sin IA)
 
 Entrenamiento de programación en vivo para entrevistas **Senior AI Infrastructure / SRE**: 25 algoritmos troncales (estilo NeetCode esencial)
-y 10 problemas aplicados a sistemas (rate limiter, LRU+TTL, consistent hashing, continuous batching, percentiles en streaming, worker pool,
-stragglers GPU, merge de logs, DAG de jobs, retry + circuit breaker).
+y 13 problemas aplicados a sistemas (rate limiter, LRU+TTL, consistent hashing, continuous batching, percentiles en streaming, worker pool,
+stragglers GPU, merge de logs, DAG de jobs, retry + circuit breaker, ciclo de vida de jobs, reparto justo DRF y cuotas estilo Kueue).
 
 > **Regla del gimnasio:** solo enunciado, SDK y documentación oficial. Cada problema enlaza la suya (`--show` en el CLI, panel «Documentación
 > oficial» en la web). Las soluciones están en `../99_solutions_locked/` y no se abren antes de intentarlo.
@@ -26,7 +26,7 @@ local. Tras **3** intentos fallidos se desbloquea la pista 1, tras **4** la pist
 cd ai_infra_bootcamp/01_coding_gym
 export TMP=/d/tmp/bootcamp TEMP=/d/tmp/bootcamp      # Windows: C: casi lleno; usa D:
 
-python run_gym.py --list              # los 35 problemas con tu estado (⬜ 🔄 ✅ 🟠)
+python run_gym.py --list              # los 38 problemas con tu estado (⬜ 🔄 ✅ 🟠)
 python run_gym.py --next              # siguiente pendiente: enunciado + documentación oficial
 python run_gym.py --show p07          # enunciado y enlaces de un problema concreto
 # … editas problems/p07_*.py …
@@ -47,7 +47,7 @@ En Windows usa `python` (en Linux/macOS, `python3`). `--test` ejecuta tus tests 
 01_coding_gym/
 ├── run_gym.py          CLI (--list/--next/--show/--test/--hint/--solution/--timer/--audit/--import-progress)
 ├── gym_runner.py       motor de validación (stdlib; el mismo fichero corre en el navegador con Pyodide)
-├── catalog.json        los 35 problemas: bloque, tema, nivel, complejidad y enlaces a documentación oficial
+├── catalog.json        los 38 problemas: bloque, tema, nivel, complejidad y enlaces a documentación oficial
 ├── problems/pXX_*.py   TUS esqueletos: enunciado + firma + raise NotImplementedError
 ├── tests/test_pXX.py   tests (enunciado, bordes, rendimiento) + tests/_gym.py (utilidades)
 └── AUTHORING.md        convenciones para añadir o revisar problemas
@@ -67,7 +67,7 @@ En Windows usa `python` (en Linux/macOS, `python3`). `--test` ejecuta tus tests 
 | Trees / Graphs / BFS / DFS / Topo (6) | p17 Level Order · p18 Validate BST · p19 Islands · p20 Course Schedule II · p21 Network Delay (Dijkstra) · p22 Word Ladder |
 | Intervals / Greedy (3) | p23 Merge Intervals · p24 Meeting Rooms II · p25 Gas Station |
 
-**Bloque B — 10 problemas aplicados a sistemas / AI Infra**
+**Bloque B — 13 problemas aplicados a sistemas / AI Infra**
 
 | Id | Problema | Por qué sale en entrevistas |
 | :-- | :--- | :--- |
@@ -81,6 +81,9 @@ En Windows usa `python` (en Linux/macOS, `python3`). `--test` ejecuta tus tests 
 | p33 | Merge de K streams de logs por timestamp | Observabilidad y `heapq` |
 | p34 | DAG de jobs: ciclos, niveles y ejecución paralela | Orquestación de pipelines |
 | p35 | Retry con backoff exponencial + full jitter + circuit breaker | Fiabilidad de clientes y thundering herd |
+| p36 | Ciclo de vida de un job: submit idempotente, reintentos, preemption y cancelación | API/SDK de una plataforma *self-service* de training |
+| p37 | Reparto justo multi-recurso: Dominant Resource Fairness | Multi-tenancy y *fair sharing* de GPU/CPU/memoria |
+| p38 | Admisión con cuotas, préstamo y recuperación (estilo Kueue) | Colas y cuotas por equipo en Kubernetes con GPU |
 
 ## Cómo practicar (método de 25 minutos)
 

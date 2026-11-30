@@ -17,10 +17,10 @@
 - [ ] 05 · Chuleta Linux/redes/SRE (síntoma → comando)
 - [ ] 06 · Números que hay que saberse y cuentas de servilleta
 
-## Fase 2 · Coding Gym (35 problemas)
+## Fase 2 · Coding Gym (38 problemas)
 
 <!-- GYM:START -->
-**Coding Gym:** 0/35 resueltos (0 sin ayuda) · Bloque A 0/25 · Bloque B 0/10 · foco acumulado: 0 h 00 min en 0 sesiones
+**Coding Gym:** 0/38 resueltos (0 sin ayuda) · Bloque A 0/25 · Bloque B 0/13 · foco acumulado: 0 h 00 min en 0 sesiones
 
 | ID | Problema | Nivel | Estado | Intentos |
 | :-- | :-- | :-: | :-- | --: |
@@ -59,10 +59,13 @@
 | p33 | Merge K streams de logs ordenados por timestamp | 🟡 | ⬜ pendiente | 0 |
 | p34 | Jobs en DAG: ciclos, niveles y ejecución paralela | 🔴 | ⬜ pendiente | 0 |
 | p35 | Retry con Exponential Backoff + Full Jitter + Circuit Breaker | 🔴 | ⬜ pendiente | 0 |
+| p36 | Ciclo de vida de un job: submit idempotente, reintentos, preemption y cancelación | 🟡 | ⬜ pendiente | 0 |
+| p37 | Reparto justo multi-recurso entre equipos: Dominant Resource Fairness (DRF) | 🟡 | ⬜ pendiente | 0 |
+| p38 | Admisión con cuotas por equipo, préstamo y recuperación (estilo Kueue) | 🔴 | ⬜ pendiente | 0 |
 <!-- GYM:END -->
 
 - [ ] Bloque A completo (25 algoritmos) — todos resueltos al menos una vez
-- [ ] Bloque B completo (10 problemas de sistemas/AI Infra)
+- [ ] Bloque B completo (13 problemas de sistemas/AI Infra)
 - [ ] Repetición espaciada: todos los 🟠 repetidos sin ayuda (+2/+7/+21 días)
 - [ ] 3 bloques de 25 min seguidos resolviendo 2 problemas medios sin pausa (simulacro)
 

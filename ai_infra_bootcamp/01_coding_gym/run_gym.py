@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI del Coding Gym (35 problemas Infra/SRE sin IA).
+"""CLI del Coding Gym (38 problemas Infra/SRE sin IA).
 
   python3 run_gym.py --list                 catálogo con tu estado
   python3 run_gym.py --next                 siguiente problema pendiente (enunciado + docs)

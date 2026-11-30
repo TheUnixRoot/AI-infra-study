@@ -664,10 +664,11 @@
       const done = items.filter((li) => $("input", li).checked).length;
       const gymSolved = Object.values(state.problems).filter((p) => p.solved).length;
       const gymClean = Object.values(state.problems).filter((p) => p.solved && p.clean).length;
+      const gymTotal = catalog.length || 38;
       const minutes = state.sessions.reduce((a, s) => a + (s.minutes || 0), 0);
       marker.innerHTML = `<div class="gym-stats">
         <div><strong>${done}/${items.length}</strong><span>tareas del checklist</span></div>
-        <div><strong>${gymSolved}/35</strong><span>Coding Gym (${gymClean} sin ayuda)</span></div>
+        <div><strong>${gymSolved}/${gymTotal}</strong><span>Coding Gym (${gymClean} sin ayuda)</span></div>
         <div><strong>${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}</strong><span>de foco registrado</span></div></div>
         <div class="gym-progress"><div style="width:${(100 * done) / Math.max(items.length, 1)}%"></div></div>
         <p class="gym-muted">Estos datos viven en <strong>este navegador</strong> (localStorage). Marca una casilla y se guarda sola.</p>`;

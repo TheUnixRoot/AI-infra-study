@@ -76,7 +76,7 @@ flowchart TB
 
     ---
 
-    Coding Gym en vivo (35 problemas con tests en el navegador), fichas de repaso para el móvil y plan intensivo de 14 días.
+    Coding Gym en vivo (38 problemas con tests en el navegador), fichas de repaso para el móvil y plan intensivo de 14 días.
 
     [Coding Gym →](bootcamp/gym.md) · [Plan del Bootcamp](../../ai_infra_bootcamp/README.md)
 

@@ -820,6 +820,86 @@
      "url": "https://docs.python.org/3/library/time.html#time.monotonic"
     }
    ]
+  },
+  {
+   "id": "p36",
+   "slug": "p36_job_lifecycle",
+   "title": "Ciclo de vida de un job: submit idempotente, reintentos, preemption y cancelación",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "medium",
+   "minutes": 35,
+   "complexity": "O(1) por operación · jobs(state) O(k log k)",
+   "docs": [
+    {
+     "title": "Kubernetes · Job: backoffLimit y Pod failure policy",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/#pod-failure-policy"
+    },
+    {
+     "title": "IETF · The Idempotency-Key HTTP Header Field (draft)",
+     "url": "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"
+    },
+    {
+     "title": "Python · copy.deepcopy",
+     "url": "https://docs.python.org/3/library/copy.html"
+    }
+   ]
+  },
+  {
+   "id": "p37",
+   "slug": "p37_drf_fair_share",
+   "title": "Reparto justo multi-recurso entre equipos: Dominant Resource Fairness (DRF)",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "medium",
+   "minutes": 35,
+   "complexity": "O(T · log E + E · R)",
+   "docs": [
+    {
+     "title": "Ghodsi et al. · Dominant Resource Fairness (NSDI 2011)",
+     "url": "https://www.usenix.org/conference/nsdi11/dominant-resource-fairness-fair-allocation-multiple-resource-types"
+    },
+    {
+     "title": "Kueue · Fair Sharing",
+     "url": "https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/"
+    },
+    {
+     "title": "Python · heapq (cola de prioridad)",
+     "url": "https://docs.python.org/3/library/heapq.html"
+    },
+    {
+     "title": "Python · fractions.Fraction",
+     "url": "https://docs.python.org/3/library/fractions.html"
+    }
+   ]
+  },
+  {
+   "id": "p38",
+   "slug": "p38_cohort_quota_admission",
+   "title": "Admisión con cuotas por equipo, préstamo y recuperación (estilo Kueue)",
+   "block": "B",
+   "topic": "Sistemas y AI Infra",
+   "difficulty": "hard",
+   "minutes": 45,
+   "complexity": "O(P log P) por ciclo + O(A log A) por recuperación · O(1) el resto",
+   "docs": [
+    {
+     "title": "Kueue · Cluster Queue (cohortes, borrowingLimit, preemption)",
+     "url": "https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/"
+    },
+    {
+     "title": "Kueue · Preemption",
+     "url": "https://kueue.sigs.k8s.io/docs/concepts/preemption/"
+    },
+    {
+     "title": "Kueue · Cohort",
+     "url": "https://kueue.sigs.k8s.io/docs/concepts/cohort/"
+    },
+    {
+     "title": "Python · sorted y claves de ordenación",
+     "url": "https://docs.python.org/3/howto/sorting.html"
+    }
+   ]
   }
  ]
 }

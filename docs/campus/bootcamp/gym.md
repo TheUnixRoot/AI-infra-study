@@ -3,7 +3,7 @@ hide:
   - toc
 ---
 
-# Coding Gym · 35 problemas Infra/SRE sin IA
+# Coding Gym · 38 problemas Infra/SRE sin IA
 
 Codificación **en vivo en el navegador** (PC o móvil): escribes Python, pulsas **Validar** y los tests oficiales del ejercicio
 se ejecutan en tu dispositivo (Pyodide, sin servidor). Cada ejercicio trae su **documentación oficial** enlazada.
