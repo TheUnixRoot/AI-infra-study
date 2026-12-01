@@ -2,6 +2,12 @@
 
 = Curso 1 · Bloque 1: Arquitectura GPU, CUDA C++ y Profiling (`CHAT-B1`)
 
+#pill("[MOB]") #pill("[LOC] GTX 1050", col: teal) #pill("[PREP] → [CLD] L4", col: amber)
+
+*Objetivo del Bloque:* Demostrar por primera vez con mediciones reales dónde está limitado un kernel (*cómputo*, *ancho de banda DRAM/HBM*, *latencia de lanzamiento CPU* o *sincronización CPU-GPU*).
+
+*Hilo conductor del bloque:* tensor PyTorch (`shape` + `stride` + `offset`) $arrow.r$ ¿accesos coalescentes? Sí (`clone()`): `91.8 GB/s` en la GTX 1050 (\~82 % del pico DRAM); no (`transpose` + `contiguous()`): `33.4 GB/s` (2.74x más lento) $arrow.r$ CUDA C++ con *tiling* en SMEM `32x32`: `281.2 GFLOP/s` (11.7x sobre `naive`) $arrow.r$ Cloud L4 (`sm_89`): Triton fusionado + Roofline con `ncu`.
+
 #block-banner(
   "B1",
   "Arquitectura GPU, CUDA C++ (`sm_61`), Profiling y Salto a Triton",
@@ -74,7 +80,10 @@
     - `y = x.transpose(0, 1)`: `0.0036 ms` GPU, $0 "B"$ transferidos, `y.data_ptr() == x.data_ptr()`.
     - `x.clone()` (baseline secuencial coalescente): `0.366 ms` $arrow.r$ *91.77 GB/s (81.9% del pico teórico)*, probando que la GPU rinde sanamente.
     - `z = y.contiguous()` (copia física transpuesta): `1.004 ms` $arrow.r$ *33.44 GB/s (29.9%)*, penalización de *2.74x* frente a `clone()` (y *8x* a $8192 times 8192$: `8.2 GB/s` vs `92.7 GB/s`) causada por accesos no coalescentes.
+  - *Smoke test offline / local:* `cd b1_1_strides && ./run.sh --smoke-test`. Código y guía: #repo-link("b1_1_strides/README.md")[`b1_1_strides/README.md`].
 ]
+
+#practica("b1_1_strides/README.md", title: [B1.1 · Strides, `.contiguous()` y baseline coalescente], estado: [✅ medido en GTX 1050])
 
 #ejercicio-box[
   *Ejercicio B1.1-A (Cálculo Roofline):* Un modelo denso de $8 times 10^9$ parámetros en FP16 (2 B/param) ejecuta un paso de *decode* con $B=1$ ($2 "FLOP"$ por parámetro) sobre una GPU con $pi_"pico" = 312 "TFLOP/s"$ y $beta = 2000 "GB/s"$. Calcula $I$, compáralo con $I^*$, determina la latencia mínima teórica del paso y calcula qué batch $B$ hace falta para alcanzar el codo Roofline.
@@ -106,9 +115,23 @@
 
 #practica-box(title: "Práctica B1.2 (b1_2_cuda_gemm/) · GEMM 32x32 / 16x16 y Warp Online Softmax")[
   - *Ficheros:* `gemm_bench.cu` (5 kernels: `cublasSgemm`, `gemm_naive`, `gemm_coalesced`, `gemm_smem_tiled_16`, `gemm_smem_tiled`), `warp_online_softmax.cu`, `parse_results.py`, `run.sh` (compila vía `CUDA_ARCH` en Docker Linux/Windows).
-  - *Mediciones reales GTX 1050 (2048×2048, `artifacts/b1_2_results.json`):* `naive` = `714.6 ms` (`24.0 GFLOP/s`) $arrow.r$ `coalesced` = `148.6 ms` (`115.6 GFLOP/s`, *4.81x*) $arrow.r$ `smem_tiled 32x32` = `61.1 ms` (`281.2 GFLOP/s`, *11.69x*) $arrow.r$ `cuBLAS` = `10.6 ms` (`1627.1 GFLOP/s`, ~87% del pico FP32). El gap `smem_tiled` vs `cuBLAS` (~17%) ilustra la necesidad de *register blocking* 2D y cargas vectorizadas (`float4`).
+  - *Mediciones reales GTX 1050 (2048×2048, `artifacts/b1_2_results.json`):* `naive` = `714.6 ms` (`24.0 GFLOP/s`) $arrow.r$ `coalesced` = `148.6 ms` (`115.6 GFLOP/s`, *4.81x*) $arrow.r$ `smem_tiled 32x32` = `61.1 ms` (`281.2 GFLOP/s`, *11.69x*) $arrow.r$ `cuBLAS` = `10.6 ms` (`1627.1 GFLOP/s`, \~87% del pico FP32). El gap `smem_tiled` vs `cuBLAS` (\~17%) ilustra la necesidad de *register blocking* 2D y cargas vectorizadas (`float4`).
   - *Bug de borde corregido en `warp_online_softmax.cu`:* para `N <= 16`, los *lanes* inactivos tenían `m = -INFINITY, d = 0.0f` y producían `-INFINITY - (-INFINITY) = NaN` al combinarse entre sí; protegido comprobando `d == 0.0f` / `other_d == 0.0f`.
+  - Las variantes `32x32` y `16x16` se comparan en #repo-link("b1_2_cuda_gemm/gemm_bench.cu")[el código CUDA de B1.2]. Resultados completos: #repo-link("INFORME_RESULTADOS.md")[`INFORME_RESULTADOS.md`].
 ]
+
+#styled-table(
+  columns: (2.2fr, 1fr, 1fr),
+  headers: ([Kernel GEMM (`M=N=K=2048`, GTX 1050, `artifacts/b1_2_results.csv`)], [Rendimiento medido], [Speedup vs `naive`]),
+  rows: (
+    ([`gemm_naive`], [`24.0 GFLOP/s`], [`1.00x`]),
+    ([`gemm_coalesced`], [`115.6 GFLOP/s`], [`4.81x`]),
+    ([`gemm_smem_tiled` (`32x32`)], [`281.2 GFLOP/s`], [`11.69x`]),
+    ([`cublasSgemm`], [`1627.1 GFLOP/s`], [`67.68x`]),
+  ),
+)
+
+#practica("b1_2_cuda_gemm/README.md", title: [B1.2 · GEMM CUDA C++ y *warp online softmax*], estado: [✅ medido en GTX 1050 (Docker)])
 
 #ejercicio-box[
   *Ejercicio B1.2-A (Ocupación SM en Pascal):* Un kernel GEMM con bloques `32x32` (1024 hilos) compila usando 44 registros por hilo en `sm_61` (65,536 registros/SM, máx. 2048 hilos/SM). ¿Cuántos bloques caben por SM y qué % de ocupación alcanza? ¿Cuánto subiría si se reescribe con bloques `16x16` (256 hilos) manteniendo 44 registros/hilo?
@@ -133,13 +156,16 @@
      - *Antipatrón A (`.item()` en bucle caliente):* Fuerza `cudaStreamSynchronize` + copia D2H en cada iteración, vaciando la cola de comandos y serializando CPU y GPU. Se corrige acumulando en un tensor residente en dispositivo y leyendo una sola vez fuera del bucle.
      - *Antipatrón B (H2D desde memoria paginable):* El motor DMA PCIe no puede acceder directamente a memoria virtual paginable del SO; el driver CUDA copia primero a un *staging buffer* *pinned* en CPU y bloquea el hilo. Con `pin_memory=True` y `non_blocking=True` el DMA va directo por PCIe.
      - *Antipatrón C (Cientos de ops element-wise sin fusionar):* Cada operación eager (`mul`, `add`, `relu`) despacha un kernel independiente con roundtrip completo a DRAM cuando el tensor excede la L2 (1 MB).
-  2. *Ley de Amdahl en Diagnóstico Real (Lección de `nsys` en GTX 1050):* Al perfilar 200 pasos (`600 kernels`) sobre $2048 times 2048$ (`16 MiB`): `pin_memory` redujo H2D de `3.71 ms` a `1.78 ms` (*2.08x*), pero el cómputo sin fusionar tardó `218.2 ms` (cada kernel moviendo $33.55 "MB"$ a ~93 GB/s). En `nsys`, la aparente espera de `210 ms` en `.item()` de `BAD` *no era coste de sincronización*, sino la CPU esperando a que acabara el cómputo ya encolado (99% del paso). Por eso eliminar `.item()` solo mejora la latencia total cuando hay trabajo CPU solapable (`--cpu-work-ms`) o cuando el cómputo GPU ha sido previamente fusionado (`B1.4`).
+  2. *Ley de Amdahl en Diagnóstico Real (Lección de `nsys` en GTX 1050):* Al perfilar 200 pasos (`600 kernels`) sobre $2048 times 2048$ (`16 MiB`): `pin_memory` redujo H2D de `3.71 ms` a `1.78 ms` (*2.08x*), pero el cómputo sin fusionar tardó `218.2 ms` (cada kernel moviendo $33.55 "MB"$ a \~93 GB/s). En `nsys`, la aparente espera de `210 ms` en `.item()` de `BAD` *no era coste de sincronización*, sino la CPU esperando a que acabara el cómputo ya encolado (99% del paso). Por eso eliminar `.item()` solo mejora la latencia total cuando hay trabajo CPU solapable (`--cpu-work-ms`) o cuando el cómputo GPU ha sido previamente fusionado (`B1.4`).
 ]
 
 #practica-box(title: "Práctica B1.3 (b1_3_profiling/) · Trazas NVTX y nsys Real")[
   - *Instrumentación:* `b1_3_antipatterns.py` delimita cada fase con `torch.cuda.nvtx.range_push/pop`, evita `torch.cuda.synchronize()` dentro del bucle en `mode="opt"` mediante arrays de `torch.cuda.Event`, e incluye `--cpu-work-ms` y `--check-only`.
   - *Nota de plataforma:* en WSL2 `nsys` falla al importar trazas Pascal (`Unrecognized GPU UUID`); se ejecuta `nsys` nativo en Windows (`--trace=cuda,nvtx`) o Linux nativo (`--trace=cuda,nvtx,osrt` + `perf stat`). Las trazas `.nsys-rep` embeben variables de entorno y se excluyen en `.gitignore`; las tablas resumidas se guardan en `artifacts/b1_3_nsys_stats.txt`.
+  - *Resultado medido (`INFORME_RESULTADOS.md`, §4):* `pin_memory=True` + `non_blocking` reduce la copia H2D de `3.71 ms` a `1.78 ms` (*2.08x*). Quitar `.item()` apenas mejora el paso completo (*1.01x*: `223.1 ms` $arrow.r$ `220.7 ms`) porque domina el cómputo de \~600 kernels sin fusionar (`218 ms`, \~`93 GB/s` por kernel). La solución de fondo es la fusión de operadores de B1.4 (`torch.compile` exige `sm_70`+; el soporte oficial de Triton es `sm_80`+).
 ]
+
+#practica("b1_3_profiling/README.md", title: [B1.3 · Antipatrones CPU-GPU con `nsys` y NVTX], estado: [🟡 `nsys` real hecho; `perf` pendiente (Linux nativo/cloud)])
 
 #ejercicio-box[
   *Ejercicio B1.3-A (Diagnóstico `nsys`):* En `cuda_gpu_kern_sum` ves 6,000 llamadas a kernels `elementwise` de `362 us` cada uno para un tensor de $16.78 "MB"$ y `cudaLaunchKernel` promedio de `3.5 us`. Calcula si el cuello de botella es *launch-overhead bound* (CPU) o *DRAM bandwidth bound* (GPU) y qué ancho de banda efectivo logra cada kernel.
@@ -158,7 +184,7 @@
 )
 
 #concepto-clave[
-  1. *Modelo de Programación por Bloques en Triton:* Frente a CUDA C++ (orientado a hilos individuales y gestión manual de bancos SMEM), Triton programa a nivel de *bloques de programa* (`tl.program_id(axis=0)`), donde operaciones vectorizadas (`tl.load`, `tl.store` con `mask`, `tl.arange`) se compilan mediante MLIR/LLVM a código PTX optimizado gestionando automáticamente *coalescing*, *shared memory* y registros en `sm_70+`.
+  1. *Modelo de Programación por Bloques en Triton:* Frente a CUDA C++ (orientado a hilos individuales y gestión manual de bancos SMEM), Triton programa a nivel de *bloques de programa* (`tl.program_id(axis=0)`), donde operaciones vectorizadas (`tl.load`, `tl.store` con `mask`, `tl.arange`) se compilan mediante MLIR/LLVM a código PTX optimizado gestionando automáticamente *coalescing*, *shared memory* y registros (soporte oficial `sm_80`+; la GTX 1050 `sm_61` queda fuera, de ahí la ráfaga en `1x L4`, `sm_89`).
   2. *Fusión de Kernels (*Fused RMSNorm* y *Fused Softmax*):* Al fusionar múltiples lecturas/escrituras de activaciones en un único kernel Triton, los tensores intermedios viven en SRAM/registros dentro del bloque, reduciendo los viajes a HBM de $4"–"6$ pasadas a $1$ lectura + $1$ escritura.
   3. *Lectura de Nsight Compute (`ncu --set roofline`):*
      - *Speed of Light (SOL):* compara `SM Throughput %` frente a `Memory (DRAM/HBM) Throughput %` para clasificar el kernel sin ambigüedades.
@@ -175,7 +201,7 @@
   - *Sol. B1.1-B:* `t` original tiene `stride = (512, 64, 1)`. Tras `transpose(0, 1)`: `(8, 4, 64)` con `stride = (64, 512, 1)`. Tras slice `[:, ::2, :]`: `shape = (8, 2, 64)`, `stride = (64, 1024, 1)`, `is_contiguous() == False`. Elementos finales = $8 times 2 times 64 = 1024$ (`2048 B`), tráfico DRAM de `v.contiguous()` = lectura + escritura = `4096 B`.
   - *Sol. B1.2-A:* Con `32x32` (1024 hilos) y 44 regs/hilo: $1024 times 44 = 45056$ regs/bloque. En 65,536 regs/SM solo cabe *1 bloque* = 1024/2048 hilos = *50% de ocupación*. Con `16x16` (256 hilos): $256 times 44 = 11264$ regs/bloque $arrow.r$ $floor(65536 / 11264) = 5$ bloques/SM = $1280 / 2048$ = *62.5% de ocupación* (con 5 bloques independientes ocultando latencia de barreras).
   - *Sol. B1.2-B:* $M N = 1048576$ floats = `4.0 MiB` = `4.194 MB`. Tráfico mínimo útil ($2N$) = `8.39 MB`; `Online` ($3N$) = `12.58 MB`; `3-Pass` ($4N$) = `16.78 MB`.
-  - *Sol. B1.3-A:* Tiempo de GPU por kernel = `362 us` frente a `3.5 us` de lanzamiento (~1% del total): estrictamente *GPU DRAM bandwidth bound*. BW por kernel = $33.55 "MB" / 362 "us" approx 92.7 "GB/s"$ (~83% del pico teórico de 112 GB/s).
+  - *Sol. B1.3-A:* Tiempo de GPU por kernel = `362 us` frente a `3.5 us` de lanzamiento (\~1% del total): estrictamente *GPU DRAM bandwidth bound*. BW por kernel = $33.55 "MB" / 362 "us" approx 92.7 "GB/s"$ (\~83% del pico teórico de 112 GB/s).
 ]
 
 #fuentes-box[

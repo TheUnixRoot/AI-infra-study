@@ -52,6 +52,9 @@
 #outline(title: "Índice del Curso 1", depth: 2, indent: 1.4em)
 
 #pagebreak(weak: true)
+#include "sections/c1_portal.typ"
+
+#pagebreak(weak: true)
 #include "sections/00_tronco_comun.typ"
 
 #pagebreak(weak: true)
@@ -65,3 +68,6 @@
 #include "sections/c1_b4.typ"
 #pagebreak(weak: true)
 #include "sections/c1_b5.typ"
+
+#pagebreak(weak: true)
+#include "sections/c1_playbook.typ"

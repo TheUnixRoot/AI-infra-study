@@ -23,6 +23,36 @@ out = "docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf"
 
 # [[page]]: src = sección Typst, out = ruta de la página en el sitio (la que usa `nav` de mkdocs.yml).
 
+# Curso 1
+[[page]]
+src = "docs/pdf/sections/c1_portal.typ"
+out = "docs/campus/curso1/index.md"
+
+[[page]]
+src = "docs/pdf/sections/c1_b1.typ"
+out = "docs/campus/curso1/b1-arquitectura-cuda.md"
+
+[[page]]
+src = "docs/pdf/sections/c1_b2.typ"
+out = "docs/campus/curso1/b2-motores-kv-cache.md"
+
+[[page]]
+src = "docs/pdf/sections/c1_b3.typ"
+out = "docs/campus/curso1/b3-cuantizacion-pareto.md"
+
+[[page]]
+src = "docs/pdf/sections/c1_b4.typ"
+out = "docs/campus/curso1/b4-paralelismo-moe-nccl.md"
+
+[[page]]
+src = "docs/pdf/sections/c1_b5.typ"
+out = "docs/campus/curso1/b5-cluster-benchmarking.md"
+
+[[page]]
+src = "docs/pdf/sections/c1_playbook.typ"
+out = "docs/temario/00-master-playbook.md"
+
+
 [guard]
 # Carpetas/ficheros cuyo Markdown es temario y debe salir de Typst.
 content_dirs = [
@@ -60,12 +90,6 @@ keep_markdown = [
   "ai_infra_bootcamp/08_career_packaging/README.md",
   "ai_infra_bootcamp/README.md",
   "docs/campus/biblioteca-pdf.md",
-  "docs/campus/curso1/b1-arquitectura-cuda.md",
-  "docs/campus/curso1/b2-motores-kv-cache.md",
-  "docs/campus/curso1/b3-cuantizacion-pareto.md",
-  "docs/campus/curso1/b4-paralelismo-moe-nccl.md",
-  "docs/campus/curso1/b5-cluster-benchmarking.md",
-  "docs/campus/curso1/index.md",
   "docs/campus/curso2/b1-databricks-mlflow-uc.md",
   "docs/campus/curso2/b2-evals-rag-observabilidad.md",
   "docs/campus/curso2/b3-serving-gitops-crossplane.md",
@@ -79,7 +103,6 @@ keep_markdown = [
   "docs/campus/curso3/index.md",
   "docs/campus/index.md",
   "docs/campus/tronco-comun.md",
-  "docs/temario/00-master-playbook.md",
   "docs/temario/01-agentic-mlops-playbook.md",
   "docs/temario/02-tronco-comun-y-itinerarios.md",
   "docs/temario/03-edge-ai-ternary-playbook.md",

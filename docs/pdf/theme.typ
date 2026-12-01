@@ -344,6 +344,14 @@
 // - Web: tools/typst_web.py sustituye el marcador por el contenido real de `path` (Markdown del repo).
 // Úsalo siempre al nivel superior del documento (no dentro de otro recuadro).
 #let repo-url = "https://github.com/TheUnixRoot/AI-infra-study/blob/main/"
+// Sitio publicado (MkDocs, `use_directory_urls`). Para enlazar páginas del campus desde Typst con URL absoluta,
+// válida tanto en el PDF como en la web: #web-link("docs/campus/curso1/b1-arquitectura-cuda.md")[texto].
+#let site-url = "https://theunixroot.github.io/AI-infra-study/"
+#let web-link(path, body) = {
+  let p = if path.ends-with("index.md") { path.slice(0, path.len() - 8) } else if path.ends-with(".md") { path.slice(0, path.len() - 3) + "/" } else { path }
+  link(site-url + p, body)
+}
+#let repo-link(path, body) = link(repo-url + path, body)
 #let practica(path, title: none, estado: none) = context {
   let t = if title == none { raw(path) } else { title }
   if target() == "html" {

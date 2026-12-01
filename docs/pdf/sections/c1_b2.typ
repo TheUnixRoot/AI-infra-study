@@ -2,6 +2,12 @@
 
 = Curso 1 · Bloque 2: Motores de Inferencia, KV-Cache y Cargas Agénticas (`CHAT-B2`)
 
+#pill("[MOB]") #pill("[LOC] kv_calc", col: teal) #pill("[PREP] B2.2", col: amber) #pill("[CLD] L40S/H100", col: purple)
+
+*Objetivo del Bloque:* Dimensionar capacidad exacta de *KV-Cache* (`GQA`/`MLA`), comparar `vLLM` vs `SGLang` bajo carga agéntica real (prefijos compartidos + gramáticas JSON) y entender el desacople *Prefill-Decode* (*PDD*).
+
+*Flujo de una carga agéntica:* *system prompt* + 15 *tools* (3k–6k tokens compartidos) $arrow.r$ pool de *Prefill* / *prefix cache* (RadixAttention / APC) $arrow.r$ transferencia del KV-Cache (NIXL) $arrow.r$ pool de *Decode* (TP/FP8) con *streaming* SSE + FSM de XGrammar $arrow.r$ métricas reinas: TTFT · TPOT · p99 · uso del KV (%).
+
 #block-banner(
   "B2",
   "Aritmética KV-Cache, vLLM vs SGLang, Dynamo/TRT-LLM y Cargas Agénticas",
@@ -63,7 +69,22 @@
     - *Llama-3-8B:* pasa de `26` (L40S) / `55` (H100) streams en FP16+FP16 a *`67` / `125` streams* en FP8+FP8.
     - *Qwen2.5-72B:* con pesos FP8 (`67.7 GiB`) + KV FP16 (`2.50 GiB/seq`) quedan `2.29 GiB` libres en 1x H100 $arrow.r$ `0 streams (OOM: Available KV < 1 seq)`; al cuantizar el KV a FP8 (`1.25 GiB/seq`) entra *1 stream* sin Tensor Parallelism ($"TP" >= 2$ en producción).
     - *DeepSeek-V3:* 671B parámetros exigen mínimo *9x H100* en FP8 solo para pesos, pero su KV MLA de `34.3 KiB/tok` (FP8) permite alta concurrencia una vez distribuido.
+  - Fórmula compacta por token: $"KV"_"bytes/token" = 2 dot L dot n_"kv" dot d_"head" dot b_"kv"$; en MLA (DeepSeek-V3), $L dot (d_c + d_"rope") dot b_"kv"$.
 ]
+
+#styled-table(
+  columns: (1.3fr, 1.1fr, 1.1fr, 1.5fr),
+  headers: ([Modelo (`S=8192`, `gpu_mem_util=0.90`, `overhead=2.0 GB`)], [VRAM útil L40S (`41.2 GiB`)], [VRAM útil H100 (`70.0 GiB`)], [Nota técnica]),
+  rows: (
+    ([`Llama-3-8B` (FP16 / FP8)], [`26` $arrow.r$ `67` streams], [`55` $arrow.r$ `125` streams], [GQA $n_"kv" = 8$ (`128 KiB/tok` FP16)]),
+    ([`Qwen2.5-72B` (FP8 + KV FP16)], [`OOM` (pesos `67.7 GiB`)], [`0 streams` (`2.29 < 2.50 GiB`)], [Entra `1 stream` con KV-FP8; en producción usar `TP >= 2`]),
+    ([`DeepSeek-V3` (FP8 + KV MLA)], [Multi-nodo requerido], [Mínimo `9x H100` para pesos], [`34.3 KiB/tok` FP8 en MLA (\~9x menos KV)]),
+  ),
+)
+
+Ejecutar la calculadora (100 % offline): `cd b2_1_kv_cache && ./run.sh`.
+
+#practica("b2_1_kv_cache/README.md", title: [B2.1 · Calculadora de KV-Cache `kv_calc.py`], estado: [✅ ejecutado (CPU, 0 EUR)])
 
 #ejercicio-box[
   *Ejercicio B2.1-A:* Calcula a mano el KV-Cache en KiB/token (FP16) y GiB por secuencia ($S = 32768$) de un modelo con $L = 40$, $n_q = 40$, $n_"kv" = 8$, $d_"head" = 128$. Si los pesos ocupan $28 "GiB"$ en FP16, ¿cuántas secuencias completas de 32k caben en `1x H100` ($70 "GiB"$ útiles)?
@@ -89,7 +110,10 @@
 #practica-box(title: "Práctica B2.2 (b2_2_vllm_vs_sglang/) · Harness run_compare.sh + bench_client.py")[
   - *Diseño científico (`[PREP]` listo):* `bench_client.py` genera prompts como IDs aleatorios únicos (`--prefix-share 0.0`) para medir motores puros sin favorecer caché de prefijo (y `--prefix-share 0.5` por separado), fuerza salida exacta de 256 tokens (`ignore_eos` + `min_tokens`), mide TTFT, TPOT y huecos SSE (ITL) p50/p95/p99 a $B in {1, 8, 32, 64}$, y scrapea `/metrics` de Prometheus (`kv_cache_usage_perc`, `num_preemptions`, `sglang:token_usage`).
   - *Validación local (`0 EUR`):* `bash b2_2_vllm_vs_sglang/run_compare.sh --dry-run` verifica sintaxis, parser Prometheus y esquema JSON en `artifacts/b2_2_dryrun/` (marcado `synthetic: true`). En Cloud-2, `cloud_bootstrap.sh` instala venvs separadas `.venv-vllm` y `.venv-sglang` tras fijar `sudo shutdown -h +90`.
+  - *Métricas OpenMetrics reales:* `vllm:kv_cache_usage_perc` / `sglang:token_usage` y `num_preemptions`, con *warmup* y concurrencia controlada (percentiles `p50`/`p95`/`p99` de TTFT e ITL/TPOT).
 ]
+
+#practica("b2_2_vllm_vs_sglang/README.md", title: [B2.2 · vLLM (V1) vs SGLang con FlashInfer], estado: [🟡 `[PREP]` completo; `[CLD]` pendiente])
 
 #ejercicio-box[
   *Ejercicio B2.2-A:* En tu ejecución en Cloud-2 observas que al pasar de $B=32$ a $B=64$, el ITL p50 apenas sube de `14 ms` a `17 ms`, pero el *TTFT p99* salta de `180 ms` a `2,400 ms` y `vllm:num_preemptions_total` sube de `0` a `19`. Explica la cadena causal física y qué tres flags ajustarías en vLLM/SGLang.
@@ -111,7 +135,7 @@
   1. *TensorRT-LLM:* Ofrece motores C++/CUDA compilados (`trtllm-build` con fusión agresiva de grafos, *in-flight batching* y plugins FP8/INT4) junto al *PyTorch backend* moderno para iteración rápida, integrándose en producción detrás de *Triton Inference Server*.
   2. *Ecosistema NVIDIA Dynamo (`ai-dynamo`, Rust + Python):*
      - *Smart Router (KV-Cache Aware):* Enruta peticiones hacia el worker que ya retiene los bloques del prefijo en su VRAM/LMCache.
-     - *Disaggregated Serving + NIXL:* Separa nodos de *Prefill* y *Decode* transfiriendo el KV-Cache por RDMA/NVLink mediante la librería NIXL (*NVIDIA Inference Xfer Library*).
+     - *Disaggregated Serving + NIXL:* Separa nodos de *Prefill* (*compute-bound*, optimizado para TTFT) y *Decode* (*bandwidth-bound*, optimizado para TPOT bajo SLA) transfiriendo el KV-Cache por RDMA/NVLink mediante la librería NIXL (*NVIDIA Inference Xfer Library*). Así un prompt largo de `16k` no congela la generación en *streaming* de otros 50 usuarios (*head-of-line blocking*).
      - *AIPerf & AIConfigurator:* Permiten simular el espacio de búsqueda $(T P, D P, B, "SLA")$ en CPU local (`0 EUR`) antes de alquilar H100s.
 ]
 
@@ -134,7 +158,7 @@
 #concepto-clave[
   1. *Perfil de Tráfico Agéntico:* A diferencia del chat genérico, los agentes envían *system prompts masivos repetidos* (definiciones de 10–30 herramientas + ejemplos *few-shot* = 3k–6k tokens idénticos), producen salidas cortas en *streaming* SSE y exigen *Structured Outputs* (JSON Schema válido sin errores de sintaxis).
   2. *Prefix Caching (APC / RadixAttention):* Evita recalcular el *prefill* de los primeros $S_"pref"$ tokens compartidos; convierte un coste $O(S_"pref"^2)$ por petición en una lectura directa de KV-Cache, reduciendo el TTFT (la magnitud depende de la carga y se mide en B2.4) cuando 32–64 agentes comparten contexto.
-  3. *Coste de Constrained Decoding (XGrammar / Outlines / llguidance):* En cada token de salida, una máquina de estados finitos (FSM) o gramática libre de contexto precomputa una máscara binaria sobre el vocabulario ($|V| approx 151936$ en Qwen2.5) para poner a $-infinity$ los logits inválidos. Si el enmascaramiento CPU no está compilado/cacheado (*jump-forward* / *compressed FSM*), puede introducir burbujas en el loop de decode a alta concurrencia.
+  3. *Coste de Constrained Decoding (XGrammar / Outlines / llguidance):* En cada token de salida, una máquina de estados finitos (FSM) o gramática libre de contexto precomputa una máscara binaria sobre el vocabulario ($|V| approx 151936$ en Qwen2.5) para poner a $-infinity$ los logits inválidos. Si el enmascaramiento CPU no está compilado/cacheado (*jump-forward* / *compressed FSM*), puede introducir burbujas en el loop de decode a alta concurrencia. Bien implementado (XGrammar / llguidance precompilan la gramática a una máscara binaria rápida), garantiza JSON Schema `100 %` válido sin pausas de CPU. El ahorro del *prefix caching* exige *cache-aware sticky routing*.
 ]
 
 #practica-box(title: "Práctica B2.4 ([PREP] -> [CLD], Hito 1 de agentic-inference-opt-lab)")[
@@ -148,7 +172,7 @@
 #solucion-box[
   - *Sol. B2.1-A:* KV/token = $2 dot 40 dot 8 dot 128 dot 2 = 163840 "B" = 160.0 "KiB/tok"$. Por secuencia de `32,768` tokens: $32768 dot 160 "KiB" = 5242880 "KiB" = 5.00 "GiB/seq"$. VRAM disponible para KV en H100 = $70.0 - 28.0 = 42.0 "GiB"$. Concurrencia máxima = $floor(42.0 / 5.00) = 8$ secuencias simultáneas.
   - *Sol. B2.2-A:* Al pasar a $B=64$, el KV-Cache supera el presupuesto útil y activa *preemption*: las peticiones expulsadas vuelven a cola para recalcular su prefill desde cero, disparando la cola de espera (TTFT p99 = 2,400 ms) mientras los tokens en vuelo mantienen TPOT bajo. Ajustes: (1) activar `--kv-cache-dtype fp8` (duplica capacidad KV), (2) subir `--gpu-memory-utilization` si hay margen seguro (p. ej. `0.90 -> 0.93`) o activar *chunked prefill* (`--enable-chunked-prefill`) / limitar `max-num-seqs` para acotar la admisión sin expulsiones.
-  - *Sol. B2.4-A:* Se ahorra $3072 / 3328 = 92.3\%$ de los tokens de prefill en cada turno posterior. Con un balanceador *round-robin* ciego entre 4 réplicas sin afinidad de prefijo, la tasa de acierto de caché cae al ~25% (o obliga a recalcular el prefijo en cada réplica la primera vez); con *cache-aware routing* se consolida el hit por encima del 90%.
+  - *Sol. B2.4-A:* Se ahorra $3072 / 3328 = 92.3\%$ de los tokens de prefill en cada turno posterior. Con un balanceador *round-robin* ciego entre $R$ réplicas sin afinidad de prefijo, la tasa de acierto cae a \~$1 / R$ (\~25 % con 4 réplicas, \~12.5 % con 8), o obliga a recalcular el prefijo en cada réplica la primera vez, destruyendo el beneficio de APC/RadixAttention; con enrutamiento *prefix/hash-aware* (*cache-aware routing*, más TTL/caché compartida si aplica) se consolida el hit por encima del 90%.
 ]
 
 #fuentes-box[
@@ -156,5 +180,6 @@
   2. Google DeepMind — *How To Scale Your Model, Part 7 (Inference)*: `https://jax-ml.github.io/scaling-book/inference/`
   3. vLLM Architecture & APC/Chunked Prefill Blog: `https://blog.vllm.ai/` · `https://docs.vllm.ai/`
   4. SGLang Docs (*RadixAttention & XGrammar*) & FlashInfer Docs: `https://docs.sglang.ai/` · `https://docs.flashinfer.ai/`
-  5. NVIDIA Dynamo, AIPerf, AIConfigurator & TensorRT-LLM: `https://github.com/ai-dynamo/dynamo` · `https://nvidia.github.io/TensorRT-LLM/`
+  5. NVIDIA Dynamo, AIPerf, AIConfigurator & TensorRT-LLM: `https://github.com/ai-dynamo/dynamo` · `https://docs.nvidia.com/dynamo/` · `https://nvidia.github.io/TensorRT-LLM/`
+  6. XGrammar: `https://xgrammar.mlc.ai/docs/`
 ]

@@ -2,6 +2,18 @@
 
 = Curso 1 · Bloque 3: Cuantización, Speculative Decoding y Pareto (`CHAT-B3`)
 
+#pill("[MOB]") #pill("[PREP]", col: amber) #pill("[CLD] L40S / H100", col: purple)
+
+*Objetivo del Bloque:* Multiplicar throughput y reducir `$/1M tokens` mediante FP8/AWQ/NVFP4 y decodificación especulativa, demostrando con evaluaciones objetivas que no se degrada el *tool-calling*.
+
+#admonicion("warning", [Datos ilustrativos (no medidos)])[
+  Las cifras del ejemplo de Pareto y del ejercicio B3.4-A son hipotéticas y sirven solo para practicar el cálculo de coste y Pareto. Los resultados reales saldrán de `[CLD]` Cloud-3 y se guardarán en `artifacts/`. Ejemplo ilustrativo: BF16 (`420 tok/s`, *tool accuracy* `96.5 %`, `USD 1.98 / 1M`) y FP8 + KV-FP8 (`890 tok/s`, `96.0 %`, `USD 0.94 / 1M`) pasan el filtro de calidad `>= 95 %`; AWQ INT4 (`940 tok/s`, `91.2 %`, `USD 0.89 / 1M`) se descarta por incumplir el SLO de calidad. Frontera factible óptima: FP8 + KV-FP8 (2.1x más barato).
+]
+
+#admonicion("tip", [Laboratorio hermano a 0 € (`B3-Edge`, Curso 3)])[
+  Antes de alquilar `Cloud-3` (`H100`), puedes practicar cuantización avanzada en tu propio hardware con el #web-link("docs/campus/curso3/e2-ptq-hadamard-gptq.md")[Curso 3 · Edge-AI Sub-2-Bit (`E2`–`E3`)]: rotación Hadamard (`FHT`), `GPTQ` con inversa Hessiana en CPU (`g128`, `1.725 bpp`) sobre `Qwen3.5-2B` y `Gemma 4 E2B`, y evaluación de frontera de Pareto con `mWh/token` y `KLD`. El #web-link("docs/temario/03-edge-ai-ternary-playbook.md")[Playbook Edge-AI Sub-2-Bit] conecta directamente con este bloque: `E0`–`E1` en paralelo a `B2`, `E2`–`E3` en paralelo a `B3.1`/`B3.4`, y `E4`–`E5` (kernels `__dp4a` CUDA `sm_61` + Vulkan Compute GLSL) tras cerrar `B3`. (Nota: la línea ternaria PTQ de `E3` se cerró con resultado negativo; ver #repo-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge/README.md`].)
+]
+
 #block-banner(
   "B3",
   "Cuantización (FP8/AWQ/MXFP4), Speculative Decoding y Frontera de Pareto",
@@ -61,7 +73,7 @@
      - *Afín (Asimétrica):* añade *zero-point* entero $z$, aprovechando todo el rango para distribuciones sesgadas (p. ej. tras ReLU).
      - *Granularidad:* *per-tensor* (1 escala), *per-channel* (por fila/columna en pesos), *per-token* (dinámica en activaciones) y *per-group / block-wise* (bloques de 32–128 elementos; esencial en 4 bits).
   2. *W4A16 (AWQ / GPTQ + Kernels Marlin) vs W8A8 (SmoothQuant / FP8 E4M3):*
-     - *W4A16:* comprime pesos 4x para aliviar el cuello *memory-bandwidth bound* del decode a concurrencia baja/media; *AWQ* protege el ~1% de canales de pesos salientes según magnitud de activación (*Activation-aware*), mientras *GPTQ* usa información de segundo orden (Hessiano inverso). En ejecución, kernels como *Marlin* descuantizan al vuelo de INT4 a FP16 en registros sin acelerar los Tensor Cores FP16.
+     - *W4A16:* comprime pesos 4x para aliviar el cuello *memory-bandwidth bound* del decode a concurrencia baja/media; *AWQ* protege el \~1% de canales de pesos salientes según magnitud de activación (*Activation-aware*), mientras *GPTQ* usa información de segundo orden (Hessiano inverso). En ejecución, kernels como *Marlin* descuantizan al vuelo de INT4 a FP16 en registros sin acelerar los Tensor Cores FP16; al aumentar el batch puede volverse *compute-bound* por el coste de descuantizar `INT4 -> FP16` antes del GEMM.
      - *W8A8 (FP8 E4M3):* En Ada (`sm_89`) y Hopper (`sm_90`), los pesos *y* las activaciones se multiplican nativamente en *Tensor Cores FP8* (*2x TFLOP/s*), ganando tanto en *prefill* largo como en *decode* de alta concurrencia donde el problema pasa a *compute-bound*. *SmoothQuant* migra matemáticamente la varianza de *outliers* de activación hacia los pesos.
   3. *Microscaling FP4 (MXFP4 y NVFP4 en Blackwell):* Al bajar a 4 bits, un único factor de escala por 128 elementos falla ante *outliers*. *MXFP4* (estándar OCP) usa bloques de 32 elementos con escala exponente `E8M0` (potencias de 2); *NVFP4* (NVIDIA Blackwell) reduce el bloque a 16 elementos con escala `FP8 E4M3` + escala global FP32, reteniendo casi toda la precisión de FP8 a la mitad de ancho de banda.
 ]
@@ -108,7 +120,7 @@
 
 #concepto-clave[
   1. *Principio Fundamental:* En decode $B=1$, leer 140 GB de pesos para generar 1 token desperdicia el >95% de los Tensor Cores. Si un mecanismo barato propone $k$ tokens candidatos, el modelo *target* puede evaluarlos *todos en una sola pasada forward* (como un mini-prefill de longitud $k+1$) por prácticamente la misma latencia de memoria. Mediante *rejection sampling* modificado, la distribución matemática de salida es *idéntica* a la del modelo target sin especulación.
-  2. *Speedup Teórico y Tasa de Aceptación $alpha$:* El número esperado de tokens aceptados por paso es $E["tokens"] = frac(1 - alpha^(k+1), 1 - alpha)$ (hasta $k+1$ si todos se aceptan). Brilla en *código, JSON estructurado, RAG y edición* ($alpha approx 0.7"–"0.9$) y pierde ventaja al subir $B$ porque verificar $B times (k+1)$ tokens empuja la GPU al régimen *compute-bound*.
+  2. *Speedup Teórico y Tasa de Aceptación $alpha$:* El número esperado de tokens aceptados por paso es $E["tokens"] = frac(1 - alpha^(k+1), 1 - alpha)$ (hasta $k+1$ si todos se aceptan). Brilla en *código, JSON estructurado, RAG y edición* ($alpha approx 0.7"–"0.9$) y pierde ventaja al subir $B$ porque verificar $B times (k+1)$ tokens empuja la GPU al régimen *compute-bound*. *Regla crítica de concurrencia:* funciona muy bien en $B in {1, 4, 8}$ (*memory-bound*), pero en batches grandes ($B >= 32$) verificar $k$ tokens por petición satura los Tensor Cores y puede empeorar la latencia frente al decode estándar.
   3. *Familias Modernas:* *Draft Model* clásico (p. ej. 0.5B guiando a 7B/72B), *N-gram / Prompt Lookup* (cero VRAM extra, ideal para edición de código/RAG copiando subcadenas del prompt), *EAGLE / EAGLE-3* (cabeza ligera autorregresiva sobre *features* ocultos de penúltima capa), *Medusa* (múltiples cabezas paralelas) y *MTP* (*Multi-Token Prediction* entrenado nativamente en DeepSeek-V3).
 ]
 
@@ -133,10 +145,16 @@
 ]
 
 #ejercicio-box[
+  *Ejercicio B3.1-A (AWQ vs FP8):* Explica por qué en `1x H100` con $B=1$, AWQ `W4A16` puede superar a `BF16` casi en `2x–3x`, pero con $B=64$ puede perder ventaja frente a `FP8 W8A8`.
+
+  *Ejercicio B3.3-A (Speculative Decoding):* Con $k=4$ tokens propuestos y $alpha = 0.70$, calcula $E["tokens"]$ por verificación y explica si compensa cuando el verificador con $k=4$ tarda `1.45x` el tiempo de un paso estándar.
+
   *Ejercicio B3.4-A (FinOps & Pareto, datos hipotéticos no medidos):* Una H100 (`$3.00/h`) sirve Qwen-32B en BF16 a `420 tok/s` totales (`TPOT p99 = 38 ms`, `Tool Accuracy = 96.5%`), en FP8+KV-FP8 a `890 tok/s` (`TPOT p99 = 24 ms`, `Tool Accuracy = 96.0%`), y en AWQ 4-bit a `940 tok/s` (`TPOT p99 = 22 ms`, `Tool Accuracy = 91.2%`). Calcula el coste `$/1M tokens` de las tres opciones y razona cuál queda en la frontera de Pareto si el SLO exige `Tool Accuracy >= 95%`.
 ]
 
 #solucion-box[
+  - *Sol. B3.1-A:* Con $B=1$ el decode es *bandwidth-bound*: leer pesos de 4 bits reduce `4x` el tráfico desde HBM respecto a FP16. Con $B=64$ la intensidad aritmética sube hacia la zona *compute-bound*: AWQ sigue ejecutando los Tensor Cores en FP16 más el overhead de descuantizar `INT4 -> FP16`, mientras `FP8 W8A8` duplica directamente los FLOP/s de los Tensor Cores respecto a FP16.
+  - *Sol. B3.3-A:* Con $alpha = 0.70, k = 4$: $frac(1 - 0.70^5, 1 - 0.70) = frac(1 - 0.168, 0.30) approx 2.77$ tokens/paso. Speedup neto: $2.77 / 1.45 approx 1.91 x$, siempre que el batch sea suficientemente bajo para no saturar cómputo.
   - *Sol. B3.4-A:* Costes: BF16 = $3.00 / (420 times 3600) times 10^6 = \$1.98 / "1M"$; FP8+KV-FP8 = $3.00 / (890 times 3600) times 10^6 = \$0.94 / "1M"$; AWQ = $\$0.89 / "1M"$. Aunque AWQ es ligeramente más barato, incumple el umbral de calidad (`91.2% < 95%`), por lo que la solución óptima en la frontera factible de Pareto es *FP8 W8A8 + KV-FP8* (`$0.94 / 1M`, *2.1x* más barata que BF16 con caída de solo 0.5 pp).
 ]
 

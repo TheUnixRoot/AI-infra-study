@@ -63,6 +63,8 @@
   *Objetivo del Itinerario:* Dominar el stack por debajo del modelo — desde los *strides* de PyTorch y el *tiling* en memoria compartida CUDA hasta *PagedAttention*, *FP8*, paralelismo tensorial/pipeline (`TP`/`PP`/`EP`) y diagnóstico multi-nodo con NCCL/RoCEv2 — combinando laboratorio local controlado (`GTX 1050 2 GB`) con ráfagas cloud preparadas de antemano (`[PREP]` $arrow.r$ `[CLD]`).
 ]
 #v(6pt)
+#include "sections/c1_portal.typ"
+#pagebreak(weak: true)
 #include "sections/c1_b1.typ"
 #pagebreak(weak: true)
 #include "sections/c1_b2.typ"
@@ -102,6 +104,9 @@
 #include "sections/c3_e4.typ"
 #pagebreak(weak: true)
 #include "sections/c3_e5_e6.typ"
+
+#pagebreak(weak: true)
+#include "sections/c1_playbook.typ"
 
 #pagebreak(weak: true)
 = Anexo · Mapa Consolidado de Unidades y Proyectos Integradores
