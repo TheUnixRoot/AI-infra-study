@@ -1,8 +1,8 @@
 # B5.4 · Ejercicios guiados del laboratorio Kubernetes GPU
 
 Seis ejercicios sobre el clúster local de [`setup_cluster.sh`](setup_cluster.sh) (kind + KWOK + Kueue + simulador DCGM +
-Prometheus/Grafana). Contexto teórico: [guía 04 (K8s y Slurm para IA)](../ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md)
-y [guía 03 (XID, DCGM y stragglers)](../ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md). Visión
+Prometheus/Grafana). Contexto teórico: [guía 04 (K8s y Slurm para IA)](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai/)
+y [guía 03 (XID, DCGM y stragglers)](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm/). Visión
 general y versiones en el [README](README.md).
 
 !!! warning "Antes de empezar"
@@ -464,4 +464,4 @@ y cuánto del MTTR de pasos manuales (drain, decisión humana).
 
 **Documentación.** [Google SRE Book: Postmortem Culture](https://sre.google/sre-book/postmortem-culture/) ·
 [Kubernetes: Disruptions y PodDisruptionBudget](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/) ·
-[guía 03 · micro-lectura 4](../ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md)
+[guía 03 · micro-lectura 4](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm/)

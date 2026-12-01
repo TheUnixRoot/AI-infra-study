@@ -2,7 +2,7 @@
 
 Seis ejercicios de dificultad creciente (★ a ★★★) sobre el plano de control de [`platform/`](platform/mlp/__init__.py),
 el SDK, el entrenamiento con checkpoint y su traducción a KubeRay + Kueue. Teoría:
-[guía 07, micro-lecturas 4 y 5](../ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform.md). Visión general,
+[guía 07, micro-lecturas 4 y 5](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform/). Visión general,
 resultados medidos y notas de Windows en el [README](README.md).
 
 !!! warning "Antes de empezar"
@@ -127,7 +127,7 @@ python -m unittest discover -s tests -p test_api.py -k cancel -v
     `elif prev == "RUNNING": self._move(job, "CANCELLING", ...)`; devuelve `(copy.deepcopy(job), prev)`. `finish` ya
     sabe cerrar `CANCELLING → CANCELLED`.
 
-**Documentación.** [guía 07, "Cancelación y cuotas"](../ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform.md) ·
+**Documentación.** [guía 07, "Cancelación y cuotas"](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform/) ·
 [AIP-136 (métodos personalizados `:cancel`)](https://google.aip.dev/136).
 
 ---
@@ -233,7 +233,7 @@ python -m unittest discover -s tests -p test_e2e_local.py -k resume -v
     `None`.
 
 **Documentación.** [torchrun](https://docs.pytorch.org/docs/2.15/elastic/run.html) ·
-[guía 07, "El contrato checkpoint + resume"](../ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform.md) ·
+[guía 07, "El contrato checkpoint + resume"](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform/) ·
 [B5.5 `train_ckpt.py`](../b5_5_slurm_lab/jobs/train_ckpt.py).
 
 ---
@@ -370,4 +370,4 @@ Con el lab hecho deberías poder dibujar en 5 minutos el flujo `SDK → API → 
 clasificación → reintento/reencolado` y defender tres decisiones: dónde vive la idempotencia (y qué pasa si se pierde la
 base de datos), cuándo se libera la cuota (al parar, no al cancelar) y quién reanuda (el código del usuario, con un
 contrato que la plataforma documenta y comprueba). Siguiente paso:
-[SD-05 · plataforma self-service de entrenamiento](../ai_infra_bootcamp/07_system_design_nebius/sd_05_self_service_training_platform.md).
+[SD-05 · plataforma self-service de entrenamiento](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/07_system_design_nebius/sd_05_self_service_training_platform/).

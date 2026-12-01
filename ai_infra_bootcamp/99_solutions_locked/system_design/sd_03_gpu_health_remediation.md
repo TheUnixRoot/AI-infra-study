@@ -1,8 +1,8 @@
 # SD-03 · Referencia: monitorización predictiva y auto-remediación de una flota GPU
 
-🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](../../07_system_design_nebius/sd_03_gpu_health_remediation.md).
-Datos del enunciado: *ilustrativos*. XID, DCGM y contención: [guía 03](../../00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md);
-cifras de fallos y diagnósticos: [guía 06](../../00_study_guides_mobile/06_interview_cheat_numbers.md). La versión de
+🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/07_system_design_nebius/sd_03_gpu_health_remediation/).
+Datos del enunciado: *ilustrativos*. XID, DCGM y contención: [guía 03](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm/);
+cifras de fallos y diagnósticos: [guía 06](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers/). La versión de
 laboratorio de la pieza central es tu controlador de [`b5_4_k8s_gpu_lab`](../../../b5_4_k8s_gpu_lab/README.md) (solución en
 [`k8s/remediation_controller.md`](../k8s/remediation_controller.md)).
 
@@ -136,7 +136,7 @@ API interna la consumen el scheduler (SD-02: no admitir nodos que no estén `Ava
 
 ### 5.1 Clasificación y política de acción
 
-Tabla de la [guía 03](../../00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md) (acción = *Tenant In-Operation Action* del
+Tabla de la [guía 03](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm/) (acción = *Tenant In-Operation Action* del
 Xid Catalog de NVIDIA):
 
 | Clase | Ejemplos | Acción de la plataforma |

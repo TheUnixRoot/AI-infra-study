@@ -1,8 +1,8 @@
 # SD-01 · Referencia: plataforma de inferencia LLM multi-tenant
 
-🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](../../07_system_design_nebius/sd_01_multitenant_llm_serving.md).
-Datos del enunciado: *ilustrativos* (los da el entrevistador). Cifras de hardware y modelos: [guía 06](../../00_study_guides_mobile/06_interview_cheat_numbers.md)
-y [guía 01](../../00_study_guides_mobile/01_llm_serving_internals.md).
+🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/07_system_design_nebius/sd_01_multitenant_llm_serving/).
+Datos del enunciado: *ilustrativos* (los da el entrevistador). Cifras de hardware y modelos: [guía 06](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers/)
+y [guía 01](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/).
 
 ---
 
@@ -43,7 +43,7 @@ Supuestos del enunciado (*ilustrativos*): 1.000 req/s pico (800 al 8B, 200 al 70
  total ~ 505 H100 (+5 % fallos y despliegues) ~ 530
 ```
 
-Método de la [guía 01, micro-lectura 5](../../00_study_guides_mobile/01_llm_serving_internals.md): Little $L=\lambda W$ con
+Método de la [guía 01, micro-lectura 5](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/): Little $L=\lambda W$ con
 $W$ pesimista (al límite del SLO), objetivo de ocupación 70 % y margen por fallos.
 
 **Comprobación de KV** (¿cabe la concurrencia del benchmark?):
@@ -147,7 +147,7 @@ políticas de tenant, pools de modelo, autoscaler, despliegues. **Estado**: buck
 | Rate limiter | TPM/RPM/inflight por tenant | servicio shardeado, buckets en memoria |
 | Admisión | WFQ por tier, *load shedding* | dentro del router |
 | Router | elegir réplica: prefijo + carga | Gateway API Inference Extension (EPP) o propio |
-| Motor | continuous batching, paged KV, prefix cache | vLLM ([guía 01](../../00_study_guides_mobile/01_llm_serving_internals.md)) |
+| Motor | continuous batching, paged KV, prefix cache | vLLM ([guía 01](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/)) |
 | Autoscaler | réplicas por cola/concurrencia | HPA con métricas custom/external o controlador propio |
 | Metering | contar tokens reales para facturar | eventos `usage` → log duradero |
 
@@ -159,7 +159,7 @@ políticas de tenant, pools de modelo, autoscaler, despliegues. **Estado**: buck
 
 - **Clave**: `hash(cacheSalt del tenant, primeros k bloques del prompt)`, con `k` tal que cubra el system prompt típico (p. ej.
   los primeros 512 tokens, *ilustrativo*). vLLM solo cachea **bloques llenos** y encadena el hash del bloque padre
-  ([guía 01](../../00_study_guides_mobile/01_llm_serving_internals.md)): dos prompts con el mismo prefijo dan la misma cadena.
+  ([guía 01](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/)): dos prompts con el mismo prefijo dan la misma cadena.
 - **Anillo de consistent hashing con nodos virtuales** (ejercicio p28): añadir o quitar una réplica solo remapea ≈ $1/N$ de
   las claves, así que un escalado no "enfría" toda la caché.
 - **Carga acotada**: una réplica no acepta más de $(1+\varepsilon)$ veces la carga media; si está llena, se pasa a la
@@ -186,7 +186,7 @@ políticas de tenant, pools de modelo, autoscaler, despliegues. **Estado**: buck
 ### 5.3 Autoscaling por cola y concurrencia
 
 - **Señal**: concurrencia por réplica frente al objetivo (64 × 0,7 ≈ 45 en el 8B) y `vllm:num_requests_waiting`; TTFT p99 como
-  guardarraíl. **No** `GPU_UTIL`: en decode puede marcar alto sin margen ([guía 01](../../00_study_guides_mobile/01_llm_serving_internals.md)).
+  guardarraíl. **No** `GPU_UTIL`: en decode puede marcar alto sin margen ([guía 01](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/)).
 - **HPA** ([doc](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)): admite métricas custom
   (`custom.metrics.k8s.io`) y external (`external.metrics.k8s.io`); bucle cada 15 s por defecto; réplicas deseadas
   $\lceil r \cdot m_{actual}/m_{objetivo} \rceil$; ventana de estabilización de bajada de 300 s por defecto (evita oscilar).
@@ -199,7 +199,7 @@ políticas de tenant, pools de modelo, autoscaler, despliegues. **Estado**: buck
 ### 5.4 Prefill/decode: ¿desagregar?
 
 - **Problema**: un prefill de 30K en el batch hace saltar el ITL de todos los decodes. vLLM V1 ya usa **chunked prefill** y
-  prioriza decodes con `max_num_batched_tokens` como presupuesto ([guía 01](../../00_study_guides_mobile/01_llm_serving_internals.md)).
+  prioriza decodes con `max_num_batched_tokens` como presupuesto ([guía 01](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/)).
 - **Disaggregated prefilling de vLLM** ([doc](https://docs.vllm.ai/en/latest/features/disagg_prefill.html)): prefill y
   decode en instancias distintas; un conector (`NixlConnector`, `LMCacheConnectorV1`, `MooncakeConnector`…) transfiere la
   KV; se configura con `--kv-transfer-config`. Está marcado como **experimental** y la doc es explícita: **no mejora el
@@ -213,11 +213,11 @@ políticas de tenant, pools de modelo, autoscaler, despliegues. **Estado**: buck
 ### 5.5 Aislamiento entre tenants
 
 - **Prefix cache**: `cache_salt` por tenant (los bloques de tenants distintos nunca comparten hash) y `sha256` como algoritmo de
-  hash, no `xxhash` (riesgo de colisión y fuga que advierte la doc de vLLM, [guía 01](../../00_study_guides_mobile/01_llm_serving_internals.md)).
+  hash, no `xxhash` (riesgo de colisión y fuga que advierte la doc de vLLM, [guía 01](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/)).
 - **Rendimiento**: WFQ por tier, `maxInflightTokens` por tenant y pools dedicados para enterprise (capacidad reservada =
   réplicas que solo atienden a ese tenant).
 - **MIG** no aplica a estos modelos: el perfil más pequeño de H100 es de 10 GB y el 8B en BF16 ya ocupa 16 GB
-  ([guía 04](../../00_study_guides_mobile/04_k8s_and_slurm_for_ai.md)). Sería para modelos pequeños o cuantizados.
+  ([guía 04](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai/)). Sería para modelos pequeños o cuantizados.
 - **Datos**: no se registran prompts por defecto; el metering guarda solo contadores.
 
 ---
@@ -278,7 +278,7 @@ Radio de impacto: un pool por modelo y tier crítico; un fallo del pool long-con
  imputando todo a la salida (9e8 tok/h) ~ 2,65 USD / 1M
 ```
 
-Precio de lista de Nebius consultado el 2026-11-29 ([guía 06](../../00_study_guides_mobile/06_interview_cheat_numbers.md));
+Precio de lista de Nebius consultado el 2026-11-29 ([guía 06](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers/));
 con reservas el coste por GPU-h baja de forma notable. **Palancas** para el "bajad el precio un 50 %": (1) re-benchmark con
 prefijos (la brecha 241 frente a ~85 H100 del 8B), (2) pesos y KV en FP8 (decode memory-bound: la mitad de bytes, guía 01),
 (3) prestar el valle nocturno a batch preemptible, (4) tier batch asíncrono con SLO laxo que rellena huecos, (5) reservar

@@ -125,6 +125,60 @@
 #include "sections/p_bootcamp.typ"
 
 #pagebreak(weak: true)
+#include "sections/p_guia_01_llm_serving.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_guia_02_distribuido_nccl.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_guia_03_fiabilidad_gpu.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_guia_04_k8s_slurm.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_guia_05_linux_redes_sre.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_guia_06_cifras_entrevista.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_guia_07_ray_flyte_plataforma.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_guia_08_multitenancy_coste.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_sd_00_metodo.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_sd_01_serving_multitenant.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_sd_02_scheduler_gpu.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_sd_03_salud_gpu.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_sd_04_checkpoints.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_sd_05_plataforma_self_service.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_carrera_00_indice.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_carrera_platform_role.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_carrera_cv_bullets.typ"
+
+#pagebreak(weak: true)
+#include "sections/p_carrera_logfit_readme.typ"
+
+#pagebreak(weak: true)
 #include "sections/c1_playbook.typ"
 
 #pagebreak(weak: true)

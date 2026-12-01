@@ -1,10 +1,10 @@
 # SD-05 · Referencia: plataforma *self-service* de entrenamiento e inferencia batch
 
-🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](../../07_system_design_nebius/sd_05_self_service_training_platform.md).
-Datos del enunciado: *ilustrativos*. Conceptos y API: [guía 07](../../00_study_guides_mobile/07_ray_flyte_ml_platform.md)
-(API/SDK, KubeRay, torchrun, Flyte), [guía 08](../../00_study_guides_mobile/08_multitenancy_isolation_cost.md) (aislamiento,
-métricas de Kueue, OpenCost) y [guía 04](../../00_study_guides_mobile/04_k8s_and_slurm_for_ai.md) (Kueue, checkpoints);
-cifras: [guía 06](../../00_study_guides_mobile/06_interview_cheat_numbers.md).
+🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/07_system_design_nebius/sd_05_self_service_training_platform/).
+Datos del enunciado: *ilustrativos*. Conceptos y API: [guía 07](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform/)
+(API/SDK, KubeRay, torchrun, Flyte), [guía 08](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/08_multitenancy_isolation_cost/) (aislamiento,
+métricas de Kueue, OpenCost) y [guía 04](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai/) (Kueue, checkpoints);
+cifras: [guía 06](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers/).
 
 ---
 

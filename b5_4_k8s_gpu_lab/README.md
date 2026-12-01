@@ -17,8 +17,8 @@ GPUs, el día a día de un **GPU SRE** en un AI Cloud:
   **controlador de auto-remediación** escrito por ti.
 
 Teoría: [B5 en el campus](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/), guías de repaso
-[03 · XID, DCGM y stragglers](../ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md) y
-[04 · Kubernetes y Slurm para IA](../ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md).
+[03 · XID, DCGM y stragglers](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm/) y
+[04 · Kubernetes y Slurm para IA](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai/).
 Ejercicios: **[LAB_EXERCISES.md](LAB_EXERCISES.md)**.
 
 ## Arquitectura
@@ -135,7 +135,7 @@ La [release 4.9.0 de dcgm-exporter](https://github.com/NVIDIA/dcgm-exporter/rele
 que DCGM 4.7 depreca. El simulador publica por defecto (`--schema current`) los nombres de su
 `etc/default-counters.csv`; con `--legacy-names` (o `SIM_SCHEMA=legacy`) publica los de ≤ 4.8.4, que son los que
 documenta la página [DCGM Exporter Metrics](https://docs.nvidia.com/datacenter/dcgm/latest/reference/dcgm-exporter-metrics.html)
-y los que siguen usando muchos dashboards (y la [guía 03](../ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md)).
+y los que siguen usando muchos dashboards (y la [guía 03](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm/)).
 
 | Señal | ≤ 4.8.4 (`--legacy-names`) | 4.9.0 (por defecto) |
 | :--- | :--- | :--- |

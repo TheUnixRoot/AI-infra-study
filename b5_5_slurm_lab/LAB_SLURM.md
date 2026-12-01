@@ -87,4 +87,4 @@ tail -f /shared/out/train-ckpt-"$T".out
 3. Causa raíz y por qué el sistema la toleró (o no).
 4. Acciones: detección (métricas/alertas), mitigación automática, intervalo de checkpoint óptimo (fórmula de Young:
    $T \approx \sqrt{2 \cdot C \cdot \text{MTBF}}$, con $C$ el coste de escribir un checkpoint; ver la
-   [guía 04](../ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md)).
+   [guía 04](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai/)).

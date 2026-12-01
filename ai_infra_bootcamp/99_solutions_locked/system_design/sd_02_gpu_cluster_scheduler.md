@@ -1,9 +1,9 @@
 # SD-02 · Referencia: planificador multi-tenant de 1.000+ GPUs
 
-🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](../../07_system_design_nebius/sd_02_gpu_cluster_scheduler.md).
-Datos del enunciado: *ilustrativos*. Conceptos y API: [guía 04](../../00_study_guides_mobile/04_k8s_and_slurm_for_ai.md)
-(Kueue `v1beta2`, Slurm) y [guía 02](../../00_study_guides_mobile/02_distributed_and_nccl.md) (topología); cifras:
-[guía 06](../../00_study_guides_mobile/06_interview_cheat_numbers.md).
+🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/07_system_design_nebius/sd_02_gpu_cluster_scheduler/).
+Datos del enunciado: *ilustrativos*. Conceptos y API: [guía 04](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai/)
+(Kueue `v1beta2`, Slurm) y [guía 02](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl/) (topología); cifras:
+[guía 06](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers/).
 
 ---
 

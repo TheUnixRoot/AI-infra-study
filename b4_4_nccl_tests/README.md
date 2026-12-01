@@ -2,7 +2,7 @@
 
 Kit de **1 comando** para la unidad **B4.4** del Curso 1 (asignatura **A4 · Inferencia y entrenamiento distribuidos** del
 [Plan de Estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/)). Teoría: [Bloque 4](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) y la
-ficha de repaso [02 · Paralelismo distribuido y NCCL](../ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl.md).
+ficha de repaso [02 · Paralelismo distribuido y NCCL](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl/).
 
 Mide con [`NVIDIA/nccl-tests`](https://github.com/NVIDIA/nccl-tests) (tag fijado `v2.22.0`) las colectivas `AllReduce`, `AllGather` y
 `AllToAll` en todas las GPUs de **un nodo**, con el transporte **P2P activado y desactivado** (`NCCL_P2P_DISABLE`), y genera tablas,
@@ -20,7 +20,7 @@ un informe y una gráfica de `busbw` frente a tamaño de mensaje para tu portfol
    - **2–8× H100/H200 SXM (HGX)**: GPUs unidas por NVLink/NVSwitch. Verás la diferencia enorme entre P2P por NVLink y P2P desactivado.
    - **2× GPU PCIe** (p. ej. L40S): P2P por PCIe (si la plataforma lo permite) frente a memoria compartida del host.
 3. Coste = nº de GPUs × precio por GPU-hora × horas. *Ilustrativo* con el precio de lista que recoge la
-   [guía 06](../ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers.md) (H100 on-demand 4,50 USD/GPU-h, consultado el 29-nov-2026):
+   [guía 06](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers/) (H100 on-demand 4,50 USD/GPU-h, consultado el 29-nov-2026):
    2 GPUs × 1 h ≈ 9 USD; en *preemptible* bastante menos. Consulta la [página de precios](https://nebius.com/prices) el día que alquiles.
 
 ## En la VM (≈ 1 h)

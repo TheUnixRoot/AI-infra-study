@@ -3,7 +3,7 @@
 Ocho averías **reales** en contenedores Docker para practicar la ronda de consola de una entrevista de SRE / AI Infra:
 te dan un síntoma, entras en la máquina, diagnosticas con las herramientas del sistema y lo arreglas **de raíz**.
 Forma parte del **Módulo 0 · Nivelación (M0.1)** y del **Practicum (P2)** del [Plan de Estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/);
-la chuleta de comandos por síntoma está en la [guía 05](../00_study_guides_mobile/05_linux_networking_sre_cheatsheet.md).
+la chuleta de comandos por síntoma está en la [guía 05](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/05_linux_networking_sre_cheatsheet/).
 
 !!! warning "Reglas"
     - **Sin IA.** Solo `man`, la documentación oficial y tu cabeza. Cronometra 20–30 min por escenario.

@@ -1,9 +1,9 @@
 # SD-04 · Referencia: pipeline de almacenamiento para checkpoints
 
-🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](../../07_system_design_nebius/sd_04_distributed_checkpoint_storage.md).
-Datos del enunciado: *ilustrativos*. Base: [guía 04, micro-lectura 5](../../00_study_guides_mobile/04_k8s_and_slurm_for_ai.md)
-(16 B/parámetro, Lustre/S3, DCP, Young), [guía 02](../../00_study_guides_mobile/02_distributed_and_nccl.md) (ZeRO/FSDP) y
-[guía 06](../../00_study_guides_mobile/06_interview_cheat_numbers.md) (PCIe, NDR, límites de S3, Llama 3).
+🔒 Ábrela solo después de tu sesión de 60 min con el [cuaderno](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/07_system_design_nebius/sd_04_distributed_checkpoint_storage/).
+Datos del enunciado: *ilustrativos*. Base: [guía 04, micro-lectura 5](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai/)
+(16 B/parámetro, Lustre/S3, DCP, Young), [guía 02](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl/) (ZeRO/FSDP) y
+[guía 06](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers/) (PCIe, NDR, límites de S3, Llama 3).
 
 ---
 

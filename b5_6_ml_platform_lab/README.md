@@ -18,8 +18,8 @@ Construyes, en pequeño, el plano de control al que un data scientist envía un 
   mismo job a un `RayJob` (`ray.io/v1`) encolado en **Kueue**;
 - el **contrato checkpoint + resume** que hace que un reintento no tire el trabajo hecho (torchrun y Ray Train).
 
-Teoría: [guía 07 · Ray, Flyte y plataformas ML](../ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform.md)
-(sobre todo las micro-lecturas 4 y 5) y [guía 08 · multi-tenancy, aislamiento y coste](../ai_infra_bootcamp/00_study_guides_mobile/08_multitenancy_isolation_cost.md).
+Teoría: [guía 07 · Ray, Flyte y plataformas ML](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform/)
+(sobre todo las micro-lecturas 4 y 5) y [guía 08 · multi-tenancy, aislamiento y coste](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/08_multitenancy_isolation_cost/).
 Ejercicios: **[LAB_EXERCISES.md](LAB_EXERCISES.md)**. Fuera de alcance a propósito: autoscaling *serverless* y coste
 (OpenCost), que cubre la guía 08 solo como teoría.
 
@@ -184,7 +184,7 @@ no la calidad del modelo.
 | Planificación, colas y cuotas en Kubernetes GPU | `quota.py`, `k8s/` (Kueue: ClusterQueue/LocalQueue por tenant), ejercicio 6, [B5.4](../b5_4_k8s_gpu_lab/README.md) |
 | Ciclo de vida: checkpointing, reintentos, recuperación, cancelación | `store.py`, `failures.py`, `training/`; ejercicios 2, 3 y 4 |
 | Monitorización | historial de estados y clase de fallo por job (API); métricas GPU en [B5.4](../b5_4_k8s_gpu_lab/README.md) |
-| Aislamiento multi-tenant | cuota por tenant, `X-Tenant`, namespace + LocalQueue por equipo; [guía 08](../ai_infra_bootcamp/00_study_guides_mobile/08_multitenancy_isolation_cost.md) |
+| Aislamiento multi-tenant | cuota por tenant, `X-Tenant`, namespace + LocalQueue por equipo; [guía 08](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/08_multitenancy_isolation_cost/) |
 
 ## Relación con el resto del bootcamp
 
@@ -193,7 +193,7 @@ no la calidad del modelo.
   completa de `quota.py`), **p34** DAG de jobs y **p35** retry con backoff (el del SDK).
 - Labs: [B5.4 · Kubernetes GPU con Kueue y KWOK](../b5_4_k8s_gpu_lab/README.md) (el clúster del ejercicio 6) ·
   [B5.5 · Slurm](../b5_5_slurm_lab/README.md) (mismo patrón de checkpoint atómico con `--requeue`).
-- System design: [SD-05 · plataforma self-service de entrenamiento](../ai_infra_bootcamp/07_system_design_nebius/sd_05_self_service_training_platform.md).
+- System design: [SD-05 · plataforma self-service de entrenamiento](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/07_system_design_nebius/sd_05_self_service_training_platform/).
 - Soluciones de referencia (🔒): `ai_infra_bootcamp/99_solutions_locked/platform/` (no se publica en la web).
 
 ## Fuentes

@@ -29,7 +29,7 @@ El dry-run escribe **solo** en `artifacts/b2_2_dryrun/`, marcado `synthetic: tru
 
 Amplía esta práctica con el kit del Bootcamp (asignatura **A2** del [Plan de Estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/)):
 servidor vLLM con *prefix caching*, Prometheus + Grafana con dashboard listo y una suite de carga con `vllm bench serve`
-cuyo informe sirve de pieza de portfolio. Teoría: [ficha 01 · LLM Serving internals](../ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals.md).
+cuyo informe sirve de pieza de portfolio. Teoría: [ficha 01 · LLM Serving internals](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/).
 
 | Fichero | Función |
 | :--- | :--- |

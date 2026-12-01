@@ -131,6 +131,7 @@ Ediciones autocontenidas con infografías vectoriales, temario extendido, ejerci
 | **Curso 1:** AI Infrastructure, GPU Systems & Inference Engines | [`curso1_ai_infra.typ`](docs/pdf/curso1_ai_infra.typ) | [`Curso_1_AI_Infrastructure_GPU.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf) |
 | **Curso 2:** Enterprise MLOps & Agentic Platform Engineering | [`curso2_agentic_mlops.typ`](docs/pdf/curso2_agentic_mlops.typ) | [`Curso_2_Agentic_Platform_MLOps.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf) |
 | **Curso 3:** Edge-AI Sub-2-Bit, Kernels Portables & Réplica PrismML | [`curso3_edge_ai.typ`](docs/pdf/curso3_edge_ai.typ) | [`Curso_3_Edge_AI_Sub2Bit_Kernels.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf) |
+| **Practicum:** Bootcamp de entrevistas (guías de estudio, system design y packaging de carrera) | [`practicum_bootcamp.typ`](docs/pdf/practicum_bootcamp.typ) | [`Practicum_Bootcamp_AI_Infra.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Practicum_Bootcamp_AI_Infra.pdf) |
 
 ## Resultados medidos (GTX 1050)
 
