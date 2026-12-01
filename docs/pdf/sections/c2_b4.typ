@@ -2,6 +2,12 @@
 
 = Curso 2 · Bloque 4: Enterprise SRE, Multi-Cloud y Portfolio (`CHAT-B4`)
 
+#pill("[MOB]") #pill("[LOC] Runbooks + GameDay", col: teal)
+
+*Objetivo del Bloque:* Definir SLIs/SLOs significativos para sistemas no deterministas, dirigir un simulacro real de incidente (_GameDay_ + _Post-Mortem blameless_) y diseñar topologías multi-región UE con soberanía de datos y _graceful degradation_.
+
+*Topología objetivo:* usuario UE (SLA global) $arrow.r$ gateway multi-región UE (salud + comprobación de cuota de tokens) $arrow.r$ primario `eu-west-1` (Irlanda: orquestador + base vectorial + LLM local, \~2 ms) con _failover_ (`< 25 ms`) a `eu-central-1` (Fráncfort: réplica vectorial + LLM de respaldo). Política de diseño: sin PII hacia `us-east-1` (cumplimiento RGPD / AI Act).
+
 #block-banner(
   "C2-B4",
   "SLOs Agénticos, Capacity Planning, Multi-Region UE y Cierre Portfolio",
@@ -62,6 +68,20 @@
   3. *Runbooks de Incidentes Típicos de Agentes:* (1) Caída o cambio de contrato de una API externa de herramienta, (2) Saturación o lag severo del índice vectorial, (3) Bucle infinito de reintentos/tokens tras nuevo prompt, (4) Deriva silenciosa tras actualización menor de un modelo fundacional externo (fijar siempre versiones/snapshots exactos).
 ]
 
+#styled-table(
+  columns: (1fr, 1.5fr, 0.7fr, 1.5fr),
+  headers: ([Tipo SLI], [Métrica], [SLO sugerido], [Acción al agotar Error Budget]),
+  rows: (
+    ([*Disponibilidad HTTP/SSE*], [Peticiones no-`5xx` sin aborto de stream], [`99.9 %` (30d)], [Congelar releases de features; priorizar fiabilidad]),
+    ([*Latencia TTFT / End-to-End*], [`TTFT p95 <= 1.2s`, turno completo `p95 <= 6.0s`], [`99 %` turnos], [Activar modelo ligero _fallback_ / recortar top-K]),
+    ([*Calidad Agéntica (Functional SLI)*], [`Tool Call Validity >= 98 %`, `Task Success >= 90 %`], [Continuo], [Bloquear promociones MLflow; disparar Argo Rollback]),
+  ),
+)
+
+Los umbrales de esta tabla y los del contrato de la infografía (`TTFT p95 <= 450 ms`, `E2E p99 <= 4.0 s`) son _ilustrativos_: fíjalos con tu tráfico real y el número medio de pasos de tu agente.
+
+*GameDay (simulacro integrado en el proyecto _Golden Path_):* inyección controlada de fallo (caída de `index_lag` en OpenSearch, latencia 10× en una herramienta externa o agotamiento de TPM), detección mediante alertas de _burn rate_, mitigación en 5 minutos (`circuit breaker` + _fallback_ a modelo pequeño + rollback Argo) y redacción del *Post-Mortem Blameless* con acciones preventivas verificables en código.
+
 #practica-box(title: "Práctica C2-B4.1 ([LOC]) · Runbooks y Post-Mortem Blameless")[
   - Redactar `docs/runbooks/01-tool-schema-drift.md`, `docs/runbooks/02-vector-lag-spike.md` y `docs/postmortems/2026-incident-tool-loop.md` (línea temporal, impacto en *error budget*, causa raíz en los 5 porqués y acciones preventivas automatizadas en el gate de B2.1/B3.2).
 ]
@@ -82,6 +102,11 @@
   1. *Colocación Geográfica y Presupuesto de Latencia:* En un agente RAG de 3 pasos con 2 llamadas vectoriales y 2 llamadas LLM, cruzar el Atlántico (UE $arrow.r$ US-East, ~90 ms RTT + TLS) cuatro veces añade $> 400"–"600 "ms"$ de pura latencia física antes de generar el primer token. Regla de oro: *colocar orquestador, base vectorial y endpoint LLM en la misma región*.
   2. *Soberanía UE (RGPD / Sector Regulado):* Garantizar mediante políticas de enrutamiento y endpoints regionales (p. ej. `eu-central-1` Frankfurt + `eu-west-1` Dublín / Azure Sweden Central + West Europe) que ningún prompt con PII ni trazas OTel cruce fronteras fuera del Espacio Económico Europeo incluso durante un *failover*. _Nota: es una política de diseño prudente, no una prohibición absoluta del RGPD (las transferencias a EE. UU. son posibles con garantías como el EU-US Data Privacy Framework); valídala con legal._
   3. *Activo-Activo vs Activo-Pasivo y Caché Semántico:* En *activo-activo*, el *caching* semántico local por región reduce llamadas repetidas al LLM y el coste de replicación cross-region se limita a deltas asíncronos del índice vectorial.
+]
+
+#practica-box(title: "Failover soberano ante HTTP 429")[
+  - Si el primario en `eu-west-1` sufre _throttling_ `HTTP 429` o una caída regional, haz _failover_ únicamente a otra región europea equivalente (`eu-central-1`); *nunca* conmutes silenciosamente tráfico regulado hacia `us-east-1`.
+  - Degradación elegante: _retry with jitter_ y modelo compacto con cuota separada.
 ]
 
 == Unidad B4.3 · Ensamblaje Final y Preparación de Entrevista (Inglés)
@@ -106,14 +131,26 @@
 
 #ejercicio-box[
   *Ejercicio C2-B4-A (Capacity Planning TPM):* Tu plataforma agéntica atiende un pico de `12 peticiones/s` de usuarios. Cada petición ejecuta una media de `2.5` llamadas al LLM con `2,200` tokens de entrada y `300` de salida por llamada. Calcula el TPM requerido y decide si basta una cuota estándar de `1,000,000 TPM` o necesitas repartir carga entre dos regiones/endpoints.
+
+  *Ejercicio C2-B4-B (Error Budget Burn Rate):* Un agente cumple un SLO mensual de `99.9 %` (`43.2 min` de presupuesto de caída en 30 días). Durante un incidente por *timeout* en una herramienta externa pierde un `1.2 %` de disponibilidad durante 2 horas. ¿Qué parte del presupuesto mensual ha consumido?
 ]
 
 #solucion-box[
-  - *Sol. C2-B4-A:* Tokens por conversación = $2.5 times (2200 + 300) = 6250 "tokens/req"$. Con `12 req/s` (= `720 req/min`): $"TPM requerido" = 720 times 6250 = 4500000 "TPM"$ (`4.5M TPM`). Una cuota de `1M TPM` sufriría rechazo masivo (`HTTP 429` en $>77\%$ del tráfico pico). Solución: combinar *Prompt/Prefix Caching* (reduce tokens facturados/procesados en entrada repetida), aprovisionar *Provisioned Throughput* o réplicas K8s dedicadas para la carga base y configurar enrutamiento multi-región dentro de la UE para desbordamiento (*overflow*).
+  - *Sol. C2-B4-A:* Tokens por conversación = $2.5 times (2200 + 300) = 6250 "tokens/req"$. Con `12 req/s` (= `720 req/min`): $"TPM requerido" = 720 times 6250 = 4500000 "TPM"$ (`4.5M TPM`). Una cuota de `1M TPM` sufriría rechazo masivo (`HTTP 429` en $>77\%$ del tráfico pico). Solución: combinar *Prompt/Prefix Caching* (reduce tokens facturados/procesados en entrada repetida), aprovisionar *Provisioned Throughput* o réplicas K8s dedicadas para la carga base y configurar enrutamiento multi-región dentro de la UE para desbordamiento (*overflow*): dimensiona `6M–6.5M TPM` (35–40 % de _headroom_) y, ante `429` sostenido, balanceador `eu-west-1` $arrow.r$ `eu-central-1` (nunca EE. UU.) + degradación elegante.
+  - *Sol. C2-B4-B:* Minutos-error equivalentes = $120 "min" times 0.012 approx 1.44 "min"$, es decir $1.44 / 43.2 approx 3.3 %$ del presupuesto mensual. Si fuera un `50 %` de error durante 2 h: $120 times 0.50 = 60 "min"$, más del `100 %` del presupuesto (`43.2 min`) en una sola mañana: hace falta una alerta de _fast burn_ en ventanas de 5 min–1 h.
+]
+
+#practica-box(title: "Checklist Final del Portfolio (agentic-platform-golden-path)")[
+  - `docs/adr/001-serving-topology-databricks-vs-seldon.md` y ADR multi-región UE.
+  - Pipeline CI de promoción MLflow (`@dev` $arrow.r$ `@staging` $arrow.r$ `@champion`) con `audit-evidence.json`.
+  - Arnés `mlflow.genai.evaluate()` + colector Prometheus de salud vectorial RAG + paneles OTel/FinOps.
+  - Manifiestos Kind/Seldon/Knative + Istio + Argo Rollouts `AnalysisTemplate` + XRD `XAgenticEnvironment` + `verify.sh < 60s`.
 ]
 
 #fuentes-box[
   1. Google SRE Book — *Service Level Objectives & Postmortem Culture*: `https://sre.google/sre-book/table-of-contents/`
   2. Databricks Docs — *Provisioned Throughput, Rate Limits & EU Compliance*: `https://docs.databricks.com/en/machine-learning/foundation-models/`
   3. OpenTelemetry & Grafana — *LLM / GenAI Semantic Conventions*: `https://opentelemetry.io/docs/specs/semconv/gen-ai/`
+  4. Google SRE Workbook — *Implementing SLOs & Error Budgets*: `https://sre.google/workbook/implementing-slos/`
+  5. AWS Well-Architected — *Generative AI Lens*: `https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lens.html` · Azure Well-Architected — *AI workloads*: `https://learn.microsoft.com/en-us/azure/well-architected/ai/`
 ]

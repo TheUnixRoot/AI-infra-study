@@ -52,7 +52,12 @@
 #outline(title: "Índice del Curso 2", depth: 2, indent: 1.4em)
 
 #pagebreak(weak: true)
+#include "sections/c2_portal.typ"
+
+#pagebreak(weak: true)
 #include "sections/00_tronco_comun.typ"
+#pagebreak(weak: true)
+#include "sections/00_tronco_itinerarios.typ"
 
 #pagebreak(weak: true)
 = Itinerario Técnico del Curso 2 (`B1`–`B4`)
@@ -63,3 +68,6 @@
 #include "sections/c2_b3.typ"
 #pagebreak(weak: true)
 #include "sections/c2_b4.typ"
+
+#pagebreak(weak: true)
+#include "sections/c2_playbook.typ"

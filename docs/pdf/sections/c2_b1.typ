@@ -2,6 +2,12 @@
 
 = Curso 2 · Bloque 1: Databricks, MLflow y Gobernanza por Diseño (`CHAT-B1`)
 
+#pill("[MOB]") #pill("[LOC] Docker + MLflow", col: teal) #pill("[LAB] Databricks Free/Trial", col: purple)
+
+*Objetivo del Bloque:* Dominar la arquitectura *Databricks Data Intelligence Platform* frente a *Kubernetes/Seldon*, implantar promoción inmutable `dev -> test -> prod` con *MLflow 3* (`LoggedModel`, aliases y provenance) y automatizar cumplimiento normativo con *Unity Catalog* (_Governance-by-Design_).
+
+*Flujo del bloque:* Git commit SHA + hash del dataset en UC $arrow.r$ MLflow 3 `LoggedModel` (firma + dependencias fijadas, `@dev -> @staging`) $arrow.r$ CI *evaluation gate* + aprobación CAB $arrow.r$ alias `@champion` (prod) con `audit-evidence.json` + SHA-256 y `system.access.audit`.
+
 #block-banner(
   "C2-B1",
   "Databricks Mosaic AI, MLflow 3 Lifecycle y Unity Catalog Governance",
@@ -61,7 +67,19 @@
      - *Mantener en K8s/Seldon:* cuando se requiere control granular del *scheduler* vLLM/SGLang, GPUs heterogéneas o *spot*, pipelines complejos de pre/post-procesado con Kafka/gRPC, políticas Istio *shadow traffic*, o portabilidad obligatoria entre nubes sin acoplamiento a un proveedor SaaS.
 ]
 
+#styled-table(
+  columns: (1.1fr, 1.6fr, 1.6fr),
+  headers: ([Criterio de Decisión], [Databricks Mosaic AI Serverless], [Kubernetes (`Seldon Core v2` / `Knative` + `Istio`)]),
+  rows: (
+    ([*Plano de control / red*], [Control Plane en Databricks + Serverless VPC gestionada vía PrivateLink], [Control total de CNI, `mTLS`, egress custom y GPU driver/kernel flags]),
+    ([*Gobernanza y linaje*], [Nativa en Unity Catalog (`system.access.audit`, `system.billing.usage`)], [Requiere integrar Keycloak/OPA, MLflow externo y OpenLineage]),
+    ([*Portabilidad multi-cloud*], [Dependencia de plataforma Databricks (multi-cloud vía workspaces)], [100 % portable entre AWS EKS, Azure AKS y on-premise]),
+    ([*Cuándo elegirlo*], [Datos ya en Lakehouse, velocidad de entrega, cumplimiento rápido], [_Traffic shadowing_, GPUs exóticas, multi-model pipelines complejos]),
+  ),
+)
+
 #practica-box(title: "Práctica C2-B1.1 · docs/adr/001-serving-topology-databricks-vs-seldon.md")[
+  - *Entregable:* `docs/adr/001-serving-topology-databricks-vs-seldon.md`, defendible en 3 minutos en una entrevista técnica.
   - Redactar el ADR bajo formato Michael Nygard (*Contexto, Drivers, Opciones evaluadas, Matriz ponderada por SLO/Coste/Gobernanza/Portabilidad, Decisión y Criterios de Reversión*), definiendo umbrales cuantitativos (p. ej., migración a K8s si el gasto mensual supera el umbral de *break-even* frente a réplicas dedicadas o si el p99 exige *traffic mirroring* previo en producción).
 ]
 
@@ -96,6 +114,10 @@
   missing = required - set(mv.tags.keys())
   assert not missing and mv.tags["eval_passed"] == "true", f"Gate bloqueado: {missing}"
   client.set_registered_model_alias(name=model_name, alias="champion", version=version)
+  ```
+  Arranque rápido del laboratorio local de MLflow Tracking + Registry (`[LOC]`):
+  ```bash
+  mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db
   ```
 ]
 

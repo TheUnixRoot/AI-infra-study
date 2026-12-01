@@ -2,6 +2,12 @@
 
 = Curso 2 · Bloque 2: Evaluación Agéntica, RAG y Telemetría FinOps (`CHAT-B2`)
 
+#pill("[MOB]") #pill("[LOC] Python + OpenSearch + Prometheus", col: teal)
+
+*Objetivo del Bloque:* Sustituir las pruebas manuales por evaluación automática de *trayectorias agénticas* (`mlflow.genai.evaluate()`), aislar fallos de _Retrieval_ frente a _Generation_ en RAG y proteger costes/latencia con *OpenTelemetry + Circuit Breakers FinOps*.
+
+*Anatomía de una petición observada:* petición de usuario $arrow.r$ span _Agent Turn_ (traza OTel GenAI) que abre tres spans hijos: _Vector Retrieval_ (`Recall@K`, MRR, *index lag*), _Tool Invocation_ (validez de esquema, % de éxito) y _LLM Inference_ (TTFT, tokens, USD). Los tres alimentan Prometheus y sus alertas (regresión, *drift*, picos de coste), y el *eval gate* de CI bloquea el despliegue si cae el *Task Success* o el coste sube más de un `+15 %`.
+
 #block-banner(
   "C2-B2",
   "Evaluación Agéntica (MLflow), Observabilidad RAG y Telemetría FinOps",
@@ -61,8 +67,29 @@
   3. *Scorers Deterministas + LLM-as-a-Judge:* Toda regla verificable por código (esquema JSON, número máximo de pasos, presencia de cita, no exposición de PII) debe ir en *scorers* Python deterministas rápidos y gratuitos; LLM-as-a-Judge se reserva para fidelidad semántica y tono.
 ]
 
+Se miden 4 dimensiones sobre un *Golden Dataset* versionado (`15–50` casos reales + *edge cases* adversariales):
+
++ *Task Success* (objetivo completo resuelto).
++ *Tool Selection & Argument Validity* (`JSON Schema` válido, sin parámetros alucinados).
++ *Trajectory Efficiency* (penaliza llamadas redundantes o bucles infinitos).
++ *Safety / Prompt Injection Resistance*.
+
 #practica-box(title: "Práctica C2-B2.1 ([LOC]) · Suite mlflow.genai.evaluate() con 15 Casos y Fallos Simulados")[
   - Construir un agente de soporte asegurador con 3 herramientas (`get_policy`, `calc_coverage`, `create_ticket`), incluyendo 4 casos de *chaos testing* (tool devuelve timeout o 404). Registrar en MLflow scorers deterministas (`tool_reliability`, `valid_json_args`, `no_infinite_loop`) y juez de `task_success`, devolviendo `exit 1` en CI si `tool_reliability < 0.95` o `task_success < 0.90`.
+
+  *Evaluation Gate (`eval_gate.py`):*
+  ```python
+  import mlflow
+
+  results = mlflow.genai.evaluate(
+      data=golden_eval_df,
+      predict_fn=agent_predict,
+      scorers=[task_success_scorer, tool_validity_scorer, safety_scorer],
+  )
+  metrics = results.metrics
+  assert metrics["task_success/mean"] >= 0.90, "Regresión en Task Success"
+  assert metrics["tool_validity/mean"] >= 0.95, "Regresión en Tool Schema Validity"
+  ```
 ]
 
 == Unidad B2.2 · Observabilidad de RAG y Salud de Búsqueda Vectorial
@@ -89,6 +116,16 @@
   3. *Mosaic AI Vector Search vs OpenSearch k-NN / pgvector:* Mosaic AI ofrece sincronización *Delta Sync* automática e integración de permisos con Unity Catalog; OpenSearch k-NN aporta control completo en Kubernetes, búsqueda híbrida (BM25 + HNSW) y unificación de logs/vectores.
 ]
 
+#styled-table(
+  columns: (0.9fr, 1.7fr, 1.7fr),
+  headers: ([Plano], [Qué mide], [Cómo actuar si falla]),
+  rows: (
+    ([*Offline Quality*], [`Context Recall@K`, `MRR`, `NDCG` sobre pares `(query, doc_id)`], [Ajustar chunking/overlap, búsqueda híbrida BM25 + densa y reranker]),
+    ([*Production Health*], [`rag_empty_hits_ratio`, `vector_latency_p95`, *`rag_index_lag_seconds`*], [Reparar pipeline de embeddings/CDC antes de tocar prompts del LLM]),
+    ([*Generation*], [`Faithfulness` (fidelidad al contexto recuperado)], [Si retrieval es sano pero faithfulness cae $arrow.r$ ajustar prompt/temperatura]),
+  ),
+)
+
 #practica-box(title: "Práctica C2-B2.2 ([LOC]) · Colector Prometheus de Vector Search Health")[
   - Levantar OpenSearch (o Qdrant) en Docker Compose, indexar un corpus versionado con timestamps y ejecutar un colector Python periódico que publique métricas Prometheus: `rag_vector_query_latency_ms` (histograma), `rag_index_lag_seconds`, `rag_empty_hits_ratio` y `rag_recall_at_5` sobre un lote sonda.
 ]
@@ -113,10 +150,16 @@
      y protecciones activas: límite estricto `max_iterations` (p. ej. 6 pasos), techo de tokens por sesión y *circuit breaker* que corta si un agente invoca la misma herramienta con idénticos argumentos $> 2$ veces seguidas.
 ]
 
+Instrumenta los atributos de las convenciones semánticas OTel GenAI (`gen_ai.provider.name` —`gen_ai.system` está deprecado—, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.tool.name`) más atributos propios de negocio como `tenant_id` (no estándar: prefíjalo con tu *namespace*) y aplica *límites estrictos*: `max_steps_per_turn`, `max_tokens_per_session`, detección de invocación repetida de herramienta con los mismos argumentos y caché semántica para preguntas frecuentes.
+
+#admonicion("warning", [Estabilidad de las convenciones GenAI])[
+  Las convenciones GenAI de OpenTelemetry siguen en estado _Development_ y se han movido al repositorio `open-telemetry/semantic-conventions-genai`; comprueba los nombres vigentes antes de fijar dashboards.
+]
+
 #ejercicio-box[
   *Ejercicio C2-B2-A (Diagnóstico RAG vs LLM):* Tras el despliegue semanal, la métrica `task_success` cae del 93% al 71%. Al revisar tus paneles ves: `faithfulness = 0.96` (alto), `llm_ttft_p95 = 210 ms` (normal), pero `rag_empty_hits_ratio` subió del 3% al 28% y `rag_index_lag_seconds` pasó de `120 s` a `86,400 s`. ¿Dónde está la causa raíz y qué componente debes reparar?
 
-  *Ejercicio C2-B2-B (FinOps Circuit Breaker):* Un agente entra en bucle llamando a `search_docs` con `2,500` tokens de contexto acumulado y `400` tokens de salida en cada turno. Si el precio es `$3.00 / 1M` input y `$15.00 / 1M` output, calcula cuánto cuesta una sola petición si el timeout HTTP permite 25 iteraciones sin límite de pasos frente a poner `max_steps = 5`.
+  *Ejercicio C2-B2-B (FinOps Circuit Breaker):* Un agente entra en bucle llamando a `search_docs` con `2,500` tokens de contexto acumulado y `400` tokens de salida en cada turno. Si el precio es `$3.00 / 1M` input y `$15.00 / 1M` output, calcula cuánto cuesta una sola petición si el timeout HTTP permite 25 iteraciones sin límite de pasos frente a poner `max_steps = 5` + detección de llamadas duplicadas (corte en el paso 2).
 ]
 
 #solucion-box[
@@ -129,4 +172,5 @@
   2. MLflow Tracing & OpenTelemetry Docs: `https://mlflow.org/docs/latest/tracing/`
   3. Databricks Docs — *Mosaic AI Vector Search & RAG Evaluation*: `https://docs.databricks.com/en/generative-ai/vector-search.html`
   4. OpenSearch Docs — *Vector Search & k-NN Monitoring*: `https://opensearch.org/docs/latest/search-plugins/knn/`
+  5. OpenTelemetry — *Semantic Conventions for GenAI*: `https://opentelemetry.io/docs/specs/semconv/gen-ai/`
 ]
