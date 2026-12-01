@@ -71,3 +71,6 @@
 
 #pagebreak(weak: true)
 #include "sections/c2_playbook.typ"
+
+#pagebreak(weak: true)
+#include "sections/00_plan_estudios.typ"

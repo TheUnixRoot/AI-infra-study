@@ -55,6 +55,11 @@
 #outline(title: "Índice General de Contenidos", depth: 2, indent: 1.4em)
 
 #pagebreak(weak: true)
+#include "sections/00_plan_estudios.typ"
+#pagebreak(weak: true)
+#include "sections/00_campus.typ"
+
+#pagebreak(weak: true)
 #include "sections/00_tronco_comun.typ"
 #pagebreak(weak: true)
 #include "sections/00_tronco_itinerarios.typ"
@@ -110,6 +115,14 @@
 #include "sections/c3_e4.typ"
 #pagebreak(weak: true)
 #include "sections/c3_e5_e6.typ"
+
+#pagebreak(weak: true)
+= Parte IV · Practicum Profesional (Bootcamp de Entrevistas)
+#block(width: 100%, fill: bg-light, stroke: (left: 4pt + slate, rest: 0.5pt + border-gray), inset: 10pt, radius: 4pt)[
+  *Objetivo del Módulo 5:* convertir lo aprendido en los tres itinerarios en rendimiento de entrevista: coding de sistemas en vivo (P1), troubleshooting cronometrado (P2), system design (P3) y portfolio/candidatura (P4). Sus labs viven dentro del Curso 1; aquí está el mapa y el plan intensivo de 14 días.
+]
+#v(6pt)
+#include "sections/p_bootcamp.typ"
 
 #pagebreak(weak: true)
 #include "sections/c1_playbook.typ"

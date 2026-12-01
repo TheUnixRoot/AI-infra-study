@@ -23,6 +23,23 @@ out = "docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf"
 
 # [[page]]: src = sección Typst, out = ruta de la página en el sitio (la que usa `nav` de mkdocs.yml).
 
+# Máster: plan, campus, biblioteca y Practicum
+[[page]]
+src = "docs/pdf/sections/00_plan_estudios.typ"
+out = "docs/temario/04-plan-de-estudios-master.md"
+
+[[page]]
+src = "docs/pdf/sections/00_campus.typ"
+out = "docs/campus/index.md"
+
+[[page]]
+src = "docs/pdf/sections/00_biblioteca.typ"
+out = "docs/campus/biblioteca-pdf.md"
+
+[[page]]
+src = "docs/pdf/sections/p_bootcamp.typ"
+out = "ai_infra_bootcamp/README.md"
+
 # Curso 1
 [[page]]
 src = "docs/pdf/sections/c1_portal.typ"
@@ -123,7 +140,6 @@ out = "docs/temario/03-edge-ai-ternary-playbook.md"
 content_dirs = [
   "docs/campus",
   "docs/temario",
-  "ai_infra_bootcamp/README.md",
   "ai_infra_bootcamp/00_study_guides_mobile",
   "ai_infra_bootcamp/07_system_design_nebius",
   "ai_infra_bootcamp/08_career_packaging",
@@ -153,8 +169,4 @@ keep_markdown = [
   "ai_infra_bootcamp/08_career_packaging/LOGFIT_README_DRAFT.md",
   "ai_infra_bootcamp/08_career_packaging/PLATFORM_ROLE_PREP.md",
   "ai_infra_bootcamp/08_career_packaging/README.md",
-  "ai_infra_bootcamp/README.md",
-  "docs/campus/biblioteca-pdf.md",
-  "docs/campus/index.md",
-  "docs/temario/04-plan-de-estudios-master.md",
 ]

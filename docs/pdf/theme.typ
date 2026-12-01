@@ -348,9 +348,10 @@
 #let repo-url = "https://github.com/TheUnixRoot/AI-infra-study/blob/main/"
 // Sitio publicado (MkDocs, `use_directory_urls`). Para enlazar páginas del campus desde Typst con URL absoluta,
 // válida tanto en el PDF como en la web: #web-link("docs/campus/curso1/b1-arquitectura-cuda.md")[texto].
+// `index.md` y `README.md` son la página índice de su carpeta (MkDocs).
 #let site-url = "https://theunixroot.github.io/AI-infra-study/"
 #let web-link(path, body) = {
-  let p = if path.ends-with("index.md") { path.slice(0, path.len() - 8) } else if path.ends-with(".md") { path.slice(0, path.len() - 3) + "/" } else { path }
+  let p = if path.ends-with("index.md") { path.slice(0, path.len() - 8) } else if path.ends-with("README.md") { path.slice(0, path.len() - 9) } else if path.ends-with(".md") { path.slice(0, path.len() - 3) + "/" } else { path }
   link(site-url + p, body)
 }
 #let repo-link(path, body) = link(repo-url + path, body)
@@ -464,4 +465,25 @@
   place(dx: x + 122pt, dy: y, rect(width: max-w, height: h, fill: rgb("#E2E8F0"), radius: 2pt))
   place(dx: x + 122pt, dy: y, rect(width: fill-w, height: h, fill: col, radius: 2pt))
   place(dx: x + 128pt + max-w, dy: y + 1pt, text(size: 7.5pt, fill: slate, weight: "bold")[#val-str])
+}
+
+// Rejilla de tarjetas de navegación (en la web, `grid cards` de MkDocs Material). cards = ((title:, body:, links:), ...).
+#let card-grid(cards) = context {
+  if target() == "html" {
+    html-el("div", "grid cards", html.elem("ul", cards.map(c => html.elem("li", {
+      html.elem("p", strong(c.title))
+      html.elem("hr")
+      c.body
+      if c.at("links", default: none) != none { html.elem("p", c.links) }
+    })).join()))
+  } else {
+    grid(columns: (1fr, 1fr), gutter: 8pt, ..cards.map(c => block(width: 100%, fill: bg-light,
+      stroke: (top: 2.5pt + teal, rest: 0.4pt + border-gray), inset: 8pt, radius: 4pt, breakable: false)[
+      #text(weight: "bold", fill: navy, size: 9.6pt)[#c.title]
+      #v(2pt)
+      #set text(size: 8.6pt)
+      #c.body
+      #if c.at("links", default: none) != none [ #linebreak() #c.links ]
+    ]))
+  }
 }
