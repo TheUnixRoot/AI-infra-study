@@ -210,23 +210,56 @@ class TestDocsAndSiteHygiene(unittest.TestCase):
         self.assertIn('left: "\\\\("', js)
         self.assertIn('left: "\\\\["', js)
 
+    def _web_manifest(self) -> dict:
+        import tomllib
+
+        return tomllib.loads((ROOT / "docs" / "pdf" / "web.toml").read_text(encoding="utf-8"))
+
+    def _tracked(self) -> set[str]:
+        return set(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
+
     def test_mkdocs_and_agents_consistent(self) -> None:
         mk = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
         for mod in ("b1_1_strides", "b1_2_cuda_gemm", "b1_3_profiling", "b2_1_kv_cache", "b2_2_vllm_vs_sglang"):
             self.assertIn(mod, mk)
+        outs = {p["out"] for p in self._web_manifest()["page"]}
         for doc in (
             "docs/temario/00-master-playbook.md",
             "docs/temario/01-agentic-mlops-playbook.md",
             "docs/temario/02-tronco-comun-y-itinerarios.md",
             "docs/temario/03-edge-ai-ternary-playbook.md",
+            "docs/temario/04-plan-de-estudios-master.md",
         ):
-            self.assertTrue((ROOT / doc).exists(), f"Missing syllabus file: {doc}")
+            self.assertIn(doc, outs, f"Syllabus page not generated from Typst: {doc}")
             self.assertIn(doc, mk)
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertNotIn("_config.yml", agents)
         self.assertIn("mkdocs.yml", agents)
 
-    def test_typst_manuals_and_pdfs_present(self) -> None:
+    def test_typst_single_source_model(self) -> None:
+        """Typst es la fuente única: cada [[page]] tiene fuente, sus salidas no se versionan y el guard pasa."""
+        manifest = self._web_manifest()
+        tracked = self._tracked()
+        for entry in manifest["pdf"] + manifest["page"]:
+            self.assertTrue((ROOT / entry["src"]).is_file(), f"Missing Typst source: {entry['src']}")
+            self.assertNotIn(entry["out"], tracked, f"Generated output is tracked: {entry['out']}")
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "typst_web.py"), "--guard"],
+                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_mkdocs_nav_paths_exist_or_generated(self) -> None:
+        mk = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        nav = mk[mk.index("\nnav:") + 1 :]
+        end = re.search(r"^\S", nav[4:], re.M)
+        nav = nav[: end.start() + 4] if end else nav
+        paths = re.findall(r":\s+([\w./-]+\.md)\s*$", nav, re.M)
+        self.assertGreater(len(paths), 30)
+        outs = {p["out"] for p in self._web_manifest()["page"]}
+        tracked = self._tracked()
+        missing = [p for p in paths if p not in tracked and p not in outs]
+        self.assertEqual(missing, [], f"nav paths neither tracked nor generated: {missing}")
+
+    def test_typst_manuals_present(self) -> None:
         pdf_dir = ROOT / "docs" / "pdf"
         required_typ = [
             pdf_dir / "theme.typ",
@@ -235,6 +268,7 @@ class TestDocsAndSiteHygiene(unittest.TestCase):
             pdf_dir / "curso2_agentic_mlops.typ",
             pdf_dir / "curso3_edge_ai.typ",
             pdf_dir / "sections" / "00_tronco_comun.typ",
+            pdf_dir / "sections" / "00_plan_estudios.typ",
             *[pdf_dir / "sections" / f"c1_b{i}.typ" for i in range(1, 6)],
             *[pdf_dir / "sections" / f"c2_b{i}.typ" for i in range(1, 5)],
             *[pdf_dir / "sections" / f"c3_{s}.typ" for s in ("e0_e1", "e2", "e3", "e4", "e5_e6")],
@@ -242,52 +276,29 @@ class TestDocsAndSiteHygiene(unittest.TestCase):
         for typ_file in required_typ:
             self.assertTrue(typ_file.exists(), f"Missing Typst source: {typ_file}")
             self.assertGreater(typ_file.stat().st_size, 500)
-
-        required_pdfs = [
+        # Los PDF ya no se versionan (salen de Typst en cada despliegue): basta con que estén declarados y enlazados.
+        pdf_outs = {Path(p["out"]).name for p in self._web_manifest()["pdf"]}
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for pdf_name in (
             "Master_AI_Infra_y_Agentic_MLOps.pdf",
             "Curso_1_AI_Infrastructure_GPU.pdf",
             "Curso_2_Agentic_Platform_MLOps.pdf",
             "Curso_3_Edge_AI_Sub2Bit_Kernels.pdf",
-        ]
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        for pdf_name in required_pdfs:
-            pdf_path = pdf_dir / pdf_name
-            self.assertTrue(pdf_path.exists(), f"Missing compiled PDF: {pdf_path}")
-            header = pdf_path.read_bytes()[:5]
-            self.assertEqual(header, b"%PDF-")
-            self.assertGreater(pdf_path.stat().st_size, 50_000)
+        ):
+            self.assertIn(pdf_name, pdf_outs)
             self.assertIn(pdf_name, readme)
+            pdf_path = pdf_dir / pdf_name
+            if pdf_path.exists():  # compilado en local: debe ser un PDF válido
+                self.assertEqual(pdf_path.read_bytes()[:5], b"%PDF-")
 
     def test_campus_assets_and_strict_links_valid(self) -> None:
         mk = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
-        required_assets = [
-            "docs/stylesheets/campus.css",
-            "docs/javascripts/campus.js",
-            "docs/campus/index.md",
-            "docs/campus/tronco-comun.md",
-            "docs/campus/progreso.md",
-            "docs/campus/biblioteca-pdf.md",
-            "docs/campus/curso1/index.md",
-            "docs/campus/curso1/b1-arquitectura-cuda.md",
-            "docs/campus/curso1/b2-motores-kv-cache.md",
-            "docs/campus/curso1/b3-cuantizacion-pareto.md",
-            "docs/campus/curso1/b4-paralelismo-moe-nccl.md",
-            "docs/campus/curso1/b5-cluster-benchmarking.md",
-            "docs/campus/curso2/index.md",
-            "docs/campus/curso2/b1-databricks-mlflow-uc.md",
-            "docs/campus/curso2/b2-evals-rag-observabilidad.md",
-            "docs/campus/curso2/b3-serving-gitops-crossplane.md",
-            "docs/campus/curso2/b4-sre-slos-multiregion.md",
-            "docs/campus/curso3/index.md",
-            "docs/campus/curso3/e0-e1-infra-baseline.md",
-            "docs/campus/curso3/e2-ptq-hadamard-gptq.md",
-            "docs/campus/curso3/e3-gemma4-evals-pareto.md",
-            "docs/campus/curso3/e4-kernels-cuda-vulkan.md",
-            "docs/campus/curso3/e5-e6-edge-server-logfit-qat.md",
-        ]
-        for rel in required_assets:
+        outs = {p["out"] for p in self._web_manifest()["page"]}
+        for rel in ("docs/stylesheets/campus.css", "docs/javascripts/campus.js", "docs/campus/progreso.md",
+                    "docs/campus/bootcamp/gym.md"):
             self.assertTrue((ROOT / rel).exists(), f"Missing Campus file: {rel}")
-            self.assertIn(rel, mk, f"Unregistered Campus file in mkdocs.yml: {rel}")
+        for rel in sorted(outs):
+            self.assertIn(rel, mk, f"Generated page not in mkdocs.yml nav: {rel}")
 
         campus_js = (ROOT / "docs" / "javascripts" / "campus.js").read_text(encoding="utf-8")
         for track_id in ('track: "tronco"', 'track: "c1"', 'track: "c2"', 'track: "c3"'):
