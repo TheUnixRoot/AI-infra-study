@@ -341,6 +341,20 @@
   }
 }
 
+// Bloque plegable genérico (`??? kind "título"` de Material: info, warning, tip...). En la web, <details> con la clase
+// del tipo; en el PDF, recuadro abierto con los colores del tipo.
+#let plegable(kind, title, body) = context {
+  if target() == "html" {
+    html.elem("details", attrs: (class: kind), {
+      html.elem("summary", title)
+      body
+    })
+  } else {
+    let (bg, accent) = _kind-colors.at(kind, default: (bg-light, navy))
+    _callout-paged(title, bg, accent, body)
+  }
+}
+
 // Marcador de práctica: el temario NO copia el README de un laboratorio (es código vivo con su `run.sh`).
 // - PDF: recuadro con el enlace al fichero real del repositorio.
 // - Web: tools/typst_web.py sustituye el marcador por el contenido real de `path` (Markdown del repo).
