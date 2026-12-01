@@ -449,8 +449,8 @@ suyos**: si un equipo sube su tasa de fallos por bugs propios, no debe consumir 
 - [System design (cuadernos y rúbrica)](../07_system_design_nebius/README.md).
 - Guías: [04 · K8s y Slurm](04_k8s_and_slurm_for_ai.md) (MIG, time-slicing, Kueue) · [03 · XID y DCGM](03_gpu_reliability_xid_dcgm.md) ·
   [07 · Ray, Flyte y plataformas](07_ray_flyte_ml_platform.md).
-- Curso 2: [B3 · Serving, GitOps y Crossplane](../../docs/campus/curso2/b3-serving-gitops-crossplane.md) ·
-  [B4 · SRE, SLOs y multi-región](../../docs/campus/curso2/b4-sre-slos-multiregion.md).
+- Curso 2: [B3 · Serving, GitOps y Crossplane](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b3-serving-gitops-crossplane/) ·
+  [B4 · SRE, SLOs y multi-región](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b4-sre-slos-multiregion/).
 
 ## Fuentes
 

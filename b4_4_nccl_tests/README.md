@@ -1,7 +1,7 @@
 # B4.4 · `nccl-tests`: algbw, busbw y P2P en una VM multi-GPU
 
 Kit de **1 comando** para la unidad **B4.4** del Curso 1 (asignatura **A4 · Inferencia y entrenamiento distribuidos** del
-[Plan de Estudios](../docs/temario/04-plan-de-estudios-master.md)). Teoría: [Bloque 4](../docs/campus/curso1/b4-paralelismo-moe-nccl.md) y la
+[Plan de Estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/)). Teoría: [Bloque 4](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) y la
 ficha de repaso [02 · Paralelismo distribuido y NCCL](../ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl.md).
 
 Mide con [`NVIDIA/nccl-tests`](https://github.com/NVIDIA/nccl-tests) (tag fijado `v2.22.0`) las colectivas `AllReduce`, `AllGather` y

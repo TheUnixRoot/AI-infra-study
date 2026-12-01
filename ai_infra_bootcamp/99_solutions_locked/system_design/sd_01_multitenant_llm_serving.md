@@ -263,7 +263,7 @@ Radio de impacto: un pool por modelo y tier crítico; un fallo del pool long-con
   arranque de réplica, `DCGM_FI_PROF_DRAM_ACTIVE` (guía 03).
 - **Alertas**: por *burn rate* del error budget, multi-ventana (página si se consume el 2 % del presupuesto de 30 días en 1 h,
   *burn rate* 14,4; ticket a ritmos menores), según el [SRE Workbook](https://sre.google/workbook/alerting-on-slos/) y la
-  unidad [C2 B4.1](../../../docs/campus/curso2/b4-sre-slos-multiregion.md). Alertas de causa (cola creciente, preemptions)
+  unidad [C2 B4.1](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b4-sre-slos-multiregion/). Alertas de causa (cola creciente, preemptions)
   van a dashboard o ticket, no a página.
 
 ---

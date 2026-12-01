@@ -1,6 +1,6 @@
 # 07 · System design para AI Cloud (P3)
 
-Asignatura **P3 · System design** del Practicum ([Plan de Estudios](../../docs/temario/04-plan-de-estudios-master.md)).
+Asignatura **P3 · System design** del Practicum ([Plan de Estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/)).
 Cinco cuadernos de 60 minutos con el formato de una ronda de diseño Senior de **AI Infrastructure / ML Platform / GPU SRE**
 en un proveedor de AI Cloud. Los escenarios son **genéricos "estilo AI Cloud"**: no describen la arquitectura interna de
 Nebius ni de ningún otro proveedor. Las cifras de hardware, modelos y precios salen de la
@@ -48,7 +48,7 @@ Los 2 minutos finales: **resumen en voz alta** (tres decisiones, dos riesgos, un
 - Pregunta por **cliente y carga** (quién, cuánto, cómo de racheado), **SLOs** (latencia con percentil, disponibilidad,
   durabilidad), **restricciones** (hardware, presupuesto, regiones, cumplimiento) y **qué queda fuera**.
 - Escribe los SLOs como SLI + objetivo + ventana: "TTFT p99 ≤ 1 s, 30 días". Un SLO sin percentil ni ventana no es un SLO
-  (unidad canónica: [C2 B4.1 · SLOs y capacity](../../docs/campus/curso2/b4-sre-slos-multiregion.md)).
+  (unidad canónica: [C2 B4.1 · SLOs y capacity](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b4-sre-slos-multiregion/)).
 - Cierra con una frase: "el diseño lo domina X" (la KV-cache, la fragmentación topológica, el MTTR, las ráfagas de escritura).
 
 ### Fase 2 · Cuentas de servilleta (8–15 min)

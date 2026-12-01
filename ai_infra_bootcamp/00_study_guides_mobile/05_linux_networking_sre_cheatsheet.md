@@ -64,8 +64,8 @@ has quedado sin memoria**; `st` es tiempo robado por el hipervisor.
 `dmesg -T` imprime marcas de tiempo legibles (pueden ser inexactas tras suspender) y `dmesg --level=err,warn` filtra por
 severidad ([dmesg(1)](https://man7.org/linux/man-pages/man1/dmesg.1.html)); `df -i` muestra inodos ([df(1)](https://man7.org/linux/man-pages/man1/df.1.html)).
 
-**Dónde se profundiza:** [B1.3 · Profiling real con `nsys` y antipatrones](../../docs/campus/curso1/b1-arquitectura-cuda.md)
-(Curso 1) · [B1.3 del Playbook: `nsys` y Linux `perf`](../../docs/temario/00-master-playbook.md) (sección 2).
+**Dónde se profundiza:** [B1.3 · Profiling real con `nsys` y antipatrones](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b1-arquitectura-cuda/)
+(Curso 1) · [B1.3 del Playbook: `nsys` y Linux `perf`](https://theunixroot.github.io/AI-infra-study/docs/temario/00-master-playbook/) (sección 2).
 
 ### Autoevaluación
 
@@ -129,7 +129,7 @@ en producción, sesiones cortas.
 Patrones: `futex(...)` eterno → *lock*/deadlock; `read`/`recvfrom` bloqueado → espera a un peer (red o disco); `connect` que
 tarda → DNS, ruta o SYN sin respuesta; avalancha de `EAGAIN` → *busy-polling*.
 
-**Dónde se profundiza:** [B1.3 · `nsys`, NVTX y antipatrones CPU-GPU](../../docs/campus/curso1/b1-arquitectura-cuda.md).
+**Dónde se profundiza:** [B1.3 · `nsys`, NVTX y antipatrones CPU-GPU](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b1-arquitectura-cuda/).
 
 ### Autoevaluación
 
@@ -202,7 +202,7 @@ cat CG/cpu.max CG/cpu.stat
 **`full`** = % en que *todas* las tareas no ociosas lo están a la vez (thrashing), con medias de 10, 60 y 300 s
 ([PSI](https://docs.kernel.org/accounting/psi.html)). Es la señal de **saturación** de memoria e I/O del método USE.
 
-**Dónde se profundiza:** el temario no tiene una unidad propia de cgroups/OOM (esta guía es la referencia); el riesgo de OOM entre cargas que comparten GPU aparece en [B5.4 · MIG vs time-slicing](../../docs/campus/curso1/b5-cluster-benchmarking.md).
+**Dónde se profundiza:** el temario no tiene una unidad propia de cgroups/OOM (esta guía es la referencia); el riesgo de OOM entre cargas que comparten GPU aparece en [B5.4 · MIG vs time-slicing](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/).
 
 ### Autoevaluación
 
@@ -342,7 +342,7 @@ más DNS y confunde el diagnóstico.
 Lectura rápida: **SYN sin SYN-ACK** → firewall, ruta o host caído; **SYN → RST** → puerto cerrado; **retransmisiones** → pérdida
 o congestión (`sar -n ETCP 1`, `nstat`); **DNS lento** → timeouts y reintentos del resolver.
 
-**Dónde se profundiza:** el temario no cubre DNS/rutas de host (esta guía es la referencia); la red del clúster GPU está en [B4.4 · NVLink / InfiniBand / RoCEv2](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md).
+**Dónde se profundiza:** el temario no cubre DNS/rutas de host (esta guía es la referencia); la red del clúster GPU está en [B4.4 · NVLink / InfiniBand / RoCEv2](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/).
 
 ### Autoevaluación
 

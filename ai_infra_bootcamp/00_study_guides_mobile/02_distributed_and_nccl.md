@@ -62,7 +62,7 @@ FSDP es la implementación nativa de PyTorch de ZeRO-3. La API actual **FSDP2** 
 el backward (menos memoria, más comunicación); con un entero, re-particiona a un *world size* menor, p. ej. el del nodo
 ([PyTorch `fully_shard`](https://docs.pytorch.org/docs/stable/distributed.fsdp.fully_shard.html); [paper FSDP](https://arxiv.org/abs/2304.11277)).
 
-**Dónde se profundiza:** [B4.1 · Paralelismo (DP, TP, PP, CP, FSDP) y colectivas NCCL](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md) (Curso 1).
+**Dónde se profundiza:** [B4.1 · Paralelismo (DP, TP, PP, CP, FSDP) y colectivas NCCL](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) (Curso 1).
 
 ### Autoevaluación
 
@@ -149,7 +149,7 @@ añadieron **CP=16** ([Llama 3, Tabla 4](https://arxiv.org/abs/2407.21783)). El 
     -> DP/ZeRO (gradientes, solapable)
 ```
 
-**Dónde se profundiza:** [B4.1 · Paralelismo](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md) · [B4.2 · MoE y Wide EP](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md) · [B5.3 · Megatron-LM y MFU](../../docs/campus/curso1/b5-cluster-benchmarking.md).
+**Dónde se profundiza:** [B4.1 · Paralelismo](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) · [B4.2 · MoE y Wide EP](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) · [B5.3 · Megatron-LM y MFU](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/).
 
 ### Autoevaluación
 
@@ -228,7 +228,7 @@ $$
 los protocolos (LL, LL128, Simple); por defecto NCCL elige según topología. La doc **desaconseja** tocar `NCCL_PROTO` salvo para
 descartar un bug: activar LL128 donde no se soporta puede corromper datos ([NCCL env](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)).
 
-**Dónde se profundiza:** [B4.1 · colectivas por estrategia](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md) · [B4.4 · nccl-tests](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md).
+**Dónde se profundiza:** [B4.1 · colectivas por estrategia](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) · [B4.4 · nccl-tests](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/).
 
 ### Autoevaluación
 
@@ -313,7 +313,7 @@ Tiempo de servilleta para un AllReduce de gradientes (*ilustrativo*): 8B en BF16
 $t = 1{,}75 \times 16 / 360 \approx 78$ ms. Entre 64 nodos con 1 GPU por nodo y busbw 45 GB/s (≈90 % de 400 Gb/s) →
 $1{,}97 \times 16 / 45 \approx 0{,}7$ s. Por eso se solapa con el backward y se jerarquiza (intra-nodo primero).
 
-**Dónde se profundiza:** [B4.4 · Interconexiones y `nccl-tests`](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md) (Curso 1) · straggler detector **p32** en el [Coding Gym](../../docs/campus/bootcamp/gym.md).
+**Dónde se profundiza:** [B4.4 · Interconexiones y `nccl-tests`](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) (Curso 1) · straggler detector **p32** en el [Coding Gym](../../docs/campus/bootcamp/gym.md).
 
 ### Autoevaluación
 
@@ -399,7 +399,7 @@ A escala de edificio, Llama 3 usó pods de 3.072 GPUs con bisección completa y 
 scheduler y el paralelismo son *topology-aware* para no cruzar pods ([Llama 3](https://arxiv.org/abs/2407.21783)). Lo veremos
 desde el lado del scheduler en la [guía 04](04_k8s_and_slurm_for_ai.md).
 
-**Dónde se profundiza:** [B4.4 · NVLink / InfiniBand / RoCEv2](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md) · [B5.3 · cuellos de red RoCEv2 vs IB](../../docs/campus/curso1/b5-cluster-benchmarking.md).
+**Dónde se profundiza:** [B4.4 · NVLink / InfiniBand / RoCEv2](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) · [B5.3 · cuellos de red RoCEv2 vs IB](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/).
 
 ### Autoevaluación
 

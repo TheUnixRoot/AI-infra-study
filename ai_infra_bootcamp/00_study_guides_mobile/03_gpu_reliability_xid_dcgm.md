@@ -60,7 +60,7 @@ Herramientas que cita NVIDIA para investigar: `nvidia-smi` (p. ej. contadores EC
 `sudo nvidia-bug-report.sh` (genera `nvidia-bug-report.log.gz` para el ticket; puede tardar hasta una hora; con cuelgues,
 `--safe-mode --extra-system-data`) ([Working with Xid Errors](https://docs.nvidia.com/deploy/xid-errors/working-with-xid-errors.html)).
 
-**Dónde se profundiza:** [B5.2 · Cluster Acceptance Testing (`dcgmi`, Xid, burn-in)](../../docs/campus/curso1/b5-cluster-benchmarking.md)
+**Dónde se profundiza:** [B5.2 · Cluster Acceptance Testing (`dcgmi`, Xid, burn-in)](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/)
 (Curso 1) · práctica **p30** en el [Coding Gym](../../docs/campus/bootcamp/gym.md).
 
 ### Autoevaluación
@@ -141,7 +141,7 @@ Columna "acción" = *Tenant In-Operation Action* del [Xid Catalog](https://docs.
  5. si reaparece: RMA con GUID y logs
 ```
 
-**Dónde se profundiza:** [B5.2 · Cluster Acceptance Testing](../../docs/campus/curso1/b5-cluster-benchmarking.md) (vigilancia de
+**Dónde se profundiza:** [B5.2 · Cluster Acceptance Testing](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/) (vigilancia de
 DBE, páginas retiradas y XID críticos en la recepción de un clúster).
 
 ### Autoevaluación
@@ -246,8 +246,8 @@ DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO
     DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO))
 ```
 
-**Dónde se profundiza:** [B5.4 · Orquestación K8s y observabilidad DCGM](../../docs/temario/00-master-playbook.md) (Playbook
-Maestro, sección 6) · [B5.2 · contadores DBE y retired pages](../../docs/campus/curso1/b5-cluster-benchmarking.md).
+**Dónde se profundiza:** [B5.4 · Orquestación K8s y observabilidad DCGM](https://theunixroot.github.io/AI-infra-study/docs/temario/00-master-playbook/) (Playbook
+Maestro, sección 6) · [B5.2 · contadores DBE y retired pages](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/).
 
 ### Autoevaluación
 
@@ -320,7 +320,7 @@ Dos salvaguardas que distinguen a un Senior: **rate limit** de drenados (un bug 
 flota) y **idempotencia** (el mismo XID repetido no lanza diez reboots). Es el mismo patrón de *retry con backoff y circuit
 breaker* del ejercicio **p35**.
 
-**Dónde se profundiza:** [B5.2 · `dcgmi diag -r 3` y burn-in](../../docs/campus/curso1/b5-cluster-benchmarking.md) · el lado
+**Dónde se profundiza:** [B5.2 · `dcgmi diag -r 3` y burn-in](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/) · el lado
 del scheduler en la [guía 04](04_k8s_and_slurm_for_ai.md).
 
 ### Autoevaluación
@@ -389,8 +389,8 @@ temperatura (DVFS).
 Drenar el nodo y reanudar desde checkpoint con un **nodo de repuesto** (más barato que sufrir un 40 % de pérdida durante horas);
 en inferencia, sacar la réplica del balanceador. Distinguir "lento" de "muerto": un straggler no genera XID, solo métricas.
 
-**Dónde se profundiza:** [B5.2 · Stragglers en cluster acceptance](../../docs/campus/curso1/b5-cluster-benchmarking.md) ·
-[B5.3 · MFU y cuellos de red](../../docs/campus/curso1/b5-cluster-benchmarking.md) · práctica **p32** en el
+**Dónde se profundiza:** [B5.2 · Stragglers en cluster acceptance](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/) ·
+[B5.3 · MFU y cuellos de red](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/) · práctica **p32** en el
 [Coding Gym](../../docs/campus/bootcamp/gym.md).
 
 ### Autoevaluación

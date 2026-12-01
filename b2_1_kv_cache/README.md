@@ -3,7 +3,7 @@
 Calculadora en Python (CPU, sin GPU) que, a partir del `config.json` de un modelo de Hugging Face, calcula la VRAM de
 pesos, el KV-cache por token y por secuencia, y cuántas peticiones concurrentes caben en una L40S (48 GB) y una H100 (80 GB).
 
-- Temario: [`docs/temario/00-master-playbook.md`](../docs/temario/00-master-playbook.md) (unidad `B2.1`).
+- Temario: [`docs/temario/00-master-playbook.md`](https://theunixroot.github.io/AI-infra-study/docs/temario/00-master-playbook/) (unidad `B2.1`).
 - Resultados y análisis: [`INFORME_RESULTADOS.md`](../INFORME_RESULTADOS.md).
 
 ## Fórmulas

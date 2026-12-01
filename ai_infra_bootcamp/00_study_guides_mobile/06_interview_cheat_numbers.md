@@ -45,7 +45,7 @@ $$
 Regla: **decode con batch pequeño ≈ 1–2 FLOP/B** (memory-bound); **prefill de cientos de tokens** supera el ridge
 (compute-bound). Detalle en la [guía 01](01_llm_serving_internals.md).
 
-**Dónde se profundiza:** [B1.1 · Roofline](../../docs/campus/curso1/b1-arquitectura-cuda.md) (Curso 1).
+**Dónde se profundiza:** [B1.1 · Roofline](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b1-arquitectura-cuda/) (Curso 1).
 
 ### Autoevaluación
 
@@ -101,7 +101,7 @@ $$
 Regla: **HBM ≫ NVLink ≈ 9× red ≈ PCIe**. Por eso TP/EP dentro del nodo y DP/PP entre nodos
 ([guía 02](02_distributed_and_nccl.md)). Cuidado con "bidireccional" frente a "por sentido" y con Gb frente a GB.
 
-**Dónde se profundiza:** [B4.4 · NVLink / InfiniBand / RoCEv2 y `nccl-tests`](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md).
+**Dónde se profundiza:** [B4.4 · NVLink / InfiniBand / RoCEv2 y `nccl-tests`](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/).
 
 ### Autoevaluación
 
@@ -155,8 +155,8 @@ Derivación completa en la [guía 01](01_llm_serving_internals.md) y en el lab [
 - **Memoria de entrenamiento**: ≈16 B/parámetro en model states con Adam mixto ([ZeRO](https://arxiv.org/abs/1910.02054)).
 - **MFU real**: Llama 3 405B obtuvo **38–43 %** BF16 MFU (≈380–430 TFLOPS/GPU en H100) (Llama 3, Tabla 4).
 
-**Dónde se profundiza:** [B2.1 · Aritmética del KV-Cache](../../docs/campus/curso1/b2-motores-kv-cache.md) ·
-[B5.3 · MFU con Megatron-LM](../../docs/campus/curso1/b5-cluster-benchmarking.md).
+**Dónde se profundiza:** [B2.1 · Aritmética del KV-Cache](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/) ·
+[B5.3 · MFU con Megatron-LM](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/).
 
 ### Autoevaluación
 
@@ -208,7 +208,7 @@ solo como **escala relativa**:
 - `dcgmi diag -r 3` en 8 GPUs Hopper: **< 35 min**; `-r 4`: **< 2,25 h** ([DCGM Diagnostics](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html)).
 - Linux: TIME_WAIT 60 s; `somaxconn` 4096 por defecto ([guía 05](05_linux_networking_sre_cheatsheet.md)).
 
-**Dónde se profundiza:** [B5.2 · Cluster acceptance](../../docs/campus/curso1/b5-cluster-benchmarking.md) · la
+**Dónde se profundiza:** [B5.2 · Cluster acceptance](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/) · la
 [guía 03](03_gpu_reliability_xid_dcgm.md) para XID y stragglers.
 
 ### Autoevaluación
@@ -262,7 +262,7 @@ personal, almacenamiento, red ni experimentos previos.
  días  = GPU-h / (nº GPUs x 24)
 ```
 
-**Dónde se profundiza:** [Playbook Maestro, matriz de alquiler (Nebius/Scaleway)](../../docs/temario/00-master-playbook.md)
+**Dónde se profundiza:** [Playbook Maestro, matriz de alquiler (Nebius/Scaleway)](https://theunixroot.github.io/AI-infra-study/docs/temario/00-master-playbook/)
 (sección 1.3).
 
 ### Autoevaluación
@@ -296,7 +296,7 @@ Resuélvelos en voz alta en < 2 min cada uno. Todos los supuestos son *ilustrati
 
 **E6.** 20 req/s, 10 s de E2E por petición, una réplica aguanta 64 concurrentes. ¿Réplicas con 70 % de objetivo y N+1?
 
-**Dónde se profundiza:** E1, E2 y E5 en la [guía 01](01_llm_serving_internals.md) y el lab [`b2_1_kv_cache/`](../../b2_1_kv_cache/README.md); E3 en [B4.4](../../docs/campus/curso1/b4-paralelismo-moe-nccl.md); E4 en la [guía 04](04_k8s_and_slurm_for_ai.md); E6 en la micro-lectura 5 de la guía 01.
+**Dónde se profundiza:** E1, E2 y E5 en la [guía 01](01_llm_serving_internals.md) y el lab [`b2_1_kv_cache/`](../../b2_1_kv_cache/README.md); E3 en [B4.4](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/); E4 en la [guía 04](04_k8s_and_slurm_for_ai.md); E6 en la micro-lectura 5 de la guía 01.
 
 ### Autoevaluación
 

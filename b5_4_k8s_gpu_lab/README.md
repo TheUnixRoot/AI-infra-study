@@ -7,7 +7,7 @@ el portátil de referencia por falta de espacio en `C:` (ver [Aviso de disco](#a
 ## Propósito
 
 Es la práctica local de la unidad **B5.4 · Kubernetes GPU** del Curso 1 y de la asignatura **A5 · Operación y fiabilidad
-de clústeres GPU** del [plan de estudios](../docs/temario/04-plan-de-estudios-master.md). Reproduce, en un portátil y sin
+de clústeres GPU** del [plan de estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/). Reproduce, en un portátil y sin
 GPUs, el día a día de un **GPU SRE** en un AI Cloud:
 
 - repartir GPUs entre equipos con **Kueue** (cuotas, cohortes, *borrowing*, *preemption* por prioridad, *gang scheduling*
@@ -16,7 +16,7 @@ GPUs, el día a día de un **GPU SRE** en un AI Cloud:
 - reaccionar a fallos de hardware (**XID 79**, ECC DBE, *thermal throttling*) con *cordon*, *taint*, *drain* y un
   **controlador de auto-remediación** escrito por ti.
 
-Teoría: [B5 en el campus](../docs/campus/curso1/b5-cluster-benchmarking.md), guías de repaso
+Teoría: [B5 en el campus](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/), guías de repaso
 [03 · XID, DCGM y stragglers](../ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md) y
 [04 · Kubernetes y Slurm para IA](../ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md).
 Ejercicios: **[LAB_EXERCISES.md](LAB_EXERCISES.md)**.

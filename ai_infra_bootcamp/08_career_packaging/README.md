@@ -1,7 +1,7 @@
 # Packaging de carrera (Practicum · P4)
 
 Material para convertir el trabajo del máster en candidatura: asignatura **P4 · Portfolio y candidatura** del
-[Plan de Estudios](../../docs/temario/04-plan-de-estudios-master.md). Sustituye a la preparación de entrevista del Curso 2 (B4.3) y a la
+[Plan de Estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/). Sustituye a la preparación de entrevista del Curso 2 (B4.3) y a la
 actualización del README de `Logfit` del Curso 3 (E5.3): un único entregable.
 
 | Fichero | Para qué |
