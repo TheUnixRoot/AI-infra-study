@@ -111,3 +111,11 @@ python run_gym.py --timer 25      # bloque cronometrado; registra minutos en PRO
 ```
 
 Mantenimiento (no necesario para estudiar): `python run_gym.py --audit` comprueba que cada solución pasa el 100 % de sus tests y que cada esqueleto falla limpiamente con `NotImplementedError`.
+
+== Prácticas del Practicum en el repositorio
+
+#practica("ai_infra_bootcamp/01_coding_gym/README.md", title: "Coding Gym · 38 problemas con tests (CLI y web)", estado: "38/38 auditados")
+
+#practica("ai_infra_bootcamp/02_linux_fire_drills/README.md", title: "Fire drills · 8 averías Linux en Docker", estado: "7/8 verificados")
+
+#practica("INFORME_RESULTADOS.md", title: "Informe de resultados reales de todas las prácticas")
