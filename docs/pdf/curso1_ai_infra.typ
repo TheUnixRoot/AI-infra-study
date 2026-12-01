@@ -56,6 +56,8 @@
 
 #pagebreak(weak: true)
 #include "sections/00_tronco_comun.typ"
+#pagebreak(weak: true)
+#include "sections/00_tronco_itinerarios.typ"
 
 #pagebreak(weak: true)
 = Itinerario Técnico del Curso 1 (`B1`–`B5`)

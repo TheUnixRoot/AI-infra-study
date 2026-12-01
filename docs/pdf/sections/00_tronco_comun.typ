@@ -4,6 +4,14 @@
 
 Partiendo de un perfil *Senior DevOps / SRE* (Kubernetes, CI/CD, IaC en AWS/Azure, gestión de secretos/identidades, SLOs y Prometheus/Grafana) junto con base en sistemas C++/CUDA (`LogFit` y bloque local `B1.1`–`B2.1`), los tres itinerarios evitan duplicar fundamentos y concentran el esfuerzo en cerrar brechas específicas de *inferencia y plataformas de IA* sobre un *Tronco Común de 6 pilares* (~35–40 % transversal).
 
+#admonicion("abstract", [Dentro del Máster: Módulo 1 · Tronco Común])[
+  Los 6 pilares son *competencias transversales*. Se enseñan en cuatro asignaturas con contenido propio: *TC1* Rendimiento GPU (pilar 4),
+  *TC2* Física de la inferencia (pilar 1), *TC3* Metodología, evals y Pareto (pilar 3) y *TC4* Observabilidad, SRE y economía (pilar 4).
+  El pilar 2 se trabaja en A2/B2, el 5 en A5/B3 y el 6 (método) en M0.3. Ver el #web-link("docs/temario/04-plan-de-estudios-master.md")[Plan de Estudios].
+]
+
+*Arquitectura unificada:* el baseline DevOps/SRE + C++/CUDA alimenta los 6 pilares (1. Prefill vs Decode y KV-Cache · 2. Agentes, Tools y salida estructurada · 3. Rigor científico y frontera de Pareto · 4. Trazabilidad y FinOps / mWh · 5. Serving, K8s y portabilidad · 6. Micro-sprints de 20 min y Handover YAML), y los seis desembocan en los tres cursos; el Curso 1 y el Curso 3 se conectan además por la extensión `B3-Edge` (0 €).
+
 #infografia(
   "Mapa Unificado: Baseline Técnico -> Tronco Común (6 Pilares) -> Tres Itinerarios",
   "Lo común (6 pilares transversales en el centro) alimenta las tres especializaciones: Datacenter GPU (Curso 1), Plataforma Agéntica (Curso 2) y Edge-AI Sub-2-Bit & Kernels Portables (Curso 3).",
@@ -63,42 +71,27 @@ Partiendo de un perfil *Senior DevOps / SRE* (Kubernetes, CI/CD, IaC en AWS/Azur
 == Los 6 Pilares del Tronco Común (Lo Común)
 
 #styled-table(
-  columns: (0.8fr, 1.25fr, 1.25fr, 1.25fr),
-  headers: ("Pilar", "Curso 1 (Datacenter GPU)", "Curso 2 (Enterprise MLOps)", "Curso 3 (Edge-AI Sub-2-Bit)"),
+  columns: (0.8fr, 1.2fr, 1.2fr, 1.2fr, 1.3fr),
+  headers: ([Pilar Común], [Núcleo invariante], [Aplicación en Curso 1 (AI Infra)], [Aplicación en Curso 2 (Agentic MLOps)], [Aplicación en Curso 3 (Edge-AI Sub-2-Bit)]),
   rows: (
-    ([*1. Prefill/Decode & KV*],
-     [Roofline $I="FLOPs"/"Bytes"$, KV FP8, MLA (`DeepSeek`) y `PagedAttention`.],
-     [Capacity planning (`TPM`/`RPM` vs VRAM) y latencia cross-region.],
-     [Techo $"BW"/"Bytes"$ en `112 GB/s` y móvil; `1.73 bpp` + KV `q4_0` (`< 1 GB`).]),
-    ([*2. Agentes, Tools & JSON*],
-     [*Prefix Caching* (`APC`/`Radix`) y `XGrammar` FSM en concurrencia alta.],
-     [Trayectorias agénticas, `mlflow.evaluate()` y salud RAG (`index_lag`).],
-     [Calidad real (`GSM8K`, `IFEval`, JSON, `<|think|>`) y fallos `lm_head`/`PLE`.]),
-    ([*3. Rigor y Pareto*],
-     [Warmup, carga abierta (sin *coordinated omission*) y Pareto `\$/1M`.],
-     [Gates bloqueantes CI (`Tool >= 95%`) y Canary auto-rollback en Argo.],
-     [Muestreo `sysfs`/`NVML` con base *idle* (var. `< 5%`) y Pareto `mWh/tok` vs `KLD`.]),
-    ([*4. Trazas y Economía*],
-     [`nsys` + NVTX, `ncu` roofline, `perf` y métrica `USD / 1M tokens`.],
-     [OTel GenAI spans, MLflow Tracing, OpenSearch y *circuit breakers* FinOps.],
-     [`nsys` sobre `GEMV` `sm_61` (`> 65–75%` pico), potencia neta (W) y `€/año`.]),
-    ([*5. Serving & Portabilidad*],
-     [K8s GPU Operator, `MIG`, `LeaderWorkerSet`, `PDD`/`NIXL` y *cold starts*.],
-     [Seldon v2, Knative KPA, Istio shadow/canary, Crossplane XRDs y SRE UE.],
-     [CUDA `sm_61` $arrow.r$ Vulkan GLSL (*zero-copy* móvil), *LogFit-Edge* y API `< 8 W`.]),
-    ([*6. Sistema 20m*],
-     [`CHAT-B1..B5`, `[PREP]`$arrow.r$`[CLD]`, `run.sh --smoke-test`, `shutdown +90`.],
-     [`CHAT-B1..B4`, `[MOB]/[LOC]/[LAB]`, `verify.sh < 60s` y `audit-evidence`.],
-     [`[MOB]/[LOC-PC]/[LOC-AND]/[AGENT]`, Pre-Flight con tests y 1 commit/sprint.]),
+    ([*1. Física Prefill/Decode & KV-Cache*], [Prefill _compute-bound_ vs Decode _bandwidth-bound_ ($I approx 1 << I^*$) y KV lineal ($2 dot L dot n_("kv") dot d_("head") dot S dot B dot b$).], [Ecuación Roofline en H100/GTX 1050, `kv_calc.py`, KV-Cache FP8, MLA y PagedAttention.], [_Capacity planning_ (`TPM`/`RPM` vs VRAM), dimensionamiento de endpoints y latencia cross-region.], [Techo $"TPS"_(max) = "BW" / "Bytes"$ en `112 GB/s` y móvil; compresión sub-2-bit (`1.73 bpp`) + KV `q4_0` (`< 1 GB`).]),
+    ([*2. Cargas Agénticas, Tools y Calidad Real*], [Prompts estructurados, invocación de herramientas JSON y trazas `<|think|>` donde la perplejidad no basta.], [_Prefix Caching_ (`APC`/`RadixAttention`) y gramáticas FSM (`XGrammar`) a alta concurrencia.], [Evaluación de trayectorias (`Task Success`, `Tool Reliability`), salud RAG (`Recall@K`, `index_lag`).], [Evaluación `GSM8K`, `IFEval`, JSON/_Tool Calling_, `<|think|>` y diagnóstico de fallos (`lm_head`, `PLE`, `<end_of_turn>`).]),
+    ([*3. Rigor Científico y Frontera de Pareto*], [Warmup obligatorio, percentiles/varianza (`< 5 %`), cero cifras inventadas y optimización multi-objetivo.], [`p50`/`p95`/`p99` sin _coordinated omission_; Pareto `TPOT` vs `tok/s` vs `$/1M` vs calidad.], [`mlflow.genai.evaluate()` (gates bloqueantes en CI, `Tool >= 95%`) bloqueando promociones `@staging` $arrow.r$ `@champion`; _Canary Auto-Rollback_.], [Muestreo físico `sysfs`/`NVML` con línea base _idle_ (pantalla off/modo avión) y Pareto `MB` + `mWh/tok` vs `KLD`/calidad.]),
+    ([*4. Trazabilidad End-to-End y Economía*], [Medición causal sin cajas negras del cuello de botella y del coste real por token.], [`nsys` + NVTX, `ncu` roofline, `perf` y coste `$/1M tokens` en L40S/H100.], [OpenTelemetry GenAI (`spans`), MLflow Tracing, OpenSearch y _circuit breakers_ FinOps.], [`nsys` sobre `GEMV` ternario `sm_61` (`> 65–75 %` pico), `perf`, potencia neta (W), `mWh/token` y coste eléctrico `€/año`.]),
+    ([*5. Ejecución, Serving y Portabilidad*], [Llevar la inferencia a producción estable adaptada a las restricciones del entorno.], [GPU Operator K8s, `MIG` vs _Time-Slicing_, `LWS`, `PDD`/`NIXL` y _cold starts_ 70B.], [Seldon Core v2, Knative KPA por concurrencia, Istio canary/shadow, Crossplane XRDs y SRE UE.], [Kernels portables *CUDA `sm_61` $arrow.l.r$ Vulkan Compute GLSL* (_zero-copy_ móvil), _LogFit-Edge_ CPU+GPU y `llama-server < 8 W`.]),
+    ([*6. Sistema Operativo 20m y Delegación*], [Micro-sprints de 20 min, _Handover_ YAML y delegación de boilerplate con tests obligatorios.], [Regla 1-a-1 `CHAT-B1..B5`, `[PREP]` $arrow.r$ `[CLD]`, `run.sh --smoke-test`, `sudo shutdown -h +90`.], [Regla 1-a-1 `CHAT-B1..B4`, `[MOB]`/`[LOC]`/`[LAB]`, `verify.sh < 60s` y `audit-evidence.json`.], [Regla de no bloqueo `[MOB]`/`[LOC-PC]`/`[LOC-AND]`/`[AGENT]`, Prompts Pre-Flight, tests unitarios y 1 commit por sprint.]),
   ),
 )
 
 == Lo Específico y Enganche Temporal (`Curso 1` $arrow.r$ `Curso 3`)
 
 #concepto-clave(title: "Frontera entre lo Específico de Datacenter (C1), Plataforma (C2) y Edge (C3)")[
-  - *Exclusivo Curso 1:* `OpenAI Triton`, `ncu` (`sm_70+`), `vLLM`/`SGLang`/`TensorRT-LLM`, `FP8` en Tensor Cores, `Speculative Decoding` (`EAGLE-3`/`MTP`), paralelismo multi-GPU (`TP`/`PP`/`EP`, `NCCL`, `PDD`) y aceptación `dcgmi`/`Xid`/`Megatron MFU`.
-  - *Exclusivo Curso 2:* `Databricks Mosaic AI`, `MLflow 3` (`LoggedModel` + aliases), `Unity Catalog` (`lineage`, `RBAC`/`ABAC`), `Seldon`/`Knative`/`Istio`/`Argo`/`Crossplane` y *failover* soberano RGPD en la UE.
-  - *Exclusivo Curso 3 (`B3-Edge`):* empaquetado base-3 `TQ1_0` sin divisiones (`(xi * 3) >> 8`), rotación ortogonal *Fast Hadamard Transform* (`FHT`), `GPTQ` con Cholesky del Hessiano en CPU (`< 10 GB` RAM), anatomía `Gemma 4 E2B` (`PLE`, `vision_tower`, `audio_tower`, `lm_head`), kernels desde cero con *`__dp4a`* (`sm_61`) y *Vulkan Compute GLSL* (*subgroups* + memoria unificada *zero-copy*), despliegue doméstico `< 8 W` y puente académico con `TheUnixRoot/Logfit` (dossier HPAC/UMA).
+  - *Específico de Curso 1 (`AI Infra Datacenter`):* Programación moderna con *OpenAI Triton* y *Nsight Compute (`ncu`, `sm_70+`)*, motores de alto _throughput_ (`vLLM V1`, `SGLang`, `TensorRT-LLM`, `NVIDIA Dynamo`), precisión Tensor Core (`FP8`, `AWQ`, `NVFP4`), _Speculative Decoding_ (`EAGLE-3`, `MTP`), paralelismo multi-GPU (`TP`/`PP`/`EP`, `MoE`, `NCCL`, `PDD`) y aceptación física de clústeres (`dcgmi`, `Xid`, `Megatron MFU`).
+  - *Específico de Curso 2 (`Enterprise Agentic MLOps`):* Gobernanza regulada en *Databricks Mosaic AI*, *MLflow 3* (`LoggedModel` + aliases), *Unity Catalog* (`lineage`, `RBAC`/`ABAC`, `audit-evidence.json`), observabilidad RAG/OTel, _GitOps_ en Kubernetes (*Seldon*, *Knative*, *Istio*, *ArgoCD*, *Crossplane*) y operación SRE multi-región UE con soberanía RGPD.
+  - *Específico de Curso 3 (`Edge-AI Sub-2-Bit & Kernels Portables`):*
+    + *Cuantización extrema sub-2-bit (`1.725–2.125 bpp`) a coste 0 €:* empaquetado base-3 `TQ1_0` sin divisiones (`(xi * 3) >> 8`), rotación ortogonal _Fast Hadamard Transform_ (`FHT`) para aplastar _outliers_, `GPTQ` con inversa Hessiana (Cholesky) capa a capa en CPU (`< 10 GB` RAM) y protección selectiva de `PLE`/`vision_tower`/`audio_tower`/`lm_head` en `Gemma 4 E2B`.
+    + *Ingeniería de kernels portables sin _vendor lock-in_:* aritmética entera *`__dp4a` (`int8x4` vs `Q8_1`)* en Pascal `sm_61`, `FHT 1024` en _shared memory_ + _subgroups_, y portado idéntico a *Vulkan Compute (`GLSL 4.60` / SPIR-V)* validado tanto en GTX 1050 como en GPU móvil Adreno/Mali _zero-copy_ (`HOST_VISIBLE | DEVICE_LOCAL`), candidato a PR en `ggml-vulkan` (`llama.cpp`).
+    + *Producto tangible y puente académico (`LogFit` $arrow.r$ HPAC/UMA):* servidor doméstico 24/7 `< 8 W`, experimento heterogéneo CPU+GPU _LogFit-Edge_ y dossier técnico de 1 página para *Rafael Asenjo* (puente con `TheUnixRoot/Logfit`).
 ]
 
 #practica-box(title: "Checklist de Enganche sin Quemarte (Curso 1 ↔ Curso 3)")[
@@ -106,3 +99,51 @@ Partiendo de un perfil *Senior DevOps / SRE* (Kubernetes, CI/CD, IaC en AWS/Azur
   2. *Al arrancar Bloque 3 (`B3.1` Cuantización) de Curso 1:* ejecuta `E2` y `E3` en CPU local (`0 EUR`) antes de alquilar `Cloud-3` (`H100`).
   3. *Tras cerrar Bloque 3 de Curso 1:* ejecuta `E4` (kernels CUDA `sm_61` + Vulkan GLSL) y `E5` (servidor `< 8 W` + *LogFit-Edge* + dossier para Rafael Asenjo).
 ]
+
+== Sistema Operativo de Micro-Sprints (20 min)
+
++ *Regla de foco y no bloqueo:* un único chat por bloque/módulo; si una tarea de _boilerplate_ supera 20 minutos, delega al Agente de Código mediante el Prompt Pre-Flight con tests unitarios obligatorios y cierra cada sesión con `HANDOVER:` YAML.
++ *Documento completo:* consulta #web-link("docs/temario/02-tronco-comun-y-itinerarios.md")[`02-tronco-comun-y-itinerarios.md`] o descarga los manuales en #web-link("docs/campus/biblioteca-pdf.md")[Biblioteca PDF].
+
+=== Plantillas Listas para Copiar
+
+*A. Inicio / Fork de Chat `[FORK]`*
+
+```text
+[FORK CHAT]
+Contexto: Lee el Master Playbook correspondiente en docs/temario/.
+Curso: [Curso 1 - AI Infra / Curso 2 - Agentic MLOps / Curso 3 - Edge-AI Sub-2-Bit]
+Bloque/Módulo activo: [Bx / Ex] | Unidad/Sprint actual: [Bx.y / Ex.y]
+Estado previo (Handover): <pegar último bloque HANDOVER o "Inicio">
+Tiempo disponible ahora: 20 minutos | Modo: [MOB / LOC / LOC-PC / LOC-AND / AGENT / PREP / CLD / LAB]
+Objetivo de este micro-sprint: <ej. calibrar sysfs mWh/tok / validar KV-Cache>
+Regla: Respuestas concisas, legibles en móvil, sin relleno. Al final dame el bloque HANDOVER actualizado.
+```
+
+*B. Cierre de Sesión (`HANDOVER` YAML)*
+
+```yaml
+HANDOVER:
+  itinerario: "Curso 1 (AI Infra) | Curso 2 (Agentic MLOps) | Curso 3 (Edge-AI)"
+  unidad_actual: "E0.4"
+  estado: "en_progreso" # pendiente | en_progreso | done
+  aprendido_o_verificado:
+    - "Invariante o métrica verificada con evidencia real"
+  artefacto_generado: "ruta/al/script_o_doc"
+  bloqueos_o_dudas: "Detalle concreto pendiente"
+  siguiente_micro_sprint_20m: "Ex.y [MODO] - Siguiente paso exacto"
+```
+
+*C. Delegación al Agente de Código*
+
+```text
+Actúa como Staff AI Infra / Kernel Engineer. Vamos a construir el entregable para [Bx.y / Ex.y].
+Stack objetivo: [CUDA sm_61 / Vulkan GLSL / PyTorch CPU / llama.cpp / vLLM / MLflow / K8s].
+Requisitos:
+1. Código declarativo, reproducible y versionable en Git.
+2. Script de validación `verify.sh` / `run.sh --smoke-test` / `--dry-run` (<60s) con tests unitarios obligatorios.
+3. Evidencias estructuradas (JSON/CSV/Markdown) reales sin cifras simuladas.
+```
+
+#web-link("docs/campus/progreso.md")[Generar Handover Interactivo y Marcar Progreso →]
+
