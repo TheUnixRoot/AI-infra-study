@@ -5,10 +5,10 @@
 Plataforma de aprendizaje técnico de nivel Máster con **tres itinerarios sobre un Tronco Común** de ingeniería de IA, prácticas reproducibles en GPU/local/móvil y manuales editados en **Typst → PDF**:
 
 - 🎓 **Plan de Estudios (Máster): módulos, asignaturas y fuente canónica de cada tema:** [Plan de Estudios](docs/temario/04-plan-de-estudios-master.md) — M0 Nivelación · M1 Tronco · M2–M4 Especialidades (Cursos 1–3) · M5 Practicum (Bootcamp) · TFM
-- 🧭 **Tronco Común (6 Pilares + Lo Común vs. Lo Específico):** [Portal interactivo](docs/campus/tronco-comun.md) · [Matriz comparativa](docs/temario/02-tronco-comun-y-itinerarios.md)
+- 🧭 **Tronco Común (6 Pilares + Lo Común vs. Lo Específico):** [Portal interactivo](https://theunixroot.github.io/AI-infra-study/docs/campus/tronco-comun/) · [Matriz comparativa](https://theunixroot.github.io/AI-infra-study/docs/temario/02-tronco-comun-y-itinerarios/)
 - ⚙️ **Curso 1 · AI Infrastructure & GPU Systems:** [Portal Curso 1](docs/campus/curso1/index.md) · [Playbook maestro](docs/temario/00-master-playbook.md) · [PDF Curso 1](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf)
-- 🤖 **Curso 2 · Enterprise MLOps & Agentic Platform:** [Portal Curso 2](docs/campus/curso2/index.md) · [Playbook maestro](docs/temario/01-agentic-mlops-playbook.md) · [PDF Curso 2](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf)
-- 📱 **Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables (`B3-Edge`, 0 €):** [Portal Curso 3](docs/campus/curso3/index.md) · [Playbook maestro](docs/temario/03-edge-ai-ternary-playbook.md) · [PDF Curso 3](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf)
+- 🤖 **Curso 2 · Enterprise MLOps & Agentic Platform:** [Portal Curso 2](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/) · [Playbook maestro](https://theunixroot.github.io/AI-infra-study/docs/temario/01-agentic-mlops-playbook/) · [PDF Curso 2](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf)
+- 📱 **Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables (`B3-Edge`, 0 €):** [Portal Curso 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/) · [Playbook maestro](https://theunixroot.github.io/AI-infra-study/docs/temario/03-edge-ai-ternary-playbook/) · [PDF Curso 3](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf)
 - 📚 **Biblioteca PDF Unificada (Tronco + 3 Cursos):** [Volumen Máster Unificado](https://theunixroot.github.io/AI-infra-study/docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) · [Centro PDF y fuentes Typst](docs/campus/biblioteca-pdf.md)
 - 🏋️ **Practicum · Bootcamp de entrevistas AI Infra:** [Plan del Bootcamp](ai_infra_bootcamp/README.md) · [Coding Gym en vivo](docs/campus/bootcamp/gym.md)
 - 📊 **Resultados medidos de las prácticas:** [Informe de resultados](INFORME_RESULTADOS.md) · 🐳 [`Dockerfile`](Dockerfile) · 🤖 [`AGENTS.md`](AGENTS.md)
@@ -87,28 +87,28 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 | B5.4 | K8s, DCGM y cold starts (+ lab `kind` + KWOK + Kueue + simulador DCGM/XID; lab Slurm) | `[MOB]` `[LOC]` | 🟡 labs listos (smoke ✅), sin ejecutar el clúster | [`b5_4_k8s_gpu_lab/`](b5_4_k8s_gpu_lab/README.md) · [`b5_5_slurm_lab/`](b5_5_slurm_lab/README.md) |
 | B5.6 | Plataforma ML *self-service*: API + SDK, ciclo de vida de jobs, torchrun elástico, Ray Train, RayJob + Kueue (asignatura A6) | `[LOC]` | 🟡 local ✅ (API, DDP en CPU, Ray Train), RayJob en `kind` sin ejecutar | [`b5_6_ml_platform_lab/`](b5_6_ml_platform_lab/README.md) |
 
-### Curso 2 · Enterprise MLOps & Agentic Platform ([Portal del Curso 2](docs/campus/curso2/index.md))
+### Curso 2 · Enterprise MLOps & Agentic Platform ([Portal del Curso 2](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/))
 
 | Chat | Bloque y Unidades | Modo | Portal Campus |
 | :--- | :--- | :---: | :--- |
-| `CHAT-B1` | **B1 (`B1.1`–`B1.3`) · Databricks Mosaic AI, MLflow 3 y Unity Catalog** | `[MOB]` `[LOC]` `[LAB]` | [Bloque 1 →](docs/campus/curso2/b1-databricks-mlflow-uc.md) |
-| `CHAT-B2` | **B2 (`B2.1`–`B2.3`) · Agentic Evals (`mlflow.genai.evaluate`), RAG Health y OTel/FinOps** | `[MOB]` `[LOC]` | [Bloque 2 →](docs/campus/curso2/b2-evals-rag-observabilidad.md) |
-| `CHAT-B3` | **B3 (`B3.1`–`B3.3`) · Serving K8s (Seldon/Knative), Istio + ArgoCD y Crossplane** | `[MOB]` `[LOC]` | [Bloque 3 →](docs/campus/curso2/b3-serving-gitops-crossplane.md) |
-| `CHAT-B4` | **B4 (`B4.1`–`B4.3`) · SRE SLOs, GameDay Blameless y Multi-Región UE** | `[MOB]` `[LOC]` | [Bloque 4 →](docs/campus/curso2/b4-sre-slos-multiregion.md) |
+| `CHAT-B1` | **B1 (`B1.1`–`B1.3`) · Databricks Mosaic AI, MLflow 3 y Unity Catalog** | `[MOB]` `[LOC]` `[LAB]` | [Bloque 1 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b1-databricks-mlflow-uc/) |
+| `CHAT-B2` | **B2 (`B2.1`–`B2.3`) · Agentic Evals (`mlflow.genai.evaluate`), RAG Health y OTel/FinOps** | `[MOB]` `[LOC]` | [Bloque 2 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b2-evals-rag-observabilidad/) |
+| `CHAT-B3` | **B3 (`B3.1`–`B3.3`) · Serving K8s (Seldon/Knative), Istio + ArgoCD y Crossplane** | `[MOB]` `[LOC]` | [Bloque 3 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b3-serving-gitops-crossplane/) |
+| `CHAT-B4` | **B4 (`B4.1`–`B4.3`) · SRE SLOs, GameDay Blameless y Multi-Región UE** | `[MOB]` `[LOC]` | [Bloque 4 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b4-sre-slos-multiregion/) |
 
-### Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables ([Portal del Curso 3](docs/campus/curso3/index.md))
+### Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables ([Portal del Curso 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/))
 
 Extensión `B3-Edge` (`0 €`, 33 micro-sprints) que construye el repositorio `edge-ternary-lab` y tiende el puente directo desde `LogFit` hacia HPAC/UMA:
 
 | Módulo | Foco principal y entregable (`H0`–`H6`) | Modo | Sprints | Portal Campus |
 | :--- | :--- | :---: | :---: | :--- |
-| `E0` | Infra `llama.cpp`/PrismML + Termux + telemetría `mWh/token` (`H0`) | `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `4` | [Módulos E0–E1 →](docs/campus/curso3/e0-e1-infra-baseline.md) |
-| `E1` | Baseline `Qwen3.5-2B` vs `Ternary Bonsai 2 2B` + Roofline (`H1`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E0–E1 →](docs/campus/curso3/e0-e1-infra-baseline.md) |
-| `E2` | Packing base-3 `TQ1_0`, Hadamard (`FHT`) y `GPTQ` CPU capa a capa (`H2`) | `[MOB]` `[LOC-PC]` `[AGENT]` | `6` | [Módulo E2 →](docs/campus/curso3/e2-ptq-hadamard-gptq.md) |
-| `E3` | Portabilidad a `Gemma 4 E2B` (`< 1 GB`), `GSM8K`/`IFEval` y Pareto (`H3`) · **ejecutado en parte: PTQ N3A-1.5 con resultado negativo** ([resultados](b3_2_gemma4_edge/README.md)) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `5` | [Módulo E3 →](docs/campus/curso3/e3-gemma4-evals-pareto.md) |
-| `E4` | Kernels `GEMV` ternario `__dp4a` (`sm_61`), `FHT 1024` y Vulkan GLSL (`H4`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `7` | [Módulo E4 →](docs/campus/curso3/e4-kernels-cuda-vulkan.md) |
-| `E5` | API doméstica `< 8 W`, *LogFit-Edge* CPU+GPU, `Logfit` + Dossier UMA (`H5`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E5–E6 →](docs/campus/curso3/e5-e6-edge-server-logfit-qat.md) |
-| `E6` | Bonus opcional: QAT mínimo con `STE` + destilación KL en T4 (`H6`) | `[MOB]` `[AGENT]` `[LOC-PC]` | `3` | [Módulos E5–E6 →](docs/campus/curso3/e5-e6-edge-server-logfit-qat.md) |
+| `E0` | Infra `llama.cpp`/PrismML + Termux + telemetría `mWh/token` (`H0`) | `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `4` | [Módulos E0–E1 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e0-e1-infra-baseline/) |
+| `E1` | Baseline `Qwen3.5-2B` vs `Ternary Bonsai 2 2B` + Roofline (`H1`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E0–E1 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e0-e1-infra-baseline/) |
+| `E2` | Packing base-3 `TQ1_0`, Hadamard (`FHT`) y `GPTQ` CPU capa a capa (`H2`) | `[MOB]` `[LOC-PC]` `[AGENT]` | `6` | [Módulo E2 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e2-ptq-hadamard-gptq/) |
+| `E3` | Portabilidad a `Gemma 4 E2B` (`< 1 GB`), `GSM8K`/`IFEval` y Pareto (`H3`) · **ejecutado en parte: PTQ N3A-1.5 con resultado negativo** ([resultados](b3_2_gemma4_edge/README.md)) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `5` | [Módulo E3 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e3-gemma4-evals-pareto/) |
+| `E4` | Kernels `GEMV` ternario `__dp4a` (`sm_61`), `FHT 1024` y Vulkan GLSL (`H4`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `7` | [Módulo E4 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e4-kernels-cuda-vulkan/) |
+| `E5` | API doméstica `< 8 W`, *LogFit-Edge* CPU+GPU, `Logfit` + Dossier UMA (`H5`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E5–E6 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e5-e6-edge-server-logfit-qat/) |
+| `E6` | Bonus opcional: QAT mínimo con `STE` + destilación KL en T4 (`H6`) | `[MOB]` `[AGENT]` `[LOC-PC]` | `3` | [Módulos E5–E6 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e5-e6-edge-server-logfit-qat/) |
 
 ### Documentos del temario
 
@@ -117,9 +117,9 @@ Los documentos completos del temario se mantienen en Markdown:
 | Documento | Unidad |
 | :--- | :--- |
 | [Curso 1 · Master Playbook: AI Infrastructure & GPU Systems](docs/temario/00-master-playbook.md) | Curso 1 (`B1`–`B5`) |
-| [Curso 2 · Master Playbook: Agentic Platform MLOps](docs/temario/01-agentic-mlops-playbook.md) | Curso 2 (`B1`–`B4`) |
-| [Tronco común, lo común vs. lo específico y mapa de los tres itinerarios](docs/temario/02-tronco-comun-y-itinerarios.md) | Base compartida (6 pilares) |
-| [Curso 3 · Master Playbook: Edge-AI Sub-2-Bit & Kernels Portables](docs/temario/03-edge-ai-ternary-playbook.md) | Curso 3 (`E0`–`E6` · `B3-Edge`) |
+| [Curso 2 · Master Playbook: Agentic Platform MLOps](https://theunixroot.github.io/AI-infra-study/docs/temario/01-agentic-mlops-playbook/) | Curso 2 (`B1`–`B4`) |
+| [Tronco común, lo común vs. lo específico y mapa de los tres itinerarios](https://theunixroot.github.io/AI-infra-study/docs/temario/02-tronco-comun-y-itinerarios/) | Base compartida (6 pilares) |
+| [Curso 3 · Master Playbook: Edge-AI Sub-2-Bit & Kernels Portables](https://theunixroot.github.io/AI-infra-study/docs/temario/03-edge-ai-ternary-playbook/) | Curso 3 (`E0`–`E6` · `B3-Edge`) |
 
 ### Manuales de nivel Máster (Typst → PDF)
 

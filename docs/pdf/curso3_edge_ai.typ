@@ -52,7 +52,12 @@
 #outline(title: "Índice del Curso 3", depth: 2, indent: 1.4em)
 
 #pagebreak(weak: true)
+#include "sections/c3_portal.typ"
+
+#pagebreak(weak: true)
 #include "sections/00_tronco_comun.typ"
+#pagebreak(weak: true)
+#include "sections/00_tronco_itinerarios.typ"
 
 #pagebreak(weak: true)
 = Itinerario Técnico del Curso 3 (`E0`–`E6`)
@@ -65,3 +70,6 @@
 #include "sections/c3_e4.typ"
 #pagebreak(weak: true)
 #include "sections/c3_e5_e6.typ"
+
+#pagebreak(weak: true)
+#include "sections/c3_playbook.typ"

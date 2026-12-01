@@ -52,6 +52,71 @@ out = "docs/campus/curso1/b5-cluster-benchmarking.md"
 src = "docs/pdf/sections/c1_playbook.typ"
 out = "docs/temario/00-master-playbook.md"
 
+# Tronco Común
+[[page]]
+src = "docs/pdf/sections/00_tronco_comun.typ"
+out = "docs/campus/tronco-comun.md"
+
+[[page]]
+src = "docs/pdf/sections/00_tronco_itinerarios.typ"
+out = "docs/temario/02-tronco-comun-y-itinerarios.md"
+
+
+# Curso 2
+[[page]]
+src = "docs/pdf/sections/c2_portal.typ"
+out = "docs/campus/curso2/index.md"
+
+[[page]]
+src = "docs/pdf/sections/c2_b1.typ"
+out = "docs/campus/curso2/b1-databricks-mlflow-uc.md"
+
+[[page]]
+src = "docs/pdf/sections/c2_b2.typ"
+out = "docs/campus/curso2/b2-evals-rag-observabilidad.md"
+
+[[page]]
+src = "docs/pdf/sections/c2_b3.typ"
+out = "docs/campus/curso2/b3-serving-gitops-crossplane.md"
+
+[[page]]
+src = "docs/pdf/sections/c2_b4.typ"
+out = "docs/campus/curso2/b4-sre-slos-multiregion.md"
+
+[[page]]
+src = "docs/pdf/sections/c2_playbook.typ"
+out = "docs/temario/01-agentic-mlops-playbook.md"
+
+
+# Curso 3
+[[page]]
+src = "docs/pdf/sections/c3_portal.typ"
+out = "docs/campus/curso3/index.md"
+
+[[page]]
+src = "docs/pdf/sections/c3_e0_e1.typ"
+out = "docs/campus/curso3/e0-e1-infra-baseline.md"
+
+[[page]]
+src = "docs/pdf/sections/c3_e2.typ"
+out = "docs/campus/curso3/e2-ptq-hadamard-gptq.md"
+
+[[page]]
+src = "docs/pdf/sections/c3_e3.typ"
+out = "docs/campus/curso3/e3-gemma4-evals-pareto.md"
+
+[[page]]
+src = "docs/pdf/sections/c3_e4.typ"
+out = "docs/campus/curso3/e4-kernels-cuda-vulkan.md"
+
+[[page]]
+src = "docs/pdf/sections/c3_e5_e6.typ"
+out = "docs/campus/curso3/e5-e6-edge-server-logfit-qat.md"
+
+[[page]]
+src = "docs/pdf/sections/c3_playbook.typ"
+out = "docs/temario/03-edge-ai-ternary-playbook.md"
+
 
 [guard]
 # Carpetas/ficheros cuyo Markdown es temario y debe salir de Typst.
@@ -90,21 +155,6 @@ keep_markdown = [
   "ai_infra_bootcamp/08_career_packaging/README.md",
   "ai_infra_bootcamp/README.md",
   "docs/campus/biblioteca-pdf.md",
-  "docs/campus/curso2/b1-databricks-mlflow-uc.md",
-  "docs/campus/curso2/b2-evals-rag-observabilidad.md",
-  "docs/campus/curso2/b3-serving-gitops-crossplane.md",
-  "docs/campus/curso2/b4-sre-slos-multiregion.md",
-  "docs/campus/curso2/index.md",
-  "docs/campus/curso3/e0-e1-infra-baseline.md",
-  "docs/campus/curso3/e2-ptq-hadamard-gptq.md",
-  "docs/campus/curso3/e3-gemma4-evals-pareto.md",
-  "docs/campus/curso3/e4-kernels-cuda-vulkan.md",
-  "docs/campus/curso3/e5-e6-edge-server-logfit-qat.md",
-  "docs/campus/curso3/index.md",
   "docs/campus/index.md",
-  "docs/campus/tronco-comun.md",
-  "docs/temario/01-agentic-mlops-playbook.md",
-  "docs/temario/02-tronco-comun-y-itinerarios.md",
-  "docs/temario/03-edge-ai-ternary-playbook.md",
   "docs/temario/04-plan-de-estudios-master.md",
 ]

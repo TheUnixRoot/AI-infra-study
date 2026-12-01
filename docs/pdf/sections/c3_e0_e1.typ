@@ -2,6 +2,12 @@
 
 = Curso 3 · Módulos E0–E1: Infraestructura Edge, Telemetría `mWh/token` y Línea Base
 
+#pill("[MOB]") #pill("[LOC-PC] GTX 1050", col: teal) #pill("[LOC-AND] Termux + sysfs", col: amber) #pill("[AGENT]", col: purple)
+
+*Objetivo (`H0` + `H1`):* Compilar `llama.cpp` _upstream_ (`b11556+`, Hadamard) y el fork `PrismML-llama.cpp` (`PTQ1_0`/`PQ2_0`) en PC y Android, calibrar un medidor físico fiable de *`mWh/token`*, y establecer el suelo (`TQ1_0` _naive_) y el techo real (`Bonsai 2 2B`) sobre `Qwen3.5-2B`.
+
+*Protocolo de medida:* (1) calibración de 10–15 s en _idle_ (pantalla apagada, modo avión; `sysfs` / `NVML` / `RAPL`) $arrow.r$ (2) `llama-bench -p 512 -n 128`, 3 repeticiones, muestreo cada 100 ms $arrow.r$ (3) potencia neta $P_"net" = P_"run" - P_"idle"$ con varianza `< 5 %` $arrow.r$ (4) eficiencia $"mWh/tok" = P_"net" / (3.6 dot "TPS")$ junto con `PPL` (WikiText-2) y `KLD` frente a `F16`.
+
 #block-banner(
   "E0–E1",
   "Compilación llama.cpp/PrismML, Medidor mWh/token y Baseline Qwen3.5-2B vs Bonsai 2",
@@ -86,18 +92,30 @@
      $ "bpp"_"eff" = b_"peso" + frac(16, g) $
 ]
 
+#practica-box(title: "Sprints E1.1–E1.4 (Hito H1)")[
+  - *E1.1 `[LOC-PC]`:* Descargar `Qwen3.5-2B` (`F16` \~3.8 GB en CPU, `Q4_K_M` \~1.3 GB, `IQ2_XXS` \~0.75 GB, `TQ1_0` \~0.55 GB) y `Ternary-Bonsai-2-2B-gguf` (`Q2_0`, `PQ2_0`, `PTQ1_0`).
+  - *E1.2 `[LOC-PC]`:* Correr `llama-bench -p 512 -n 128 -ngl 99` en GTX 1050 (`CUDA` y `Vulkan`), anotando VRAM, `pp512`, `tg128` y `mWh/token`.
+  - *E1.3 `[LOC-AND]`:* Ejecutar los 4 modelos menores en Termux (CPU NEON vs Vulkan) registrando temperatura de batería, `tok/s` y `mWh/token`.
+  - *E1.4 `[LOC-PC]`:* Medir perplejidad (`PPL` en `wikitext-2-raw`) y divergencia KL (`llama-perplexity --kl-divergence-base` contra `F16`), documentando todo en `docs/02_bonsai_vs_qwen.md`.
+]
+
+*Techo Roofline en GTX 1050 y coste en bits efectivos (`g128` vs `g32`):*
+$ "TPS"_max = frac("BW"_"práctica", "Bytes"_"pesos" + "Bytes"_"KV/paso"), quad "bpp"_"eff" = b_"peso" + frac(16, g) $
+
+Mediciones reales de este suelo/techo (`Qwen3.5-2B` vs `Ternary-Bonsai-2-2B` en GTX 1050, Docker `sm_61`): #repo-link("b3_1_hadamard_bonsai/README.md")[`b3_1_hadamard_bonsai/README.md`] (datos en `artifacts/b3_1_results.json`), incrustada como práctica del módulo `E2`.
+
 #ejercicio-box[
   *Ejercicio E0-A (Energía neta):* Un móvil descarga a $P_"net" = 4.2 "W"$ durante $t = 12.8 "s"$ generando $N = 256 "tokens"$. Calcula TPS, energía en J y mWh, y `mWh/token`. Explica por qué hay que medir con pantalla apagada, modo avión y línea base *idle* de 15 s.
 
-  *Ejercicio E1-A (Roofline GTX 1050):* Con $"BW"_"peak" = 112 "GB/s"$ ($75\% approx 84 "GB/s"$ prácticos), calcula el techo decode ($B=1$) para `Q4_K_M` (`1.30 GB`) vs `PTQ1_0` (`0.45 GB`).
+  *Ejercicio E1-A (Roofline GTX 1050):* Con $"BW"_"peak" = 112 "GB/s"$ ($75\% approx 84 "GB/s"$ prácticos), calcula el techo decode ($B=1$) para `Q4_K_M` (`1.30 GB`) vs `PTQ1_0` (`0.45 GB`). Si `tg128` medido queda por debajo del $60 %$ del techo, ¿qué 3 cuellos investigas?
 
   *Ejercicio E1-B (Group Size `g=128` vs `g=32`):* Calcula `"bpp"_"eff"` para empaquetado base-3 (`1.6 bpp`) y `TQ2_0` (`2.0 bpp`) con `g=128` y `g=32`, y cuánto crece un modelo de `2B` parámetros al bajar a `g=32`.
 ]
 
 #solucion-box[
-  - *Sol. E0-A:* $"TPS" = 256 / 12.8 = 20.0 "tok/s"$. $E = 4.2 times 12.8 = 53.76 "J" = 14.933 "mWh"$. Eficiencia = $14.933 / 256 = 0.0583 "mWh/token"$. Sin pantalla fija/apagada ni modo avión, el consumo variable de OLED (`1.5–3.5 W`) y radios celulares contamina la medida superando la señal del LLM.
-  - *Sol. E1-A:* `Q4_K_M`: $84 / 1.30 approx 64.6 "tok/s"$; `PTQ1_0`: $84 / 0.45 approx 186.7 "tok/s"$ (*2.89x*). Quedar `< 60%` indica cuello en desempaquetado, *launch overhead* o `FHT`.
-  - *Sol. E1-B:* Base-3 `g=128`: $1.6 + 16/128 = 1.725 "bpp"$ (`~431 MB` en 2B; `1.75 bpp` alineado a 28 B); `g=32`: $1.6 + 16/32 = 2.10 "bpp"$ (`~525 MB`, `+94 MB` = *+21.7%*). `TQ2_0` `g=128`: `2.125 bpp` (`531 MB`) vs `g=32`: `2.500 bpp` (`625 MB`, `+94 MB`).
+  - *Sol. E0-A:* $"TPS" = 256 / 12.8 = 20.0 "tok/s"$. $E = 4.2 times 12.8 = 53.76 "J" = 14.933 "mWh"$. Eficiencia = $14.933 / 256 = 0.0583 "mWh/token"$. Equivale a $4.2 / (3.6 times 20) = 58.3 mu"Wh/tok"$. Sin pantalla fija/apagada ni modo avión, el consumo variable de OLED/LCD (`1.5–3.5 W`) y los picos impredecibles de los módems 4G/5G/Wi-Fi pueden igualar o enmascarar los \~4 W del LLM; fijar modo avión, pantalla apagada (vía SSH/wakelock) y restar la línea base _idle_ aísla el coste real de inferencia.
+  - *Sol. E1-A:* `Q4_K_M`: $84 / 1.30 approx 64.6 "tok/s"$; `PTQ1_0`: $84 / 0.45 approx 186.7 "tok/s"$ (*2.89x* más techo teórico solo por reducir tráfico de memoria). Quedar `< 60%` (`< 112 tok/s` en `PTQ1_0`) apunta a: (1) sobrecarga de desempaquetado base-3 / escalas en registros (divisiones, ramas o accesos no vectorizados), (2) latencia de lanzamiento de cientos de micro-kernels por capa en CPU/driver, o (3) coste de la transformada de Hadamard (`FHT`) antes de las proyecciones lineales.
+  - *Sol. E1-B:* Base-3 `g=128`: $1.6 + 16/128 = 1.725 "bpp"$ (`~431 MB` en 2B; `1.75 bpp` y `437.5 MB` si alineas cada bloque a $ceil(128/5) = 26 "B" + 2 "B" = 28 "B"$); `g=32`: $1.6 + 16/32 = 2.10 "bpp"$ (`~525 MB`, `+94 MB` = *+21.7%*; alineado a $7 "B" + 2 "B" = 9 "B"$ $arrow.r$ `2.25 bpp`). `TQ2_0` `g=128`: `2.125 bpp` (`531 MB`) vs `g=32`: `2.500 bpp` (`625 MB`, `+94 MB` = *+17.6%*).
 ]
 
 #fuentes-box[

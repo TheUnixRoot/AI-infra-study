@@ -56,6 +56,8 @@
 
 #pagebreak(weak: true)
 #include "sections/00_tronco_comun.typ"
+#pagebreak(weak: true)
+#include "sections/00_tronco_itinerarios.typ"
 
 #pagebreak(weak: true)
 = Parte I · Curso 1: AI Infrastructure, GPU Systems & Inference Engines
@@ -81,6 +83,8 @@
   *Objetivo del Itinerario:* Transformar un perfil *Senior DevOps / SRE* en *Staff MLOps & Agentic Platform Engineer* para entornos regulados, construyendo el repositorio integrador `agentic-platform-golden-path`: gobernanza en Databricks Mosaic AI + MLflow 3 + Unity Catalog, evaluaciones agénticas/RAG, FinOps, serving en Seldon/Knative/Istio/ArgoCD/Crossplane y resiliencia multi-región.
 ]
 #v(6pt)
+#include "sections/c2_portal.typ"
+#pagebreak(weak: true)
 #include "sections/c2_b1.typ"
 #pagebreak(weak: true)
 #include "sections/c2_b2.typ"
@@ -95,6 +99,8 @@
   *Objetivo del Itinerario:* Replicar a presupuesto *0 EUR* el rendimiento y la eficiencia energética (`mWh/token`) de `Ternary Bonsai` sobre `Qwen3.5-2B` y `Gemma 4 E2B` (`< 1 GB`), construyendo cuantizadores CPU (`FHT + GPTQ`), kernels portables `CUDA sm_61` (`__dp4a`) y `Vulkan Compute (GLSL/SPIR-V)`, un servidor local `< 8 W` y el puente académico `LogFit-Edge` para HPAC/UMA.
 ]
 #v(6pt)
+#include "sections/c3_portal.typ"
+#pagebreak(weak: true)
 #include "sections/c3_e0_e1.typ"
 #pagebreak(weak: true)
 #include "sections/c3_e2.typ"
@@ -107,6 +113,12 @@
 
 #pagebreak(weak: true)
 #include "sections/c1_playbook.typ"
+
+#pagebreak(weak: true)
+#include "sections/c2_playbook.typ"
+
+#pagebreak(weak: true)
+#include "sections/c3_playbook.typ"
 
 #pagebreak(weak: true)
 = Anexo · Mapa Consolidado de Unidades y Proyectos Integradores
@@ -126,7 +138,7 @@ A continuación se resume la matriz completa de los *3 cursos (65 unidades/sprin
     ([Curso 2], [B1 (`MOB`/`LOC`/`LAB`)], [`B1.1` Databricks vs Seldon, `B1.2` MLflow 3, `B1.3` Unity Catalog], [ADR-001 + pipeline `@dev->@champion` + audit pack]),
     ([Curso 2], [B2 (`MOB`/`LOC`)], [`B2.1` Agentic Evals, `B2.2` RAG/OpenSearch, `B2.3` OTel & FinOps], [`mlflow.genai.evaluate()` gate + panel OTel/Prom]),
     ([Curso 2], [B3 (`MOB`/`LOC`)], [`B3.1` Seldon/Knative, `B3.2` Istio/Argo, `B3.3` Crossplane], [`AnalysisTemplate` canary + `XAgenticEnvironment`]),
-    ([Curso 2], [B4 (`MOB`/`LOC`)], [`B4.1` SLOs/Error Budget, `B4.2` GameDay, `B4.3` Multi-Region], [`agentic-platform-golden-path` + ADR UE]),
+    ([Curso 2], [B4 (`MOB`/`LOC`)], [`B4.1` SLOs/Error Budget/GameDay, `B4.2` Multi-Region, `B4.3` Portfolio], [`agentic-platform-golden-path` + ADR UE]),
     ([Curso 3], [E0–E1 (`0 EUR`)], [`E0.1–E0.4` `llama.cpp`/PrismML + `sysfs`, `E1.1–E1.4` Baseline], [Harness `mWh/token` + `02_bonsai_vs_qwen.md` (H0–H1)]),
     ([Curso 3], [E2–E3 (`0 EUR`)], [`E2.1–E2.6` FHT+GPTQ CPU, `E3.1–E3.5` Gemma 4 E2B + Evals], [`Gemma-4-E2B-Ternary < 1 GB` + Pareto (H2–H3)]),
     ([Curso 3], [E4–E6 (`0 EUR`)], [`E4.1–E4.7` CUDA `dp4a` + Vulkan GLSL, `E5` `<8W`+UMA, `E6` QAT], [Kernels portables + PR `ggml-vulkan` + Dossier UMA (H4–H6)]),

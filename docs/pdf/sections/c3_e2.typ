@@ -2,6 +2,12 @@
 
 = Curso 3 · Módulo E2: Matemáticas y PTQ Sub-2-Bit (Base-3, Hadamard y GPTQ)
 
+#pill("[MOB]") #pill("[LOC-PC] CPU 16GB+ RAM", col: teal) #pill("[AGENT]", col: purple)
+
+*Objetivo (`H2`):* Comprender e implementar en Python CPU capa a capa (`< 10 GB` RAM) las tres piezas matemáticas que evitan el colapso de calidad por debajo de 2 bits —_bit-packing_ ternario, rotación ortogonal *Fast Hadamard Transform (`FHT`)* y compensación Hessiana *GPTQ*— replicando `Bonsai 2` sobre `Qwen3.5-2B`.
+
+*Pipeline:* matriz $W$ + activaciones $X$ con _outliers_ extremos (curtosis alta) $arrow.r$ (1) rotación Hadamard $O(N log N)$: $W' = W H$, $x' = x H$, que aplana los picos preservando $x' (W')^T = x W^T$ $arrow.r$ (2) Hessiano capa a capa en CPU, $H = frac(2, N) X^T X + "damp" dot "diag_mean" dot I$, y su descomposición de Cholesky $arrow.r$ (3) GPTQ `g128` a ${-1, 0, +1} dot s_"fp16"$, propagando el error $delta_j$ a las columnas $j+1, dots$ (\~20–30 % de signos invertidos frente a RTN) $arrow.r$ (4) empaquetado GGUF `TQ1_0` (5 trits/byte en base 3) o `TQ2_0`, exportable a `llama.cpp`.
+
 #block-banner(
   "E2",
   "Empaquetado TQ1_0/TQ2_0, Fast Hadamard Transform (FHT) y GPTQ en CPU",
@@ -59,21 +65,26 @@
 ]
 
 #practica-box(title: "Sprints E2.1–E2.6 (Hito H2)")[
-  - *E2.1–E2.2 `[MOB]`:* Analizar `ggml-quants.c` (`block_tq1_0`, `block_tq2_0`), invarianza $W' = W H$ y actualización OBQ/GPTQ con $H^(-1)$.
-  - *E2.3 `[LOC-PC]`:* Baseline rápido `llama-imatrix` con corpus mixto (Wikipedia + Python/C++ + JSON tools) cuantizando `Qwen3.5-2B` a `TQ1_0`, `TQ2_0` e `IQ1_M`.
-  - *E2.4 `[AGENT]` + `[LOC-PC]`:* Crear `quant/hadamard.py` (`block_hadamard_transform` vectorizada $O(N log N)$) y `tests/test_hadamard.py` (involución `< 1e-5`, producto escalar y caída de outliers).
-  - *E2.5–E2.6 `[AGENT]` + `[LOC-PC]`:* Implementar `quant/ternary_gptq.py` + `quant/export_gguf.py`, verificar MSE y ~20–30% *sign flips* vs RTN, exportar a GGUF y comparar PPL/KLD contra `Bonsai 2 2B`.
+  - *E2.1–E2.2 `[MOB]`:* Analizar `ggml-quants.c` (`block_tq1_0`, `block_tq2_0`), invarianza $W' = W H$ (identidad ortogonal $H H^T = I$) y actualización OBQ/GPTQ: redondear la columna $j$ introduce un error $delta_j$ que se compensa en las columnas futuras usando $H^(-1) = (2 X^T X + lambda I)^(-1)$.
+  - *E2.3 `[LOC-PC]`:* Baseline rápido `llama-imatrix` con corpus mixto (Wikipedia + Python/C++ + JSON tools) cuantizando `Qwen3.5-2B` a `TQ1_0`, `TQ2_0` e `IQ1_M`, para medir cuánto mejora la `KLD` antes de aplicar Hadamard.
+  - *E2.4 `[AGENT]` + `[LOC-PC]`:* Crear `quant/hadamard.py` (`block_hadamard_transform` vectorizada $O(N log N)$ por bloques $B in {128, 512, 1024}$ con normalización $1 / sqrt(B)$) y `tests/test_hadamard.py` (involución $H(H(x)) approx x$ con error `< 1e-5`, preservación del producto escalar y caída de curtosis/_outliers_).
+  - *E2.5–E2.6 `[AGENT]` + `[LOC-PC]`:* Carga _layer-by-layer_ en CPU (`FP32`/`BF16`) con 64–128 muestras de calibración, rotación Hadamard de $W$ y $X$, Cholesky de $H$ y cuantización `g128` con reporte de MSE, % de signos invertidos frente a `RTN` y tiempo por capa. Implementar `quant/ternary_gptq.py` + `quant/export_gguf.py`, verificar MSE y ~20–30% *sign flips* vs RTN, exportar a GGUF y comparar PPL/KLD contra `Bonsai 2 2B`.
 ]
+
+#practica("b3_1_hadamard_bonsai/README.md", title: [B3.1b · Cuantización extrema con Hadamard sobre `Qwen3.5-2B` (receta N3A, `PQ2_0`)], estado: [✅ medido en GTX 1050])
 
 #ejercicio-box[
   *Ejercicio E2-A (Empaquetado Base-3 sin divisiones):* Codifica los 5 pesos `[-1, +1, 0, -1, +1]` en base 3 MSB-first ($b_"base3" = 81 q_0 + 27 q_1 + 9 q_2 + 3 q_3 + q_4$), escálalo a `[0, 255]` y decodifícalo usando solo `* 3` y `>> 8`.
 
-  *Ejercicio E2-B (Coste de FHT):* Compara el número de operaciones de una `FHT` de tamaño $N = 1024$ ($N log_2 N$) frente a una `GEMV` de $1024 times 1024$.
+  *Ejercicio E2-B (Invarianza y coste de Hadamard):* Demuestra en 3 líneas que si $H^T H = I$ y almacenas $tilde(W) = W H$ y $tilde(x) = x H$, entonces $tilde(x) tilde(W)^T = x W^T$. Compara el número de operaciones de una `FHT` de tamaño $N = 1024$ ($N log_2 N$) frente a una `GEMV` de $1024 times 1024$.
+
+  *Ejercicio E2-C (Sign flips en GPTQ):* ¿Por qué en sub-2-bit (`{-s, 0, +s}`) entre un *20 % y un 30 %* de los pesos terminan con signo distinto al de _Round-to-Nearest_ (`RTN`)?
 ]
 
 #solucion-box[
-  - *Sol. E2-A:* $q = [0, 2, 1, 0, 2] arrow.r b_"base3" = 27(2) + 9(1) + 2 = 65$. Escalado: $floor((65 times 256 + 242)/243) = 69$. Decodificación: `69*3=207 -> >>8 = 0 (-1)`, `207*3=621 -> 2 (+1) rem 109`, `109*3=327 -> 1 (0) rem 71`, `71*3=213 -> 0 (-1)`, `213*3=639 -> 2 (+1)`. Cero divisiones.
-  - *Sol. E2-B:* FHT consume $1024 times 10 = 10240$ sumas/restas frente a $2 times 1024^2 = 2097152$ ops de la GEMV (`~0.49%` del cómputo), perfectamente amortizable en registros / *shared memory*.
+  - *Sol. E2-A:* $q = [0, 2, 1, 0, 2] arrow.r b_"base3" = 27(2) + 9(1) + 2 = 65$ (en orden LSB-first sería `177`). Escalado: $floor((65 times 256 + 242)/243) = 69$. Decodificación: `69*3=207 -> >>8 = 0 (-1)`, `207*3=621 -> 2 (+1) rem 109`, `109*3=327 -> 1 (0) rem 71`, `71*3=213 -> 0 (-1)`, `213*3=639 -> 2 (+1)`. Cero divisiones.
+  - *Sol. E2-B:* $tilde(x) tilde(W)^T = (x H)(W H)^T = x (H H^T) W^T = x I W^T = x W^T$ (en Hadamard de Sylvester normalizada, $H = H^T = H^(-1)$). FHT consume $1024 times 10 = 10240$ sumas/restas frente a $2 times 1024^2 = 2097152$ ops de la GEMV (`~0.49%` del cómputo), perfectamente amortizable en registros / *shared memory* (`10` pasadas de mariposas) sin lecturas extra a DRAM.
+  - *Sol. E2-C:* Con solo 3 niveles discretos, cuantizar un peso cercano a un umbral genera un error grande $delta_j = w_j - hat(w)_j$. GPTQ actualiza las columnas restantes proporcionalmente a $-delta_j [H^(-1)]_(j, k>j) / [H^(-1)]_(j j)$ según su correlación en $X^T X$; pesos originalmente pequeños cerca de $0$ o con signo opuesto cruzan el umbral de redondeo para cancelar el error acumulado de canales vecinos de mayor importancia.
 ]
 
 #fuentes-box[

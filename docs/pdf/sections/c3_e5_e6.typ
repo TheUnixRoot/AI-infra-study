@@ -2,6 +2,12 @@
 
 = Curso 3 · Módulos E5–E6: Servidor `< 8 W`, *LogFit-Edge*, Dossier UMA y Bonus QAT
 
+#pill("[MOB]") #pill("[LOC-PC]", col: teal) #pill("[LOC-AND] API 24/7 < 8W", col: amber) #pill("[AGENT]", col: purple)
+
+*Objetivo (`H5` + `H6`):* Convertir la investigación sub-2-bit en infraestructura doméstica útil (`< 8 W`, coste eléctrico mínimo), medir el reparto heterogéneo *LogFit-Edge* CPU+GPU, cerrar el puente histórico con `TheUnixRoot/Logfit` y redactar el dossier de 1 página para *Rafael Asenjo (HPAC/UMA)* — más el experimento bonus opcional `E6` (QAT `STE` + destilación KL).
+
+*Hilo conductor:* TFG original `TheUnixRoot/Logfit` (_scheduler_ heterogéneo CPU+GPU con `oneTBB`) $arrow.r$ _LogFit-Edge_ (E5.2: CPU NEON para PLE/_embeddings_/_draft_ + GPU Vulkan _zero-copy_ para el `GEMV` ternario) $arrow.r$ API doméstica 24/7 (E5.1: `llama-server` compatible con OpenAI en el móvil, 3–8 W) y dossier de 1 página HPAC/UMA (E5.4: `Qwen3.5-2B` y `Gemma 4 E2B`, `mWh/tok` y kernels Vulkan/CUDA). En paralelo, el bonus `E6` parte del modelo PTQ+FHT de `E3` (Colab T4, 0 €): QAT con STE sobre pesos latentes FP32, 1M–5M tokens de KL frente a F16 (salto tipo Bonsai 2.5).
+
 #block-banner(
   "E5–E6",
   "Despliegue Doméstico 24/7, Reparto Heterogéneo LogFit-Edge y Bonus QAT STE+KL",
@@ -41,7 +47,7 @@
 )
 
 #practica-box(title: "Sprints E5.1–E5.4 (Hito H5)")[
-  - *E5.1 `[LOC-AND]`:* Configurar `deploy/local_server.sh` con `llama-server` + modelo ganador + KV `q4_0` en LAN como endpoint OpenAI; medir vatios sostenidos y calcular factura en `€/año`.
+  - *E5.1 `[LOC-AND]`:* Configurar `deploy/local_server.sh` con `llama-server` + modelo ganador (`Bonsai 2 2B` o `Gemma 4 E2B Ternary`) + KV `q4_0` en LAN como endpoint OpenAI para resúmenes y asistente de terminal; medir vatios sostenidos y calcular factura en `€/año` (`Potencia_kW × horas/año × tarifa_€/kWh`).
   - *E5.2 `[LOC-PC]`+`[LOC-AND]`:* Experimento *LogFit-Edge*: comparar `tok/s` y `mWh/token` ejecutando todo en GPU vs dejar embeddings/`PLE`/capas concretas o *draft* MTP en CPU NEON/`x86`, trazando la curva de cruce por longitud de prompt.
   - *E5.3 `[MOB]`+`[LOC-PC]`:* Actualizar el `README.md` de `TheUnixRoot/Logfit` (3 párrafos sobre `oneTBB` + contexto TFG + enlace a `edge-ternary-lab`).
   - *E5.4 `[MOB]`:* Redactar `docs/04_dossier_uma.md` (exactamente 1 página): cuello de botella de memoria/`mWh/tok`, resultados reales `Qwen3.5-2B` y `Gemma 4 E2B` y contribución en kernels Vulkan/CUDA.
@@ -64,6 +70,13 @@
   - *Destilación KL con Adafactor + Gradient Checkpointing:* Permite entrenar `1M–5M` tokens sobre `Gemma 4 E2B` dentro de los `16 GB` gratuitos de una `T4` minimizando $D_"KL"(P_"FP16" parallel P_"QAT")$ y midiendo cuánto sube la validez de JSON / *Tool Calling*.
 ]
 
+#practica-box(title: "Sprints E6.1–E6.3 (Hito H6, solo tras completar E3)")[
+  Comprobar empíricamente en GPU gratuita (*Colab / Kaggle T4 16 GB*) cómo PrismML cierra la brecha entre PTQ puro (`Bonsai 2`) y QAT agéntico (`Bonsai 2.5`):
+  - *E6.1 `[MOB]`:* Por qué los pesos latentes en QAT ternario deben permanecer en *FP32* (evitar _underflow_ de actualizaciones pequeñas en Adam/Adafactor al cruzar umbrales de cuantización) y cómo vigilar el % de *code flips* (pesos que cambian entre `{-1, 0, +1}` por paso).
+  - *E6.2 `[AGENT]`:* Implementar `TernaryLinearG128` con _Straight-Through Estimator_ (`STE`) y pérdida $D_"KL"(P_"FP16" parallel P_"QAT")$ respecto al profesor congelado, corriendo `1M–5M` tokens sobre `Gemma 4 E2B` con Adafactor y _gradient checkpointing_.
+  - *E6.3 `[LOC-PC]`:* Medir antes vs. después la `KLD` y la tasa de éxito en JSON / _Tool Calling_.
+]
+
 #ejercicio-box[
   *Ejercicio E5-A (Factura eléctrica 24/7):* Compara un nodo móvil (`2.0 W` medios 24/7; `5–7 W` bajo carga) frente a un PC antiguo (`75 W` medios 24/7) durante 8,760 h/año a `0.18 €/kWh`.
 
@@ -71,8 +84,8 @@
 ]
 
 #solucion-box[
-  - *Sol. E5-A:* Móvil: $0.002 times 8760 times 0.18 = 3.15 "€/año"$ (`~0.26 €/mes`); PC torre: $0.075 times 8760 times 0.18 = 118.26 "€/año"$ (*37.5x* más caro en electricidad).
-  - *Sol. E6-A:* En `BF16` el incremento $10^(-6)$ es menor que el medio ULP alrededor de $0.5$ (`0.0039/2`), por lo que $w + Delta w$ se redondea a $w$ y el peso nunca cruza el umbral ternario. En `FP32` se acumula sin pérdida; los *code flips* miden qué fracción de pesos cambia de símbolo `{-1, 0, +1}` en cada paso para verificar convergencia sin oscilación.
+  - *Sol. E5-A:* Móvil (`2.0 W` medios 24/7, `5–7 W` bajo inferencia): $0.002 "kW" times 8760 "h" = 17.52 "kWh/año"$, $times 0.18 = 3.15 "€/año"$ (`~0.26 €/mes`, prácticamente cero); PC torre: $0.075 times 8760 times 0.18 = 118.26 "€/año"$ (*37.5x* más caro en electricidad).
+  - *Sol. E6-A:* En `BF16` el incremento $10^(-6)$ es menor que el medio ULP alrededor de $0.5$ (`0.0039/2`), por lo que $w + Delta w$ se redondea a $w$ y el peso nunca cruza el umbral ternario (en `BF16`, 7 bits de mantisa, el menor incremento representable cerca de $w = 0.5$ es $tilde.op 0.0039$, mientras que $Delta w = eta dot g approx 10^(-4) dot 10^(-2) = 10^(-6)$). En `FP32` ($epsilon approx 1.19 times 10^(-7)$) se acumulan miles de micro-pasos hasta cruzar el umbral. En `FP32` se acumula sin pérdida; los *code flips* miden qué fracción de pesos cambia de símbolo `{-1, 0, +1}` en cada paso para verificar convergencia sin oscilación: si es demasiado alta (`> 5%` en fases tardías) el entrenamiento oscila sin estabilizar la rotación/escala; si cae a `0%` demasiado pronto, el _learning rate_ es insuficiente para corregir los errores del `PTQ`.
 ]
 
 #fuentes-box[
