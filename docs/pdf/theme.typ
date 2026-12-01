@@ -21,8 +21,12 @@
 #let bg-red = rgb("#FEF2F2")
 #let border-gray = rgb("#CBD5E1")
 
-#let master-setup(title: "", subtitle: "", edition: "Edición Máster", doc) = {
-  set document(title: title, author: "AI Infra & Agentic MLOps Study")
+// Destino: PDF ("paged") o web ("html", exportación HTML nativa de Typst, `--features html`).
+// Cada componente visual tiene dos ramas: la del PDF es la de siempre; la de la web emite HTML semántico con
+// clases que estiliza docs/stylesheets/typst.css (y las admoniciones de MkDocs Material).
+#let html-el(tag, cls, body) = html.elem(tag, attrs: (class: cls), body)
+
+#let _paged-setup(title, edition, doc) = {
   set page(
     paper: "a4",
     margin: (top: 2.1cm, bottom: 1.9cm, left: 1.65cm, right: 1.65cm),
@@ -102,7 +106,20 @@
   doc
 }
 
-#let cover-page(badge-text, title, subtitle, summary, cards) = {
+#let master-setup(title: "", subtitle: "", edition: "Edición Máster", doc) = {
+  set document(title: title, author: "AI Infra & Agentic MLOps Study")
+  set text(lang: "es")
+  context if target() == "html" { doc } else { _paged-setup(title, edition, doc) }
+}
+
+// Página web generada desde una sección suelta (tools/typst_web.py la envuelve con esto).
+#let web-setup(doc) = {
+  set text(lang: "es")
+  set heading(numbering: none)
+  doc
+}
+
+#let _cover-paged(badge-text, title, subtitle, summary, cards) = {
   page(margin: (top: 1.6cm, bottom: 1.6cm, left: 1.8cm, right: 1.8cm))[
     #block(width: 100%, fill: navy, inset: 18pt, radius: 6pt)[
       #text(fill: rgb("#5EEAD4"), weight: "bold", size: 9pt, tracking: 0.8pt)[#upper(badge-text)]
@@ -151,7 +168,22 @@
   ]
 }
 
-#let block-banner(code, title, alignment, duration, body) = {
+#let cover-page(badge-text, title, subtitle, summary, cards) = context {
+  if target() == "html" {
+    html-el("div", "typst-cover", {
+      html-el("p", "typst-cover-badge", badge-text)
+      html-el("p", "typst-cover-title", title)
+      html-el("p", "typst-cover-subtitle", subtitle)
+      html-el("div", "typst-cover-summary", summary)
+      html-el("div", "typst-cards", cards.map(c => html-el("div", "typst-card", {
+        html-el("p", "typst-card-title", c.title)
+        c.body
+      })).join())
+    })
+  } else { _cover-paged(badge-text, title, subtitle, summary, cards) }
+}
+
+#let _banner-paged(code, title, alignment, duration, body) = {
   block(
     width: 100%,
     fill: bg-navy,
@@ -175,7 +207,23 @@
   ]
 }
 
-#let pill(label, col: navy) = box(
+#let block-banner(code, title, alignment, duration, body) = context {
+  if target() == "html" {
+    html-el("div", "typst-banner", {
+      html-el("p", "typst-banner-head", {
+        html-el("span", "typst-banner-code", code)
+        [ ]
+        html-el("strong", "typst-banner-title", title)
+        [ ]
+        html-el("span", "typst-banner-duration", duration)
+      })
+      html-el("p", "typst-banner-align", [*Alineación:* #alignment])
+      html-el("div", "typst-banner-body", body)
+    })
+  } else { _banner-paged(code, title, alignment, duration, body) }
+}
+
+#let _pill-paged(label, col) = box(
   fill: col.lighten(88%),
   stroke: 0.5pt + col,
   inset: (x: 4.5pt, y: 1.5pt),
@@ -183,7 +231,11 @@
   text(fill: col, weight: "bold", size: 7.5pt)[#label],
 )
 
-#let unit-header(id, title, mode, deps, unlocks, infra, done) = {
+#let pill(label, col: navy) = context {
+  if target() == "html" { html-el("span", "typst-pill", label) } else { _pill-paged(label, col) }
+}
+
+#let _unit-paged(id, title, mode, deps, unlocks, infra, done) = {
   block(
     width: 100%,
     fill: bg-light,
@@ -211,7 +263,25 @@
   ]
 }
 
-#let callout(title, bg, accent, body) = {
+#let unit-header(id, title, mode, deps, unlocks, infra, done) = context {
+  if target() == "html" {
+    html-el("div", "typst-unit", {
+      html-el("p", "typst-unit-head", {
+        html-el("strong", "typst-unit-title", [#id · #title])
+        [ ]
+        html-el("span", "typst-unit-mode", mode)
+      })
+      html-el("ul", "typst-unit-meta", {
+        html.elem("li")[*Depende de:* #deps]
+        html.elem("li")[*Desbloquea:* #unlocks]
+        html.elem("li")[*Infraestructura:* #infra]
+        html.elem("li")[*Criterio Done:* #done]
+      })
+    })
+  } else { _unit-paged(id, title, mode, deps, unlocks, infra, done) }
+}
+
+#let _callout-paged(title, bg, accent, body) = {
   block(
     width: 100%,
     fill: bg,
@@ -227,12 +297,64 @@
   ]
 }
 
-#let concepto-clave(title: "Profundización Teórica y Arquitectura", body) = callout(title, bg-light, navy, body)
-#let practica-box(title: "Práctica Guiada de Laboratorio", body) = callout(title, bg-teal, teal, body)
-#let ejercicio-box(title: "Ejercicios de Unidad (Cálculo y Diagnóstico)", body) = callout(title, bg-amber, amber, body)
-#let solucion-box(title: "Solucionario y Criterios de Evaluación del Bloque", body) = callout(title, bg-purple, purple, body)
-#let fuentes-box(title: "Fuentes Primarias y Bibliografía del Bloque", body) = callout(title, bg-light, slate, body)
-#let alerta-box(title: "Nota Crítica de Ingeniería", body) = callout(title, bg-red, crimson, body)
+// `kind` = tipo de admonición de MkDocs Material en la web (note, info, tip, success, question, warning, danger,
+// example, quote, abstract).
+#let callout(title, bg, accent, body, kind: "note") = context {
+  if target() == "html" {
+    html-el("div", "admonition " + kind, {
+      html-el("p", "admonition-title", title)
+      body
+    })
+  } else { _callout-paged(title, bg, accent, body) }
+}
+
+#let concepto-clave(title: "Profundización Teórica y Arquitectura", body) = callout(title, bg-light, navy, body, kind: "info")
+#let practica-box(title: "Práctica Guiada de Laboratorio", body) = callout(title, bg-teal, teal, body, kind: "example")
+#let ejercicio-box(title: "Ejercicios de Unidad (Cálculo y Diagnóstico)", body) = callout(title, bg-amber, amber, body, kind: "question")
+#let solucion-box(title: "Solucionario y Criterios de Evaluación del Bloque", body) = callout(title, bg-purple, purple, body, kind: "success")
+#let fuentes-box(title: "Fuentes Primarias y Bibliografía del Bloque", body) = callout(title, bg-light, slate, body, kind: "quote")
+#let alerta-box(title: "Nota Crítica de Ingeniería", body) = callout(title, bg-red, crimson, body, kind: "danger")
+
+// Admonición genérica (equivale a `!!! kind "título"` de Material). Colores del PDF según el tipo.
+#let _kind-colors = (
+  note: (bg-navy, navy), info: (bg-light, navy), abstract: (bg-light, navy), tip: (bg-teal, teal),
+  success: (bg-teal, teal), example: (bg-teal, teal), question: (bg-amber, amber), warning: (bg-amber, amber),
+  danger: (bg-red, crimson), failure: (bg-red, crimson), bug: (bg-red, crimson), quote: (bg-light, slate),
+)
+#let admonicion(kind, title, body) = {
+  let (bg, accent) = _kind-colors.at(kind, default: (bg-light, navy))
+  callout(title, bg, accent, body, kind: kind)
+}
+
+// Pregunta de autoevaluación con respuesta plegable en la web (`??? question` de Material). En el PDF,
+// la respuesta va a continuación, en un recuadro.
+#let pregunta(q, body) = context {
+  if target() == "html" {
+    html.elem("details", attrs: (class: "question"), {
+      html.elem("summary", q)
+      body
+    })
+  } else {
+    _callout-paged([Pregunta · #q], bg-amber, amber, body)
+  }
+}
+
+// Marcador de práctica: el temario NO copia el README de un laboratorio (es código vivo con su `run.sh`).
+// - PDF: recuadro con el enlace al fichero real del repositorio.
+// - Web: tools/typst_web.py sustituye el marcador por el contenido real de `path` (Markdown del repo).
+// Úsalo siempre al nivel superior del documento (no dentro de otro recuadro).
+#let repo-url = "https://github.com/TheUnixRoot/AI-infra-study/blob/main/"
+#let practica(path, title: none, estado: none) = context {
+  let t = if title == none { raw(path) } else { title }
+  if target() == "html" {
+    html.elem("div", attrs: (class: "typst-practica", "data-src": path))[Práctica: #t (#link(repo-url + path)[ver en el repositorio])]
+  } else {
+    _callout-paged([Práctica del repositorio · #t], bg-teal, teal, [
+      El enunciado completo, el código y el `run.sh` viven en #link(repo-url + path)[#raw(path)]
+      #if estado != none [ · Estado: #estado]. La web del campus incrusta ese documento en esta posición.
+    ])
+  }
+}
 
 #let styled-table(columns: auto, headers: (), rows: ()) = {
   set text(size: 8.3pt)
@@ -242,7 +364,7 @@
     inset: 5.5pt,
     stroke: 0.45pt + border-gray,
     fill: (x, y) => if y == 0 { navy } else if calc.odd(y) { white } else { bg-light },
-    ..headers.map(h => text(fill: white, weight: "bold")[#h]),
+    table.header(..headers.map(h => text(fill: white, weight: "bold")[#h])),
     ..rows.flatten(),
   )
 }
@@ -250,7 +372,7 @@
 // -----------------------------------------------------------------------------
 // Primitivas vectoriales para Infografías (coordenadas explícitas en pt)
 // -----------------------------------------------------------------------------
-#let infografia(title, caption, height: 170pt, body) = {
+#let _infografia-paged(title, caption, height, body) = {
   figure(
     block(
       width: 100%,
@@ -268,6 +390,22 @@
     ],
     caption: text(size: 8.2pt, fill: muted)[#caption],
   )
+}
+
+// En la web la infografía se renderiza como SVG (html.frame) con el ancho útil de una página A4.
+#let infografia(title, caption, height: 170pt, body) = context {
+  if target() == "html" {
+    figure(
+      html.frame(block(width: 17.7cm, fill: white, stroke: 0.6pt + border-gray, radius: 5pt, inset: 8pt)[
+        #block(width: 100%, fill: navy, inset: (x: 8pt, y: 4pt), radius: 3pt)[
+          #text(fill: white, weight: "bold", size: 8.8pt)[INFOGRAFÍA · #title]
+        ]
+        #v(5pt)
+        #box(width: 100%, height: height, clip: true, body)
+      ]),
+      caption: caption,
+    )
+  } else { _infografia-paged(title, caption, height, body) }
 }
 
 #let diag-node(x, y, w, h, title, sub: none, fill: bg-navy, col: navy) = {

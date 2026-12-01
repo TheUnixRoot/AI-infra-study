@@ -1,0 +1,87 @@
+# Fuente única del temario: Typst. tools/typst_web.py genera desde aquí los PDF y las páginas del sitio.
+# Las páginas generadas NO se versionan (el build falla si existen como ficheros). Para cambiar el temario,
+# edita los .typ de docs/pdf/ y, si es una página nueva, añádela como [[page]].
+
+[typst]
+version = "0.15.0"   # la exportación HTML es beta: fija la versión (pages.yml instala esta misma)
+
+[[pdf]]
+src = "docs/pdf/master_ai_infra_y_mlops.typ"
+out = "docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf"
+
+[[pdf]]
+src = "docs/pdf/curso1_ai_infra.typ"
+out = "docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf"
+
+[[pdf]]
+src = "docs/pdf/curso2_agentic_mlops.typ"
+out = "docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf"
+
+[[pdf]]
+src = "docs/pdf/curso3_edge_ai.typ"
+out = "docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf"
+
+# [[page]]: src = sección Typst, out = ruta de la página en el sitio (la que usa `nav` de mkdocs.yml).
+
+[guard]
+# Carpetas/ficheros cuyo Markdown es temario y debe salir de Typst.
+content_dirs = [
+  "docs/campus",
+  "docs/temario",
+  "ai_infra_bootcamp/README.md",
+  "ai_infra_bootcamp/00_study_guides_mobile",
+  "ai_infra_bootcamp/07_system_design_nebius",
+  "ai_infra_bootcamp/08_career_packaging",
+]
+# Páginas-aplicación (JavaScript del campus), no son temario: se quedan en Markdown.
+app_pages = [
+  "docs/campus/bootcamp/gym.md",
+  "docs/campus/progreso.md",
+]
+# PENDIENTE de migrar a Typst. Esta lista debe quedar vacía; cada fase de la migración la reduce.
+keep_markdown = [
+  "ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals.md",
+  "ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl.md",
+  "ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md",
+  "ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md",
+  "ai_infra_bootcamp/00_study_guides_mobile/05_linux_networking_sre_cheatsheet.md",
+  "ai_infra_bootcamp/00_study_guides_mobile/06_interview_cheat_numbers.md",
+  "ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform.md",
+  "ai_infra_bootcamp/00_study_guides_mobile/08_multitenancy_isolation_cost.md",
+  "ai_infra_bootcamp/07_system_design_nebius/README.md",
+  "ai_infra_bootcamp/07_system_design_nebius/sd_01_multitenant_llm_serving.md",
+  "ai_infra_bootcamp/07_system_design_nebius/sd_02_gpu_cluster_scheduler.md",
+  "ai_infra_bootcamp/07_system_design_nebius/sd_03_gpu_health_remediation.md",
+  "ai_infra_bootcamp/07_system_design_nebius/sd_04_distributed_checkpoint_storage.md",
+  "ai_infra_bootcamp/07_system_design_nebius/sd_05_self_service_training_platform.md",
+  "ai_infra_bootcamp/08_career_packaging/CV_AI_INFRA_BULLETS.md",
+  "ai_infra_bootcamp/08_career_packaging/LOGFIT_README_DRAFT.md",
+  "ai_infra_bootcamp/08_career_packaging/PLATFORM_ROLE_PREP.md",
+  "ai_infra_bootcamp/08_career_packaging/README.md",
+  "ai_infra_bootcamp/README.md",
+  "docs/campus/biblioteca-pdf.md",
+  "docs/campus/curso1/b1-arquitectura-cuda.md",
+  "docs/campus/curso1/b2-motores-kv-cache.md",
+  "docs/campus/curso1/b3-cuantizacion-pareto.md",
+  "docs/campus/curso1/b4-paralelismo-moe-nccl.md",
+  "docs/campus/curso1/b5-cluster-benchmarking.md",
+  "docs/campus/curso1/index.md",
+  "docs/campus/curso2/b1-databricks-mlflow-uc.md",
+  "docs/campus/curso2/b2-evals-rag-observabilidad.md",
+  "docs/campus/curso2/b3-serving-gitops-crossplane.md",
+  "docs/campus/curso2/b4-sre-slos-multiregion.md",
+  "docs/campus/curso2/index.md",
+  "docs/campus/curso3/e0-e1-infra-baseline.md",
+  "docs/campus/curso3/e2-ptq-hadamard-gptq.md",
+  "docs/campus/curso3/e3-gemma4-evals-pareto.md",
+  "docs/campus/curso3/e4-kernels-cuda-vulkan.md",
+  "docs/campus/curso3/e5-e6-edge-server-logfit-qat.md",
+  "docs/campus/curso3/index.md",
+  "docs/campus/index.md",
+  "docs/campus/tronco-comun.md",
+  "docs/temario/00-master-playbook.md",
+  "docs/temario/01-agentic-mlops-playbook.md",
+  "docs/temario/02-tronco-comun-y-itinerarios.md",
+  "docs/temario/03-edge-ai-ternary-playbook.md",
+  "docs/temario/04-plan-de-estudios-master.md",
+]

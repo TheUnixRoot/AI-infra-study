@@ -35,3 +35,6 @@ b3_2_gemma4_edge/.build/
 b3_2_gemma4_edge/.cache_meta/
 b3_2_gemma4_edge/.tmp/
 b3_2_gemma4_edge/logits/
+
+# PDF del temario: se generan desde docs/pdf/*.typ en el build (tools/typst_web.py), no se versionan
+docs/pdf/*.pdf

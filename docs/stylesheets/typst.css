@@ -1,0 +1,29 @@
+/* Componentes del tema Typst (docs/pdf/theme.typ) en la web. Las páginas del temario se generan con la
+   exportación HTML nativa de Typst (tools/typst_web.py); estas clases replican el diseño del PDF. */
+.typst-content figure { margin: 1.2em 0; text-align: center; }
+.typst-content figure > svg { max-width: 100%; height: auto !important; width: 100% !important; }
+.typst-content figcaption { font-size: .78rem; color: var(--md-default-fg-color--light); margin-top: .4em; }
+.typst-content table { display: block; overflow-x: auto; border-collapse: collapse; font-size: .74rem; }
+.typst-content table th, .typst-content table thead td { background: #0F2942; color: #fff; }
+.typst-content td, .typst-content th { border: 1px solid var(--md-default-fg-color--lightest); padding: .35em .6em; vertical-align: top; }
+.typst-content pre { overflow-x: auto; }
+.typst-cover { background: #0F2942; color: #fff; border-radius: .4rem; padding: 1.2rem; margin: 1rem 0; }
+.typst-cover-badge { color: #5EEAD4; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: .7rem; margin: 0; }
+.typst-cover-title { font-size: 1.4rem; font-weight: 700; margin: .3rem 0; }
+.typst-cover-subtitle { color: #CBD5E1; margin: 0 0 .8rem; }
+.typst-cover-summary { background: rgba(255,255,255,.06); border-radius: .3rem; padding: .7rem; }
+.typst-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .6rem; margin-top: .8rem; }
+.typst-card { background: rgba(255,255,255,.08); border-top: 3px solid #5EEAD4; border-radius: .3rem; padding: .6rem; font-size: .8rem; }
+.typst-card-title { font-weight: 700; margin: 0 0 .3rem; }
+.typst-banner, .typst-unit { border: 1px solid var(--md-default-fg-color--lightest); border-left: 4px solid #0F2942;
+  border-radius: .3rem; padding: .6rem .8rem; margin: .8rem 0; background: var(--md-code-bg-color); }
+.typst-unit { border-left-color: #0D9488; }
+.typst-banner-head, .typst-unit-head { margin: 0 0 .3rem; display: flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; }
+.typst-banner-code { background: #0F2942; color: #fff; border-radius: .2rem; padding: .05rem .4rem; font-weight: 700; }
+.typst-banner-duration, .typst-unit-mode { color: var(--md-default-fg-color--light); font-size: .75rem; margin-left: auto; }
+.typst-unit-mode { color: #0D9488; font-weight: 700; }
+.typst-banner-align { font-size: .78rem; margin: 0 0 .3rem; }
+.typst-unit-meta { font-size: .78rem; margin: 0; }
+.typst-pill { border: 1px solid currentColor; border-radius: .2rem; padding: 0 .3rem; font-size: .7rem; font-weight: 700; color: #0F2942; }
+[data-md-color-scheme="slate"] .typst-pill { color: #5EEAD4; }
+[data-md-color-scheme="slate"] .typst-content figure > svg { background: #fff; border-radius: .3rem; }

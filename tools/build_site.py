@@ -51,6 +51,11 @@ for rel in files:
 print(f"[site] {n} ficheros copiados a {SRC.name}/")
 sys.path.insert(0, str(ROOT / "tools"))
 import gym_web  # noqa: E402
+import typst_web  # noqa: E402
 
+try:  # temario (páginas y PDF) desde la fuente única Typst; falla si hay divergencia
+    typst_web.build(ROOT, SRC)
+except typst_web.TypstError as exc:
+    sys.exit(f"[site] {exc}")
 gym_web.build(ROOT, SRC)
 sys.exit(subprocess.call([sys.executable, "-m", "mkdocs", "build", "--strict" if "--strict" in sys.argv else "-q"], cwd=ROOT))

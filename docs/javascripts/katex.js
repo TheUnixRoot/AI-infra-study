@@ -6,7 +6,7 @@ document$.subscribe(() => {
       { left: "\\(", right: "\\)", display: false },
       { left: "\\[", right: "\\]", display: true }
     ],
-    ignoredClasses: ["no-math"],
+    ignoredClasses: ["no-math", "typst-content"],
     throwOnError: false
   });
 });

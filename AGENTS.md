@@ -152,6 +152,15 @@ pip install -r tools/requirements-site.txt
 python tools/build_site.py --strict     # prueba local, resultado en site/
 ```
 
+**Fuente única del temario: Typst.** Todo el temario (plan de estudios, tronco, cursos, guías, cuadernos de diseño, material de
+carrera) se escribe en `docs/pdf/*.typ`. `tools/typst_web.py` (lo llama `build_site.py`) compila desde ahí los **PDF** y las **páginas
+del sitio** con la exportación HTML nativa de Typst (`--features html`, versión fijada en `docs/pdf/web.toml` y en `pages.yml`).
+Las páginas generadas no se versionan ni se editan; los PDF tampoco se versionan. Las prácticas (labs, Gym, *fire drills*) siguen
+siendo código + README: en Typst van como marcador `#practica("ruta/README.md")`, que la web sustituye por el documento real.
+El build **falla** si una página generada existe como fichero o si queda Markdown de temario fuera de Typst
+(`[guard]` de `web.toml`). Para añadir una página: sección `.typ` + entrada `[[page]]` en `web.toml` + `nav` de `mkdocs.yml`.
+Requiere `typst` 0.15.0 en el PATH (o `TYPST=<ruta>`).
+
 Despliegue: workflow `.github/workflows/pages.yml` en cada push a `main` (único workflow permitido; sin coste en repos públicos).
 Activar una vez en *Settings → Pages → Build and deployment → Source: GitHub Actions*. Para que una página salga en el menú, añádela a `nav` en `mkdocs.yml`.
 

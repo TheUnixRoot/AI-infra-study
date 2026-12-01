@@ -6,10 +6,10 @@ Plataforma de aprendizaje técnico de nivel Máster con **tres itinerarios sobre
 
 - 🎓 **Plan de Estudios (Máster): módulos, asignaturas y fuente canónica de cada tema:** [Plan de Estudios](docs/temario/04-plan-de-estudios-master.md) — M0 Nivelación · M1 Tronco · M2–M4 Especialidades (Cursos 1–3) · M5 Practicum (Bootcamp) · TFM
 - 🧭 **Tronco Común (6 Pilares + Lo Común vs. Lo Específico):** [Portal interactivo](docs/campus/tronco-comun.md) · [Matriz comparativa](docs/temario/02-tronco-comun-y-itinerarios.md)
-- ⚙️ **Curso 1 · AI Infrastructure & GPU Systems:** [Portal Curso 1](docs/campus/curso1/index.md) · [Playbook maestro](docs/temario/00-master-playbook.md) · [PDF Curso 1](docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf)
-- 🤖 **Curso 2 · Enterprise MLOps & Agentic Platform:** [Portal Curso 2](docs/campus/curso2/index.md) · [Playbook maestro](docs/temario/01-agentic-mlops-playbook.md) · [PDF Curso 2](docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf)
-- 📱 **Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables (`B3-Edge`, 0 €):** [Portal Curso 3](docs/campus/curso3/index.md) · [Playbook maestro](docs/temario/03-edge-ai-ternary-playbook.md) · [PDF Curso 3](docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf)
-- 📚 **Biblioteca PDF Unificada (Tronco + 3 Cursos):** [Volumen Máster Unificado](docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) · [Centro PDF y fuentes Typst](docs/campus/biblioteca-pdf.md)
+- ⚙️ **Curso 1 · AI Infrastructure & GPU Systems:** [Portal Curso 1](docs/campus/curso1/index.md) · [Playbook maestro](docs/temario/00-master-playbook.md) · [PDF Curso 1](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf)
+- 🤖 **Curso 2 · Enterprise MLOps & Agentic Platform:** [Portal Curso 2](docs/campus/curso2/index.md) · [Playbook maestro](docs/temario/01-agentic-mlops-playbook.md) · [PDF Curso 2](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf)
+- 📱 **Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables (`B3-Edge`, 0 €):** [Portal Curso 3](docs/campus/curso3/index.md) · [Playbook maestro](docs/temario/03-edge-ai-ternary-playbook.md) · [PDF Curso 3](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf)
+- 📚 **Biblioteca PDF Unificada (Tronco + 3 Cursos):** [Volumen Máster Unificado](https://theunixroot.github.io/AI-infra-study/docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) · [Centro PDF y fuentes Typst](docs/campus/biblioteca-pdf.md)
 - 🏋️ **Practicum · Bootcamp de entrevistas AI Infra:** [Plan del Bootcamp](ai_infra_bootcamp/README.md) · [Coding Gym en vivo](docs/campus/bootcamp/gym.md)
 - 📊 **Resultados medidos de las prácticas:** [Informe de resultados](INFORME_RESULTADOS.md) · 🐳 [`Dockerfile`](Dockerfile) · 🤖 [`AGENTS.md`](AGENTS.md)
 
@@ -127,10 +127,10 @@ Ediciones autocontenidas con infografías vectoriales, temario extendido, ejerci
 
 | Edición | Fuente Typst | PDF Compilado |
 | :--- | :--- | :--- |
-| **Volumen Máster Unificado** (Tronco Común + Curso 1 + Curso 2 + Curso 3) | [`master_ai_infra_y_mlops.typ`](docs/pdf/master_ai_infra_y_mlops.typ) | [`Master_AI_Infra_y_Agentic_MLOps.pdf`](docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) |
-| **Curso 1:** AI Infrastructure, GPU Systems & Inference Engines | [`curso1_ai_infra.typ`](docs/pdf/curso1_ai_infra.typ) | [`Curso_1_AI_Infrastructure_GPU.pdf`](docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf) |
-| **Curso 2:** Enterprise MLOps & Agentic Platform Engineering | [`curso2_agentic_mlops.typ`](docs/pdf/curso2_agentic_mlops.typ) | [`Curso_2_Agentic_Platform_MLOps.pdf`](docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf) |
-| **Curso 3:** Edge-AI Sub-2-Bit, Kernels Portables & Réplica PrismML | [`curso3_edge_ai.typ`](docs/pdf/curso3_edge_ai.typ) | [`Curso_3_Edge_AI_Sub2Bit_Kernels.pdf`](docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf) |
+| **Volumen Máster Unificado** (Tronco Común + Curso 1 + Curso 2 + Curso 3) | [`master_ai_infra_y_mlops.typ`](docs/pdf/master_ai_infra_y_mlops.typ) | [`Master_AI_Infra_y_Agentic_MLOps.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) |
+| **Curso 1:** AI Infrastructure, GPU Systems & Inference Engines | [`curso1_ai_infra.typ`](docs/pdf/curso1_ai_infra.typ) | [`Curso_1_AI_Infrastructure_GPU.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf) |
+| **Curso 2:** Enterprise MLOps & Agentic Platform Engineering | [`curso2_agentic_mlops.typ`](docs/pdf/curso2_agentic_mlops.typ) | [`Curso_2_Agentic_Platform_MLOps.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf) |
+| **Curso 3:** Edge-AI Sub-2-Bit, Kernels Portables & Réplica PrismML | [`curso3_edge_ai.typ`](docs/pdf/curso3_edge_ai.typ) | [`Curso_3_Edge_AI_Sub2Bit_Kernels.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf) |
 
 ## Resultados medidos (GTX 1050)
 
@@ -170,7 +170,7 @@ con `sudo shutdown -h +90`.
 ```
 ├── docs/campus/           # Campus Virtual web (Tronco Común, Curso 1, Curso 2, Curso 3, Biblioteca PDF, Progreso)
 ├── docs/temario/          # Temario Markdown (Master Playbooks C1/C2/C3 y Tronco Común)
-├── docs/pdf/              # Manuales Máster en Typst (.typ) y PDF compilados (.pdf)
+├── docs/pdf/              # Fuente única del temario en Typst (.typ); PDF y web se generan en el build
 ├── b1_1_strides/          # B1.1 strides, .contiguous() y baseline clone()
 ├── b1_2_cuda_gemm/        # B1.2 CUDA C++ (GEMM 32x32/16x16, warp online softmax)
 ├── b1_3_profiling/        # B1.3 antipatrones y nsys

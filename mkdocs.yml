@@ -150,4 +150,6 @@ extra_javascript:
 extra_css:
   - docs/stylesheets/campus.css
   - docs/stylesheets/gym.css
+  - docs/stylesheets/typst.css
+  - docs/stylesheets/typst-math.css
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css
