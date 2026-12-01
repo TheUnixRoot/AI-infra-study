@@ -4,7 +4,7 @@
 
 #block-banner(
   "E4",
-  "GEMV Ternario __dp4a (sm_61), Fast Hadamard 1024 y Compute Shaders Vulkan",
+  "GEMV Ternario `__dp4a` (`sm_61`), Fast Hadamard 1024 y Compute Shaders Vulkan",
   "Extensión B3-Edge + Puente HPAC/UMA: de CUDA Pascal a Vulkan portátil (GTX 1050 + Android)",
   "7 sprints de 20m (H4)",
 )[

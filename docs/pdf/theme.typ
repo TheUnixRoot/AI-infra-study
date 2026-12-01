@@ -208,6 +208,8 @@
 }
 
 #let block-banner(code, title, alignment, duration, body) = context {
+  // Los títulos llegan como texto: se interpretan como markup para que `código` y *negrita* se rendericen.
+  let title = if type(title) == str { eval(title, mode: "markup") } else { title }
   if target() == "html" {
     html-el("div", "typst-banner", {
       html-el("p", "typst-banner-head", {
@@ -412,6 +414,7 @@
         #box(width: 100%, height: height, clip: true, body)
       ]),
       caption: caption,
+      kind: image,
     )
   } else { _infografia-paged(title, caption, height, body) }
 }
