@@ -3,6 +3,9 @@
 
 = Curso 1 · Bloque 1: Arquitectura GPU, CUDA C++ y Profiling (`CHAT-B1`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso1/b1-arquitectura-cuda-extendido.md")[Curso 1 · B1 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC] GTX 1050", col: teal) #pill("[PREP] → [CLD] L4", col: amber)
 
 *Objetivo del Bloque:* Demostrar por primera vez con mediciones reales dónde está limitado un kernel (*cómputo*, *ancho de banda DRAM/HBM*, *latencia de lanzamiento CPU* o *sincronización CPU-GPU*).

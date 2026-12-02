@@ -25,6 +25,10 @@ out = "docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf"
 src = "docs/pdf/curso3_edge_ai.typ"
 out = "docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf"
 
+[[pdf]]
+src = "docs/pdf/edicion_extendida.typ"
+out = "docs/pdf/Edicion_Extendida_AI_Infra.pdf"
+
 # [[page]]: src = sección Typst, out = ruta de la página en el sitio (la que usa `nav` de mkdocs.yml).
 
 # Máster: plan, campus, biblioteca y Practicum
@@ -233,3 +237,63 @@ keep_markdown = []
 [[page]]
 src = "docs/pdf/sections/00_bibliografia.typ"
 out = "docs/temario/05-bibliografia.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/00_tronco_comun_ext.typ"
+out = "docs/campus/tronco-comun-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c1_b1_ext.typ"
+out = "docs/campus/curso1/b1-arquitectura-cuda-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c1_b2_ext.typ"
+out = "docs/campus/curso1/b2-motores-kv-cache-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c1_b3_ext.typ"
+out = "docs/campus/curso1/b3-cuantizacion-pareto-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c1_b4_ext.typ"
+out = "docs/campus/curso1/b4-paralelismo-moe-nccl-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c1_b5_ext.typ"
+out = "docs/campus/curso1/b5-cluster-benchmarking-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c2_b1_ext.typ"
+out = "docs/campus/curso2/b1-databricks-mlflow-uc-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c2_b2_ext.typ"
+out = "docs/campus/curso2/b2-evals-rag-observabilidad-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c2_b3_ext.typ"
+out = "docs/campus/curso2/b3-serving-gitops-crossplane-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c2_b4_ext.typ"
+out = "docs/campus/curso2/b4-sre-slos-multiregion-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c3_e0_e1_ext.typ"
+out = "docs/campus/curso3/e0-e1-infra-baseline-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c3_e2_ext.typ"
+out = "docs/campus/curso3/e2-ptq-hadamard-gptq-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c3_e3_ext.typ"
+out = "docs/campus/curso3/e3-gemma4-evals-pareto-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c3_e4_ext.typ"
+out = "docs/campus/curso3/e4-kernels-cuda-vulkan-extendido.md"
+
+[[page]]
+src = "docs/pdf/sections/ext/c3_e5_e6_ext.typ"
+out = "docs/campus/curso3/e5-e6-edge-server-logfit-qat-extendido.md"

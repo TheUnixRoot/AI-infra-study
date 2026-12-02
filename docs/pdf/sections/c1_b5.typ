@@ -3,6 +3,9 @@
 
 = Curso 1 · Bloque 5: Benchmarking Científico y Cluster Acceptance (`CHAT-B5`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso1/b5-cluster-benchmarking-extendido.md")[Curso 1 · B5 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC]", col: teal) #pill("[PREP]", col: amber) #pill("[CLD] Cloud-5", col: purple)
 
 *Objetivo del Bloque:* Garantizar aceptación física de clústeres GPU recién entregados (`dcgmi`, errores ECC/Xid, *burn-in* térmico y de energía), calcular `MFU` real y operar GPU en Kubernetes con aislamiento (`MIG`) y arranque rápido.

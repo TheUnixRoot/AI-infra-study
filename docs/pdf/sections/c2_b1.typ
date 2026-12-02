@@ -2,6 +2,9 @@
 
 = Curso 2 · Bloque 1: Databricks, MLflow y Gobernanza por Diseño (`CHAT-B1`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso2/b1-databricks-mlflow-uc-extendido.md")[Curso 2 · B1 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC] Docker + MLflow", col: teal) #pill("[LAB] Databricks Free/Trial", col: purple)
 
 *Objetivo del Bloque:* Dominar la arquitectura *Databricks Data Intelligence Platform* frente a *Kubernetes/Seldon*, implantar promoción inmutable `dev -> test -> prod` con *MLflow 3* (`LoggedModel`, aliases y provenance) y automatizar cumplimiento normativo con *Unity Catalog* (_Governance-by-Design_).

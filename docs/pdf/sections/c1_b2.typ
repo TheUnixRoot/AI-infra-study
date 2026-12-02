@@ -3,6 +3,9 @@
 
 = Curso 1 · Bloque 2: Motores de Inferencia, KV-Cache y Cargas Agénticas (`CHAT-B2`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso1/b2-motores-kv-cache-extendido.md")[Curso 1 · B2 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC] kv_calc", col: teal) #pill("[PREP] B2.2", col: amber) #pill("[CLD] L40S/H100", col: purple)
 
 *Objetivo del Bloque:* Dimensionar capacidad exacta de *KV-Cache* (`GQA`/`MLA`), comparar `vLLM` vs `SGLang` bajo carga agéntica real (prefijos compartidos + gramáticas JSON) y entender el desacople *Prefill-Decode* (*PDD*).

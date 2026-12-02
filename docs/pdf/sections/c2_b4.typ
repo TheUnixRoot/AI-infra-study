@@ -2,6 +2,9 @@
 
 = Curso 2 · Bloque 4: Enterprise SRE, Multi-Cloud y Portfolio (`CHAT-B4`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso2/b4-sre-slos-multiregion-extendido.md")[Curso 2 · B4 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC] Runbooks + GameDay", col: teal)
 
 *Objetivo del Bloque:* Definir SLIs/SLOs significativos para sistemas no deterministas, dirigir un simulacro real de incidente (_GameDay_ + _Post-Mortem blameless_) y diseñar topologías multi-región UE con soberanía de datos y _graceful degradation_.

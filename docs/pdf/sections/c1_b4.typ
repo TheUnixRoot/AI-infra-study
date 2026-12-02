@@ -3,6 +3,9 @@
 
 = Curso 1 · Bloque 4: Inferencia Distribuida, MoE, PDD y Redes (`CHAT-B4`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso1/b4-paralelismo-moe-nccl-extendido.md")[Curso 1 · B4 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[PREP]", col: amber) #pill("[CLD] 2x–8x H100", col: purple)
 
 *Objetivo del Bloque:* Escalar modelos que no caben en una GPU o que exigen baja latencia distribuyendo capas, tensores o expertos (`TP/PP/DP/EP`) sin ahogarse en comunicaciones colectivas `NCCL`.

@@ -2,6 +2,9 @@
 
 = Tronco Común: Lo Común, Lo Específico y Tres Itinerarios
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/tronco-comun-extendido.md")[Tronco Común · Edición extendida].])
+
+
 Partiendo de un perfil *Senior DevOps / SRE* (Kubernetes, CI/CD, IaC en AWS/Azure, gestión de secretos/identidades, SLOs y Prometheus/Grafana) junto con base en sistemas C++/CUDA (`LogFit` y bloque local `B1.1`–`B2.1`), los tres itinerarios evitan duplicar fundamentos y concentran el esfuerzo en cerrar brechas específicas de *inferencia y plataformas de IA* sobre un *Tronco Común de 6 pilares* (~35–40 % transversal).
 
 #admonicion("abstract", [Dentro del Máster: Módulo 1 · Tronco Común])[

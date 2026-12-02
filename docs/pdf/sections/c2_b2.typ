@@ -2,6 +2,9 @@
 
 = Curso 2 · Bloque 2: Evaluación Agéntica, RAG y Telemetría FinOps (`CHAT-B2`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso2/b2-evals-rag-observabilidad-extendido.md")[Curso 2 · B2 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC] Python + OpenSearch + Prometheus", col: teal)
 
 *Objetivo del Bloque:* Sustituir las pruebas manuales por evaluación automática de *trayectorias agénticas* (`mlflow.genai.evaluate()`), aislar fallos de _Retrieval_ frente a _Generation_ en RAG y proteger costes/latencia con *OpenTelemetry + Circuit Breakers FinOps*.

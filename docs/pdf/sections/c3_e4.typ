@@ -3,6 +3,9 @@
 
 = Curso 3 · Módulo E4: Kernels Portables CUDA (`sm_61`) y Vulkan Compute (GLSL)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso3/e4-kernels-cuda-vulkan-extendido.md")[Curso 3 · E4 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC-PC] nvcc + nsys + glslc", col: teal) #pill("[LOC-AND] Vulkan Zero-Copy", col: amber) #pill("[AGENT]", col: purple)
 
 *Objetivo (`H4`):* Pasar de usuario de motores a *ingeniero de kernels portables*, implementando `GEMV` ternario `g128` y `FHT 1024` primero en CUDA Pascal (`sm_61` con *`__dp4a`*) y después en *Vulkan Compute (GLSL/SPIR-V)* ejecutando exactamente el mismo shader en la GTX 1050 y en la GPU Adreno/Mali de tu móvil.

@@ -3,6 +3,9 @@
 
 = Curso 1 · Bloque 3: Cuantización, Speculative Decoding y Pareto (`CHAT-B3`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso1/b3-cuantizacion-pareto-extendido.md")[Curso 1 · B3 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[PREP]", col: amber) #pill("[CLD] L40S / H100", col: purple)
 
 *Objetivo del Bloque:* Multiplicar throughput y reducir `$/1M tokens` mediante FP8/AWQ/NVFP4 y decodificación especulativa, demostrando con evaluaciones objetivas que no se degrada el *tool-calling*.

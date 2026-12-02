@@ -2,6 +2,9 @@
 
 = Curso 3 · Módulos E5–E6: Servidor `< 8 W`, *LogFit-Edge*, Dossier UMA y Bonus QAT
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso3/e5-e6-edge-server-logfit-qat-extendido.md")[Curso 3 · E5–E6 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC-PC]", col: teal) #pill("[LOC-AND] API 24/7 < 8W", col: amber) #pill("[AGENT]", col: purple)
 
 *Objetivo (`H5` + `H6`):* Convertir la investigación sub-2-bit en infraestructura doméstica útil (`< 8 W`, coste eléctrico mínimo), medir el reparto heterogéneo *LogFit-Edge* CPU+GPU, cerrar el puente histórico con `TheUnixRoot/Logfit` y redactar el dossier de 1 página para *Rafael Asenjo (HPAC/UMA)* — más el experimento bonus opcional `E6` (QAT `STE` + destilación KL).

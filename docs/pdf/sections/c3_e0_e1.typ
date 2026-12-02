@@ -2,6 +2,9 @@
 
 = Curso 3 · Módulos E0–E1: Infraestructura Edge, Telemetría `mWh/token` y Línea Base
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso3/e0-e1-infra-baseline-extendido.md")[Curso 3 · E0–E1 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC-PC] GTX 1050", col: teal) #pill("[LOC-AND] Termux + sysfs", col: amber) #pill("[AGENT]", col: purple)
 
 *Objetivo (`H0` + `H1`):* Compilar `llama.cpp` _upstream_ (`b11556+`, Hadamard) y el fork `PrismML-llama.cpp` (`PTQ1_0`/`PQ2_0`) en PC y Android, calibrar un medidor físico fiable de *`mWh/token`*, y establecer el suelo (`TQ1_0` _naive_) y el techo real (`Bonsai 2 2B`) sobre `Qwen3.5-2B`.

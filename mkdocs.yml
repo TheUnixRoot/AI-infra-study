@@ -59,6 +59,7 @@ nav:
       - "M0.2 · Coding Gym en vivo (38 problemas)": docs/campus/bootcamp/gym.md
       - "M0.2 · Coding Gym: CLI y uso local": ai_infra_bootcamp/01_coding_gym/README.md
       - "M0.3 · Método: micro-sprints y Tronco": docs/campus/tronco-comun.md
+      - "Tronco Común · Edición extendida": docs/campus/tronco-comun-extendido.md
   - "M1 · Tronco Común":
       - "Mapa comparativo de itinerarios": docs/temario/02-tronco-comun-y-itinerarios.md
       - "TC1 · Lab B1.1 Roofline, strides y .contiguous()": b1_1_strides/README.md
@@ -69,14 +70,19 @@ nav:
   - "M2 · Esp. A · AI Infra":
       - Portal de la Especialidad A: docs/campus/curso1/index.md
       - "B1 · GPU, CUDA C++ y Profiling (TC1 + A1)": docs/campus/curso1/b1-arquitectura-cuda.md
+      - "Curso 1 · B1 · Edición extendida": docs/campus/curso1/b1-arquitectura-cuda-extendido.md
       - "A1 · Lab B1.2 CUDA C++ (GEMM y Softmax)": b1_2_cuda_gemm/README.md
       - "B2 · Motores, KV-Cache y Agentes (TC2 + A2)": docs/campus/curso1/b2-motores-kv-cache.md
+      - "Curso 1 · B2 · Edición extendida": docs/campus/curso1/b2-motores-kv-cache-extendido.md
       - "A2 · Lab B2.2 vLLM vs SGLang (+ kit cloud)": b2_2_vllm_vs_sglang/README.md
       - "B3 · Cuantización y SpecDecode (A3 + TC3)": docs/campus/curso1/b3-cuantizacion-pareto.md
+      - "Curso 1 · B3 · Edición extendida": docs/campus/curso1/b3-cuantizacion-pareto-extendido.md
       - "B4 · Paralelismo, MoE y NCCL (A4)": docs/campus/curso1/b4-paralelismo-moe-nccl.md
+      - "Curso 1 · B4 · Edición extendida": docs/campus/curso1/b4-paralelismo-moe-nccl-extendido.md
       - "A4 · Lab B4.4 nccl-tests (kit cloud)": b4_4_nccl_tests/README.md
       - "A4 · Ficha: paralelismo distribuido y NCCL": ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl.md
       - "B5 · Benchmarking y Clústeres (TC3 + A5)": docs/campus/curso1/b5-cluster-benchmarking.md
+      - "Curso 1 · B5 · Edición extendida": docs/campus/curso1/b5-cluster-benchmarking-extendido.md
       - "A5 · Lab B5.4 Kubernetes GPU (KWOK + Kueue + DCGM)": b5_4_k8s_gpu_lab/README.md
       - "A5 · Lab B5.4 · 6 ejercicios": b5_4_k8s_gpu_lab/LAB_EXERCISES.md
       - "A5 · Lab Slurm (GPUs simuladas)": b5_5_slurm_lab/README.md
@@ -91,19 +97,28 @@ nav:
   - "M3 · Esp. B · MLOps":
       - Portal de la Especialidad B: docs/campus/curso2/index.md
       - "B1 · Databricks, MLflow 3 y Unity Catalog": docs/campus/curso2/b1-databricks-mlflow-uc.md
+      - "Curso 2 · B1 · Edición extendida": docs/campus/curso2/b1-databricks-mlflow-uc-extendido.md
       - "B2 · Evals, RAG Health y OTel/FinOps (B2 + TC4)": docs/campus/curso2/b2-evals-rag-observabilidad.md
+      - "Curso 2 · B2 · Edición extendida": docs/campus/curso2/b2-evals-rag-observabilidad-extendido.md
       - "B3 · Seldon, Istio, ArgoCD y Crossplane": docs/campus/curso2/b3-serving-gitops-crossplane.md
+      - "Curso 2 · B3 · Edición extendida": docs/campus/curso2/b3-serving-gitops-crossplane-extendido.md
       - "B4 · SRE SLOs, GameDay y Multi-Región (TC4 + B4)": docs/campus/curso2/b4-sre-slos-multiregion.md
+      - "Curso 2 · B4 · Edición extendida": docs/campus/curso2/b4-sre-slos-multiregion-extendido.md
       - Playbook Maestro (Curso 2): docs/temario/01-agentic-mlops-playbook.md
   - "M4 · Esp. C · Edge-AI":
       - Portal de la Especialidad C: docs/campus/curso3/index.md
       - E0–E1 · Infra, mWh/tok y Baseline: docs/campus/curso3/e0-e1-infra-baseline.md
+      - "Curso 3 · E0–E1 · Edición extendida": docs/campus/curso3/e0-e1-infra-baseline-extendido.md
       - E2 · Packing, Hadamard y GPTQ CPU: docs/campus/curso3/e2-ptq-hadamard-gptq.md
+      - "Curso 3 · E2 · Edición extendida": docs/campus/curso3/e2-ptq-hadamard-gptq-extendido.md
       - "C2 · Lab B3.1b Hadamard y Bonsai 2": b3_1_hadamard_bonsai/README.md
       - "E3 · Gemma 4 E2B y Calidad Real (caso de TC3)": docs/campus/curso3/e3-gemma4-evals-pareto.md
+      - "Curso 3 · E3 · Edición extendida": docs/campus/curso3/e3-gemma4-evals-pareto-extendido.md
       - "C2 · Lab B3.1c Gemma 4 E2B ternario (resultado negativo)": b3_2_gemma4_edge/README.md
       - E4 · Kernels CUDA sm_61 y Vulkan: docs/campus/curso3/e4-kernels-cuda-vulkan.md
+      - "Curso 3 · E4 · Edición extendida": docs/campus/curso3/e4-kernels-cuda-vulkan-extendido.md
       - E5–E6 · Casa <8W, UMA y Bonus QAT: docs/campus/curso3/e5-e6-edge-server-logfit-qat.md
+      - "Curso 3 · E5–E6 · Edición extendida": docs/campus/curso3/e5-e6-edge-server-logfit-qat-extendido.md
       - Playbook Maestro (Curso 3): docs/temario/03-edge-ai-ternary-playbook.md
   - "M5 · Practicum":
       - "Mapa y Plan de Navidades (14 días)": ai_infra_bootcamp/README.md

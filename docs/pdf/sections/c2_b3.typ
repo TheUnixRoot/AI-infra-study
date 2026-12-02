@@ -2,6 +2,9 @@
 
 = Curso 2 · Bloque 3: Serving Cloud-Native, GitOps y Golden Paths (`CHAT-B3`)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso2/b3-serving-gitops-crossplane-extendido.md")[Curso 2 · B3 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC] Kind + Knative + Istio + Argo + Crossplane", col: teal)
 
 *Objetivo del Bloque:* Construir la capa de ejecución cloud-native y GitOps en Kubernetes: _serving_ con *Seldon Core v2* / *Knative* (autoscaling por concurrencia), despliegue progresivo *Istio + Argo Rollouts* con auto-rollback y abstracción de plataforma con *Crossplane*.

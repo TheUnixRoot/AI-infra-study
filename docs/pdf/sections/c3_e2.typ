@@ -3,6 +3,9 @@
 
 = Curso 3 · Módulo E2: Matemáticas y PTQ Sub-2-Bit (Base-3, Hadamard y GPTQ)
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso3/e2-ptq-hadamard-gptq-extendido.md")[Curso 3 · E2 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC-PC] CPU 16GB+ RAM", col: teal) #pill("[AGENT]", col: purple)
 
 *Objetivo (`H2`):* Comprender e implementar en Python CPU capa a capa (`< 10 GB` RAM) las tres piezas matemáticas que evitan el colapso de calidad por debajo de 2 bits —_bit-packing_ ternario, rotación ortogonal *Fast Hadamard Transform (`FHT`)* y compensación Hessiana *GPTQ*— replicando `Bonsai 2` sobre `Qwen3.5-2B`.

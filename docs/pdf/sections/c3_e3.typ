@@ -3,6 +3,9 @@
 
 = Curso 3 · Módulo E3: Portabilidad a Gemma 4 E2B y Calidad Real
 
+#admonicion("abstract", "Resumen del bloque", [Esta es la versión resumen (micro-sprints de 20 min). Para estudiarlo a fondo, leerlo o escucharlo, ve a la #web-link("docs/campus/curso3/e3-gemma4-evals-pareto-extendido.md")[Curso 3 · E3 · Edición extendida].])
+
+
 #pill("[MOB]") #pill("[LOC-PC] CPU + GTX 1050", col: teal) #pill("[LOC-AND] Termux KV q4_0", col: amber) #pill("[AGENT]", col: purple)
 
 #admonicion("failure", [Resultado real de este módulo (ejecutado): negativo])[
