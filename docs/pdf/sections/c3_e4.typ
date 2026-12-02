@@ -1,4 +1,5 @@
 #import "../theme.typ": *
+#import "../biblio.typ": lecturas
 
 = Curso 3 · Módulo E4: Kernels Portables CUDA (`sm_61`) y Vulkan Compute (GLSL)
 
@@ -91,3 +92,5 @@
   2. Khronos GLSL Subgroup Extensions (`GL_KHR_shader_subgroup`): `https://github.com/KhronosGroup/GLSL`
   3. `llama.cpp` `ggml-vulkan`: `https://github.com/ggml-org/llama.cpp/tree/master/ggml/src/ggml-vulkan`
 ]
+
+#lecturas("roofline", "pmpp", "llmc")

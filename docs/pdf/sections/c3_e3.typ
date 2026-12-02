@@ -1,4 +1,5 @@
 #import "../theme.typ": *
+#import "../biblio.typ": lecturas
 
 = Curso 3 · Módulo E3: Portabilidad a Gemma 4 E2B y Calidad Real
 
@@ -84,3 +85,5 @@
   1. EleutherAI `lm-evaluation-harness`: `https://github.com/EleutherAI/lm-evaluation-harness`
   2. `llama.cpp` KV-Cache Quantization (`-ctk q4_0 -ctv q4_0`): `https://github.com/ggml-org/llama.cpp`
 ]
+
+#lecturas("precision", "bitnet", "efficientqat")

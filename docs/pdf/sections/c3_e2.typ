@@ -1,4 +1,5 @@
 #import "../theme.typ": *
+#import "../biblio.typ": lecturas
 
 = Curso 3 · Módulo E2: Matemáticas y PTQ Sub-2-Bit (Base-3, Hadamard y GPTQ)
 
@@ -92,3 +93,5 @@
   2. Ashkboos et al. — *QuaRot: Outlier-Free Inference via Hadamard*: `https://arxiv.org/abs/2404.00456`
   3. `llama.cpp` `ggml-quants.c` (`block_tq1_0` / `block_tq2_0`): `https://github.com/ggml-org/llama.cpp`
 ]
+
+#lecturas("circuits", "gersho", "obs", "llmint8", "gptq", "quip", "quipsharp", "quarot", "spinquant")

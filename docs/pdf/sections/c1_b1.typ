@@ -1,4 +1,5 @@
 #import "../theme.typ": *
+#import "../biblio.typ": lecturas
 
 = Curso 1 · Bloque 1: Arquitectura GPU, CUDA C++ y Profiling (`CHAT-B1`)
 
@@ -212,3 +213,5 @@
   5. NVIDIA Nsight Systems & Nsight Compute Guides: `https://docs.nvidia.com/nsight-systems/` · `https://docs.nvidia.com/nsight-compute/`
   6. OpenAI Triton Official Tutorials: `https://triton-lang.org/main/getting-started/tutorials/`
 ]
+
+#lecturas("roofline", "pmpp", "caqa", "udl", "llmc", "flash")

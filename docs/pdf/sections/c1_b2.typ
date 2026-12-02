@@ -1,4 +1,5 @@
 #import "../theme.typ": *
+#import "../biblio.typ": lecturas
 
 = Curso 1 · Bloque 2: Motores de Inferencia, KV-Cache y Cargas Agénticas (`CHAT-B2`)
 
@@ -183,3 +184,5 @@ Ejecutar la calculadora (100 % offline): `cd b2_1_kv_cache && ./run.sh`.
   5. NVIDIA Dynamo, AIPerf, AIConfigurator & TensorRT-LLM: `https://github.com/ai-dynamo/dynamo` · `https://docs.nvidia.com/dynamo/` · `https://nvidia.github.io/TensorRT-LLM/`
   6. XGrammar: `https://xgrammar.mlc.ai/docs/`
 ]
+
+#lecturas("attention", "paged", "orca", "sglang", "distserve", "splitwise", "flash2", "flash3", "scalingbook", "udl")

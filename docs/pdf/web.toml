@@ -229,3 +229,7 @@ app_pages = [
 ]
 # PENDIENTE de migrar a Typst (la migración terminó: debe seguir vacía).
 keep_markdown = []
+
+[[page]]
+src = "docs/pdf/sections/00_bibliografia.typ"
+out = "docs/temario/05-bibliografia.md"

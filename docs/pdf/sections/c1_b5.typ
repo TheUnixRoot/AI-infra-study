@@ -1,4 +1,5 @@
 #import "../theme.typ": *
+#import "../biblio.typ": lecturas
 
 = Curso 1 · Bloque 5: Benchmarking Científico y Cluster Acceptance (`CHAT-B5`)
 
@@ -173,3 +174,5 @@ Para mitigar *cold starts* (de minutos al descargar `70 GB` desde HF/S3) tambié
   5. NVIDIA MIG User Guide: `https://docs.nvidia.com/datacenter/tesla/mig-user-guide/`
   6. MLPerf & Stas Bekman — *ML Engineering*: `https://github.com/stas00/ml-engineering`
 ]
+
+#lecturas("llama3", "kaplan", "chinchilla")

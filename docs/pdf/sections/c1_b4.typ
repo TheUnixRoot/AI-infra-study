@@ -1,4 +1,5 @@
 #import "../theme.typ": *
+#import "../biblio.typ": lecturas
 
 = Curso 1 · Bloque 4: Inferencia Distribuida, MoE, PDD y Redes (`CHAT-B4`)
 
@@ -169,3 +170,5 @@
   6. Megatron-Core Parallelism Guide: `https://docs.nvidia.com/megatron-core/developer-guide/latest/`
   7. LMCache Docs: `https://docs.lmcache.ai/`
 ]
+
+#lecturas("megatron", "zero", "gpipe", "switch", "gshard", "deepseekv3", "scalingbook")

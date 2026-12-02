@@ -48,6 +48,7 @@ nav:
   - Campus:
       - Inicio y Mapa General: README.md
       - "Plan de Estudios (Máster): módulos y asignaturas": docs/temario/04-plan-de-estudios-master.md
+      - "Bibliografía canónica del máster": docs/temario/05-bibliografia.md
       - Tour del Campus y Rutas de Estudio: docs/campus/index.md
       - Mi Progreso y Handover (20 min): docs/campus/progreso.md
       - Biblioteca PDF y Fuentes Typst: docs/campus/biblioteca-pdf.md

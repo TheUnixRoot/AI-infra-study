@@ -1,4 +1,5 @@
 #import "../theme.typ": *
+#import "../biblio.typ": lecturas
 
 = Curso 1 · Bloque 3: Cuantización, Speculative Decoding y Pareto (`CHAT-B3`)
 
@@ -165,3 +166,5 @@
   4. Hugging Face — *Assisted Generation / Speculative Decoding*: `https://huggingface.co/blog/assisted-generation`
   5. EleutherAI `lm-evaluation-harness` & EvalPlus: `https://github.com/EleutherAI/lm-evaluation-harness` · `https://github.com/evalplus/evalplus`
 ]
+
+#lecturas("circuits", "gersho", "llmint8", "gptq", "quipsharp", "quarot", "awq", "smoothquant", "fp8", "precision", "specdec")

@@ -56,6 +56,9 @@
 
 #pagebreak(weak: true)
 #include "sections/00_plan_estudios.typ"
+
+#pagebreak(weak: true)
+#include "sections/00_bibliografia.typ"
 #pagebreak(weak: true)
 #include "sections/00_campus.typ"
 
