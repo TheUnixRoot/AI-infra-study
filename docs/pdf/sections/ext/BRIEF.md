@@ -27,5 +27,5 @@ Te dan un identificador de bloque `<id>` (p. ej. `c1_b1`). Tu trabajo es **solo*
    Termina con `#lecturas("clave1", "clave2", ...)` usando claves que existan en `biblio.typ`.
 5. **Comprueba** que compila: `cd docs/pdf && typst compile edicion_extendida.typ /d/tmp/ext.pdf` (sin errores) y
    `cd /d/APPS/AI-infra-study && .venv/Scripts/python.exe tools/build_site.py --strict` (debe terminar sin "Aborted").
-6. **Commit y push** solo de tu fichero: `git add docs/pdf/sections/ext/<id>_ext.typ && git commit -m "docs(extended): <id> extended edition" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git pull --rebase -q && git push -q origin main`.
+6. **No hagas commit ni push**: el agente coordinador lo hace al recibir tu informe.
 7. Informa: número de palabras (`wc -w`), unidades cubiertas, referencias citadas y cualquier dato que hayas dejado fuera por dudas.
