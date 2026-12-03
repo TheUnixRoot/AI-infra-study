@@ -1,34 +1,39 @@
-# Programa de Investigación Autónoma (`research_chatroom` · GEMV Ternario PyTorch+CUDA `sm_61`)
+# Programa de Investigación Autónoma (`research_chatroom` · GEMV `PQ2_0 + Q8_1 + __dp4a` sobre `sm_61`)
 
 > **SOLO EDITABLE POR HUMANOS.** El Worker y el Auditor leen este archivo como contrato inmutable de la sesión.
 
 ## 1. Objetivo y métrica única
 
-- **Archivo objetivo (`--target-file`):** `b1_2_cuda_gemm/ternary_gemv_torch.py`
+- **Objetivo:** superar al kernel campeón `mul_mat_vec_pq2_0_ordered` de `ArtyomITA/bonsai2-ternary-pascal` (nuestro baseline actual, ~440 GFLOP/s medios) sobre las dimensiones exactas de **Ternary-Bonsai-2-4B (`PQ2_0`)** en **GTX 1050 (`sm_61`)**.
+- **Archivo objetivo (`--target-file`):** `b1_2_cuda_gemm/pq2_gemv_kernel.cu`
 - **Firma obligatoria (no cambiar):**
-  `def ternary_gemv(W_packed: torch.Tensor, scales: torch.Tensor, x: torch.Tensor) -> torch.Tensor:`
-- **Semántica exacta:**
-  - `W_packed`: `[M, K // 16]` `torch.int32` en CUDA, 16 pesos de 2 bits por palabra (LSB primero): `00 -> 0.0`, `01 -> +1.0`, `10 -> -1.0`, `11 -> 0.0`.
-  - `scales`: `[M, K // 128]` `torch.float32` en CUDA (una escala por cada grupo de 128 pesos consecutivos).
-  - `x`: `[K]` `torch.float32` en CUDA; devuelve `y` `[M]` `torch.float32` en CUDA.
-- **Métrica física principal:** `GFLOP/s` efectivos medios en `(4096x2048)` y `(2048x4096)` (`higher_is_better: true`).
-- **Quality gate obligatorio:** `max_abs_err <= 1e-2` frente a referencia FP64 en `(4096x2048)`, `(2048x4096)` y `(1025x2048)`.
+  `extern "C" void launch_pq2_gemv_q8(const void * vx, const void * vy, float * dst, int M, int K, cudaStream_t stream);`
+- **Semántica exacta (compatible 1:1 con `llama.cpp` / `bin-prism-pascal`):**
+  - `vx`: `[M, K / 128]` `block_pq2_0` (34 bytes/bloque: `half d` seguido de `uint8_t qs[32]`). Cada `c ∈ {0,1,2,3}` es un chunk de 32 elementos en `qs + c*8` (`w0` = elems `0..15`, `w1` = elems `16..31`, bits `2*k..2*k+1`).
+  - `vy`: formato `GGML_CUDA_Q8_1_PQ2` para 1 columna: primero `K` bytes `int8_t` (permutados por grupos de 16 para emparejar con `(word >> 2k) & 0x03030303u`), y después en `vy + K` el array de `(K / 32)` `half2` con `(d8, int16_t qs_sum)` donde `qs_sum = __half_as_short(__high2half(ds))`.
+  - Producto por bloque: `sum(d2 * d8 * (sumi - qs_sum))`, donde `sumi` usa `__dp4a((w >> 2k) & 0x03030303u, a)`.
+  - `K` es múltiplo de `128`, `M` puede no ser múltiplo de `16` (se evalúa también `M = 4097`).
+- **Métrica física principal:** `GFLOP/s` efectivos medios en las 3 proyecciones de Bonsai-2 4B `(9216x2560)`, `(2560x9216)` y `(2560x4096)` (`higher_is_better: true`).
+- **Quality gate obligatorio:** `max_abs_err <= 1e-3` frente a `mul_mat_vec_pq2_0_ordered` en `(9216x2560)`, `(2560x9216)`, `(2560x4096)` y `(4097x2560)`.
 - **Umbral mínimo de mejora (`--min-gain-pct`):** `2.5 %`.
 
 ## 2. Límites físicos del hardware (GTX 1050 `sm_61`, 2 GB VRAM)
 
-- VRAM total: **2 GB**. Evitar copias gigantes o buffers intermedios innecesarios en FP32 (`[M, K]` FP32 para `4096x2048` son 32 MiB; mejor operar en `int8`/`float16` o por bloques/reducción directa).
-- Arquitectura **Pascal (`sm_61`)**: PyTorch `2.14.1+cu126`, sin `torch.compile`/Triton (`sm_80+`).
+- Arquitectura **Pascal (`sm_61`)**: `5` SMs (`640` CUDA cores), `48 KB` shared memory/SM, ancho de banda DRAM pico `~112 GB/s` (techo real ~80-90 GB/s → ~640-720 GFLOP/s teóricos en `2 bpw`).
+- **Dónde está el cuello del baseline (~440 GFLOP/s = ~55 GB/s):**
+  1. En `mul_mat_vec_pq2_0_ordered`, cada chunk `c` re-lee `blk->d` **4 veces por bloque de 128** (`c >> 2`) y hace `d2[r] * d8 * sumi` en `float` por chunk, además de cargas de 16 bits (`uint16_t qp[0..3]`) con salto por `w = 0..3`.
+  2. `vy` ocupa solo `~2.9 KB` (`K=2560`) a `~10.4 KB` (`K=9216`), cabe entero en `__shared__` memory compartida entre todos los warps del CTA (`int4` / `half2`), o vía `__ldg()`.
+  3. Se puede procesar 1 `block_pq2_0` entero por iteración (4 chunks con el mismo `d2[r]`, factorizando `d2[r]` fuera del bucle de los 4 chunks, o cargas `uint2`/`uint4` de `vx`), cambiar `R` filas/warp (`4`, `6`, `8`) y `warps/block` (`2`, `4`, `8`), o reducir con `split-K` en `__shared__` / menos barreras.
 
 ## 3. Hipótesis físicas permitidas
 
-1. **Vectorizar el desempaquetado sin bucle Python:** usar broadcasting de shifts `arange(0, 32, 2)` en una sola operación o `view(torch.uint8)` (4 pesos por byte) para reducir lanzamientos de kernels de 16 a 1.
-2. **Reducir tráfico de memoria con `x` pre-escalado o reducción por grupo sin materializar `[M, K]` FP32:** multiplicar cada grupo de `128` en `x` antes o reducir sobre la dimensión de grupo `128` con `sum`/`einsum`/`bmm` evitando escribir `[M, K]` FP32 completo a VRAM.
-3. **Aritmética entera / LUT compacta (`uint8` → `int8`/`float32`):** sustituir doble `torch.where` por tabla de búsqueda de 256 entradas (`uint8` → 4 pesos de una vez) o fórmula entera `(code & 1) - (code >> 1)` en `int8`/`float32`.
-4. **Reducir conversiones y copias:** evitar `.reshape(...)` que fuercen `.contiguous()`.
+1. **Factorizar `blk->d` por bloque de 128 y leer el bloque `qs[32]` más ancho (`uint2` / `uint4` / 32-bit):** leer `d2[r]` una vez por cada 4 chunks (`128` pesos), reducir instrucciones de conversión `__half2float` y acumular `d8 * sumi` o `d2 * ...` reduciendo operaciones FP32 dentro del bucle interno.
+2. **Cachear `vy` (`Q8_1_PQ2` + `ds`) en `__shared__` memory por CTA** y aumentar `warps_per_block` (p. ej. `4` u `8` warps/CTA compartiendo `vy` desde shared memory en vez de repetir lecturas L1/L2 por warp).
+3. **Ajustar geometría (`R` filas por warp, `warps_per_block`, unroll / software pipelining de cargas `__ldg`):** probar `R=2, 4, 6, 8`, `64/128/256` hilos/CTA, y precarga de `w0, w1` de la siguiente iteración antes del `__dp4a` para ocultar latencia DRAM en Pascal.
+4. **Alinear/optimizar accesos a `block_pq2_0` (`34 B`)**: minimizar instrucciones de dirección/extracción (`(w >> 2*k) & 0x03030303u` o `lop3`/shifts) y reducir presión de registros para subir la ocupación en `sm_61`.
 
 ## 4. Callejones sin salida prohibidos
 
-- Usar `torch.compile` o Triton (no soportado en `sm_61`).
-- Cachear resultados entre llamadas o especializar ramas para `M=4096`/`2048`/`1025`.
-- Modificar archivos fuera de `b1_2_cuda_gemm/ternary_gemv_torch.py`.
+- Cambiar la firma de `launch_pq2_gemv_q8`, cambiar el formato de `vx` o `vy`, o ignorar el borde `row0 + r >= M` (se prueba `M = 4097`).
+- Relajar `max_abs_err` (> `1e-3`), cachear resultados entre llamadas o especializar ramas para `9216`/`2560`/`4096`.
+- Modificar archivos fuera de `b1_2_cuda_gemm/pq2_gemv_kernel.cu`.
