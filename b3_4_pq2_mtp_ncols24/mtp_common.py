@@ -142,17 +142,19 @@ def wait_for_gpu_temp(max_temp_c: float = MAX_START_TEMP_C, timeout_s: int = 120
 
 
 def resolve_libggml_cuda_path(bin_dir: Path) -> Path:
-    """Encuentra el binario real `libggml-cuda.so*` evitando symlinks POSIX en Windows."""
-    versioned = sorted(
-        (p for p in bin_dir.glob("libggml-cuda.so.*") if not p.is_symlink() and p.is_file()),
+    """Encuentra el binario real `libggml-cuda.so*` evitando reparse-points WSL en Windows."""
+    candidates = sorted(
+        list(bin_dir.glob("libggml-cuda.so.*")) + [bin_dir / "libggml-cuda.so"],
         key=lambda p: len(p.name),
         reverse=True,
     )
-    if versioned:
-        return versioned[0]
-    plain = bin_dir / "libggml-cuda.so"
-    if not plain.is_symlink() and plain.is_file():
-        return plain
+    for cand in candidates:
+        try:
+            with cand.open("rb") as fh:
+                fh.read(4)
+            return cand
+        except OSError:
+            continue
     raise FileNotFoundError(f"No se encontró fichero real libggml-cuda.so* en {bin_dir}")
 
 
