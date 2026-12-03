@@ -22,6 +22,7 @@ from b3_4_pq2_mtp_ncols24.mtp_common import (  # noqa: E402
     compute_sha256,
     has_cuda_or_numeric_error,
     parse_ptxas_stats,
+    resolve_libggml_cuda_path,
     resolve_repo_and_asset_dir,
     run_docker_cmd,
     to_work_path,
@@ -178,12 +179,13 @@ def main() -> int:
         print(json.dumps({"passed": False, "reason": f"GPU ocupada: {active_procs}"}))
         return 1
 
-    lib_so = cand_bin_dir / "libggml-cuda.so"
-    if not lib_so.exists():
-        print(json.dumps({"passed": False, "reason": "Falta .build_mtp/bin/libggml-cuda.so (ejecuta eval_sealed_mtp.py)"}))
+    try:
+        lib_so = resolve_libggml_cuda_path(cand_bin_dir)
+    except FileNotFoundError as exc:
+        print(json.dumps({"passed": False, "reason": str(exc)}))
         return 1
 
-    binary_sha256 = compute_sha256(lib_so.resolve())
+    binary_sha256 = compute_sha256(lib_so)
     cand_bin_w = to_work_path(cand_bin_dir, repo_root)
     stock_bin_w = to_work_path(stock_bin_dir, repo_root)
     model_w = to_work_path(model_path, repo_root)

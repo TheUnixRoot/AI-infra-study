@@ -330,6 +330,7 @@ echo "BENCH_END"
             "microbench_ncols4_gflops": round(float(harness.get("microbench_ncols4_gflops", 0.0)), 4),
             "ptxas_regs": int(build_res.get("ptxas_regs", 0)),
             "ptxas_spills": int(build_res.get("ptxas_spills", 0)),
+            "ptxas_regs_by_ncols": build_res.get("ptxas_regs_by_ncols", {}),
         },
     }
     print(json.dumps(payload, ensure_ascii=False))

@@ -63,13 +63,24 @@ ptxas info    : Compiling entry function '_Z21mul_mat_vec_pq2_0_mtpILi4EEvPKvS1_
 ptxas info    : Function properties for _Z21mul_mat_vec_pq2_0_mtpILi4EEvPKvS1_Pfiiiii
     32 bytes stack frame, 16 bytes spill stores, 24 bytes spill loads
 ptxas info    : Used 68 registers, used 0 barriers, 368 bytes cmem[0]
+ptxas info    : Compiling entry function '_Z21mul_mat_vec_pq2_0_mtpILi8EEvPKvS1_Pfiiiii' for 'sm_61'
+ptxas info    : Used 168 registers, used 0 barriers, 368 bytes cmem[0]
 ptxas info    : Compiling entry function '_Z16unrelated_kernelv' for 'sm_61'
 ptxas info    : Used 96 registers, used 0 barriers, 320 bytes cmem[0]
 """
         stats = mtp_common.parse_ptxas_stats(log, kernel_filter="mul_mat_vec_pq2_0_mtp")
         self.assertEqual(stats["ptxas_regs"], 68)
         self.assertEqual(stats["ptxas_spills"], 40)
+        self.assertEqual(stats["regs_by_ncols"], {"c2": 44, "c4": 68})
         self.assertNotIn("_Z16unrelated_kernelv", stats["per_kernel"])
+
+    def test_resolve_libggml_cuda_path_prefers_versioned_regular_file(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            real = d / "libggml-cuda.so.0.27.0"
+            real.write_bytes(b"elf")
+            found = mtp_common.resolve_libggml_cuda_path(d)
+            self.assertEqual(found, real)
 
     def test_compute_sha256(self) -> None:
         with tempfile.TemporaryDirectory() as td:

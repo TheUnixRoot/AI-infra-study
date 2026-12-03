@@ -141,6 +141,21 @@ def wait_for_gpu_temp(max_temp_c: float = MAX_START_TEMP_C, timeout_s: int = 120
     return temp
 
 
+def resolve_libggml_cuda_path(bin_dir: Path) -> Path:
+    """Encuentra el binario real `libggml-cuda.so*` evitando symlinks POSIX en Windows."""
+    versioned = sorted(
+        (p for p in bin_dir.glob("libggml-cuda.so.*") if not p.is_symlink() and p.is_file()),
+        key=lambda p: len(p.name),
+        reverse=True,
+    )
+    if versioned:
+        return versioned[0]
+    plain = bin_dir / "libggml-cuda.so"
+    if not plain.is_symlink() and plain.is_file():
+        return plain
+    raise FileNotFoundError(f"No se encontró fichero real libggml-cuda.so* en {bin_dir}")
+
+
 def parse_ptxas_stats(log_text: str, kernel_filter: str = "mul_mat_vec_pq2_0_mtp") -> dict[str, Any]:
     """Extrae registros máximos y bytes de spill (`stores + loads`) del log `-Xptxas=-v`."""
     per_kernel: dict[str, dict[str, int]] = {}
@@ -176,12 +191,22 @@ def parse_ptxas_stats(log_text: str, kernel_filter: str = "mul_mat_vec_pq2_0_mtp
             pending_spills = 0
 
     matched = {k: v for k, v in per_kernel.items() if (not kernel_filter) or (kernel_filter in k)}
-    target_map = matched if matched else per_kernel
+    # Prioriza instanciaciones activas de MTP ncols=2..4 (evita que plantillas muertas <5..8> inflen ptxas_regs)
+    mtp_24 = {k: v for k, v in matched.items() if re.search(r"ILi[234]EE", k)}
+    target_map = mtp_24 if mtp_24 else (matched if matched else per_kernel)
     max_regs = max((v["regs"] for v in target_map.values()), default=0)
     total_spills = sum(v["spills"] for v in target_map.values())
+
+    regs_by_ncols: dict[str, int] = {}
+    for col in (2, 3, 4):
+        col_hits = [v["regs"] for k, v in matched.items() if f"ILi{col}EE" in k]
+        if col_hits:
+            regs_by_ncols[f"c{col}"] = max(col_hits)
+
     return {
         "ptxas_regs": max_regs,
         "ptxas_spills": total_spills,
+        "regs_by_ncols": regs_by_ncols,
         "per_kernel": target_map,
     }
 
@@ -291,6 +316,7 @@ echo "LIB_SHA256:$(sha256sum "$LIB_REAL" | awk '{{print $1}}')"
         "binary_sha256": lib_sha,
         "ptxas_regs": ptxas["ptxas_regs"],
         "ptxas_spills": ptxas["ptxas_spills"],
+        "ptxas_regs_by_ncols": ptxas.get("regs_by_ncols", {}),
         "harness": harness_json,
         "log_tail": combined[-2000:],
     }
