@@ -193,7 +193,7 @@ def main() -> int:
         return 1
 
     # 2) Guardia térmica inicial <= 65 °C
-    start_temp = wait_for_gpu_temp(args.max_gpu_temp)
+    start_temp = wait_for_gpu_temp(args.max_gpu_temp, timeout_s=240)
     if start_temp is not None and start_temp > args.max_gpu_temp:
         payload = _fail_payload(
             f"Temperatura GPU inicial demasiado alta: {start_temp} C > {args.max_gpu_temp} C",
@@ -232,11 +232,12 @@ def main() -> int:
     text_w = to_work_path(text_path, repo_root)
     ref_ub3_w = to_work_path(ref_ub3_path, repo_root)
 
-    # 4) Guardia térmica tras compilación (el heatpipe CPU/GPU compartido puede calentar la GPU)
-    post_build_temp = wait_for_gpu_temp(args.max_gpu_temp, timeout_s=180)
-    if post_build_temp is not None and post_build_temp > args.max_gpu_temp:
+    # 4) Guardia térmica tras compilación (espera <= 62 °C para evitar throttling en pp512 por heatpipe compartido)
+    bench_temp_cap = min(float(args.max_gpu_temp), 62.0)
+    post_build_temp = wait_for_gpu_temp(bench_temp_cap, timeout_s=300)
+    if post_build_temp is not None and post_build_temp > bench_temp_cap:
         payload = _fail_payload(
-            f"Temperatura GPU tras compilación demasiado alta: {post_build_temp} C > {args.max_gpu_temp} C",
+            f"Temperatura GPU tras compilación demasiado alta: {post_build_temp} C > {bench_temp_cap} C",
             binary_sha256=build_res["binary_sha256"],
             gpu_temp_c=post_build_temp,
         )
