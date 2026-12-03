@@ -764,6 +764,13 @@ def main(argv: list[str] | None = None) -> int:
     ensure_repo_clean(repo_root, allow_dirty=args.allow_dirty, target_rel=target_rel)
     baseline = run_sealed_eval(args.eval_cmd, repo_root, args.eval_timeout)
     baseline_metric = float(baseline["metric"])
+    if not args.dry_run and not bool(baseline.get("quality_gate")):
+        print(
+            f"ERROR: el baseline falló quality_gate=False (metric={baseline_metric}). "
+            "Revisa Docker/GPU antes de gastar presupuesto.",
+            file=sys.stderr,
+        )
+        return 1
 
     if args.dry_run:
         est_exp = estimate_budget_per_experiment(args.max_experiments, args.max_eur)
