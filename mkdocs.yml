@@ -116,6 +116,7 @@ nav:
       - "Curso 3 · E3 · Edición extendida": docs/campus/curso3/e3-gemma4-evals-pareto-extendido.md
       - "C2 · Lab B3.1c Gemma 4 E2B ternario (resultado negativo)": b3_2_gemma4_edge/README.md
       - "C2 · Lab B3.1d Qwen3.5-4B precisión mixta (0,99 €)": b3_3_qwen35_4b_mix/README.md
+      - "C4 · Lab B3.4 Kernel CUDA sm_61 PQ2_0 MTP (ncols=2..4)": b3_4_pq2_mtp_ncols24/README.md
       - E4 · Kernels CUDA sm_61 y Vulkan: docs/campus/curso3/e4-kernels-cuda-vulkan.md
       - "Curso 3 · E4 · Edición extendida": docs/campus/curso3/e4-kernels-cuda-vulkan-extendido.md
       - E5–E6 · Casa <8W, UMA y Bonus QAT: docs/campus/curso3/e5-e6-edge-server-logfit-qat.md

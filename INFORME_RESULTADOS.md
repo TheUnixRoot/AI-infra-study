@@ -250,7 +250,9 @@ Partiendo de `Qwen3.5-4B-BF16.gguf` (`8023,65 MiB`), el bucle autónomo Worker-A
 
 - **Veredicto:** sin QAT, proteger `attn_v`/`attn_output`/`ssm_out` (`Q4_K`) y las capas extremas de `ffn_down` (`0–6, 25–31` en `IQ3_XXS`) recorta un **`32,5 %` el KLD** (`1860 MiB` VRAM pico en `-c 2048`, `18,58 tok/s`), supera a `Ternary-Bonsai-2-4B` en perplejidad (`15,79` vs `20,06` dev; `9,77` vs `10,35` heldout) y en `KLD dev`, mientras `Bonsai-2-4B` mantiene la ventaja en tamaño (`-232 MiB`), velocidad (`1,73×` / `52,5 tok/s` MTP) y `KLD heldout` (`0,561` vs `0,621`).
 
-## 12. B3.4 (fase 1) — Kernel CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` (`R = 2`) en `Ternary-Bonsai-2-4B`
+## 12. B3.4 — Optimización de kernels CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` en `Ternary-Bonsai-2-4B`
+
+### Fase 1: `ncols = 1` (`R = 2`, decode puro `tg128`)
 
 > Datos archivados: [`artifacts/b3_4_pq2_dp4a_r2_results.json`](artifacts/b3_4_pq2_dp4a_r2_results.json). Bucle microbench `chatroom` (`15` experimentos, **`0,9007 EUR`**) seguido de integración en `PrismML-Eng/llama.cpp` (`43f31f4`, GTX 1050 `sm_61`, `-ngl 99 -fa on`).
 
@@ -258,7 +260,17 @@ Partiendo de `Qwen3.5-4B-BF16.gguf` (`8023,65 MiB`), el bucle autónomo Worker-A
 | :--- | ---: | ---: | ---: | :---: | ---: | :---: |
 | **PrismML stock (`43f31f4`)** | **301,64** | 32,10 | 52,46 | 70,9 % | **1897** | ref (`PPL 16,13`) |
 | **Port Pascal ArtyomITA (`43f31f4+pascal`, `R=4`)** | 253,00 | 41,55 (`+29,4 %`) | 54,93 | 70,5 % | 1849 | `0,0 / -0,0` (`100 %`) |
-| **Chatroom `dp4a` `R=2` (`43f31f4+pascal+chatroom_r2`)** | **301,09** | **49,25 (`+53,4 %`)** | **56,22** *(58,18 en B3.4)* | 70,5 % | 1939 | `0,0 / -0,0` (`100 %`) |
+| **Chatroom `dp4a` `R=2` (`43f31f4+pascal+chatroom_r2`)** | **301,09** | **49,25 (`+53,4 %`)** | **56,22** *(58,50 en arnés B3.4)* | 70,5 % | 1939 | `0,0 / -0,0` (`100 %`) |
 
-- **Qué optimizó el chatroom:** en el microbenchmark aislado sobre formas reales del 4B (`9216×2560`, `2560×9216`, `2560×4096`, `4097×2560`), bajar de `R = 4` (`434,01 GFLOP/s`) a **`R = 2`** filas por warp (`514,71 GFLOP/s`, `+18,6 %`, `max_abs_err = 0,0`) redujo la presión de registros en los 5 SMs de GP107 y llevó `tg128` (`ncols = 1`) de `32,10 → 49,25 tok/s` (`+53,4 %`), manteniendo paridad exacta (`KLD = 0,0`, `SameTop = 100 %`) y `pp512 = 301,09 tok/s`.
-- **Siguiente paso en curso (B3.4 fase 2):** optimizar la ruta **`ncols = 2, 3, 4`** en [`b3_4_pq2_mtp_ncols24/pq2_0_mtp_pascal.cuh`](b3_4_pq2_mtp_ncols24/pq2_0_mtp_pascal.cuh), donde `R = 4` sigue consumiendo `168` registros/hilo y limita el salto de `MTP decode` frente a `52,46 tok/s`.
+- **Qué optimizó la Fase 1:** en el microbenchmark aislado sobre formas reales del 4B (`9216×2560`, `2560×9216`, `2560×4096`, `4097×2560`), bajar de `R = 4` (`434,01 GFLOP/s`) a **`R = 2`** filas por warp (`514,71 GFLOP/s`, `+18,6 %`, `max_abs_err = 0,0`) redujo la presión de registros en los 5 SMs de GP107 y llevó `tg128` (`ncols = 1`) de `32,10 → 49,25 tok/s` (`+53,4 %`), manteniendo paridad exacta (`KLD = 0,0`, `SameTop = 100 %`) y `pp512 = 301,09 tok/s`.
+
+### Fase 2: `ncols = 2, 3, 4` (verificación especulativa MTP)
+
+> Práctica y explicación física completa: [`b3_4_pq2_mtp_ncols24/README.md`](b3_4_pq2_mtp_ncols24/README.md). Datos archivados: [`artifacts/b3_4_pq2_mtp_results.json`](artifacts/b3_4_pq2_mtp_results.json). Bucle `research_chatroom` Worker–Auditor (`0,9524 EUR`, `34` llamadas API, commit campeón `0d5952a`, gate completo en GTX 1050 `sm_61` tras enfriamiento térmico `<= 62 °C`).
+
+| Variante (`b3_4_pq2_mtp_ncols24`) | `MTP dev` (`tok/s`) | `MTP heldout` (`tok/s`) | Microbench `c2 / c3 / c4` (`GFLOP/s`) | Registros `ptxas` (`c2/c3/c4`, spills) | `tg128` / `pp512` (`tok/s`) | `KLD ub1..ub512` (máx.) |
+| :--- | ---: | ---: | :---: | :---: | :---: | :---: |
+| **Baseline (`8c824ae`, bucle `w=0..3` + `v[R][C]`)** | 58,50 *(74,19 %)* | 53,94 *(61,50 %)* | `641,5 / 1082,0 / 1021,6` | `96 / 128 / 128` (`0`) | `49,25 / 299,55` | `1,98e-4` (`99,22 %`) |
+| **Campeón (`0d5952a`, bucle único `c += 32`, `s[R][C]`)** | **67,82 (`+15,9 %`)** *(75,36 %)* | **62,87 (`+16,6 %`)** *(62,26 %)* | **`762,2 / 1357,5 / 1407,1`** (`+18,8/+25,5/+37,7 %`) | **`64 / 95 / 96`** (`0`) | `49,29 / 299,42` | `2,18e-4` (`>= 99,12 %`) |
+
+- **Veredicto:** eliminar el bucle externo `w = 0..3` y los acumuladores duplicados `v[R][C]` redujo el uso de registros en `ncols = 2..4` de `96/128/128` a **`64/95/96` (`0 spills`)**, disparando el throughput del kernel hasta **`+37,7 %`** (`1407 GFLOP/s` en `ncols = 4`) y acelerando el decode especulativo MTP real en **`+16,6 %` en `heldout`** (`53,94 → 62,87 tok/s` con tasa de aceptación estable `61,50 → 62,26 %`) y **`+15,9 %` en `dev`** (`58,50 → 67,82 tok/s`; `+29,3 %` frente al `52,46 tok/s` stock de PrismML), sin degradar `tg128` (`49,29 tok/s`) ni `pp512` (`299,42 tok/s`). En contraste, bajar `R` a `2` (`-18,9 %`) destruyó la reutilización de activaciones y forzar `__launch_bounds__(128, 8)` provocó `15.340 B` de spills (`-62,8 %`).

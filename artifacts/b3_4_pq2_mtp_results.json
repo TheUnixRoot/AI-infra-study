@@ -1,0 +1,125 @@
+{
+  "experiment": "b3_4_pq2_mtp_ncols24",
+  "title": "B3.4 Phase 2: Pascal sm_61 PQ2_0 + Q8_1 __dp4a MTP Kernel (ncols=2..4)",
+  "hardware": {
+    "gpu": "NVIDIA GeForce GTX 1050",
+    "arch": "Pascal GP107 (sm_61)",
+    "vram_mib": 2048,
+    "driver": "581.57",
+    "cuda_toolkit": "12.6 (Docker ai-infra-study:llama-cuda12.6)"
+  },
+  "model": {
+    "name": "Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf",
+    "upstream_ref": "PrismML-Eng/llama.cpp@43f31f4",
+    "runtime_flags": "--spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-n-min 0 --spec-draft-p-min 0 -ngl 999 -fa on"
+  },
+  "session": {
+    "orchestrator": "research_chatroom/orchestrator.py",
+    "budget_cap_eur": 1.0,
+    "soft_stop_eur": 0.9,
+    "total_eur": 0.952367,
+    "total_usd": 0.999985,
+    "api_calls": 34,
+    "baseline_commit": "8c824ae",
+    "champion_commit": "0d5952a",
+    "target_file": "b3_4_pq2_mtp_ncols24/pq2_0_mtp_pascal.cuh"
+  },
+  "baseline": {
+    "binary_sha256": "6ad1ec1c81dc625236f177aa52ceb272a03537de93b78ce8d62197e010e71b5c",
+    "ptxas_regs": 128,
+    "ptxas_spills": 0,
+    "ptxas_regs_by_ncols": {
+      "c2": 96,
+      "c3": 128,
+      "c4": 128
+    },
+    "sealed_dev": {
+      "mtp_decode_tps": 58.5,
+      "mtp_prefill_tps": 256.7,
+      "mtp_accept_pct": 74.19,
+      "tg128": 49.25,
+      "pp512": 299.55,
+      "kld_ub3": -0.0,
+      "same_top_ub3": 100.0,
+      "microbench_ncols2_gflops": 641.5448,
+      "microbench_ncols3_gflops": 1082.0043,
+      "microbench_ncols4_gflops": 1021.6086,
+      "gpu_temp_c": 75,
+      "quality_gate": true
+    },
+    "heldout": {
+      "passed": true,
+      "heldout_mtp_decode_tps": 53.94,
+      "heldout_accept_pct": 61.5,
+      "greedy_coherent": true,
+      "kld_per_ubatch": {
+        "ub1": {"mean_kld": 0.000198, "same_top_pct": 99.216},
+        "ub2": {"mean_kld": -0.0, "same_top_pct": 100.0},
+        "ub3": {"mean_kld": -0.0, "same_top_pct": 100.0},
+        "ub4": {"mean_kld": -1e-06, "same_top_pct": 100.0},
+        "ub512": {"mean_kld": 0.0, "same_top_pct": 100.0}
+      }
+    }
+  },
+  "champion": {
+    "summary": "Eliminate outer w=0..3 partial accumulator array v[R][C] and iterate single loop c=lane; c+=32 with direct s[R][ncols] accumulation and #pragma unroll 1, keeping R=4 rows/warp and leaving ncols=1 (R=2) and ncols>=5 untouched.",
+    "binary_sha256": "3e1f5b2fbbc6a863e4e9a1b029419455356866fd38123fadf0f92ae3ce9eb9f7",
+    "ptxas_regs": 96,
+    "ptxas_spills": 0,
+    "ptxas_regs_by_ncols": {
+      "c2": 64,
+      "c3": 95,
+      "c4": 96
+    },
+    "sealed_dev": {
+      "mtp_decode_tps": 67.82,
+      "mtp_prefill_tps": 258.35,
+      "mtp_accept_pct": 75.36,
+      "tg128": 49.29,
+      "pp512": 299.42,
+      "kld_ub3": 0.000218,
+      "same_top_ub3": 99.118,
+      "microbench_ncols2_gflops": 762.1804,
+      "microbench_ncols3_gflops": 1357.5492,
+      "microbench_ncols4_gflops": 1407.0951,
+      "gpu_temp_c": 74,
+      "quality_gate": true
+    },
+    "heldout": {
+      "passed": true,
+      "heldout_mtp_decode_tps": 62.87,
+      "heldout_accept_pct": 62.26,
+      "greedy_coherent": true,
+      "greedy_exact_match_chatroom_r2": false,
+      "kld_per_ubatch": {
+        "ub1": {"mean_kld": 0.000198, "same_top_pct": 99.216},
+        "ub2": {"mean_kld": 0.000218, "same_top_pct": 99.118},
+        "ub3": {"mean_kld": 0.000218, "same_top_pct": 99.118},
+        "ub4": {"mean_kld": 0.000205, "same_top_pct": 99.412},
+        "ub512": {"mean_kld": 0.0, "same_top_pct": 100.0}
+      },
+      "kld_all_ub_passed": true
+    },
+    "deltas_vs_baseline": {
+      "dev_mtp_decode_pct": 15.93,
+      "heldout_mtp_decode_pct": 16.56,
+      "microbench_ncols2_pct": 18.8,
+      "microbench_ncols3_pct": 25.47,
+      "microbench_ncols4_pct": 37.73,
+      "tg128_pct": 0.08,
+      "pp512_pct": -0.04
+    }
+  },
+  "experiments": [
+    {"run": 1, "exp_id": 1, "status": "REVERT", "metric": 51.23, "gain_pct": -12.26, "idea": "R=2 with w=0..3 loop"},
+    {"run": 1, "exp_id": 2, "status": "REVERT", "metric": 58.99, "gain_pct": 1.03, "idea": "Transposed xor-shuffle warp reduction"},
+    {"run": 1, "exp_id": 3, "status": "REVERT", "metric": 21.74, "gain_pct": -62.77, "idea": "__launch_bounds__(128, 8) (15340 spill bytes)"},
+    {"run": 1, "exp_id": 4, "status": "AUDIT_REJECT", "metric": 67.0, "gain_pct": 14.75, "idea": "Single s[R][C] loop c+=32 (rejected by heldout POSIX symlink bug fixed in c01b072/8c824ae)"},
+    {"run": 1, "exp_id": 5, "status": "AUDIT_REJECT", "metric": 67.75, "gain_pct": 16.03, "idea": "Single s[R][C] loop c+=32 (rejected before heldout fix)"},
+    {"run": 2, "exp_id": 1, "status": "KEEP", "metric": 67.67, "gain_pct": 0.0, "idea": "Single s[R][ncols] loop c+=32, #pragma unroll 1, R=4 (final champion 0d5952a)"},
+    {"run": 2, "exp_id": 2, "status": "REVERT", "metric": 54.87, "gain_pct": -18.92, "idea": "R=2 + single s[R][C] loop"},
+    {"run": 2, "exp_id": 3, "status": "REVERT", "metric": 67.71, "gain_pct": 0.06, "idea": "R=8 specialized for ncols=2"},
+    {"run": 2, "exp_id": 4, "status": "REVERT", "metric": 64.35, "gain_pct": -4.91, "idea": "#pragma unroll 2"},
+    {"run": 2, "exp_id": 5, "status": "REVERT", "metric": 67.93, "gain_pct": 0.38, "idea": "2 warps/CTA (64 threads)"}
+  ]
+}

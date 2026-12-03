@@ -62,6 +62,7 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 
 | B3.1c | Gemma 4 E2B ternario (Hadamard + GPTQ N3A-1.5), PTQ puro | \[LOC]\ | ❌ Resultado negativo documentado (`KLD 1,106`) | [`b3_2_gemma4_edge/`](b3_2_gemma4_edge/README.md) |
 | B3.1d | `Qwen3.5-4B` precisión mixta (`imatrix` + `--tensor-type`, chatroom `0,99 €`) en 2 GB | \[LOC]\ | ✅ Completado (`KLD 0,438`, `PPL 15,79`, vs `Bonsai-2-4B`) | [`b3_3_qwen35_4b_mix/`](b3_3_qwen35_4b_mix/README.md) |
+| B3.4 | Optimización kernel CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` (`R=2` + MTP `ncols=2..4`, `Ternary-Bonsai-2-4B`) | \[LOC]\ | ✅ Completado (`tg128 49,29`, `MTP 67,82 dev / 62,87 heldout`) | [`b3_4_pq2_mtp_ncols24/`](b3_4_pq2_mtp_ncols24/README.md) |
 | B3.2 | FP8 vs AWQ + KV-Cache FP8 | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
 
 | B3.3 | Speculative decoding | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
@@ -145,6 +146,7 @@ Ediciones autocontenidas con infografías vectoriales, temario extendido, ejerci
 | B3.1b | Hadamard + QAT (`Bonsai-2 PQ2_0`, `493 MiB`): **`70,1 tok/s`** y `PPL 25,48` (`KLD 0,524`) frente al colapso de `TQ1_0` (`PPL 1,93M`); Hadamard KV `q4_0` conserva calidad (`+0,031` PPL) pero `KV F16` es `+30 %` más rápido a `d=4096` en Pascal `sm_61` |
 | B3.1c | Gemma 4 E2B `PQ2_0` ternario PTQ (N3A-1.5, `2,62 GiB`): `PPL 71,09` (F16 `38,28`), `KLD 1,106`, `SameTop 56,7 %` frente a `Q4_0` oficial (`PPL 40,84`, `KLD 0,059`, `88,0 %`). Pipeline verificado (identidad `KLD 4e-6`, paridad coseno `0,9999`) pero calidad inutilizable: línea cerrada, ver [`b3_2_gemma4_edge/README.md`](b3_2_gemma4_edge/README.md) |
 | B3.1d | `Qwen3.5-4B` precisión mixta PTQ (`imatrix` + `--tensor-type`, `0,99 €`, `1448 MiB`): `KLD 0,438` (`-32,5 %` vs `IQ2_XXS`), `PPL 15,79`, `18,58 tok/s` en `1860 MiB` VRAM (`4/4` prompts); bate en PPL y `KLD dev` a `Ternary-Bonsai-2-4B` (`PPL 20,06`, `KLD 0,470`), mientras Bonsai lidera en tamaño (`1216 MiB`), decode (`32,1 tok/s`) y `KLD heldout` (`0,561` vs `0,621`), ver [`b3_3_qwen35_4b_mix/README.md`](b3_3_qwen35_4b_mix/README.md) |
+| B3.4 | Kernel CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` en `Ternary-Bonsai-2-4B`: Fase 1 (`R=2` en `ncols=1`) lleva `tg128` de `32,10` a **`49,25 tok/s`** (`+53,4 %`, `KLD 0,0`); Fase 2 (MTP `ncols=2..4`, chatroom `0,95 €`) baja registros de `96/128/128` a **`64/95/96`** (`+18,8 %/+25,5 %/+37,7 %` en microbench), elevando `MTP decode` a **`67,82 tok/s`** (`dev`, `+15,9 %` sobre `58,50`) y **`62,87 tok/s`** (`heldout`, `+16,6 %` sobre `53,94`), `KLD <= 2,2e-4`, ver [`b3_4_pq2_mtp_ncols24/README.md`](b3_4_pq2_mtp_ncols24/README.md) |
 
 Detalle, tablas y limitaciones: [`INFORME_RESULTADOS.md`](INFORME_RESULTADOS.md).
 
@@ -182,6 +184,7 @@ con `sudo shutdown -h +90`.
 ├── b3_1_hadamard_bonsai/  # B3.1b Hadamard: Qwen3.5-2B vs Ternary-Bonsai-2-2B (Docker + KV A/B/C)
 ├── b3_2_gemma4_edge/      # B3.1c/E3 Gemma 4 E2B ternario PTQ (N3A-1.5): pipeline, gates y resultado negativo
 ├── b3_3_qwen35_4b_mix/    # B3.1d Qwen3.5-4B precisión mixta (< 1 EUR) en GTX 1050 2 GB vs Ternary-Bonsai-2-4B
+├── b3_4_pq2_mtp_ncols24/  # B3.4 Kernel CUDA sm_61 PQ2_0 + Q8_1 __dp4a para MTP ncols=2..4 en Bonsai-2-4B
 
 ├── artifacts/             # Salidas JSON/CSV/TXT reales generadas por los runners
 ├── tests/                 # Suite unitaria offline (sin GPU)
