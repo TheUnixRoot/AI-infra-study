@@ -38,3 +38,14 @@ b3_2_gemma4_edge/logits/
 
 # PDF del temario: se generan desde docs/pdf/*.typ en el build (tools/typst_web.py), no se versionan
 docs/pdf/*.pdf
+
+# Secretos locales (nunca versionar)
+.env
+
+# research_chatroom runtime state y worktrees temporales
+research_chatroom/.worktrees/
+research_chatroom/room_state/*.jsonl
+research_chatroom/room_state/spend.json
+research_chatroom/room_state/experiments.tsv
+research_chatroom/room_state/lessons.md
+
