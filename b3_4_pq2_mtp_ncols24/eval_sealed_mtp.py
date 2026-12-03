@@ -232,11 +232,22 @@ def main() -> int:
     text_w = to_work_path(text_path, repo_root)
     ref_ub3_w = to_work_path(ref_ub3_path, repo_root)
 
-    # 4) llama-bench (pp512 y tg128) + llama-perplexity KLD ub=3
+    # 4) Guardia térmica tras compilación (el heatpipe CPU/GPU compartido puede calentar la GPU)
+    post_build_temp = wait_for_gpu_temp(args.max_gpu_temp, timeout_s=180)
+    if post_build_temp is not None and post_build_temp > args.max_gpu_temp:
+        payload = _fail_payload(
+            f"Temperatura GPU tras compilación demasiado alta: {post_build_temp} C > {args.max_gpu_temp} C",
+            binary_sha256=build_res["binary_sha256"],
+            gpu_temp_c=post_build_temp,
+        )
+        print(json.dumps(payload, ensure_ascii=False))
+        return 1
+
+    # 5) llama-bench (pp512 y tg128) + llama-perplexity KLD ub=3
     gate_cmd = f"""set -euo pipefail
 export LD_LIBRARY_PATH="{bin_w}"
 echo "BENCH_START"
-"{bin_w}/llama-bench" -m "{model_w}" -lm none -ngl 99 -fa 1 -p 512 -n 128 -r 3 -o json
+"{bin_w}/llama-bench" -m "{model_w}" -ngl 99 -fa 1 -p 512 -n 128 -r 3 -o json
 echo "BENCH_END"
 "{bin_w}/llama-perplexity" -m "{model_w}" -f "{text_w}" -c 512 --chunks 4 -ngl 999 -fa on -lm none -b 512 -ub 3 --kl-divergence-base "{ref_ub3_w}" --kl-divergence
 """
