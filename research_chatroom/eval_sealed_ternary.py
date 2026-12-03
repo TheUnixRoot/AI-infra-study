@@ -57,26 +57,31 @@ def main() -> int:
         + " && ".join(["/tmp/ternary_bench"] * max(1, args.repeats))
     )
 
-    proc = subprocess.run(
-        [
-            "docker",
-            "run",
-            "--rm",
-            "--gpus",
-            "all",
-            "-v",
-            f"{work_dir}:/work",
-            "-v",
-            f"{room_dir}:/eval:ro",
-            "ai-infra-study:cuda12.6",
-            "bash",
-            "-c",
-            inner_cmd,
-        ],
-        text=True,
-        capture_output=True,
-        timeout=180,
-    )
+    for attempt in range(2):
+        proc = subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--gpus",
+                "all",
+                "-v",
+                f"{work_dir}:/work",
+                "-v",
+                f"{room_dir}:/eval:ro",
+                "ai-infra-study:cuda12.6",
+                "bash",
+                "-c",
+                inner_cmd,
+            ],
+            text=True,
+            capture_output=True,
+            timeout=180,
+        )
+        if proc.returncode in {125, 127} and "dockerDesktopLinuxEngine" in proc.stderr and attempt == 0:
+            time.sleep(3)
+            continue
+        break
 
     binary_sha256 = ""
     samples: list[float] = []
