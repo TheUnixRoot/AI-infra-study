@@ -525,13 +525,15 @@ def run_single_experiment(
     max_output_tokens: int,
     ledger: BudgetLedger,
     failure_counts: dict[str, int],
+    program_path: Path | None = None,
 ) -> tuple[str, float, str]:
     """Ejecuta un experimento completo en un git worktree aislado.
 
     Devuelve `(status, new_baseline_metric, new_champion_sha)`.
     """
     state_dir = room_dir / "room_state"
-    program_text = (room_dir / "program.md").read_text(encoding="utf-8")
+    resolved_program = program_path if program_path is not None else (room_dir / "program.md")
+    program_text = resolved_program.read_text(encoding="utf-8")
     lessons_path = state_dir / "lessons.md"
     lessons_text = lessons_path.read_text(encoding="utf-8") if lessons_path.exists() else "(sin lecciones aún)"
     tsv_path = state_dir / "experiments.tsv"
@@ -735,6 +737,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--target-file", required=True, help="Único archivo mutable permitido (relativo al repo)")
     parser.add_argument("--eval-cmd", required=True, help="Comando que ejecuta el oráculo sellado")
     parser.add_argument("--heldout-cmd", default=None, help="Comando opcional de evaluación held-out para el Auditor")
+    parser.add_argument("--program-file", default=None, help="Archivo program.md alternativo (relativo al repo o absoluto)")
     parser.add_argument("--model", default=DEFAULT_MODEL, help=f"Modelo Anthropic (por defecto {DEFAULT_MODEL})")
     parser.add_argument("--worker-effort", choices=["low", "medium", "high"], default="medium")
     parser.add_argument("--auditor-effort", choices=["low", "medium", "high"], default="high")
@@ -756,6 +759,13 @@ def main(argv: list[str] | None = None) -> int:
     repo_root = room_dir.parent
     target_rel = normalize_rel_path(args.target_file)
     target_abs = (repo_root / target_rel).resolve()
+    program_path: Path | None = None
+    if args.program_file:
+        pf = Path(args.program_file)
+        program_path = pf if pf.is_absolute() else (repo_root / pf).resolve()
+        if not program_path.is_file():
+            print(f"ERROR: no existe --program-file: {program_path}", file=sys.stderr)
+            return 2
 
     if not target_abs.is_file():
         print(f"ERROR: no existe --target-file: {target_abs}", file=sys.stderr)
@@ -815,6 +825,7 @@ def main(argv: list[str] | None = None) -> int:
             max_output_tokens=args.max_output_tokens,
             ledger=ledger,
             failure_counts=failure_counts,
+            program_path=program_path,
         )
         print(
             f"[EXP {exp_id:03d}] status={status} champion={champion_sha[:8]} "

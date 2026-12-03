@@ -1,0 +1,45 @@
+{
+  "dev_baseline": {
+    "metric": 0.649312,
+    "higher_is_better": false,
+    "quality_gate": true,
+    "binary_sha256": "cb176e204743a9594d6b23b56afe48099253635c543cde8823641d2f6beb191c",
+    "gpu_temp_c": 68.0,
+    "details": {
+      "ppl": null,
+      "mean_kld": 0.649312,
+      "median_kld": 0.439652,
+      "same_top": 65.523,
+      "gguf_mib": 1310.83,
+      "vram_peak_mib": 1752.0,
+      "tg128": 18.76,
+      "oom": false,
+      "offload_ok": true
+    }
+  },
+  "heldout_baseline": {
+    "heldout_kld": 0.854145,
+    "heldout_ppl": null,
+    "heldout_same_top": 61.895,
+    "prompt_checks_passed": true,
+    "gguf_mib": 1310.83,
+    "recipe_sha256": "cb176e204743a9594d6b23b56afe48099253635c543cde8823641d2f6beb191c",
+    "prompt_results": [
+      {
+        "id": "json_strict",
+        "passed": true,
+        "note": "json válido"
+      },
+      {
+        "id": "python_fn",
+        "passed": true,
+        "note": "función Python presente"
+      },
+      {
+        "id": "logic_short",
+        "passed": true,
+        "note": "respuesta lógica coherente"
+      }
+    ]
+  }
+}

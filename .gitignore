@@ -36,6 +36,14 @@ b3_2_gemma4_edge/.cache_meta/
 b3_2_gemma4_edge/.tmp/
 b3_2_gemma4_edge/logits/
 
+# B3.3 Qwen3.5-4B Mixed-Precision (modelos BF16, imatrix, logits y temporales en D:)
+b3_3_qwen35_4b_mix/models/
+b3_3_qwen35_4b_mix/logits/
+b3_3_qwen35_4b_mix/tmp/
+b3_3_qwen35_4b_mix/data/
+b3_3_qwen35_4b_mix/.bin/
+b3_3_qwen35_4b_mix/*.dat
+
 # PDF del temario: se generan desde docs/pdf/*.typ en el build (tools/typst_web.py), no se versionan
 docs/pdf/*.pdf
 
