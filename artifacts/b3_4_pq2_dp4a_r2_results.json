@@ -1,0 +1,54 @@
+{
+  "experiment": "b3_4_pq2_dp4a_r2",
+  "model": "Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf",
+  "hardware": "NVIDIA GeForce GTX 1050 (2048 MiB VRAM, GP107 sm_61)",
+  "microbench_chatroom": {
+    "winner_exp": "003",
+    "change": "PQ2_R = 2 for ncols == 1 (128 threads / 4 warps per CTA, __dp4a)",
+    "baseline_r4_gflops": 434.0074,
+    "winner_r2_gflops": 514.7139,
+    "gain_pct": 18.6,
+    "max_abs_err": 0.0,
+    "total_eur": 0.9007,
+    "experiments_run": 15,
+    "api_calls": 40
+  },
+  "llama_cpp_e2e_pascal": {
+    "stock_43f31f4": {
+      "git_rev": "43f31f4",
+      "pp512_toks": 301.64,
+      "tg128_toks": 32.10,
+      "mtp_prefill_toks": 243.4,
+      "mtp_decode_toks": 52.46,
+      "mtp_accept_pct": 70.9,
+      "peak_vram_mib": 1897,
+      "ppl_ub512": 16.1339
+    },
+    "pascal_port_artyomita_r4": {
+      "git_rev": "43f31f4+pascal",
+      "pp512_toks": 253.00,
+      "tg128_toks": 41.55,
+      "mtp_prefill_toks": 244.65,
+      "mtp_decode_toks": 54.93,
+      "mtp_accept_pct": 70.5,
+      "peak_vram_mib": 1849,
+      "kld_ub512": 0.0,
+      "kld_ub3": -0.0,
+      "same_top_ub512_pct": 100.0,
+      "same_top_ub3_pct": 100.0
+    },
+    "chatroom_r2": {
+      "git_rev": "43f31f4+pascal+chatroom_r2",
+      "pp512_toks": 301.09,
+      "tg128_toks": 49.25,
+      "mtp_prefill_toks": 250.3,
+      "mtp_decode_toks": 56.22,
+      "mtp_accept_pct": 70.5,
+      "peak_vram_mib": 1939,
+      "kld_ub512": 0.0,
+      "kld_ub3": -0.0,
+      "same_top_ub512_pct": 100.0,
+      "same_top_ub3_pct": 100.0
+    }
+  }
+}

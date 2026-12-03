@@ -249,3 +249,16 @@ Partiendo de `Qwen3.5-4B-BF16.gguf` (`8023,65 MiB`), el bucle autónomo Worker-A
 | **`Ternary-Bonsai-2-4B`** | QAT TPU + Hadamard `PQ2_0` (`bin-prism` stock) | **`1215,59`** | `20,0573` | `0,4697` | **`70,16 %`** | `10,3491` | **`0,5609`** | **`32,10`** *(52,5 MTP)* | **4/4** |
 
 - **Veredicto:** sin QAT, proteger `attn_v`/`attn_output`/`ssm_out` (`Q4_K`) y las capas extremas de `ffn_down` (`0–6, 25–31` en `IQ3_XXS`) recorta un **`32,5 %` el KLD** (`1860 MiB` VRAM pico en `-c 2048`, `18,58 tok/s`), supera a `Ternary-Bonsai-2-4B` en perplejidad (`15,79` vs `20,06` dev; `9,77` vs `10,35` heldout) y en `KLD dev`, mientras `Bonsai-2-4B` mantiene la ventaja en tamaño (`-232 MiB`), velocidad (`1,73×` / `52,5 tok/s` MTP) y `KLD heldout` (`0,561` vs `0,621`).
+
+## 12. B3.4 (fase 1) — Kernel CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` (`R = 2`) en `Ternary-Bonsai-2-4B`
+
+> Datos archivados: [`artifacts/b3_4_pq2_dp4a_r2_results.json`](artifacts/b3_4_pq2_dp4a_r2_results.json). Bucle microbench `chatroom` (`15` experimentos, **`0,9007 EUR`**) seguido de integración en `PrismML-Eng/llama.cpp` (`43f31f4`, GTX 1050 `sm_61`, `-ngl 99 -fa on`).
+
+| Variante (`Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0`) | `pp512` (`tok/s`) | `tg128` (`tok/s`) | `MTP decode` (`tok/s`) | Aceptación draft | VRAM pico (MiB) | `KLD ub512/ub3` |
+| :--- | ---: | ---: | ---: | :---: | ---: | :---: |
+| **PrismML stock (`43f31f4`)** | **301,64** | 32,10 | 52,46 | 70,9 % | **1897** | ref (`PPL 16,13`) |
+| **Port Pascal ArtyomITA (`43f31f4+pascal`, `R=4`)** | 253,00 | 41,55 (`+29,4 %`) | 54,93 | 70,5 % | 1849 | `0,0 / -0,0` (`100 %`) |
+| **Chatroom `dp4a` `R=2` (`43f31f4+pascal+chatroom_r2`)** | **301,09** | **49,25 (`+53,4 %`)** | **56,22** *(58,18 en B3.4)* | 70,5 % | 1939 | `0,0 / -0,0` (`100 %`) |
+
+- **Qué optimizó el chatroom:** en el microbenchmark aislado sobre formas reales del 4B (`9216×2560`, `2560×9216`, `2560×4096`, `4097×2560`), bajar de `R = 4` (`434,01 GFLOP/s`) a **`R = 2`** filas por warp (`514,71 GFLOP/s`, `+18,6 %`, `max_abs_err = 0,0`) redujo la presión de registros en los 5 SMs de GP107 y llevó `tg128` (`ncols = 1`) de `32,10 → 49,25 tok/s` (`+53,4 %`), manteniendo paridad exacta (`KLD = 0,0`, `SameTop = 100 %`) y `pp512 = 301,09 tok/s`.
+- **Siguiente paso en curso (B3.4 fase 2):** optimizar la ruta **`ncols = 2, 3, 4`** en [`b3_4_pq2_mtp_ncols24/pq2_0_mtp_pascal.cuh`](b3_4_pq2_mtp_ncols24/pq2_0_mtp_pascal.cuh), donde `R = 4` sigue consumiendo `168` registros/hilo y limita el salto de `MTP decode` frente a `52,46 tok/s`.
