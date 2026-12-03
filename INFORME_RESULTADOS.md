@@ -235,3 +235,17 @@ Lab [`b5_6_ml_platform_lab/`](b5_6_ml_platform_lab/README.md), ejecutado el 2026
 **Limitaciones.** Windows: `torchrun` necesita forzar `use_libuv=False` en `TCPStore` (`training/torchrun_win.py`) y los reinicios
 tardan más porque el rank superviviente queda bloqueado en el colectivo de gloo (`--pg-timeout`). Flyte y los manifiestos de
 KubeRay/Kueue (`k8s/`) no se ejecutaron (necesitan un backend de Flyte y el clúster `kind` de B5.4, sin espacio en `C:`).
+
+## 11. B3.1d — Precisión mixta en `Qwen3.5-4B` por `0,99 €` frente a `Ternary-Bonsai-2-4B` (`GTX 1050 2 GB`)
+
+> Práctica completa, trayectoria de los 12 experimentos y receta campeona (`Exp 007`): [`b3_3_qwen35_4b_mix/README.md`](b3_3_qwen35_4b_mix/README.md). Datos completos: [`artifacts/b3_3_qwen35_4b_mix_results.json`](artifacts/b3_3_qwen35_4b_mix_results.json).
+
+Partiendo de `Qwen3.5-4B-BF16.gguf` (`8023,65 MiB`), el bucle autónomo Worker-Auditor (`research_chatroom/orchestrator.py`, `12` experimentos, `36` llamadas API, **`0,9867 EUR`**) buscó la mejor receta mixta `--imatrix` + `--tensor-type` bajo restricciones reales en GTX 1050 (`-ngl 99 -c 2048` KV `f16`, `VRAM pico <= 1900 MiB`, `tg128 >= 18,0 tok/s`, `SameTop >= 60 %`). Comparativa homogénea sobre los mismos splits (`12×512` `dev` y `heldout`, `-ub 128`, logits `Qwen3.5-4B BF16`):
+
+| Modelo | Método | GGUF (MiB) | PPL `dev` | `KLD dev` vs BF16 | `SameTop dev` | PPL `heldout` | `KLD heldout` | `tg128` (`tok/s`) | Prompts |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `Qwen3.5-4B` Baseline | PTQ uniforme (`IQ2_XXS` + `Q3_K`) | `1310,83` | — | `0,6493` | `65,52 %` | — | `0,8541` | `18,76` | 3/3 |
+| **`Qwen3.5-4B` Exp 007** | **PTQ mixto (`imatrix`, `0,99 €`)** | `1447,70` | **`15,7895`** | **`0,4382`** (`-32,5 %`) | `69,64 %` | **`9,7664`** | `0,6206` | `18,58` | **4/4** |
+| **`Ternary-Bonsai-2-4B`** | QAT TPU + Hadamard `PQ2_0` (`bin-prism` stock) | **`1215,59`** | `20,0573` | `0,4697` | **`70,16 %`** | `10,3491` | **`0,5609`** | **`32,10`** *(52,5 MTP)* | **4/4** |
+
+- **Veredicto:** sin QAT, proteger `attn_v`/`attn_output`/`ssm_out` (`Q4_K`) y las capas extremas de `ffn_down` (`0–6, 25–31` en `IQ3_XXS`) recorta un **`32,5 %` el KLD** (`1860 MiB` VRAM pico en `-c 2048`, `18,58 tok/s`), supera a `Ternary-Bonsai-2-4B` en perplejidad (`15,79` vs `20,06` dev; `9,77` vs `10,35` heldout) y en `KLD dev`, mientras `Bonsai-2-4B` mantiene la ventaja en tamaño (`-232 MiB`), velocidad (`1,73×` / `52,5 tok/s` MTP) y `KLD heldout` (`0,561` vs `0,621`).

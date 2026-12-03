@@ -1,68 +1,34 @@
-"""Receta de cuantización mixta para Qwen3.5-4B en GTX 1050 (2 GB VRAM, sm_61).
-
-ÚNICO ARCHIVO MUTABLE (`--target-file`) del experimento `research_chatroom`.
-Solo debe definir la receta declarativa de cuantización (`base_type`,
-`token_embd_type`, `output_type`, `tensor_rules`, `use_imatrix`) y validadores locales.
-"""
+"""Receta de cuantización mixta para Qwen3.5-4B en GTX 1050 (2 GB VRAM, sm_61)."""
 
 from __future__ import annotations
 
 import re
 from typing import Any
 
-# Subconjunto estricto verificado en `bin-prism/llama-quantize --help`
 ALLOWED_BASE_TYPES: tuple[str, ...] = (
-    "IQ2_XXS",
-    "IQ2_XS",
-    "IQ2_S",
-    "IQ2_M",
-    "Q2_K",
-    "Q2_K_S",
-    "IQ3_XXS",
-    "IQ3_XS",
+    "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ2_M", "Q2_K", "Q2_K_S", "IQ3_XXS", "IQ3_XS",
 )
 
 SUPPORTED_QUANT_TYPES: frozenset[str] = frozenset(
     {
-        "IQ2_XXS",
-        "IQ2_XS",
-        "IQ2_S",
-        "IQ2_M",
-        "Q2_K",
-        "Q2_K_S",
-        "IQ3_XXS",
-        "IQ3_XS",
-        "IQ3_S",
-        "IQ3_M",
-        "Q3_K",
-        "Q3_K_S",
-        "Q3_K_M",
-        "Q3_K_L",
-        "IQ4_NL",
-        "IQ4_XS",
-        "Q4_K",
-        "Q4_K_S",
-        "Q4_K_M",
-        "Q5_K",
-        "Q5_K_S",
-        "Q5_K_M",
-        "Q6_K",
-        "Q8_0",
+        "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ2_M", "Q2_K", "Q2_K_S", "IQ3_XXS", "IQ3_XS",
+        "IQ3_S", "IQ3_M", "Q3_K", "Q3_K_S", "Q3_K_M", "Q3_K_L", "IQ4_NL", "IQ4_XS",
+        "Q4_K", "Q4_K_S", "Q4_K_M", "Q5_K", "Q5_K_S", "Q5_K_M", "Q6_K", "Q8_0",
     }
 )
 
 
 def get_quant_recipe() -> dict[str, Any]:
-    """Devuelve la receta de precisión mixta para Qwen3.5-4B -> llama-quantize.
-
-    Baseline inicial: IQ2_XXS uniforme con embedding Q3_K (atado a output) e imatrix
-    (~1300 MiB en disco, dejando ~100 MiB de margen VRAM bajo 1900 MiB para promociones selectivas).
-    """
     return {
         "base_type": "IQ2_XXS",
         "token_embd_type": "Q3_K",
         "output_type": "Q3_K",
-        "tensor_rules": [],
+        "tensor_rules": [
+            (r"blk\.(0|1|2|3|4|5|6|25|26|27|28|29|30|31)\.ffn_down", "IQ3_XXS"),
+            (r"attn_v\.weight", "Q4_K"),
+            (r"attn_output\.weight", "Q4_K"),
+            (r"ssm_out\.weight", "Q4_K"),
+        ],
         "use_imatrix": True,
     }
 

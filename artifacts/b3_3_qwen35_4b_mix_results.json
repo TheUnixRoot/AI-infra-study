@@ -1,0 +1,362 @@
+{
+  "experiment": "b3_3_qwen35_4b_mix",
+  "hardware": "NVIDIA GeForce GTX 1050 (2048 MiB VRAM, sm_61)",
+  "eval_config": {
+    "ctx_vram_check": 2048,
+    "ctx_kld_eval": 512,
+    "kld_chunks": 12,
+    "ubatch": 128,
+    "kv_type": "f16",
+    "ngl": 99,
+    "reference_bf16": "unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-BF16.gguf"
+  },
+  "gpu_start": {
+    "temp_c": 50.0,
+    "clock_mhz": 898.0,
+    "vram_used_mib": 237.0,
+    "vram_free_mib": 1728.0
+  },
+  "gpu_end": {
+    "temp_c": 75.0,
+    "clock_mhz": 1670.0,
+    "vram_used_mib": 170.0,
+    "vram_free_mib": 1795.0
+  },
+  "baseline_uniform_iq2_xxs_q3_k": {
+    "dev_baseline": {
+      "metric": 0.649312,
+      "higher_is_better": false,
+      "quality_gate": true,
+      "binary_sha256": "cb176e204743a9594d6b23b56afe48099253635c543cde8823641d2f6beb191c",
+      "gpu_temp_c": 68.0,
+      "details": {
+        "ppl": null,
+        "mean_kld": 0.649312,
+        "median_kld": 0.439652,
+        "same_top": 65.523,
+        "gguf_mib": 1310.83,
+        "vram_peak_mib": 1752.0,
+        "tg128": 18.76,
+        "oom": false,
+        "offload_ok": true
+      }
+    },
+    "heldout_baseline": {
+      "heldout_kld": 0.854145,
+      "heldout_ppl": null,
+      "heldout_same_top": 61.895,
+      "prompt_checks_passed": true,
+      "gguf_mib": 1310.83,
+      "recipe_sha256": "cb176e204743a9594d6b23b56afe48099253635c543cde8823641d2f6beb191c",
+      "prompt_results": [
+        {
+          "id": "json_strict",
+          "passed": true,
+          "note": "json válido"
+        },
+        {
+          "id": "python_fn",
+          "passed": true,
+          "note": "función Python presente"
+        },
+        {
+          "id": "logic_short",
+          "passed": true,
+          "note": "respuesta lógica coherente"
+        }
+      ]
+    }
+  },
+  "champion_exp007": {
+    "recipe": {
+      "base_type": "IQ2_XXS",
+      "token_embd_type": "Q3_K",
+      "output_type": "Q3_K",
+      "tensor_rules": [
+        [
+          "blk\\.(0|1|2|3|4|5|6|25|26|27|28|29|30|31)\\.ffn_down",
+          "IQ3_XXS"
+        ],
+        [
+          "attn_v\\.weight",
+          "Q4_K"
+        ],
+        [
+          "attn_output\\.weight",
+          "Q4_K"
+        ],
+        [
+          "ssm_out\\.weight",
+          "Q4_K"
+        ]
+      ],
+      "use_imatrix": true
+    },
+    "recipe_sha256": "c39e0148773816f6844cd6cedfd711ccabf85b2e3add8556a9c8375f0ac8bc51",
+    "gguf_mib": 1447.7,
+    "cuda_runtime": "bin-prism-chatroom",
+    "bench": {
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "pp512_toks": 298.79,
+      "tg128_toks": 18.58,
+      "vram_peak_mib": 1910.0
+    },
+    "dev": {
+      "ppl": 15.7895,
+      "mean_kld": 0.438178,
+      "median_kld": 0.297519,
+      "same_top_pct": 69.641,
+      "vram_peak_ppl_mib": 1842.0,
+      "vram_peak_kld_mib": 1843.0
+    },
+    "heldout": {
+      "ppl": 9.7664,
+      "mean_kld": 0.620586,
+      "median_kld": 0.3637,
+      "same_top_pct": 67.778
+    },
+    "prompts": [
+      {
+        "id": "json_strict",
+        "passed": true,
+        "note": "json válido",
+        "elapsed_s": 15.92,
+        "vram_peak_mib": 1837.0,
+        "output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b \b\n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b1-ca123ba\nmodel      : /work/b3_3_qwen35_4b_mix/tmp/candidate.gguf\nftype      : IQ2_XXS - 2.0625 bpw\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> Return ONLY a valid JSON object with keys \"status\" and \"value\" where status is \"ok\" and value is 42. No markdown.\n{\"status\":\"ok\",\"value\":42}\n\n[ Prompt: 74.1 t/s | Generation: 16.1 t/s ]\n\n\nExiting..."
+      },
+      {
+        "id": "python_fn",
+        "passed": true,
+        "note": "función Python presente",
+        "elapsed_s": 25.62,
+        "vram_peak_mib": 1844.0,
+        "output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b \b\n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b1-ca123ba\nmodel      : /work/b3_3_qwen35_4b_mix/tmp/candidate.gguf\nftype      : IQ2_XXS - 2.0625 bpw\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> Write a concise Python function is_prime(n: int) -> bool using trial division up to sqrt(n).\nHere is the concise Python function implementing the trial division algorithm as requested:\n\n```python\ndef is_prime(n: int) -> bool:\n    if n <= 1:\n        return False\n    \n    # Check for 2 and 3, and exclude even n"
+      },
+      {
+        "id": "logic_short",
+        "passed": true,
+        "note": "respuesta lógica coherente",
+        "elapsed_s": 25.41,
+        "vram_peak_mib": 1848.0,
+        "output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b \b\n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b1-ca123ba\nmodel      : /work/b3_3_qwen35_4b_mix/tmp/candidate.gguf\nftype      : IQ2_XXS - 2.0625 bpw\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> If all GPUs in node A are Pascal (sm_61) and no Pascal GPU has Tensor Cores, does node A have Tensor Cores? Answer Yes or No and explain in one sentence.\nNo, because the absence of Tensor Cores in the specific GPU models (Pascal) used on node A means the node cannot support them.\n\nAnswer: No.\nExplanation: Since a"
+      },
+      {
+        "id": "tech_qa_short",
+        "passed": true,
+        "note": "respuesta técnica coherente",
+        "elapsed_s": 19.44,
+        "vram_peak_mib": 1841.0,
+        "output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b \b\n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b1-ca123ba\nmodel      : /work/b3_3_qwen35_4b_mix/tmp/candidate.gguf\nftype      : IQ2_XXS - 2.0625 bpw\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> In 2 concise sentences, explain why keeping attn_v, ssm_out and extreme ffn_down layers at higher precision improves 2-bit quantization of hybrid Gated DeltaNet models.\nRetaining higher-precision intermediate features in the attention, SSM, and extreme FFN layers minimizes the reconstruction error during the "
+      }
+    ],
+    "prompts_passed": true
+  },
+  "ternary_bonsai_2_4b_pq2_0_mtp": {
+    "model_name": "Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf",
+    "gguf_mib": 1215.59,
+    "cuda_runtime": "bin-prism",
+    "dev": {
+      "ppl": 20.0573,
+      "mean_kld": 0.469662,
+      "median_kld": 0.298818,
+      "same_top_pct": 70.163,
+      "vram_peak_ppl_mib": 1501.0,
+      "vram_peak_kld_mib": 1507.0
+    },
+    "heldout": {
+      "ppl": 10.3491,
+      "mean_kld": 0.560873,
+      "median_kld": 0.301487,
+      "same_top_pct": 70.196
+    },
+    "prompts": [
+      {
+        "id": "json_strict",
+        "passed": true,
+        "note": "json válido",
+        "elapsed_s": 12.31,
+        "vram_peak_mib": 1503.0,
+        "output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b \b\n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b1-43f31f4\nmodel      : /work/b3_1_hadamard_bonsai/models/Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf\nftype      : PQ2_0 - 2.13 bpw (group 128)\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> Return ONLY a valid JSON object with keys \"status\" and \"value\" where status is \"ok\" and value is 42. No markdown.\n{\n  \"status\": \"ok\",\n  \"value\": 42\n}\n\n[ Prompt: 121.6 t/s | Generation: 31.8 t/s ]\n\n\nExiting..."
+      },
+      {
+        "id": "python_fn",
+        "passed": true,
+        "note": "función Python presente",
+        "elapsed_s": 14.59,
+        "vram_peak_mib": 1508.0,
+        "output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b \b\n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b1-43f31f4\nmodel      : /work/b3_1_hadamard_bonsai/models/Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf\nftype      : PQ2_0 - 2.13 bpw (group 128)\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> Write a concise Python function is_prime(n: int) -> bool using trial division up to sqrt(n).\n```python\nimport math\n\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    limit = int(math.isqrt(n))\n    for i in range(3, limit + 1, 2):\n"
+      },
+      {
+        "id": "logic_short",
+        "passed": true,
+        "note": "respuesta lógica coherente",
+        "elapsed_s": 12.92,
+        "vram_peak_mib": 1524.0,
+        "output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b \b\n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b1-43f31f4\nmodel      : /work/b3_1_hadamard_bonsai/models/Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf\nftype      : PQ2_0 - 2.13 bpw (group 128)\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> If all GPUs in node A are Pascal (sm_61) and no Pascal GPU has Tensor Cores, does node A have Tensor Cores? Answer Yes or No and explain in one sentence.\nNo, because if all GPUs in node A are Pascal (sm_61) and no Pascal GPU has Tensor Cores, then node A cannot contain any Tensor Cores.\n\n[ Prompt: 168.5 t/s | Gener"
+      },
+      {
+        "id": "tech_qa_short",
+        "passed": true,
+        "note": "respuesta técnica coherente",
+        "elapsed_s": 13.17,
+        "vram_peak_mib": 1516.0,
+        "output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b \b\n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b1-43f31f4\nmodel      : /work/b3_1_hadamard_bonsai/models/Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf\nftype      : PQ2_0 - 2.13 bpw (group 128)\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> In 2 concise sentences, explain why keeping attn_v, ssm_out and extreme ffn_down layers at higher precision improves 2-bit quantization of hybrid Gated DeltaNet models.\nPreserving high-precision activations and outputs in these critical layers prevents catastrophic information loss during the aggressive quantization of"
+      }
+    ],
+    "prompts_passed": true
+  },
+  "chatroom_summary": {
+    "experiments": [
+      {
+        "exp_id": "001",
+        "status": "REVERT",
+        "metric": 0.422334,
+        "gain_pct": 34.96,
+        "quality_gate": false,
+        "binary_sha256": "5bdcf379fb6227fc7818f248ac6db822a2f1a41e012185de5833b2d3ff330c34",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.0702,
+        "hypothesis": "Hipótesis: el baseline IQ2_XXS uniforme (KLD 0.649) sufre sobre todo en las proyecciones sensibles (`attn_v`, `ffn_down`, `ssm_out`). Subirlas a Q4_K/IQ3_XXS debería reducir el KLD más del 2.5 %, siempre que el peso total quede por debajo de ~1900 MiB de VRAM. Lo falsaré si el KL"
+      },
+      {
+        "exp_id": "002",
+        "status": "REVERT",
+        "metric": 0.397743,
+        "gain_pct": 38.74,
+        "quality_gate": false,
+        "binary_sha256": "fb0ee330cbca49b3f39baa84c1f785f13da2fe53c511f68d89c50e144fbc4f8e",
+        "gpu_temp_c": 67.0,
+        "cost_eur": 0.067,
+        "hypothesis": "Experimento descartado. El KLD bajó a 0.398, pero el quality gate falló por muy poco en dos límites: VRAM pico 1910 MiB (máximo 1900) y tg128 17.92 tok/s (mínimo 18.0).  Causa física: el GGUF pesa 1492 MiB, unos 150 MiB más de lo previsto, y los tensores Q4_K/IQ3_XXS añaden bytes"
+      },
+      {
+        "exp_id": "003",
+        "status": "REVERT",
+        "metric": 0.455369,
+        "gain_pct": 29.87,
+        "quality_gate": false,
+        "binary_sha256": "db71179bfabd6dc6df7c27ba6e56fed15842a9f4c0a497e1609b68f800834463",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.0664,
+        "hypothesis": "**Hipótesis:** el experimento 2 bajó el KLD a 0.398 pero se pasó del límite por unos 10 MiB de VRAM. Si promuevo `ffn_down`, `attn_v` y `ssm_out` solo a IQ3_XXS (+1 bpw, en lugar de Q4_K), el GGUF debería pesar unos 100 MiB menos. Con eso se cumplirían VRAM ≤1900 y tg128 ≥18, y e"
+      },
+      {
+        "exp_id": "004",
+        "status": "REVERT",
+        "metric": 0.397743,
+        "gain_pct": 38.74,
+        "quality_gate": false,
+        "binary_sha256": "fac2576bfb926039496a3a28962d1012ffa20d75eb99c9ee821d9c98bc004d27",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.077,
+        "hypothesis": "**Hipótesis:** en el exp. 2, Q4_K en `ffn_down` costó unos 150 MiB de más. Los tensores pequeños, `attn_v`, `attn_output` y `ssm_out`, son baratos de promover y sensibles. Si los subo a Q4_K y dejo `ffn_down` en IQ3_XXS, el KLD debería bajar a unos 0.40–0.43. La VRAM debería qued"
+      },
+      {
+        "exp_id": "005",
+        "status": "KEEP",
+        "metric": 0.467072,
+        "gain_pct": 0.0,
+        "quality_gate": true,
+        "binary_sha256": "f1d03ad93bf9a5bc56ed95651ea918c13ae551676bb1389221cbbb5adf693d19",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.1049,
+        "hypothesis": "Hipótesis: los exps 2 y 4 se pasaron por ~10 MiB de VRAM, y 17.92 tok/s está justo bajo el mínimo. Promoveré `attn_v`, `attn_output` y `ssm_out` a Q4_K (son tensores pequeños). `ffn_down` irá a IQ3_XXS solo en las capas extremas (0-3 y 28-31). El resto quedará en IQ2_XXS. Con eso"
+      },
+      {
+        "exp_id": "006",
+        "status": "KEEP",
+        "metric": 0.449952,
+        "gain_pct": 0.0,
+        "quality_gate": true,
+        "binary_sha256": "f91c0de60badcc106293cde5df051443936f4739251d9f4f15dd51ede2a66b83",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.0911,
+        "hypothesis": "Hipótesis: ampliar `ffn_down` en IQ3_XXS de 8 a 12 capas (0-5 y 26-31) debería bajar el KLD más del 2.5 % sobre 0.467. Costaría unos 10-15 MiB, así que VRAM seguiría por debajo de 1900 y tg128 por encima de 18. La falsaré si el KLD no baja de 0.455 o si falla el gate."
+      },
+      {
+        "exp_id": "007",
+        "status": "KEEP",
+        "metric": 0.438178,
+        "gain_pct": 0.0,
+        "quality_gate": true,
+        "binary_sha256": "ff7f037d690308331c5b5da668428f29f52b0fd197d4e980d1e5a8a8313e7ebd",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.099,
+        "hypothesis": "Hipótesis: el campeón (KLD 0.450, VRAM 1868, tg128 18.61) tiene un margen de unos 32 MiB de VRAM. El `token_embd` en Q3_K es un cuello de botella para el KLD, porque está atado a lm_head. Si lo subo a Q4_K, el KLD debería bajar más del 2.5 %. Costaría unos 40-50 MiB (2.5 B de par"
+      },
+      {
+        "exp_id": "008",
+        "status": "REVERT",
+        "metric": 0.430551,
+        "gain_pct": 1.74,
+        "quality_gate": true,
+        "binary_sha256": "4d6e46fba3d12caaf3c21205db774168bd74c26652e2e919b0c44b4580594e83",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.0857,
+        "hypothesis": "Hipótesis: ampliar `ffn_down` en IQ3_XXS a las capas 7, 8, 23 y 24 debería bajar el KLD más del 2.5 % respecto a 0.438. Cada capa cuesta unos 3 MiB, así que VRAM subiría a ≈1872 (<1900) y tg128 se mantendría ≥18. Si el KLD no baja de 0.427 o falla el gate, queda falsada."
+      },
+      {
+        "exp_id": "009",
+        "status": "REVERT",
+        "metric": 0.39954,
+        "gain_pct": 8.82,
+        "quality_gate": false,
+        "binary_sha256": "ea819bc116338e31a709c16f44bd709f8b277ab608881f0906d69880504cfdb6",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.0589,
+        "hypothesis": "Hipótesis: el campeón (KLD 0.438, VRAM 1860) mantiene `token_embd` en Q3_K, que está atado a lm_head y afecta a todos los logits. Si lo subo a Q4_K, el coste es de unos 40-50 MiB y el KLD debería bajar más del 2.5 %, es decir, por debajo de 0.427. Si VRAM supera 1900 o tg128 baja"
+      },
+      {
+        "exp_id": "010",
+        "status": "REVERT",
+        "metric": 0.431495,
+        "gain_pct": 1.53,
+        "quality_gate": false,
+        "binary_sha256": "ba73ae7d1a25f471e6b61ba23ca50cd470e32a8a9a120158fcbcf6c0eb305947",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.0772,
+        "hypothesis": "Hipótesis: `token_embd`/`lm_head` en IQ3_S (3.44 bpw, igual tamaño que Q3_K) usa mejor el imatrix que Q3_K. El KLD debería bajar más del 2.5 % sin cambiar VRAM. La falsaré si el KLD no baja de 0.427 o si tg128 cae por debajo de 18 por el coste de dequantizar IQ3_S."
+      },
+      {
+        "exp_id": "011",
+        "status": "AUDIT_REJECT",
+        "metric": 0.415363,
+        "gain_pct": 5.21,
+        "quality_gate": true,
+        "binary_sha256": "18db6848a58b8d5ce49bd99c4c5195abaae036decd79dfd6f25b73f17d71867e",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.0981,
+        "hypothesis": "Hipótesis: `attn_q` y `attn_k` existen solo en las ~8 capas GQA, así que su coste es mínimo (<10 MiB). Subirlas de IQ2_XXS a IQ3_XXS debería bajar el KLD más del 2.5 % sobre 0.438, es decir, por debajo de 0.427. VRAM debería seguir ≤1900 y tg128 ≥18. La falsaré si el KLD no baja "
+      },
+      {
+        "exp_id": "012",
+        "status": "BUDGET_KILL",
+        "metric": 0.420243,
+        "gain_pct": 4.09,
+        "quality_gate": true,
+        "binary_sha256": "d63ea46fbdd8e253782bcd21f35a48cc4ee00cc8c3eee5cd0b950ebe24cbbbef",
+        "gpu_temp_c": 68.0,
+        "cost_eur": 0.0913,
+        "hypothesis": "Hipótesis: en la ablación separada, subir solo `attn_q.weight` (capas GQA) a IQ3_XXS debería bajar el KLD más del 2.5 % sobre 0.438. Costaría unos pocos MiB. Si el KLD no baja de 0.427 o tg128 queda por debajo de 18.3, queda falsada."
+      }
+    ],
+    "spend": {
+      "max_eur": 1.0,
+      "usd_per_eur": 1.05,
+      "soft_stop_eur": 0.9,
+      "hard_kill_eur": 0.97,
+      "total_eur": 0.986676,
+      "total_usd": 1.03601,
+      "calls": 36,
+      "tokens": {
+        "input_tokens": 132478,
+        "cache_creation_input_tokens": 121845,
+        "cache_read_input_tokens": 68514,
+        "output_tokens": 45959
+      },
+      "updated_at": "2026-12-03T20:02:06.804272+00:00"
+    }
+  }
+}
