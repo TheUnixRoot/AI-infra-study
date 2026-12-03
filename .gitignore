@@ -44,6 +44,10 @@ b3_3_qwen35_4b_mix/data/
 b3_3_qwen35_4b_mix/.bin/
 b3_3_qwen35_4b_mix/*.dat
 
+# B3.4 PQ2_0 MTP ncols=2..4 (cache de build CMake/Ninja y temporales)
+b3_4_pq2_mtp_ncols24/.build_mtp/
+b3_4_pq2_mtp_ncols24/tmp/
+
 # PDF del temario: se generan desde docs/pdf/*.typ en el build (tools/typst_web.py), no se versionan
 docs/pdf/*.pdf
 
