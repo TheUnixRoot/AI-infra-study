@@ -72,51 +72,41 @@ static __global__ void __launch_bounds__(128) mul_mat_vec_pq2_0_mtp(
     const size_t ds_off    = (size_t) stride_col_y * QK8_1;
     const char * y         = (const char *) vy;
 
-    float s[R][ncols];
-#pragma unroll
-    for (int w = 0; w < 4; ++w) {
-        float v[R][ncols] = {};
-        for (int c = 32 * w + lane; c < nchunk; c += 128) {
-            uint32_t w0[R], w1[R];
-            float    d2[R];
-#pragma unroll
-            for (int r = 0; r < R; ++r) {
-                const int row = min(row0 + r, nrows_x - 1);
-                const block_pq2_0 * blk = (const block_pq2_0 *) vx + (int64_t) row * stride_row_x + (c >> 2);
-                const uint16_t    * qp  = (const uint16_t *) (blk->qs + (c & 3) * 8);
-                d2[r] = __half2float(blk->d);
-                w0[r] = (uint32_t) qp[0] | ((uint32_t) qp[1] << 16);
-                w1[r] = (uint32_t) qp[2] | ((uint32_t) qp[3] << 16);
-            }
-#pragma unroll
-            for (int j = 0; j < ncols; ++j) {
-                const char * yc = y + j * col_bytes;
-                const int4  a0  = *(const int4 *) (yc + c * QK8_1);
-                const int4  a1  = *(const int4 *) (yc + c * QK8_1 + 16);
-                const half2 ds  = *(const half2 *) (yc + ds_off + c * sizeof(half2));
-                const float d8  = __low2float(ds);
-                const int   qs  = __half_as_short(__high2half(ds));
-#pragma unroll
-                for (int r = 0; r < R; ++r) {
-                    int sumi = 0;
-                    sumi = ggml_cuda_dp4a((int) ((w0[r] >> 0) & 0x03030303u), a0.x, sumi);
-                    sumi = ggml_cuda_dp4a((int) ((w0[r] >> 2) & 0x03030303u), a0.y, sumi);
-                    sumi = ggml_cuda_dp4a((int) ((w0[r] >> 4) & 0x03030303u), a0.z, sumi);
-                    sumi = ggml_cuda_dp4a((int) ((w0[r] >> 6) & 0x03030303u), a0.w, sumi);
-                    sumi = ggml_cuda_dp4a((int) ((w1[r] >> 0) & 0x03030303u), a1.x, sumi);
-                    sumi = ggml_cuda_dp4a((int) ((w1[r] >> 2) & 0x03030303u), a1.y, sumi);
-                    sumi = ggml_cuda_dp4a((int) ((w1[r] >> 4) & 0x03030303u), a1.z, sumi);
-                    sumi = ggml_cuda_dp4a((int) ((w1[r] >> 6) & 0x03030303u), a1.w, sumi);
-                    sumi -= qs;
-                    v[r][j] += d2[r] * d8 * sumi;
-                }
-            }
-        }
+    float s[R][ncols] = {};
+#pragma unroll 1
+    for (int c = lane; c < nchunk; c += 32) {
+        uint32_t w0[R], w1[R];
+        float    d2[R];
 #pragma unroll
         for (int r = 0; r < R; ++r) {
+            const int row = min(row0 + r, nrows_x - 1);
+            const block_pq2_0 * blk = (const block_pq2_0 *) vx + (int64_t) row * stride_row_x + (c >> 2);
+            const uint16_t    * qp  = (const uint16_t *) (blk->qs + (c & 3) * 8);
+            d2[r] = __half2float(blk->d);
+            w0[r] = (uint32_t) qp[0] | ((uint32_t) qp[1] << 16);
+            w1[r] = (uint32_t) qp[2] | ((uint32_t) qp[3] << 16);
+        }
 #pragma unroll
-            for (int j = 0; j < ncols; ++j) {
-                s[r][j] = w == 0 ? v[r][j] : s[r][j] + v[r][j];
+        for (int j = 0; j < ncols; ++j) {
+            const char * yc = y + j * col_bytes;
+            const int4  a0  = *(const int4 *) (yc + c * QK8_1);
+            const int4  a1  = *(const int4 *) (yc + c * QK8_1 + 16);
+            const half2 ds  = *(const half2 *) (yc + ds_off + c * sizeof(half2));
+            const float d8  = __low2float(ds);
+            const int   qs  = __half_as_short(__high2half(ds));
+#pragma unroll
+            for (int r = 0; r < R; ++r) {
+                int sumi = 0;
+                sumi = ggml_cuda_dp4a((int) ((w0[r] >> 0) & 0x03030303u), a0.x, sumi);
+                sumi = ggml_cuda_dp4a((int) ((w0[r] >> 2) & 0x03030303u), a0.y, sumi);
+                sumi = ggml_cuda_dp4a((int) ((w0[r] >> 4) & 0x03030303u), a0.z, sumi);
+                sumi = ggml_cuda_dp4a((int) ((w0[r] >> 6) & 0x03030303u), a0.w, sumi);
+                sumi = ggml_cuda_dp4a((int) ((w1[r] >> 0) & 0x03030303u), a1.x, sumi);
+                sumi = ggml_cuda_dp4a((int) ((w1[r] >> 2) & 0x03030303u), a1.y, sumi);
+                sumi = ggml_cuda_dp4a((int) ((w1[r] >> 4) & 0x03030303u), a1.z, sumi);
+                sumi = ggml_cuda_dp4a((int) ((w1[r] >> 6) & 0x03030303u), a1.w, sumi);
+                sumi -= qs;
+                s[r][j] += d2[r] * d8 * sumi;
             }
         }
     }
