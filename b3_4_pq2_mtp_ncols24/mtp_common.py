@@ -24,6 +24,7 @@ WINDOWS_DESKTOP_GUI_ALLOWLIST: frozenset[str] = frozenset(
     {
         "antigravity.exe",
         "chrome.exe",
+        "docker desktop.exe",
         "dwm.exe",
         "eosoverlayrenderer-win64-shipping.exe",
         "epicgameslauncher.exe",
