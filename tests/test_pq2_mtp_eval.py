@@ -24,6 +24,7 @@ class TestGpuExclusivityAndThermalGuards(unittest.TestCase):
 
     def test_blocks_cuda_process_with_vram_while_allowing_wddm_gui(self) -> None:
         wddm_only = (
+            "1664, [Insufficient Permissions], [N/A]\n"
             "10588, C:\\Windows\\SystemApps\\StartMenuExperienceHost.exe, [N/A]\n"
             "9176, C:\\Users\\juanp\\AppData\\Local\\Programs\\antigravity\\Antigravity.exe, [N/A]\n"
         )

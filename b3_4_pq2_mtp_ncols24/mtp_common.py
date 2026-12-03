@@ -83,8 +83,9 @@ def parse_active_gpu_processes(csv_text: str) -> list[dict[str, str]]:
         used_mem = parts[2] if len(parts) >= 3 else ""
         exe_name = Path(proc_name.replace("\\", "/")).name.lower()
         mem_is_na = used_mem.upper() in {"", "[N/A]", "N/A"}
+        wddm_system_compositor = proc_name.strip().lower() == "[insufficient permissions]" and mem_is_na
 
-        if (not mem_is_na) or (exe_name not in WINDOWS_DESKTOP_GUI_ALLOWLIST):
+        if (not mem_is_na) or ((exe_name not in WINDOWS_DESKTOP_GUI_ALLOWLIST) and (not wddm_system_compositor)):
             active.append({"pid": pid, "process_name": proc_name, "used_memory": used_mem})
     return active
 
