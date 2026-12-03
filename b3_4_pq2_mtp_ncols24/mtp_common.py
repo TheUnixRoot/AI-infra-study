@@ -329,7 +329,9 @@ def has_cuda_or_numeric_error(text: str) -> bool:
     low = text.lower()
     if any(tok in low for tok in ("cuda error", "cudaerror", "an illegal memory access", "device-side assert", "ggml_abort")):
         return True
-    if re.search(r"\b(nan|inf|-inf)\b", low):
+    # En llama-perplexity --kl-divergence chunk 1 con KLD==0 exacto, sqrt(-0.0) imprime `-0.00000 ± -nan` en std-dev.
+    sanitized = re.sub(r"(-?0\.0+\s+±\s+)-?nan\b", r"\g<1>0", low)
+    if re.search(r"\b(nan|inf|-inf)\b", sanitized):
         return True
     return False
 

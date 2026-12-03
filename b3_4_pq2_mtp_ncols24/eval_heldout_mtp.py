@@ -264,11 +264,14 @@ def main() -> int:
 
     heldout_accept = float(srv_json.get("heldout_accept_pct", 0.0))
     heldout_tps = float(srv_json.get("heldout_mtp_decode_tps", 0.0))
+    s_logs_only = "\n".join(
+        line for line in s_out.splitlines() if not line.strip().startswith("HELDOUT_SRV:")
+    )
     err_detected = (
         k_proc.returncode != 0
         or s_proc.returncode != 0
         or has_cuda_or_numeric_error(k_out)
-        or has_cuda_or_numeric_error(s_out)
+        or has_cuda_or_numeric_error(s_logs_only)
     )
 
     passed = (
@@ -281,6 +284,7 @@ def main() -> int:
 
     payload = {
         "passed": passed,
+        "err_detected": err_detected,
         "binary_sha256": binary_sha256,
         "ptxas_regs": ptxas["ptxas_regs"],
         "ptxas_spills": ptxas["ptxas_spills"],

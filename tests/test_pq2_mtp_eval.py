@@ -192,6 +192,15 @@ ptxas info    : Used 96 registers, used 0 barriers, 320 bytes cmem[0]
         self.assertFalse(eval_heldout_mtp.check_text_coherence("loop " * 15)[0])
         self.assertTrue(eval_heldout_mtp.check_text_coherence("Pascal GP107 has 5 SMs and uses __dp4a efficiently.")[0])
 
+    def test_has_cuda_or_numeric_error_tolerates_chunk1_zero_diff_std_nan(self) -> None:
+        chunk1_exact = (
+            "   1      10.7256 ±    2.2424      -0.00000 ±       -nan      "
+            "-0.00000 ±    0.00000     0.001 ±  0.000 %    100.000 ±  0.000 %\n"
+        )
+        self.assertFalse(mtp_common.has_cuda_or_numeric_error(chunk1_exact))
+        self.assertTrue(mtp_common.has_cuda_or_numeric_error("Mean KLD: nan"))
+        self.assertTrue(mtp_common.has_cuda_or_numeric_error("CUDA error: an illegal memory access"))
+
 
 if __name__ == "__main__":
     unittest.main()
