@@ -1,7 +1,7 @@
 ---
 license: apache-2.0
+license_link: https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE
 base_model:
-  - Qwen/Qwen3.5-4B
   - unsloth/Qwen3.5-4B-GGUF
   - unsloth/Qwen3.5-4B-MTP-GGUF
 base_model_relation: quantized
