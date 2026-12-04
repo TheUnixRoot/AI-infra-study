@@ -2,6 +2,8 @@
 
 Optimización autónoma auditada (`research_chatroom/orchestrator.py`, **`0,9524 EUR`**, 34 llamadas API) de la ruta `ncols ∈ {2, 3, 4}` del kernel CUDA `PQ2_0 + Q8_1` (`sm_61`) sobre **`Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf`**, partiendo de nuestro campeón de Fase 1 (`R=2` en `ncols=1`, `tg128 = 49,25 tok/s`).
 
+> **Fork compilable en GitHub (`PrismML-Eng/llama.cpp` + Pascal `sm_61`):** [`TheUnixRoot/llama.cpp` (`prism` @ `14bb12d`)](https://github.com/TheUnixRoot/llama.cpp/tree/prism) — incluye [`ggml/src/ggml-cuda/pq2_0_mtp_pascal.cuh`](https://github.com/TheUnixRoot/llama.cpp/blob/prism/ggml/src/ggml-cuda/pq2_0_mtp_pascal.cuh), el kernel `R=2` para `ncols=1`, el port base Pascal y [`PASCAL_SM61_OPTIMIZATIONS.md`](https://github.com/TheUnixRoot/llama.cpp/blob/prism/PASCAL_SM61_OPTIMIZATIONS.md).
+
 ## Resumen de resultados medidos (GTX 1050 2 GB, Docker CUDA 12.6)
 
 | Métrica | Baseline (`8c824ae`, bucle `w=0..3`) | Campeón (`0d5952a`, bucle único `c += 32`) | Cambio |

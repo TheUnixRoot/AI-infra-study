@@ -267,7 +267,7 @@ Partiendo de `Qwen3.5-4B-BF16.gguf` (`8023,65 MiB`), el bucle autónomo Worker-A
 
 ### Fase 2: `ncols = 2, 3, 4` (verificación especulativa MTP)
 
-> Práctica y explicación física completa: [`b3_4_pq2_mtp_ncols24/README.md`](b3_4_pq2_mtp_ncols24/README.md). Datos archivados: [`artifacts/b3_4_pq2_mtp_results.json`](artifacts/b3_4_pq2_mtp_results.json). Bucle `research_chatroom` Worker–Auditor (`0,9524 EUR`, `34` llamadas API, commit campeón `0d5952a`, gate completo en GTX 1050 `sm_61` tras enfriamiento térmico `<= 62 °C`).
+> Práctica y explicación física completa: [`b3_4_pq2_mtp_ncols24/README.md`](b3_4_pq2_mtp_ncols24/README.md) · **Fork `llama.cpp` compilable (`sm_61`):** [`TheUnixRoot/llama.cpp` (`prism` @ `14bb12d`)](https://github.com/TheUnixRoot/llama.cpp/tree/prism). Datos archivados: [`artifacts/b3_4_pq2_mtp_results.json`](artifacts/b3_4_pq2_mtp_results.json). Bucle `research_chatroom` Worker–Auditor (`0,9524 EUR`, `34` llamadas API, commit campeón `0d5952a`, gate completo en GTX 1050 `sm_61` tras enfriamiento térmico `<= 62 °C`).
 
 | Variante (`b3_4_pq2_mtp_ncols24`) | `MTP dev` (`tok/s`) | `MTP heldout` (`tok/s`) | Microbench `c2 / c3 / c4` (`GFLOP/s`) | Registros `ptxas` (`c2/c3/c4`, spills) | `tg128` / `pp512` (`tok/s`) | `KLD ub1..ub512` (máx.) |
 | :--- | ---: | ---: | :---: | :---: | :---: | :---: |
