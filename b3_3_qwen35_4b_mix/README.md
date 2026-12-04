@@ -3,6 +3,9 @@
 Optimización autónoma de cuantización de **precisión mixta** (`llama-quantize --imatrix` + `--tensor-type`) sobre **`Qwen3.5-4B` desde BF16** (sin partir de Q4) para encajar el modelo completo (`-ngl 99 -c 2048`, KV `f16`) dentro de los **2 GB de VRAM** de una **GTX 1050 (`sm_61`)**, usando el arnés multi-agente anti-trampas Worker + Auditor ([`research_chatroom/orchestrator.py`](../research_chatroom/orchestrator.py)).
 
 > **Artefacto y cierre verificados:** Todos los números proceden de ejecuciones reales en contenedor Docker CUDA `12.6` sobre GTX 1050 (`driver 581.57`) almacenados en [`artifacts/b3_3_qwen35_4b_mix_results.json`](../artifacts/b3_3_qwen35_4b_mix_results.json) y en [`baseline_mix_summary.json`](baseline_mix_summary.json). El campeón evolutivo queda fijado en [`recipe_qwen35_4b_mix.py`](recipe_qwen35_4b_mix.py) (rama `research/champion` @ `243ce1b8`).
+>
+> - **Informe técnico en Typst (fuente única + infografías):** [`docs/pdf/sections/c3_b3_3_qwen35_4b_report.typ`](../docs/pdf/sections/c3_b3_3_qwen35_4b_report.typ) · [Versión web](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/) · [PDF descargable](https://theunixroot.github.io/AI-infra-study/docs/pdf/Qwen35_4B_Mix_MTP_GTX1050_Report.pdf)
+> - **Pesos GGUF + Model Card en Hugging Face (`Apache-2.0`):** [`Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF`](https://huggingface.co/Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF) (contiene `Exp 007` sin MTP y `Exp 007-MTP`, `imatrix_qwen35_4b.dat` y `recipe_exp007.json`).
 
 ---
 
@@ -77,4 +80,24 @@ Notas operativas medidas:
 1. **Qué gana el PTQ mixto por `< 1 €` (`Exp 007`):** partiendo únicamente del BF16 oficial y sin reentrenamiento QAT, el bucle Worker-Auditor reduce el KLD en dev un **`32,5 %`** (`0,6493 → 0,4382`), bate en perplejidad a `Ternary-Bonsai-2-4B` tanto en `dev` (`15,79` vs `20,06`) como en `heldout` (`9,77` vs `10,35`), y obtiene **menor KLD en `dev`** (`0,4382` vs `0,4697`) manteniendo todo el 4B en 2 GB de VRAM (`-ngl 99 -c 2048` KV `f16`) y `4/4` prompts correctos.
 2. **Qué sigue siendo ventaja exclusiva de QAT + Hadamard + `PQ2_0` (`Bonsai-2-4B`):** ocupa **`232 MiB` menos** en disco (`1215,6` vs `1447,7 MiB`), ofrece **decode `1,73×` más rápido en stock (`32,1 tok/s`, o `52,5 tok/s` con MTP)** y generaliza mejor en distribución sobre el split `heldout` (`KLD 0,5609` vs `0,6206`, `SameTop 70,20 %` vs `67,78 %`).
 3. **Lección física para `Qwen3.5-4B` (`sm_61`, 2 GB):** en este híbrido `8 GQA + 24 Gated DeltaNet`, el 80 % de la ganancia de calidad sin disparar VRAM viene de proteger `attn_v`, `attn_output`, `ssm_out` (`Q4_K`) y las capas extremas de `ffn_down` (`IQ3_XXS`). El siguiente escalón (`token_embd=Q4_K`, `KLD 0,3995`, `SameTop 71,57 %`) queda justo `32 MiB` por encima del techo de 1900 MiB, mientras que promover `attn_q`/`attn_k` a `IQ3_XXS` (`Exp 011`, `KLD 0,4154`, `1850 MiB`, `18,40 tok/s`) demuestra que aún hay ~5 % de margen KLD adicional dentro de 2 GB si se incorpora un recorte fino equivalente.
-4. **Estado de cierre:** experimento **completado y archivado**. No requiere más corridas API; `prepare_baseline.py`, `eval_sealed_mix.py`, `eval_heldout_mix.py` y `eval_final_comparison.py` permiten reproducir cualquier cifra localmente.
+4. **Estado de cierre:** experimento **completado y archivado**. No requiere más corridas API; `prepare_baseline.py`, `eval_sealed_mix.py`, `eval_heldout_mix.py`, `eval_final_comparison.py` y [`eval_exp007_mtp.py`](eval_exp007_mtp.py) permiten reproducir cualquier cifra localmente.
+
+---
+
+## 5. Extensión MTP nativa (`blk.32.*`) sobre `Exp 007` sin modificar el tronco
+
+Partiendo de `unsloth/Qwen3.5-4B-MTP-GGUF` (`441` tensores, `qwen35.nextn_predict_layers = 1`), se mantuvo **100 % intacto el tronco `Exp 007`** (`blk.0..31` y `token_embd`/`output`, verificando `KLD dev = 0,438178`, `SameTop = 69,641 %`, `PPL dev = 15,7895` en todas las variantes) y se varió **únicamente el cabezal MTP `blk.32.*`** (`15` tensores, `120,58M` parámetros) en [`eval_exp007_mtp.py`](eval_exp007_mtp.py) (`llama-server`, `--spec-type draft-mtp --spec-draft-n-max 2`, `5/5` prompts deterministas):
+
+| Cabezal `blk.32.*` | GGUF (MiB) | Config (`ctx / KV`) | Prefill (`tok/s`) | Decode (`tok/s`) | Aceptación MTP | VRAM pico |
+| :--- | ---: | :--- | ---: | ---: | :---: | ---: |
+| **Sin MTP (`Exp 007` HF)** | `1447,70` | `-c 2048 f16` | `150,52` | `18,43` | — | `1877 MiB` |
+| `Q4_K` (todo `blk.32`) | `1512,44` | `-c 1024 f16` | `132,28` | **`22,36`** (`+21,3 %`) | `64,70 %` | `1952 MiB` |
+| `Q4_K` (todo `blk.32`) | `1512,44` | `-c 2048 f16` | `35,09` *(spill)* | `8,73` | `64,70 %` | `1940 MiB` |
+| `Q3_K` (todo `blk.32`) | `1497,17` | `-c 2048 q4_0` | `131,81` | **`22,43`** (`+21,7 %`) | **`65,38 %`** | `1947 MiB` |
+| **`Mixto Q4_K+Q2_K` (`Exp 007-MTP` HF)** | `1491,35` | **`-c 2048 f16`** | **`130,81–135,07`** | **`21,72–21,85`** (`+18 %`) | `59,97 %` | `1938–1946 MiB` |
+| `Q2_K` (todo `blk.32`) | `1485,49` | `-c 2048 f16` | `133,79` | `20,15` (`+9,3 %`) | `51,14 %` | `1950 MiB` |
+
+- **Artefactos publicados en [`Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF`](https://huggingface.co/Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF) (`Apache-2.0`, [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md)):**
+  - `Qwen3.5-4B-Exp007-IQ2_XXS-mix.gguf` (`1447,70 MiB`, `426` tensores, `sha256: 2f303f1bcac0cd8421b5bc21836e78d6cc7026d44e5aaaef36e4552d5566eb90`).
+  - `Qwen3.5-4B-Exp007-MTP-IQ2_XXS-mix.gguf` (`1491,35 MiB`, `441` tensores, `sha256: 4e7b160cb1a7bd10b273b0bc3a70d2e1830ef45c2f273bf0d4e54e124d9e47b3`).
+  - Verificación pre-subida de ambos GGUFs exactos en [`artifacts/b3_3_qwen35_4b_upload_verify.json`](../artifacts/b3_3_qwen35_4b_upload_verify.json) y ablación completa de `blk.32.*` en [`artifacts/b3_3_qwen35_4b_mtp_head_ablation_v2.json`](../artifacts/b3_3_qwen35_4b_mtp_head_ablation_v2.json).

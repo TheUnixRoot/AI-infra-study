@@ -1,0 +1,323 @@
+{
+  "model": "exp007_mtp_q4k.gguf",
+  "gguf_mib": 1512.44,
+  "runtime_bin_dir": "bin-prism-chatroom",
+  "kld_and_ppl": {
+    "kld_dev": {
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "vram_peak_mib": 1850.0,
+      "ppl": null,
+      "mean_kld": 0.438178,
+      "median_kld": 0.297519,
+      "same_top": 69.641
+    },
+    "ppl_dev": {
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "vram_peak_mib": 1854.0,
+      "ppl": 15.7895,
+      "mean_kld": null,
+      "median_kld": null,
+      "same_top": null
+    }
+  },
+  "server_runs": [
+    {
+      "config": "c2048_f16_no_mtp",
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "offload_layers": null,
+      "vram_peak_mib": 1868.0,
+      "decode_tps": 18.41,
+      "prefill_tps": 154.36,
+      "gen_tokens": 772,
+      "draft_n": 0,
+      "draft_n_accepted": 0,
+      "accept_pct": 0.0,
+      "prompts_passed": 5,
+      "prompts_total": 5,
+      "prompt_checks": [
+        {
+          "id": "json_strict",
+          "passed": true,
+          "note": "json válido",
+          "chars": 26
+        },
+        {
+          "id": "python_fn",
+          "passed": true,
+          "note": "función Python presente",
+          "chars": 370
+        },
+        {
+          "id": "logic_short",
+          "passed": true,
+          "note": "respuesta lógica coherente",
+          "chars": 823
+        },
+        {
+          "id": "tech_qa_short",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1128
+        },
+        {
+          "id": "mtp_systems_prose",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1057
+        }
+      ],
+      "log_tail": ""
+    },
+    {
+      "config": "c1024_f16_mtp_n3",
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "offload_layers": null,
+      "vram_peak_mib": 1948.0,
+      "decode_tps": 8.41,
+      "prefill_tps": 35.8,
+      "gen_tokens": 763,
+      "draft_n": 850,
+      "draft_n_accepted": 473,
+      "accept_pct": 55.65,
+      "prompts_passed": 5,
+      "prompts_total": 5,
+      "prompt_checks": [
+        {
+          "id": "json_strict",
+          "passed": true,
+          "note": "json válido",
+          "chars": 26
+        },
+        {
+          "id": "python_fn",
+          "passed": true,
+          "note": "función Python presente",
+          "chars": 305
+        },
+        {
+          "id": "logic_short",
+          "passed": true,
+          "note": "respuesta lógica coherente",
+          "chars": 699
+        },
+        {
+          "id": "tech_qa_short",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1128
+        },
+        {
+          "id": "mtp_systems_prose",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1081
+        }
+      ],
+      "log_tail": ""
+    },
+    {
+      "config": "c1024_f16_mtp_n2",
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "offload_layers": null,
+      "vram_peak_mib": 1952.0,
+      "decode_tps": 22.36,
+      "prefill_tps": 132.28,
+      "gen_tokens": 763,
+      "draft_n": 660,
+      "draft_n_accepted": 427,
+      "accept_pct": 64.7,
+      "prompts_passed": 5,
+      "prompts_total": 5,
+      "prompt_checks": [
+        {
+          "id": "json_strict",
+          "passed": true,
+          "note": "json válido",
+          "chars": 26
+        },
+        {
+          "id": "python_fn",
+          "passed": true,
+          "note": "función Python presente",
+          "chars": 305
+        },
+        {
+          "id": "logic_short",
+          "passed": true,
+          "note": "respuesta lógica coherente",
+          "chars": 699
+        },
+        {
+          "id": "tech_qa_short",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1128
+        },
+        {
+          "id": "mtp_systems_prose",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1081
+        }
+      ],
+      "log_tail": ""
+    },
+    {
+      "config": "c2048_f16_mtp_n3",
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "offload_layers": null,
+      "vram_peak_mib": 1920.0,
+      "decode_tps": 8.1,
+      "prefill_tps": 35.79,
+      "gen_tokens": 763,
+      "draft_n": 850,
+      "draft_n_accepted": 473,
+      "accept_pct": 55.65,
+      "prompts_passed": 5,
+      "prompts_total": 5,
+      "prompt_checks": [
+        {
+          "id": "json_strict",
+          "passed": true,
+          "note": "json válido",
+          "chars": 26
+        },
+        {
+          "id": "python_fn",
+          "passed": true,
+          "note": "función Python presente",
+          "chars": 305
+        },
+        {
+          "id": "logic_short",
+          "passed": true,
+          "note": "respuesta lógica coherente",
+          "chars": 699
+        },
+        {
+          "id": "tech_qa_short",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1128
+        },
+        {
+          "id": "mtp_systems_prose",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1081
+        }
+      ],
+      "log_tail": ""
+    },
+    {
+      "config": "c2048_f16_mtp_n2",
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "offload_layers": null,
+      "vram_peak_mib": 1940.0,
+      "decode_tps": 8.73,
+      "prefill_tps": 35.09,
+      "gen_tokens": 763,
+      "draft_n": 660,
+      "draft_n_accepted": 427,
+      "accept_pct": 64.7,
+      "prompts_passed": 5,
+      "prompts_total": 5,
+      "prompt_checks": [
+        {
+          "id": "json_strict",
+          "passed": true,
+          "note": "json válido",
+          "chars": 26
+        },
+        {
+          "id": "python_fn",
+          "passed": true,
+          "note": "función Python presente",
+          "chars": 305
+        },
+        {
+          "id": "logic_short",
+          "passed": true,
+          "note": "respuesta lógica coherente",
+          "chars": 699
+        },
+        {
+          "id": "tech_qa_short",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1128
+        },
+        {
+          "id": "mtp_systems_prose",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1081
+        }
+      ],
+      "log_tail": ""
+    },
+    {
+      "config": "c2048_q4_0_mtp_n3",
+      "returncode": 0,
+      "oom": false,
+      "offload_ok": true,
+      "offload_layers": null,
+      "vram_peak_mib": 1923.0,
+      "decode_tps": 6.15,
+      "prefill_tps": 30.6,
+      "gen_tokens": 786,
+      "draft_n": 868,
+      "draft_n_accepted": 491,
+      "accept_pct": 56.57,
+      "prompts_passed": 5,
+      "prompts_total": 5,
+      "prompt_checks": [
+        {
+          "id": "json_strict",
+          "passed": true,
+          "note": "json válido",
+          "chars": 47
+        },
+        {
+          "id": "python_fn",
+          "passed": true,
+          "note": "función Python presente",
+          "chars": 370
+        },
+        {
+          "id": "logic_short",
+          "passed": true,
+          "note": "respuesta lógica coherente",
+          "chars": 874
+        },
+        {
+          "id": "tech_qa_short",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1158
+        },
+        {
+          "id": "mtp_systems_prose",
+          "passed": true,
+          "note": "coherente",
+          "chars": 1089
+        }
+      ],
+      "log_tail": ""
+    }
+  ]
+}

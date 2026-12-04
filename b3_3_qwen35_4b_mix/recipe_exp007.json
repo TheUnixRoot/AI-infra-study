@@ -1,0 +1,39 @@
+{
+  "experiment": "Exp 007 (B3.3 Worker-Auditor Champion) + MTP blk.32 Mixed Head",
+  "base_model_non_mtp": "unsloth/Qwen3.5-4B-GGUF (Qwen3.5-4B-BF16.gguf, 426 tensors)",
+  "base_model_mtp": "unsloth/Qwen3.5-4B-MTP-GGUF (Qwen3.5-4B-BF16.gguf, 441 tensors)",
+  "upstream_model": "Qwen/Qwen3.5-4B",
+  "license": "apache-2.0",
+  "target_hardware": "NVIDIA GeForce GTX 1050 (Pascal GP107, sm_61, 2048 MiB VRAM)",
+  "exp007_trunk": {
+    "base_type": "IQ2_XXS",
+    "token_embedding_type": "Q3_K",
+    "output_tensor_type": "Q3_K (tied)",
+    "use_imatrix": true,
+    "imatrix_chunks": 96,
+    "tensor_rules": [
+      {"pattern": "blk\\.(0|1|2|3|4|5|6|25|26|27|28|29|30|31)\\.ffn_down", "type": "IQ3_XXS"},
+      {"pattern": "attn_v\\.weight", "type": "Q4_K"},
+      {"pattern": "attn_output\\.weight", "type": "Q4_K"},
+      {"pattern": "ssm_out\\.weight", "type": "Q4_K"}
+    ]
+  },
+  "exp007_mtp_blk32_rules_prepended": [
+    {"pattern": "^blk\\.32\\.(nextn\\.eh_proj|attn_v|attn_output)\\.", "type": "Q4_K"},
+    {"pattern": "^blk\\.32\\.", "type": "Q2_K"}
+  ],
+  "artifacts": {
+    "Qwen3.5-4B-Exp007-IQ2_XXS-mix.gguf": {
+      "bytes": 1518025856,
+      "mib": 1447.7,
+      "sha256": "2f303f1bcac0cd8421b5bc21836e78d6cc7026d44e5aaaef36e4552d5566eb90",
+      "tensors": 426
+    },
+    "Qwen3.5-4B-Exp007-MTP-IQ2_XXS-mix.gguf": {
+      "bytes": 1563791648,
+      "mib": 1491.35,
+      "sha256": "4e7b160cb1a7bd10b273b0bc3a70d2e1830ef45c2f273bf0d4e54e124d9e47b3",
+      "tensors": 441
+    }
+  }
+}

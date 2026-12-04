@@ -61,7 +61,7 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 | B3.1b | Cuantización extrema con Hadamard: Qwen3.5-2B vs Ternary-Bonsai-2-2B | \[LOC]\ | ✅ Completado (Docker + KV A/B/C) | [\3_1_hadamard_bonsai/\](b3_1_hadamard_bonsai/README.md) |
 
 | B3.1c | Gemma 4 E2B ternario (Hadamard + GPTQ N3A-1.5), PTQ puro | \[LOC]\ | ❌ Resultado negativo documentado (`KLD 1,106`) | [`b3_2_gemma4_edge/`](b3_2_gemma4_edge/README.md) |
-| B3.1d | `Qwen3.5-4B` precisión mixta (`imatrix` + `--tensor-type`, chatroom `0,99 €`) en 2 GB | \[LOC]\ | ✅ Completado (`KLD 0,438`, `PPL 15,79`, vs `Bonsai-2-4B`) | [`b3_3_qwen35_4b_mix/`](b3_3_qwen35_4b_mix/README.md) |
+| B3.1d | `Qwen3.5-4B` precisión mixta (`imatrix` + `--tensor-type`, chatroom `0,99 €`) + MTP `blk.32` en 2 GB | \[LOC]\ | ✅ Completado (`KLD 0,438`, `PPL 15,79`, `21,85 tok/s` MTP, en [HF](https://huggingface.co/Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF)) | [`b3_3_qwen35_4b_mix/`](b3_3_qwen35_4b_mix/README.md) · [Informe Typst](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/) |
 | B3.4 | Optimización kernel CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` (`R=2` + MTP `ncols=2..4`, `Ternary-Bonsai-2-4B`) | \[LOC]\ | ✅ Completado (`tg128 49,29`, `MTP 67,82 dev / 62,87 heldout`) | [`b3_4_pq2_mtp_ncols24/`](b3_4_pq2_mtp_ncols24/README.md) |
 | B3.2 | FP8 vs AWQ + KV-Cache FP8 | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
 
