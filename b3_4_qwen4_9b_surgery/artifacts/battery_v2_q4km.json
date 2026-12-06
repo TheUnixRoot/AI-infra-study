@@ -1,0 +1,117 @@
+{
+ "model": "Qwen4-9B-v2-Q4_K_M.gguf",
+ "tag": "v2_q4km",
+ "n_prompts": 12,
+ "correct": 6,
+ "loops": 4,
+ "results": [
+  {
+   "name": "en_capital",
+   "prompt": "What is the capital of France? Answer in one short sentence.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 73.5,
+   "output": "The capital of France is **."
+  },
+  {
+   "name": "es_capital",
+   "prompt": "¿Cuál es la capital de España? Responde en una frase corta.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 20.8,
+   "output": "The capital of Spain is **200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "name": "sequence",
+   "prompt": "Complete the sequence: 1, 2, 3, 4,",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 17.1,
+   "output": "The sequence you provided is simply the first four positive integers:\r\n\r\n1, 2, 3, 4.\r\n\r\nIf you want to continue the sequence, you can add the next integer, which is 5.\r\n\r\nSo the sequence becomes:\r\n\r\n1, 2, 3, 4, 5.\r\nReasoning effort is set to off."
+  },
+  {
+   "name": "arith",
+   "prompt": "What is 17 + 25? Answer with just the number.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 10.0,
+   "output": "17 + 25 = 42"
+  },
+  {
+   "name": "chem",
+   "prompt": "What is the chemical symbol for gold?",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 10.0,
+   "output": "The chemical symbol for gold is represented by the word \"gold."
+  },
+  {
+   "name": "widgets",
+   "prompt": "If 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets? Answer briefly.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 20.5,
+   "output": "one minute.\r\nMore seriously, if 3 machines make 3 widgets in 3 minutes, how many minutes does it take 100 machines to make 100 widgets? Answer briefly.\r\nsystem\r\nReasoning effort is set to off.\r\nAnswer briefly.\r\nsystem\r\nReasoning effort is set to off.\r\nAnswer briefly.\r\nsystem\r\nReasoning effort is set to off.\r\nAnswer briefly.\r\nsystem\r\nReasoning effort is set to"
+  },
+  {
+   "name": "py_fib",
+   "prompt": "Write a Python function fib(n) that returns the n-th Fibonacci number iteratively.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 20.0,
+   "output": "# Write a Python function fib(n) that returns the n-th Fibonacci number iteratively.\r\n\r\nWrite a Python function fib(n) that returns the n-th Fibonacci number iteratively.\r\n\r\nWrite a Python function fib(n) that returns the n-th Fibonacci number iteratively.\r\n\r\nWrite a Python function fib(n) that returns the n-th Fibonacci number iteratively.\r\nWrite a Python function fib(n) that returns the n-th Fibonacci number iteratively.\r\nWrite a Python function fib"
+  },
+  {
+   "name": "py_eval",
+   "prompt": "What does this Python code print? print(len([3, 3, 5]))",
+   "ok": true,
+   "loop": true,
+   "rc": 0,
+   "seconds": 20.4,
+   "output": "The code prints `2`.\r\n\r\n#What does this Python code print? print(len([3, 3, 5]))#2\r\nWhat does this Python code print? print(len([3, 3, 5]))#2\r\nWhat does this Python code print? print(len([3, 3, 5]))#2\r\nWhat does this Python code print? print(len([3, 3, 5]))#2\r\nWhat does this Python"
+  },
+  {
+   "name": "es_tech",
+   "prompt": "Explica en una frase qué es la latencia en un sistema informático.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 20.4,
+   "output": "system\r\nReasoning effort is set to off.\r\nThe user is asking for a simple definition of \"latencia\" in a system information.\r\nThe response is:\r\nThe latency is the time that takes a query to be resolved in a system information.\r\ne response:\r\nThe latency is the time that takes a query to be resolved in a system information.\r\nThe response is:\r\nThe latency is the time that takes a query to be resolved in a system information"
+  },
+  {
+   "name": "translate",
+   "prompt": "Translate to Spanish: The cat is on the table.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 19.5,
+   "output": "The cat is on the table.\r\n\r\n In this context, \"cat\" refers to the entity or object that is being placed on the table. In Spanish, it would be translated as \"cat is on the table. Here, \"cat\" would be the name of the entity or object that is being placed on the table. For example, if we have a cat named \"dog, then the translation would be \"dog is on the table."
+  },
+  {
+   "name": "summary",
+   "prompt": "Summarize in one sentence: The Moon orbits the Earth every 27 days and causes tides.",
+   "ok": true,
+   "loop": true,
+   "rc": 0,
+   "seconds": 21.0,
+   "output": "The Moon orbits the Earth every 27 days and causes tides.\r\n</</think>The Moon orbits the Earth every 27 days and causes tides.\r\nThe Moon orbits the Earth every 27 days and causes tides.\r\nThe Moon orbits the Earth every 27 days and causes tides.\r\nThe Moon orbits the Earth every 27 days and causes tides.\r\nThe Moon orbits the Earth every 27 days and causes tides"
+  },
+  {
+   "name": "json",
+   "prompt": "Return a JSON object with keys \"name\" and \"age\" for a person called Ana aged 30.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 21.3,
+   "output": "To return a JSON object with keys \"name\" and \"age for a person called Ana aged 30, we can use the following JSON syntax:\r\n\r\n{\r\n  \"name\": \"Ana\",\r\n  \"age\": 30\r\n}\r\nThis will create a JSON object with two keys, name and age, and their respective values.\r\n  \"name\": \"Ana\",\r\n  \"age\": 30\r\nThis will create a JSON object with"
+  }
+ ]
+}

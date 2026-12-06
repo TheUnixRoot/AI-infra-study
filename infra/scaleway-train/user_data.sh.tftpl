@@ -1,0 +1,70 @@
+#!/bin/bash
+# Tanda ${tanda} en Scaleway: descarga entradas, entrena en contenedor, sube checkpoints y BORRA este servidor.
+# La facturacion sigue con la GPU solo parada, asi que el final es un DELETE por API (clave acotada al proyecto).
+set -uo pipefail
+mkdir -p /opt/train/in /opt/train/out /opt/train/hf && cd /opt/train
+LOG=/var/log/b2b-train.log
+
+cat > /usr/local/bin/b2b-terminate <<'EOF'
+#!/bin/bash
+SERVER_ID=$(curl -s http://169.254.42.42/conf | sed -n 's/^ID=//p')
+curl -s -X POST -H "X-Auth-Token: ${secret_key}" -H "Content-Type: application/json" \
+  -d '{"action":"terminate"}' "https://api.scaleway.com/instance/v1/zones/${zone}/servers/$SERVER_ID/action"
+shutdown -h now
+EOF
+chmod +x /usr/local/bin/b2b-terminate
+
+cat > /usr/local/bin/b2b-s3 <<'EOF'
+#!/bin/bash
+exec docker run --rm -e AWS_ACCESS_KEY_ID=${access_key} -e AWS_SECRET_ACCESS_KEY=${secret_key} -e AWS_DEFAULT_REGION=${region} \
+  -v /opt/train:/opt/train amazon/aws-cli --endpoint-url https://s3.${region}.scw.cloud s3 "$@"
+EOF
+chmod +x /usr/local/bin/b2b-s3
+
+# Sincroniza out/ (checkpoints, JSON, logs) y el log completo; tambien se llama desde el tope duro y al salir.
+cat > /usr/local/bin/b2b-upload <<'EOF'
+#!/bin/bash
+cp /var/log/b2b-train.log /opt/train/out/run.log 2>/dev/null
+/usr/local/bin/b2b-s3 sync /opt/train/out/ "s3://${bucket}/out/${tanda}/" --exclude "*.tmp" --exclude "*.part"
+EOF
+chmod +x /usr/local/bin/b2b-upload
+
+# Tope duro PRIMERO, pase lo que pase despues: el servidor no puede vivir mas de ${max_minutes} min.
+nohup bash -c 'sleep $(( ${max_minutes} * 60 )); /usr/local/bin/b2b-upload; /usr/local/bin/b2b-terminate' >/dev/null 2>&1 &
+# Subida periodica: si algo falla o llega el tope, los checkpoints y el log ya estan fuera.
+nohup bash -c 'while true; do sleep ${upload_interval}; /usr/local/bin/b2b-upload; done' >/dev/null 2>&1 &
+
+exec > >(tee -a "$LOG") 2>&1
+trap '/usr/local/bin/b2b-upload; /usr/local/bin/b2b-terminate' EXIT
+stamp() { echo "{\"step\":\"$1\",\"uptime_s\":$(cut -d' ' -f1 /proc/uptime)}" >> /opt/train/out/timings.jsonl; }
+
+stamp boot_done
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv > /opt/train/out/gpu.txt
+/usr/local/bin/b2b-s3 cp "s3://${bucket}/input/" /opt/train/in/ --recursive
+(cd /opt/train/in && python3 -c "import zipfile; zipfile.ZipFile('bundle.zip').extractall('/opt/train/bundle')")
+stamp inputs_downloaded
+
+nohup nvidia-smi dmon -s pucm -d 5 > /opt/train/out/gpu_dmon.txt 2>&1 &
+DMON=$!
+
+# El comando va a un fichero con delimitador entrecomillado: el shell de arranque no lo expande.
+cat > /opt/train/train_cmd.sh <<'EOF'
+set -e
+${train_command}
+EOF
+
+docker pull ${container_image}
+stamp image_pulled
+
+docker run --rm --gpus all --user 0:0 --shm-size=8g \
+  -e TANDA=${tanda} -e MAX_MINUTES=${max_minutes} -e OUT_DIR=/opt/train/out -e HF_HOME=/opt/train/hf \
+%{ if hf_token != "" ~}
+  -e HF_TOKEN=${hf_token} \
+%{ endif ~}
+%{ if resume_name != "" ~}
+  -e RESUME_FROM=/opt/train/in/resume/${resume_name} \
+%{ endif ~}
+  -v /opt/train:/opt/train -w /opt/train/bundle ${container_image} bash /opt/train/train_cmd.sh
+echo $? > /opt/train/out/exit_code.txt
+kill $DMON 2>/dev/null
+stamp train_done

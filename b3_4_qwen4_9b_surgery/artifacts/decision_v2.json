@@ -1,0 +1,11 @@
+{
+ "winner": "C3b",
+ "all16": 34.151,
+ "v1_all16": 63.121,
+ "ratio_vs_v1": 0.541,
+ "base8": 20.769,
+ "teacher_base8": 6.922,
+ "ratio_to_teacher_base8": 3.0,
+ "exact_ple_all16": 25.534,
+ "gate_improve": true
+}

@@ -48,6 +48,19 @@ b3_3_qwen35_4b_mix/*.dat
 b3_4_pq2_mtp_ncols24/.build_mtp/
 b3_4_pq2_mtp_ncols24/tmp/
 
+# B3.4 Qwen4-9B BF16 Weight Surgery (pesos en streaming, caches .tmp, corpus, estado chatroom y modelo final en D:)
+b3_4_qwen4_9b_surgery/models/
+b3_4_qwen4_9b_surgery/.tmp/
+b3_4_qwen4_9b_surgery/.sonnet_room/
+b3_4_qwen4_9b_surgery/data/
+b3_4_qwen4_9b_surgery/out/
+b3_4_qwen4_9b_surgery/bin-qwen4/
+b3_4_qwen4_9b_surgery/data_v2/
+b3_4_qwen4_9b_surgery/data_heal/
+b3_4_qwen4_9b_surgery/stats_v2/
+b3_4_qwen4_9b_surgery/.sonnet_room_v2/
+b3_4_qwen4_9b_surgery/artifacts/eval_H_*.npy
+
 # PDF del temario: se generan desde docs/pdf/*.typ en el build (tools/typst_web.py), no se versionan
 docs/pdf/*.pdf
 

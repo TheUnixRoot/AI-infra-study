@@ -1,0 +1,47 @@
+{
+ "teacher": "Qwen4-35B-A3B BF16 (espejo local, fp32 compute, PLE exacto)",
+ "held_out_chunks": 16,
+ "global_ppl": 7.444,
+ "by_domain": {
+  "en": 8.783,
+  "es": 11.585,
+  "code": 3.358,
+  "think": 4.638
+ },
+ "per_chunk_ppl": [
+  19.49,
+  8.3,
+  6.89,
+  19.47,
+  4.04,
+  2.79,
+  10.1,
+  2.13,
+  11.39,
+  3.94,
+  8.65,
+  11.09,
+  3.72,
+  10.45,
+  8.86,
+  11.4
+ ],
+ "domains": [
+  "en",
+  "en",
+  "es",
+  "es",
+  "code",
+  "code",
+  "think",
+  "think",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en"
+ ]
+}

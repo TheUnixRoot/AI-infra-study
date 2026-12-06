@@ -1,0 +1,66 @@
+{
+ "seq": 256,
+ "per_domain": 2,
+ "seed": 4321,
+ "max_overlap": 0.02,
+ "tokenizer": "models/qwen4_35b_meta",
+ "reference_8grams": 779619,
+ "chunks": [
+  {
+   "index": 0,
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article38",
+   "overlap_8gram": 0.0,
+   "text": " the corners of the petal @-@ filled pool in its overhead shot , creating a frame around Angela within . He shot the whole film at the same T @-@ stop ( T1.9 ) ; given his preference for shooting that wide , Hall favored high @-@ speed stocks to allow for more subtle lighting effects . He used Panavision Platinum cameras with the company 's Primo series of prime and zoom lenses . Hall employed Kodak Vision 200T 5274 and EXR 5248 stock for scenes with daylight effects . He had difficulty adjusting to Kodak 's newly introduced Vision release print stock , which , combined with his contrast @-@ heavy lighting style , created a look with too much contrast . Hall contacted Kodak , who sent him a batch of 5279 that was 5 % lower in contrast . Hall used a 1 / 8 inch Tiffen Black ProMist filter for almost every scene , which he said in retrospect may not have been the best choice , as the optical steps required to blow Super 35 up for its anamorphic release print led to a slight amount of degradation ; therefore , the diffusion from the filter was not required . When he saw the"
+  },
+  {
+   "index": 1,
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article37",
+   "overlap_8gram": 0.0,
+   "text": " The rotational axis of the Moon lies within Shackleton , only a few kilometers from its center . The crater is 21 km in diameter and 4 @.@ 2 km deep . From the Earth , it is viewed edge @-@ on in a region of rough , cratered terrain . It is located within the South Pole @-@ Aitken basin on a massif . The rim is slightly raised about the surrounding surface and it has an outer rampart that has been only lightly impacted . No significant craters intersect the rim , and it is sloped about 1 @.@ 5 ° toward the direction 50 – 90 ° from the Earth . The age of the crater is about 3 @.@ 6 billion years and it has been in the proximity of the south lunar pole for at least the last two billion years . \n Because the orbit of the Moon is tilted only 5 ° from the ecliptic , the interior of this crater lies in perpetual darkness . Estimates of the area in permanent shadow were obtained from Earth @-@ based radar studies . Peaks along the rim of the crater are almost continually illuminated by sunlight , spending about 80 – 90 % of each lunar orbit exposed to the Sun . Continuously illuminated"
+  },
+  {
+   "index": 2,
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Historia de la construcción de los compiladores",
+   "overlap_8gram": 0.0,
+   "text": "ácticos rápidos y eficientes que pueden ser escritos para ellos. Los analizadores sintácticos pueden ser escritos a mano o generado por un compilador de computador. Una gramática libre de contexto ofrece un mecanismo sencillo y preciso para describir la estructura de bloque de un programa - es decir, cómo el lenguaje de programación se construye a partir de bloques más pequeños. El formalismo de las gramáticas libres de contexto fue desarrollado por Noam Chomsky a mediados de los años 50.\n\nLa estructura de bloque fue introducida en los lenguajes de programación por el proyecto ALGOL (1957-1960), lo que, en consecuencia, también ofreció una gramática libre de contexto para describir la sintaxis resultante de ALGOL.\n\nLas gramáticas libres de contexto son lo suficientemente simples como para permitir la construcción de algoritmos de análisis sintáctico eficientes los cuales, para una cadena dada, determinan cuándo y cómo pueden ser generados a partir de la gramática. Si un diseñador de lenguajes de programación está dispuesto a trabajar dentro de algunos subconjuntos limitados de las gramáticas libres de contexto, es posible crear analizadores sintácticos más eficientes"
+  },
+  {
+   "index": 3,
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Multiclet",
+   "overlap_8gram": 0.0,
+   "text": " tiene la intención de seguir adelante con el producto de todos modos, ya que está disponible en su sitio web . [15] Desde junio de 2014, también se ha probado que el microprocesador MultiClet está bajo prueba en condiciones de espacio real en el microsatélite TabletSat-Aurora de SPUTNIX \n\nMarzo de 2014 Multiclet presentó el primer microcontrolador multicelular dinámicamente reconfigurable en Inatronics 2014.\n\nJulio de 2014, las circunstancias han cambiado para Rusia debido a los disturbios prorrusos de 2014 en Ucrania . Como resultado de las sanciones económicas, el tema de la sustitución de productos electrónicos importados fue planteado por varios ministerios . [19] Esto potencialmente puede permitir que el proyecto MultiClet reciba financiación interna, pero también tiene que competir con el microprocesador Elbrus mucho más probado, que tiene una historia que data de las computadoras Elbrus de la Unión Soviética , [20] y el más reciente anunció Baikal CPU\n\nFinanciación \nDesde 2004, más de 3"
+  },
+  {
+   "index": 4,
+   "domain": "code",
+   "source": "b3_4_qwen4_9b_surgery/bin-qwen4/conversion/dotsocr.py",
+   "overlap_8gram": 0.0,
+   "text": "ING\n\nif TYPE_CHECKING:\n    from torch import Tensor\n\nfrom .base import MmprojModel, ModelBase, gguf\n\n\n@ModelBase.register(\"DotsOCRForCausalLM\")\n@ModelBase.example(\"rednote-hilab/dots.ocr\")\nclass DotsOCRVisionModel(MmprojModel):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        assert self.hparams_vision is not None\n        self.hparams_vision[\"image_size\"] = 0 # dynamic resolution\n\n    def set_gguf_parameters(self):\n        super().set_gguf_parameters()\n        self.gguf_writer.add_clip_projector_type(gguf.VisionProjectorType.DOTSOCR)\n        self.gguf_writer.add_vision_min_pixels(self.preprocessor_config[\"min_pixels\"])\n        self.gguf_writer.add_vision_max_pixels(self.preprocessor_config[\"max_pixels\"])\n        self.gguf_writer.add_vision_attention_layernorm_eps(self.find_vparam([\"rms_norm_eps\"]))\n        self.gguf_writer.add_vision_projector_scale_factor(self.find_vparam([\"spatial_merge_size\"]))\n        self.gg"
+  },
+  {
+   "index": 5,
+   "domain": "code",
+   "source": "b3_4_qwen4_9b_surgery/bin-qwen4/conversion/chameleon.py",
+   "overlap_8gram": 0.0,
+   "text": " for Chameleon\n        if name.startswith(\"model.vqmodel\"):\n            return None\n\n        return super().filter_tensors(item)\n\n    def modify_tensors(self, data_torch: Tensor, name: str, bid: int | None) -> Iterable[tuple[str, Tensor]]:\n        n_head = self.hparams[\"num_attention_heads\"]\n        n_kv_head = self.hparams.get(\"num_key_value_heads\")\n        hidden_dim = self.hparams.get(\"hidden_size\")\n\n        if name.endswith((\"q_proj.weight\", \"q_proj.bias\")):\n            data_torch = LlamaModel.permute(data_torch, n_head, n_head)\n        if name.endswith((\"k_proj.weight\", \"k_proj.bias\")):\n            data_torch = LlamaModel.permute(data_torch, n_head, n_kv_head)\n        if name.endswith((\"q_norm.weight\", \"q_norm.bias\")):\n            data_torch = ChameleonModel._reverse_hf_permute(data_torch, n_head, hidden_dim)\n        if name.endswith((\"k_norm.weight\", \"k_norm.bias\")):\n            data_torch = ChameleonModel._reverse_hf_permute(data_torch, n_kv_head,"
+  },
+  {
+   "index": 6,
+   "domain": "think",
+   "source": "open-r1/OpenR1-Math-220k#row6748fc35-9d9f-5fea-8ebf-6574590f3871",
+   "overlap_8gram": 0.0196,
+   "text": "<|im_start|>system\nReasoning effort is set to high.<|im_end|>\n<|im_start|>user\nIf $(x+a)(x+8)=x^{2}+b x+24$ for all values of $x$, then $a+b$ equals\n(A) 32\n(B) 144\n(C) 40\n(D) 14\n(E) 16<|im_end|>\n<|im_start|>assistant\n<think>\nOkay, so I need to solve this problem where I have two expressions set equal to each other: (x + a)(x + 8) equals x² + b x + 24. And they say this is true for all values of x, so that means the coefficients of the corresponding terms must be equal. Right? Because if two polynomials are equal for all x, their coefficients must be the same. \n\nLet me start by expanding the left-hand side. So, (x + a)(x + 8). To multiply this out, I can use the distributive property, also known as the FOIL method for binomials. \n\nFirst, multiply the First terms: x * x = x². \n\nThen the Outer terms: x * 8 = 8x. \n\nNext, the Inner"
+  },
+  {
+   "index": 7,
+   "domain": "think",
+   "source": "open-r1/OpenR1-Math-220k#row73d10377-6cb0-5e56-8aaa-c03d25b9a4b0",
+   "overlap_8gram": 0.0,
+   "text": "7) = 1597\n\nF(18) = 2584\n\nF(19) = 4181\n\nF(20) = 6765\n\nF(21) = 10946\n\nWait, but our sum_g_total was 10945, which is one less than F(21)=10946. That's odd. Wait, perhaps there's a miscalculation.\n\nWait, let's check sum_g_total again. When we calculated it step by step:\n\n1 + 3 = 4\n\n4 + 8 = 12\n\n12 + 21 = 33\n\n33 + 55 = 88\n\n88 + 144 = 232\n\n232 + 377 = 609\n\n609 + 987 = 1596\n\n1596 + 2584 = 4180\n\n4180 + 6765 = 10945\n\nYes, that's correct. But Fibonacci(21) is 10"
+  }
+ ]
+}

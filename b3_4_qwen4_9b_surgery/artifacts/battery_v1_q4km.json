@@ -1,0 +1,117 @@
+{
+ "model": "Qwen4-9B-v1base-Q4_K_M.gguf",
+ "tag": "v1_q4km",
+ "n_prompts": 12,
+ "correct": 4,
+ "loops": 6,
+ "results": [
+  {
+   "name": "en_capital",
+   "prompt": "What is the capital of France? Answer in one short sentence.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 88.7,
+   "output": "The question is the capital of France?\r\n\r\nAnswer should in one short sentence, and just provide the exact answer.\r\n\r\nThe question is the what of France?\r\n\r\nAnswer should in one short sentence, and just provide the exact answer.\r\nThe question is the what of France?\r\n\r\nAnswer should in one short sentence, and just provide the exact answer.\r\nThe question is the what of France?\r\n\r\nAnswer should in one short sentence, and just provide the exact answer."
+  },
+  {
+   "name": "es_capital",
+   "prompt": "¿Cuál es la capital de España? Responde en una frase corta.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 20.9,
+   "output": "The user asks: \"¿Cuál es la capital de España? Responde en una frase corta.\r\n\r\nThe user asks: \"¿Cuál es la capital de España? Responde en una frase corta.\r\n\r\nThe user asks: \"¿Cuál es la capital de España? Responde en una frase corta.\r\n\r\nThe user asks: \"¿Cuál es la capital de España? Responde en una frase corta.\r\n\r\nThe user asks: \"¿Cuál es la capital de"
+  },
+  {
+   "name": "sequence",
+   "prompt": "Complete the sequence: 1, 2, 3, 4,",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 20.7,
+   "output": "The user asks to complete a sequence of numbers. The assistant should provide the remaining numbers in the sequence.\r\n\r\nThe assistant completes the sequence:\r\n\r\n4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 11, 12, 1"
+  },
+  {
+   "name": "arith",
+   "prompt": "What is 17 + 25? Answer with just the number.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 20.9,
+   "output": "Question: \"What is 17 + 25? Answer with just the number.\"\r\n\r\nThe user asks a numeric question. The assistant should respond the number only.\r\n\r\n# This is the end of the conversation.\r\n\r\n## [Assistant]]:\r\n\r\nAssistant response.\r\n\r\n## [Assistant]:\r\n\r\nAssistant response.\r\n\r\n## [Assistant]:\r\n\r\nAssistant response.\r\n\r\n## [Assistant]:\r\n\r\nAssistant response.\r\n\r\n## [Assistant]:\r\n\r\nAssistant response.\r\n\r\n## [Assistant"
+  },
+  {
+   "name": "chem",
+   "prompt": "What is the chemical symbol for gold?",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 20.6,
+   "output": "The chemical symbol for gold is **gold** (the word itself), not a chemical number.\r\n\r\nThis is the classic answer in the early days of the mid-eval era, since it was a standard C/POSIX character literal, and the `gold` designation was a simple identifier.\r\n\r\nThe `gold` symbol is a classic identifier in the early days of the mid-eval era, since it was a standard C/POSIX character literal, and the `"
+  },
+  {
+   "name": "widgets",
+   "prompt": "If 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets? Answer briefly.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 21.9,
+   "output": "Question:\r\nIf 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets?\r\n\r\nAnswer:\r\nIf 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets?\r\n\r\nAnswer:\r\nIf 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make"
+  },
+  {
+   "name": "py_fib",
+   "prompt": "Write a Python function fib(n) that returns the n-th Fibonacci number iteratively.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 21.6,
+   "output": "assistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number iteratively.\r\n\r\nassistant = n-th Fibonacci number"
+  },
+  {
+   "name": "py_eval",
+   "prompt": "What does this Python code print? print(len([3, 3, 5]))",
+   "ok": true,
+   "loop": true,
+   "rc": 0,
+   "seconds": 21.3,
+   "output": "Output:\r\nThe code prints `len([3, 3, 5]`, which prints the length of the list, which prints the length of the list, which prints the length of the list, which prints the length of the list, which prints the length of the list, which prints the length of the list, which prints the length of the list, which prints the length of the list, which prints the length of the list, which prints the length of the"
+  },
+  {
+   "name": "es_tech",
+   "prompt": "Explica en una frase qué es la latencia en un sistema informático.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 21.1,
+   "output": "I want to explain \"latencia\" in one sentence. This is a technical concept, but the user asks a \"explica en una frase\" — meaning \"explain in one sentence\". The user wants a single sentence, but I should explain the concept.\r\n\r\nThe user wants a single sentence, but I should explain \"latencia\" in one sentence.\r\n\r\nThe user wants a single sentence, but I should explain \"latencia\" in one sentence.\r\n\r\nThe user wants"
+  },
+  {
+   "name": "translate",
+   "prompt": "Translate to Spanish: The cat is on the table.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 21.1,
+   "output": "The user asks: \"Translate to Spanish: The cat is on the table.\"\r\n\r\nThis request is the phrase \"The cat is on the table\" to Spanish.\r\n\r\nThe phrase \"The cat is on the table\" is Spanish.\r\n\r\nThis request is the phrase \"The cat is on the table\" to Spanish.\r\n\r\nThe phrase \"The cat is on the table\" is Spanish.\r\n\r\nThis request is the phrase \"The cat is on the table\" to Spanish."
+  },
+  {
+   "name": "summary",
+   "prompt": "Summarize in one sentence: The Moon orbits the Earth every 27 days and causes tides.",
+   "ok": true,
+   "loop": true,
+   "rc": 0,
+   "seconds": 21.5,
+   "output": "1</think>The Moon orbits the Earth every 27 days and causes tides.\r\n\r\nThe Moon orbits the Earth every 27 days and causes tides.\r\n\r\nThe Moon orbits the Earth every 27 days and causes tides.\r\n\r\nThe Moon orbits the Earth every 27 days and causes tides.\r\n\r\nThe Moon orbits the Earth every 27 days and causes tides.\r\n\r\nThe Moon orbits the Earth every 27 days and causes tides"
+  },
+  {
+   "name": "json",
+   "prompt": "Return a JSON object with keys \"name\" and \"age\" for a person called Ana aged 30.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 21.7,
+   "output": "I return a JSON object with keys \"name\" and \"age\" for a person called Ana aged 30.\r\n\r\nThe JSON object would be keys:\r\n- name: \"Ana\"\r\n- age: \"30\"\r\n\r\nI would return a JSON object with keys \"name\" and \"age\" for a person called Ana aged 30.\r\n\r\nThe JSON object would be keys:\r\n- name: \"Ana\"\r\n- age: \"30"
+  }
+ ]
+}

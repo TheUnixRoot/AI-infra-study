@@ -1,0 +1,117 @@
+{
+ "model": "Qwen4-9B-Preview.gguf",
+ "tag": "preview_iq1s",
+ "n_prompts": 12,
+ "correct": 7,
+ "loops": 5,
+ "results": [
+  {
+   "name": "en_capital",
+   "prompt": "What is the capital of France? Answer in one short sentence.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 46.4,
+   "output": "The capital of France is Paris."
+  },
+  {
+   "name": "es_capital",
+   "prompt": "¿Cuál es la capital de España? Responde en una frase corta.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 14.3,
+   "output": "The capital of Spain is the euro."
+  },
+  {
+   "name": "sequence",
+   "prompt": "Complete the sequence: 1, 2, 3, 4,",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 14.2,
+   "output": "The sequence is: 1, 2, 3, 4, 5.\r\n\r\nThe pattern is simply counting up by 1 each time. So the next number is **5**.\r\n\r\nIf you want to be more specific about the pattern, let me know."
+  },
+  {
+   "name": "arith",
+   "prompt": "What is 17 + 25? Answer with just the number.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 6.2,
+   "output": "42"
+  },
+  {
+   "name": "chem",
+   "prompt": "What is the chemical symbol for gold?",
+   "ok": true,
+   "loop": true,
+   "rc": 0,
+   "seconds": 18.5,
+   "output": "The chemical symbol for gold is **Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au (Au"
+  },
+  {
+   "name": "widgets",
+   "prompt": "If 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets? Answer briefly.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 11.5,
+   "output": "**3 minutes.**\r\n\r\nEach machine makes 1 widget in 3 minutes, so 100 machines make 100 widgets in the same 3 minutes."
+  },
+  {
+   "name": "py_fib",
+   "prompt": "Write a Python function fib(n) that returns the n-th Fibonacci number iteratively.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 19.9,
+   "output": "# Iterative Fibonacci Function\r\n\r\nHere's a Python function `fib(n``````````````````````````````````````````````````````````````````````````````````"
+  },
+  {
+   "name": "py_eval",
+   "prompt": "What does this Python code print? print(len([3, 3, 5]))",
+   "ok": true,
+   "loop": true,
+   "rc": 0,
+   "seconds": 20.3,
+   "output": "The Python code `print(len([3, 3, 5]))`` will print:\r\n\r\n```\r\n```\r\n```\r\n\r\nThis is because the `print` statement is not a valid Python statement, and it doesn't have a closing parenthesis. The `print` statement is not a valid Python statement, and it doesn't have a closing parenthesis. The `print` statement is not a valid Python statement, and it doesn't have a closing parenthesis. The `print"
+  },
+  {
+   "name": "es_tech",
+   "prompt": "Explica en una frase qué es la latencia en un sistema informático.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 20.5,
+   "output": "La latencia (is the information system that allows for the transmission of information through a medium, such as air, water, or solid materials, allowing for the transfer of information through a medium, such as air, water, or solid materials, allowing for the transfer of information through a medium, such as air, water, or solid materials, allowing for the transfer of information through a medium, such as air, water, or solid materials, allowing for the transfer of information through"
+  },
+  {
+   "name": "translate",
+   "prompt": "Translate to Spanish: The cat is on the table.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 20.1,
+   "output": "The cat is on the table.\r\n\r\nIn Spanish, the translation would be:\r\n\r\nThe cat is on the table.\r\n\r\nHowever, in Spanish, the translation would be:\r\n\r\nThe cat is on the table.\r\n\r\nHowever, in Spanish, the translation would be:\r\n\r\nThe cat is on the table.\r\n\r\nHowever, in Spanish, the translation would be:\r\n\r\nThe cat is on the table.\r\n\r\nHowever, in Spanish, the translation would be:\r\n\r\nThe cat is"
+  },
+  {
+   "name": "summary",
+   "prompt": "Summarize in one sentence: The Moon orbits the Earth every 27 days and causes tides.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 8.8,
+   "output": "The Moon orbits the Earth every 27 days, causing tides."
+  },
+  {
+   "name": "json",
+   "prompt": "Return a JSON object with keys \"name\" and \"age\" for a person called Ana aged 30.",
+   "ok": false,
+   "loop": true,
+   "rc": 0,
+   "seconds": 20.6,
+   "output": "{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\"\r\n{\""
+  }
+ ]
+}

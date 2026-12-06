@@ -1,0 +1,145 @@
+{
+ "teacher_base8": 6.922,
+ "variants": {
+  "V0_model": {
+   "ppl": {
+    "base8": 20.769,
+    "all16": 34.151,
+    "en_extra": 56.154,
+    "en": 74.837,
+    "es": 32.702,
+    "code": 14.131,
+    "think": 5.38
+   },
+   "ratio_base8": 3.001,
+   "kld": 2.1408,
+   "top1_pct": 48.36,
+   "emb": {
+    "cos_mean": 0.3065,
+    "cos_bigram": 0.4194,
+    "cos_trigram": 0.1937,
+    "rel_err": 1.0032,
+    "norm_ratio": 1.0087
+   }
+  },
+  "A_mean_norm100": {
+   "ppl": {
+    "base8": 21.648,
+    "all16": 36.256,
+    "en_extra": 60.722,
+    "en": 81.947,
+    "es": 35.173,
+    "code": 13.67,
+    "think": 5.574
+   },
+   "ratio_base8": 3.128,
+   "kld": 2.2157,
+   "top1_pct": 46.32,
+   "emb": {
+    "cos_mean": 0.3561,
+    "cos_bigram": 0.4638,
+    "cos_trigram": 0.2483,
+    "rel_err": 1.0145,
+    "norm_ratio": 1.0088
+   }
+  },
+  "A_mean_norm085": {
+   "ppl": {
+    "base8": 21.851,
+    "all16": 36.949,
+    "en_extra": 62.478,
+    "en": 82.448,
+    "es": 34.307,
+    "code": 13.815,
+    "think": 5.834
+   },
+   "ratio_base8": 3.157,
+   "kld": 2.2249,
+   "top1_pct": 46.52,
+   "emb": {
+    "cos_mean": 0.3561,
+    "cos_bigram": 0.4638,
+    "cos_trigram": 0.2483,
+    "rel_err": 0.9659,
+    "norm_ratio": 0.8575
+   }
+  },
+  "Bmu_l32_norm100": {
+   "ppl": {
+    "base8": 24.427,
+    "all16": 43.588,
+    "en_extra": 77.782,
+    "en": 108.193,
+    "es": 34.018,
+    "code": 15.718,
+    "think": 6.154
+   },
+   "ratio_base8": 3.529,
+   "kld": 2.3812,
+   "top1_pct": 44.12,
+   "emb": {
+    "cos_mean": 0.3637,
+    "cos_bigram": 0.466,
+    "cos_trigram": 0.2614,
+    "rel_err": 1.0167,
+    "norm_ratio": 1.0088
+   }
+  },
+  "C_sharp_norm100": {
+   "ppl": {
+    "base8": 20.565,
+    "all16": 33.716,
+    "en_extra": 55.278,
+    "en": 73.44,
+    "es": 32.924,
+    "code": 14.112,
+    "think": 5.241
+   },
+   "ratio_base8": 2.971,
+   "kld": 2.1405,
+   "top1_pct": 47.75,
+   "emb": {
+    "cos_mean": 0.341,
+    "cos_bigram": 0.4506,
+    "cos_trigram": 0.2314,
+    "rel_err": 0.9983,
+    "norm_ratio": 1.0088
+   }
+  },
+  "D_t0.5_mean_norm100": {
+   "ppl": {
+    "base8": 21.652,
+    "all16": 36.009,
+    "en_extra": 59.885,
+    "en": 81.073,
+    "es": 34.983,
+    "code": 13.688,
+    "think": 5.662
+   },
+   "ratio_base8": 3.128,
+   "kld": 2.2027,
+   "top1_pct": 46.69,
+   "emb": {
+    "cos_mean": 0.3542,
+    "cos_bigram": 0.4607,
+    "cos_trigram": 0.2477,
+    "rel_err": 1.0014,
+    "norm_ratio": 1.0088
+   }
+  }
+ },
+ "gate_base8_max": 17.3,
+ "args": {
+  "lambdas": [
+   8,
+   32,
+   128,
+   512
+  ],
+  "taus": [
+   0.3,
+   0.5,
+   0.7
+  ]
+ }
+}

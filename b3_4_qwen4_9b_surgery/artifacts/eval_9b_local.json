@@ -1,0 +1,185 @@
+{
+ "model": "out/Qwen4-9B-BF16",
+ "compute_dtype": "float32",
+ "num_experts": 48,
+ "ppl": {
+  "seq": 256,
+  "chunks": 8,
+  "global_mean_nll": 3.6352,
+  "global_ppl": 37.911,
+  "uniform_ppl_reference": 248320,
+  "top1_next_token_acc": 0.3838,
+  "by_domain": {
+   "en": {
+    "chunks": 2,
+    "tokens": 510,
+    "mean_nll": 5.2087,
+    "ppl": 182.863
+   },
+   "es": {
+    "chunks": 2,
+    "tokens": 510,
+    "mean_nll": 3.5274,
+    "ppl": 34.036
+   },
+   "code": {
+    "chunks": 2,
+    "tokens": 510,
+    "mean_nll": 2.7721,
+    "ppl": 15.993
+   },
+   "think": {
+    "chunks": 2,
+    "tokens": 510,
+    "mean_nll": 3.0327,
+    "ppl": 20.753
+   }
+  },
+  "per_chunk_ppl": [
+   295.43,
+   113.19,
+   15.87,
+   73.01,
+   27.25,
+   9.38,
+   54.24,
+   7.94
+  ],
+  "layer_rms": [
+   0.046,
+   0.048,
+   0.049,
+   0.05,
+   0.053,
+   0.056,
+   0.058,
+   0.059,
+   0.061,
+   0.064,
+   0.067,
+   0.07,
+   0.074,
+   0.083,
+   0.115,
+   0.118,
+   0.124,
+   0.138,
+   0.168,
+   0.169,
+   0.173,
+   0.184,
+   0.264,
+   0.326,
+   0.341,
+   0.535,
+   0.666,
+   0.678,
+   0.701,
+   0.968,
+   0.975,
+   0.989,
+   1.012,
+   1.528,
+   1.545,
+   1.566,
+   1.966,
+   2.028,
+   2.089,
+   2.262
+  ]
+ },
+ "greedy": [
+  {
+   "mode": "raw",
+   "prompt": "The capital of France is",
+   "new_token_ids": [
+    279,
+    6511,
+    314,
+    279,
+    8323,
+    13,
+    198,
+    760,
+    6511,
+    314,
+    279,
+    8323,
+    369,
+    279,
+    6511,
+    314
+   ],
+   "continuation": " the capital of the French.\nThe capital of the French is the capital of"
+  },
+  {
+   "mode": "raw",
+   "prompt": "1, 2, 3, 4,",
+   "new_token_ids": [
+    220,
+    20,
+    11,
+    220,
+    21,
+    11,
+    220,
+    22,
+    11,
+    220,
+    23,
+    11,
+    220,
+    24,
+    11,
+    220
+   ],
+   "continuation": " 5, 6, 7, 8, 9, "
+  },
+  {
+   "mode": "chat_template",
+   "prompt": "The capital of France is",
+   "new_token_ids": [
+    760,
+    1156,
+    16561,
+    328,
+    760,
+    6511,
+    314,
+    9338,
+    369,
+    1,
+    1892,
+    4222,
+    264,
+    82170,
+    466,
+    52920
+   ],
+   "continuation": "The user asks \"The capital of France is\" — likely a typo or ambiguous"
+  },
+  {
+   "mode": "chat_template",
+   "prompt": "1, 2, 3, 4,",
+   "new_token_ids": [
+    198,
+    760,
+    1156,
+    16561,
+    264,
+    4145,
+    3296,
+    25,
+    328,
+    16,
+    11,
+    220,
+    17,
+    11,
+    220,
+    18
+   ],
+   "continuation": "\nThe user asks a simple question: \"1, 2, 3"
+  }
+ ]
+}

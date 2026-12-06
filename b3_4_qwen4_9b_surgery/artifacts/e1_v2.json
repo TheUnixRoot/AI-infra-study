@@ -1,0 +1,170 @@
+{
+ "layers": 40,
+ "criteria": {
+  "C0": {
+   "held_out_top8_retained_pct": {
+    "en": 27.1,
+    "es": 38.3,
+    "code": 11.2,
+    "think": 19.15,
+    "en_extra": 28.08,
+    "all16": 25.52
+   },
+   "lodo_top8_retained_pct": {
+    "en": 21.51,
+    "es": 28.9,
+    "code": 13.54,
+    "think": 16.95,
+    "chat": 24.58
+   },
+   "lodo_min_pct": 13.54,
+   "lodo_mean_pct": 21.1,
+   "overlap_with_C0_pct": 100.0
+  },
+  "C1": {
+   "held_out_top8_retained_pct": {
+    "en": 33.58,
+    "es": 48.49,
+    "code": 26.54,
+    "think": 38.11,
+    "en_extra": 33.49,
+    "all16": 35.13
+   },
+   "lodo_top8_retained_pct": {
+    "en": 26.3,
+    "es": 24.33,
+    "code": 16.4,
+    "think": 25.25,
+    "chat": 40.02
+   },
+   "lodo_min_pct": 16.4,
+   "lodo_mean_pct": 26.46,
+   "overlap_with_C0_pct": 32.9
+  },
+  "C2": {
+   "held_out_top8_retained_pct": {
+    "en": 32.32,
+    "es": 46.44,
+    "code": 29.48,
+    "think": 38.34,
+    "en_extra": 32.08,
+    "all16": 34.48
+   },
+   "lodo_top8_retained_pct": {
+    "en": 25.96,
+    "es": 23.27,
+    "code": 16.52,
+    "think": 26.01,
+    "chat": 36.98
+   },
+   "lodo_min_pct": 16.52,
+   "lodo_mean_pct": 25.75,
+   "overlap_with_C0_pct": 30.7
+  },
+  "C3a": {
+   "held_out_top8_retained_pct": {
+    "en": 13.88,
+    "es": 22.98,
+    "code": 40.4,
+    "think": 35.01,
+    "en_extra": 13.7,
+    "all16": 20.97
+   },
+   "lodo_top8_retained_pct": {
+    "en": 17.85,
+    "es": 13.11,
+    "code": 26.88,
+    "think": 31.96,
+    "chat": 13.11
+   },
+   "lodo_min_pct": 13.11,
+   "lodo_mean_pct": 20.58,
+   "overlap_with_C0_pct": 10.6
+  },
+  "C3b": {
+   "held_out_top8_retained_pct": {
+    "en": 27.34,
+    "es": 43.49,
+    "code": 34.27,
+    "think": 38.84,
+    "en_extra": 27.09,
+    "all16": 31.66
+   },
+   "lodo_top8_retained_pct": {
+    "en": 24.36,
+    "es": 21.36,
+    "code": 16.29,
+    "think": 28.16,
+    "chat": 31.55
+   },
+   "lodo_min_pct": 16.29,
+   "lodo_mean_pct": 24.34,
+   "overlap_with_C0_pct": 25.0
+  },
+  "C4a": {
+   "held_out_top8_retained_pct": {
+    "en": 31.02,
+    "es": 45.33,
+    "code": 14.2,
+    "think": 46.4,
+    "en_extra": 31.1,
+    "all16": 32.63
+   },
+   "lodo_top8_retained_pct": {
+    "en": 35.48,
+    "es": 24.45,
+    "code": 16.98,
+    "think": 20.68,
+    "chat": 33.05
+   },
+   "lodo_min_pct": 16.98,
+   "lodo_mean_pct": 26.13,
+   "overlap_with_C0_pct": 31.0
+  },
+  "C4b": {
+   "held_out_top8_retained_pct": {
+    "en": 27.97,
+    "es": 34.29,
+    "code": 22.28,
+    "think": 32.8,
+    "en_extra": 28.05,
+    "all16": 28.65
+   },
+   "lodo_top8_retained_pct": {
+    "en": 28.43,
+    "es": 23.96,
+    "code": 19.64,
+    "think": 29.51,
+    "chat": 30.27
+   },
+   "lodo_min_pct": 19.64,
+   "lodo_mean_pct": 26.36,
+   "overlap_with_C0_pct": 28.6
+  }
+ },
+ "domains_calib": [
+  "en",
+  "es",
+  "code",
+  "think",
+  "chat"
+ ],
+ "eval_domains": [
+  "en",
+  "en",
+  "es",
+  "es",
+  "code",
+  "code",
+  "think",
+  "think",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en"
+ ]
+}

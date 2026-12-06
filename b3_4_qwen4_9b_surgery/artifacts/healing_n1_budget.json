@@ -1,0 +1,130 @@
+{
+ "params": {
+  "embed_tokens": 508559360,
+  "lm_head": 508559360,
+  "ple_table": 151781376,
+  "ple_proj_norm_conv": 21028864,
+  "routers": 3932160,
+  "shared_expert_gate": 81920,
+  "shared_expert_mlp": 125829120,
+  "experts_gate_up": 4026531840,
+  "experts_down": 2013265920,
+  "hyper_connections": 343023616,
+  "deltanet_in_qkv": 503316480,
+  "deltanet_in_z": 251658240,
+  "deltanet_in_ab": 3932160,
+  "deltanet_out": 251658240,
+  "deltanet_misc": 988800,
+  "attn_qkvo": 272629760,
+  "attn_norms": 5120,
+  "qsa_indexer": 13109760
+ },
+ "total_params": 8999892096,
+ "full_trained_params": 519847936,
+ "lora_params": {
+  "attn_qkvo": 3440640,
+  "deltanet": 10813440,
+  "experts_48": 173015040,
+  "shared_expert": 4915200
+ },
+ "lora_total": 192184320,
+ "ranks": {
+  "attn": 16,
+  "deltanet": 16,
+  "experts_per_expert": 16,
+  "shared": 16
+ },
+ "flops": {
+  "active_matmul_params_B": 3.29220096,
+  "fwd_gflop_tok": 6.75217408,
+  "train_gflop_tok": 21.322235904
+ },
+ "skus": {
+  "L40S-1-48G": {
+   "eur_h": 1.47,
+   "peak_tflops": 362,
+   "usable_gib": 44.8,
+   "tokens_micro": 2048,
+   "memory": {
+    "tokens_micro": 2048,
+    "usable_gib": 44.8,
+    "frozen_bf16_gib": 15.795313119888306,
+    "full_trained_state_gib": 9.68292236328125,
+    "lora_state_gib": 3.5797119140625,
+    "boundary_act_gib": 1.25,
+    "layer_peak_gib_est": 0.78125,
+    "ce_chunk_gib": 2.3681640625,
+    "lora_delta_gib": 0.84375,
+    "cuda_ctx_gib": 1.0,
+    "fragmentation_gib_est": 4.236133375167847,
+    "total_gib_est": 39.5372448348999,
+    "headroom_gib": 5.262755165100096,
+    "fits": true
+   },
+   "mfu_8": {
+    "mfu": 0.08,
+    "tok_s": 1358,
+    "eur_per_M_tokens": 0.301,
+    "eur_24M_tokens": 7.22,
+    "h_24M_tokens": 4.91
+   },
+   "mfu_11": {
+    "mfu": 0.11,
+    "tok_s": 1868,
+    "eur_per_M_tokens": 0.219,
+    "eur_24M_tokens": 5.25,
+    "h_24M_tokens": 3.57
+   },
+   "mfu_20": {
+    "mfu": 0.2,
+    "tok_s": 3396,
+    "eur_per_M_tokens": 0.12,
+    "eur_24M_tokens": 2.89,
+    "h_24M_tokens": 1.96
+   }
+  },
+  "H100-1-80G": {
+   "eur_h": 2.73,
+   "peak_tflops": 756,
+   "usable_gib": 79.6,
+   "tokens_micro": 16384,
+   "memory": {
+    "tokens_micro": 16384,
+    "usable_gib": 79.6,
+    "frozen_bf16_gib": 15.795313119888306,
+    "full_trained_state_gib": 9.68292236328125,
+    "lora_state_gib": 3.5797119140625,
+    "boundary_act_gib": 10.0,
+    "layer_peak_gib_est": 6.25,
+    "ce_chunk_gib": 2.3681640625,
+    "lora_delta_gib": 0.84375,
+    "cuda_ctx_gib": 1.0,
+    "fragmentation_gib_est": 5.9423833751678465,
+    "total_gib_est": 55.462244834899906,
+    "headroom_gib": 24.13775516510009,
+    "fits": true
+   },
+   "mfu_8": {
+    "mfu": 0.08,
+    "tok_s": 2836,
+    "eur_per_M_tokens": 0.267,
+    "eur_24M_tokens": 6.42,
+    "h_24M_tokens": 2.35
+   },
+   "mfu_11": {
+    "mfu": 0.11,
+    "tok_s": 3900,
+    "eur_per_M_tokens": 0.194,
+    "eur_24M_tokens": 4.67,
+    "h_24M_tokens": 1.71
+   },
+   "mfu_20": {
+    "mfu": 0.2,
+    "tok_s": 7091,
+    "eur_per_M_tokens": 0.107,
+    "eur_24M_tokens": 2.57,
+    "h_24M_tokens": 0.94
+   }
+  }
+ }
+}

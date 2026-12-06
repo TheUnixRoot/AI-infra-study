@@ -1,0 +1,11 @@
+{
+ "bf16_ratio_to_teacher_base8": 3.0,
+ "gate_teacher_ratio": false,
+ "battery_correct": 6,
+ "battery_loops": 4,
+ "battery_needed": 7,
+ "gate_battery": false,
+ "improve_vs_v1": 0.541,
+ "spend_eur": 0.0,
+ "COHERENT": false
+}

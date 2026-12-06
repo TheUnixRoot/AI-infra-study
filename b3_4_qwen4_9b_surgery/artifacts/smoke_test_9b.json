@@ -1,0 +1,102 @@
+{
+  "model": "Qwen4-9B-Q4_K_M",
+  "gguf": "b3_4_qwen4_9b_surgery\\out\\gguf\\Qwen4-9B-Q4_K_M.gguf",
+  "file_sizes_bytes": {
+    "Qwen4-9B-Q4_K_M.gguf": 5618085856
+  },
+  "file_sizes_gib": {
+    "Qwen4-9B-Q4_K_M.gguf": 5.232
+  },
+  "flags": "-ngl 99 -ot \"\\.ffn_.*_exps\\.=CPU\" -c 4096 --jinja",
+  "n_predict": 160,
+  "no_kld": true,
+  "no_ppl": true,
+  "prompts": [
+    {
+      "name": "en_general",
+      "prompt": "Explain in three sentences why the sky is blue.",
+      "returncode": 0,
+      "wall_s": 31.9,
+      "gen_tok_s": 7.3,
+      "prompt_tok_s": 14.9,
+      "peak_ram_gib": 8.539,
+      "gpu_backend_active": false,
+      "peak_vram_mib": 0,
+      "baseline_vram_mib": 0,
+      "output_chars": 673,
+      "output_head": "[Start thinking]\n\n...　�\n\nThe user asks \"Ex plain in three sentences why the sky is blue\"\". This is a classic prompt-style question (probably from a dataset like \"Ex plain in three sentences why the sky is blue\" or \"why the sky is blue\" in a general sense). It is also probably a \"wh\" the sky is blue\" a question.\n\nIt is a classic question likely from a dataset like \"Ex plain in three sentences why the sky is blue\" or \"why the sky is blue\" in a general sense.\n\nIt is a classic question like a prompt-style question (probably from a dataset like \"Ex plain in three sentences why the sky is blue\" or \"why the sky is blue\" in a general sense.\n\nIt is a classic question like a",
+      "has_think_tag": null,
+      "nan_or_empty": false,
+      "stderr_tail": "warning: no usable GPU found, --gpu-layers option will be ignored\nwarning: one possible reason is that llama.cpp was compiled without GPU support\nwarning: consult docs/build.md for compilation instructions"
+    },
+    {
+      "name": "es_technical",
+      "prompt": "Explica de forma tecnica la diferencia entre latencia y throughput en un pipeline de inferencia de LLMs.",
+      "returncode": 0,
+      "wall_s": 33.1,
+      "gen_tok_s": 7.3,
+      "prompt_tok_s": 14.5,
+      "peak_ram_gib": 8.548,
+      "gpu_backend_active": false,
+      "peak_vram_mib": 0,
+      "baseline_vram_mib": 0,
+      "output_chars": 726,
+      "output_head": "[Start thinking]\n\nThe user asked: \"Explica de forma tecnica la diferencia entre latencia y throughput en un pipeline de inferencia de LLMs\" — meaning: \"Explica de forma tecnica la diferencia entre latencia y throughput en un pipeline de inferencia de LLMs\"\nThe user asked: \"Explica de forma tecnica la diferencia entre latencia y throughput en un pipeline de inferencia de L\"\nThe user asked: \"Explica de forma tecnica la diferencia entre latencia y throughput en un pipeline de inferencia de L\"\nThe user asked: \"Explica de forma tecnica la diferencia entre latencia y throughput en un pipeline de inferencia de L\"\nThe user asked: \"Explica de forma tecnica la diferencia entre latencia y throughput en un pipeline de inferencia",
+      "has_think_tag": null,
+      "nan_or_empty": false,
+      "stderr_tail": "warning: no usable GPU found, --gpu-layers option will be ignored\nwarning: one possible reason is that llama.cpp was compiled without GPU support\nwarning: consult docs/build.md for compilation instructions"
+    },
+    {
+      "name": "math_think",
+      "prompt": "Think step by step inside <think></think> tags, then answer: if 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets?",
+      "returncode": 0,
+      "wall_s": 34.7,
+      "gen_tok_s": 7.2,
+      "prompt_tok_s": 15.0,
+      "peak_ram_gib": 8.556,
+      "gpu_backend_active": false,
+      "peak_vram_mib": 0,
+      "baseline_vram_mib": 0,
+      "output_chars": 433,
+      "output_head": "[Start thinking]\n\nIf: while j = 3 machines make 3 widgets in 3 minutes, how long do 100 machines take 3 widgets?\nIf: for j := j, then j := j := j; if: then j := j, for j := j; if: then j := j; then j := j := j := j; if: then j := j := j := j; then j := j := j := j := j; then j := j := j := j := j := j; if: then j := j := j := j := j := j; then j := j := j := j := j; then j := j := j := j := j := j; then j := j := j := j := j := j",
+      "has_think_tag": false,
+      "nan_or_empty": false,
+      "stderr_tail": "warning: no usable GPU found, --gpu-layers option will be ignored\nwarning: one possible reason is that llama.cpp was compiled without GPU support\nwarning: consult docs/build.md for compilation instructions"
+    },
+    {
+      "name": "python",
+      "prompt": "Write a Python function that returns the n-th Fibonacci number iteratively, with a docstring.",
+      "returncode": 0,
+      "wall_s": 33.0,
+      "gen_tok_s": 7.2,
+      "prompt_tok_s": 13.9,
+      "peak_ram_gib": 8.551,
+      "gpu_backend_active": false,
+      "peak_vram_mib": 0,
+      "baseline_vram_mib": 0,
+      "output_chars": 550,
+      "output_head": "[Start thinking]\n\nI want a Python function that returns the n-th Fibonacci number, iteratively ( iterative means, iterative means refers to iterative means referring to iterative means in the sense of the term).\n\nThe term refers to iterative means referring to iterative means in the sense of the term.\n\nI want a Python function that returns the n-th Fibonacci number, iteratively.\n\nThe docstring should be:\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#\n\n##\n\n#",
+      "has_think_tag": null,
+      "nan_or_empty": false,
+      "stderr_tail": "warning: no usable GPU found, --gpu-layers option will be ignored\nwarning: one possible reason is that llama.cpp was compiled without GPU support\nwarning: consult docs/build.md for compilation instructions"
+    },
+    {
+      "name": "cpp_cuda",
+      "prompt": "Write a minimal CUDA kernel in C++ that adds two float vectors, plus the host launch code.",
+      "returncode": 0,
+      "wall_s": 33.6,
+      "gen_tok_s": 7.2,
+      "prompt_tok_s": 13.7,
+      "peak_ram_gib": 8.549,
+      "gpu_backend_active": false,
+      "peak_vram_mib": 0,
+      "baseline_vram_mib": 0,
+      "output_chars": 225,
+      "output_head": "[Start thinking]\n\n用户正在要求：\n\n\n\nI need to write a minimal CUDA kernel in C++ that adds two float vectors, plus the host launch code. — 用户要求：写最小 CUDA 核在 C++ 加两个 float 向量，与 host 启动代码。\n\nrequest 是“一个：\n\n”用户要求：写一个最小 CUDA kernel  在 C++",
+      "has_think_tag": null,
+      "nan_or_empty": false,
+      "stderr_tail": "warning: no usable GPU found, --gpu-layers option will be ignored\nwarning: one possible reason is that llama.cpp was compiled without GPU support\nwarning: consult docs/build.md for compilation instructions"
+    }
+  ],
+  "all_passed": true
+}
