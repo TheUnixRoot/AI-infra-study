@@ -257,3 +257,10 @@ Tiempos: arranque + imagen **1,2 min [medido]**; lectura de 17 GB del bucket + `
 - Si 24 M tokens bastan para mover una tabla de 1,19 M filas (las filas raras recibirán pocas actualizaciones) y si la «zona muerta» del LoRA de expertos en bf16 retrasa el aprendizaje.
 - La facturación por minuto, las tarifas vigentes, la cuota de H100 y el ancho de banda de subida.
 - El sesgo del proxy bf16 frente al arnés fp32 (lo mide el Gate 0) y la fuga del empaquetado sin máscara en el modelo real.
+
+## 11. Historial de intentos (medido)
+
+| Intento | Qué pasó | Coste | Lección |
+| :-- | :-- | --: | :-- |
+| **Tanda 1, intento 1** (2026-12-06, 22:46 → 22:49) | La H100 arrancó (boot 27 s, entradas 78 s, imagen 123 s), `pip` instaló las versiones fijadas y `fla 0.6.1` importó. Falló a los **154 s** en `model.train()` **antes del Gate 0**: con el paquete `kernels` instalado `transformers` activa los kernels del Hub y, con `HF_HUB_OFFLINE=1`, no pudo descargar `kernels-community/fla`. La instancia se terminó sola (trap de salida); `-Fetch` + `-Destroy` dejaron **0 servidores, 0 volúmenes, 0 IPs** (apareció y se borró el volumen raíz huérfano) y el bucket conservado | **≈ 0,15 €** (≈ 3 min × 0,047775 €/min) | `heal_lib` fija `USE_HUB_KERNELS=NO` antes de importar `transformers` (también `run_heal.sh`) y falla si `use_kernels` está activo; el `fla` de pip se sigue usando (prioridad 2 del decorador). Reproducido en local con `kernels` instalado y offline: `use_kernels` pasaba de `True` a `False`. Probado también en la GTX 1050 (bf16, AdamW fusionado, Gate 0 en CUDA con el modelo diminuto) |
+

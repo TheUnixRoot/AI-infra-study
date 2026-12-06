@@ -15,10 +15,16 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+
+# Los kernels del Hub (paquete `kernels`, que `transformers` activa por defecto si esta instalado) se DESCARGAN al llamar a `model.train()`.
+# En la Tanda 1 fallo exactamente ahi (HF_HUB_OFFLINE=1: no se puede bajar `kernels-community/fla`) a los 154 s. Son ademas codigo binario
+# remoto sin verificar. Se desactivan: DeltaNet usa el `flash-linear-attention` de pip, que `transformers` resuelve al importar (prioridad 2).
+os.environ["USE_HUB_KERNELS"] = "NO"
 
 import numpy as np
 import torch
@@ -546,6 +552,7 @@ def make_session(model: nn.Module, cfg: HealConfig, device: str, checkpointing: 
     reg = inject_lora(model, cfg)
     groups = select_trainable(model)
     model.train()
+    assert not getattr(model, "use_kernels", False), "los kernels del Hub deben estar desactivados (USE_HUB_KERNELS=NO)"
     aux = RouterAux(model, model.config.num_experts_per_tok, cfg.aux_sample_tokens) if with_aux else None
     eos = model.config.eos_token_id
     return Session(model, cfg, reg, groups, aux, device, eos[0] if isinstance(eos, list) else eos)
@@ -574,6 +581,7 @@ def load_model(path, dtype=torch.bfloat16, device="cuda"):
     """Carga con el formato en disco de v2 (el WeightConverter de transformers renombra `ngram_embedding.shard_0`)."""
     from transformers import AutoModelForCausalLM
     m = AutoModelForCausalLM.from_pretrained(str(path), dtype=dtype)
+    assert not getattr(m, "use_kernels", False), "los kernels del Hub deben estar desactivados (USE_HUB_KERNELS=NO)"
     m.config.use_cache = False
     return m.to(device)
 

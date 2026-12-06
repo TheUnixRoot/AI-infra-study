@@ -106,7 +106,8 @@ def train(args) -> int:
         model_dir = build_tiny_checkpoint(out / "tiny_ckpt", torch.float32)
         data = build_tiny_data(out / "tiny_data", rows=args.rows * 3, row_len=48, heldout_len=32)
         args.model, args.data = str(model_dir), str(data)
-        args.dtype, args.device = "float32", "cpu"
+        if args.device in ("auto", "cpu"):   # `--smoke --device cuda --dtype bfloat16` prueba la ruta de GPU con el modelo diminuto
+            args.dtype, args.device = "float32", "cpu"
         args.steps, args.micro_rows = (args.steps if args.steps < 364 else 8), min(args.micro_rows, 2)
         args.eval_every, args.full_eval_every, args.ckpt_every = 2, 4, 4
     data = Path(args.data)

@@ -422,6 +422,28 @@ class TestTrainingSmoke(unittest.TestCase):
             self.assertTrue((Path(td) / "work" / "resume.pt").exists())
 
 
+class TestHubKernels(unittest.TestCase):
+    """Regresion de la Tanda 1 (intento 1): con el paquete `kernels` instalado, transformers activa los kernels del Hub y `model.train()`
+    intenta DESCARGARLOS (fallo con HF_HUB_OFFLINE=1). heal_lib los desactiva (USE_HUB_KERNELS=NO) antes de importar transformers."""
+
+    def test_heal_lib_disables_hub_kernels_before_transformers(self):
+        self.assertEqual(os.environ.get("USE_HUB_KERNELS"), "NO")
+
+    def test_session_has_no_hub_kernels_even_if_the_kernels_package_exists(self):
+        m = build_tiny_model()
+        sess = H.make_session(m, H.HealConfig(), "cpu", checkpointing=False)
+        self.assertFalse(getattr(m, "use_kernels", False))
+        m.train()
+        m.eval()
+        m.train()
+        self.assertFalse(getattr(m, "use_kernels", False))
+
+    def test_run_heal_exports_the_switch_and_does_not_rely_on_the_hub(self):
+        sh = (SURG / "train" / "run_heal.sh").read_text(encoding="utf-8")
+        self.assertIn("USE_HUB_KERNELS=NO", sh)
+        self.assertIn("HF_HUB_OFFLINE=1", sh)
+
+
 class TestGate0Math(unittest.TestCase):
     def test_plan_steps(self):
         import gate0 as G

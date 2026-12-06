@@ -7,7 +7,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 OUT="${OUT_DIR:-/opt/train/out}"
 mkdir -p "$OUT/heal" /opt/train/work
-export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HOME=/opt/train/hf TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1
+export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HOME=/opt/train/hf TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 USE_HUB_KERNELS=NO   # sin kernels del Hub: con HF_HUB_OFFLINE=1 transformers fallaba en model.train() (Tanda 1, intento 1)
 export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore PIP_DISABLE_PIP_VERSION_CHECK=1   # Python 3.12 del sistema (PEP 668)
 MODEL=/opt/train/in/model/Qwen4-9B-v2-BF16
 DATA=/opt/train/in/data

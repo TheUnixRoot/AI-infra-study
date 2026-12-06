@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib
 import math
+import os
 import time
 from pathlib import Path
 
@@ -48,6 +49,7 @@ def check_env(args, device: str = "cuda") -> dict:
     except Exception as e:  # noqa: BLE001
         d["fla"] = f"no disponible ({type(e).__name__})"
     d["grouped_mm_in_torch"] = hasattr(torch, "_grouped_mm")
+    d["USE_HUB_KERNELS"] = os.environ.get("USE_HUB_KERNELS")
     if on_gpu:
         p = torch.cuda.get_device_properties(0)
         d.update(device=p.name, total_gib=round(p.total_memory / 2**30, 2), capability=f"sm_{p.major}{p.minor}")
