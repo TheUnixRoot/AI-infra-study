@@ -7,8 +7,8 @@
 #   run.ps1 -Up   -Tanda tanda0_probe -Type L4-1-24G      # terraform apply (pide "yes"; muestra el peor caso en EUR)
 #   run.ps1 -Status                                       # sigue el servidor? (desaparecido = termino)
 #   run.ps1 -Logs                                         # cola del log subido al bucket
-#   run.ps1 -Fetch                                        # baja out/<tanda>/ a results\<tanda>\
-#   run.ps1 -Destroy                                      # proyecto, bucket, claves y volumenes huerfanos: 0 EUR/h
+#   run.ps1 -Fetch [-All]                                 # baja out/<tanda>/ a results\<tanda>\ + SOLO el estado entrenable exportado (~1,4 GB); -All = todo
+#   run.ps1 -Destroy [-Force]                             # proyecto, bucket, claves y volumenes huerfanos: 0 EUR/h (se niega sin -Fetch previo; -Force lo salta)
 #   run.ps1 -Verify                                       # comprueba que no quedan servidores train-*
 #
 # Reglas: una sola tanda viva a la vez (-Up se niega si el state no esta vacio), nunca -auto-approve, y SIEMPRE
@@ -20,7 +20,7 @@ param(
   [string]$Type = "",
   [string]$EnvFile = $env:SCW_ENV_FILE,
   [switch]$Preflight, [switch]$Plan, [switch]$Up, [switch]$Status, [switch]$Logs, [switch]$Fetch, [switch]$Destroy, [switch]$Verify,
-  [switch]$Stage, [switch]$DryRun, [switch]$Yes,
+  [switch]$Stage, [switch]$DryRun, [switch]$Yes, [switch]$All, [switch]$Force,
   [string]$ModelDir = "..\..\b3_4_qwen4_9b_surgery\out\Qwen4-9B-v2-BF16",
   [string]$DataDir = "..\..\b3_4_qwen4_9b_surgery\data_heal",
   [double]$UpMbps = 0
@@ -39,7 +39,13 @@ if (-not ($Stage -and $DryRun)) {
 $H = @{ "X-Auth-Token" = $env:SCW_SECRET_KEY }
 # Recursos que puede haber en el state tras un -Stage (sin GPU): cualquier otro (instancia, IAM, objetos del bundle) = tanda viva.
 $StageOnlyResources = '^(random_id\.suffix|scaleway_account_project\.train|scaleway_object_bucket\.train)$'
-function Get-StateList { $o = terraform state list 2>$null; if ($LASTEXITCODE -ne 0) { return @() }; return @($o | Where-Object { $_ }) }
+function Get-StateList {
+  # Sin state (nada aplicado) `terraform state list` escribe un error en stderr: con $ErrorActionPreference = "Stop" eso aborta en PS 5.1.
+  if (-not (Test-Path (Join-Path $PSScriptRoot "terraform.tfstate"))) { return @() }
+  $o = terraform state list 2>$null
+  if ($LASTEXITCODE -ne 0) { return @() }
+  return @($o | Where-Object { $_ })
+}
 
 function Get-Resources { $s = terraform show -json | ConvertFrom-Json; if ($s.values) { $s.values.root_module.resources } else { @() } }
 function Get-Res([string]$type) { Get-Resources | Where-Object { $_.type -eq $type } | Select-Object -First 1 }
@@ -134,7 +140,7 @@ if ($Stage) {
     }
   }
   if ($bad) { throw "$bad ficheros no coinciden en el bucket: repite -Stage." }
-  "`nOK: $($mfiles.Count + $dfiles.Count) ficheros verificados en s3://$($c.bucket)/input/ . Sigue sin haber GPU. Siguiente: -Plan y, con tu OK explicito, -Up. Si desistes: -Destroy (borra bucket y contenido)."
+  "`nOK: $($mfiles.Count + $dfiles.Count) ficheros verificados en s3://$($c.bucket)/input/ . Sigue sin haber GPU. Siguiente: -Plan y, con tu OK explicito, -Up. Si desistes: -Destroy -Force (borra bucket y contenido; -Force porque no hay nada entrenado que bajar)."
   exit 0
 }
 
@@ -173,14 +179,45 @@ if ($Logs) {
 
 if ($Fetch) {
   $c = Aws-Env
+  $ep = "https://s3.$($c.region).scw.cloud"
   $dest = ".\results\$($c.tanda)"
-  aws s3 sync "s3://$($c.bucket)/out/$($c.tanda)/" $dest --endpoint-url "https://s3.$($c.region).scw.cloud"
+  $src = "s3://$($c.bucket)/out/$($c.tanda)/"
+  if ($All) {
+    aws s3 sync $src $dest --endpoint-url $ep --only-show-errors
+  } else {
+    # Todo menos los estados entrenados (cada .safetensors pesa ~1,4 GB): con la red local a ~5,8 MB/s no se bajan dos.
+    aws s3 sync $src $dest --endpoint-url $ep --exclude "*.safetensors" --only-show-errors
+    # Solo el estado que se exporta (final.json -> "export"); sin final.json (tope duro, aborto) el mejor y, si no, el ultimo.
+    $want = $null
+    if (Test-Path "$dest\heal\final.json") { $want = (Get-Content "$dest\heal\final.json" -Raw | ConvertFrom-Json).export }
+    $sizes = @{}
+    foreach ($ln in (aws s3 ls "${src}heal/" --endpoint-url $ep)) { if ($ln -match '^\S+\s+\S+\s+(\d+)\s+(\S+)$') { $sizes[$Matches[2]] = [int64]$Matches[1] } }
+    if (-not $want -or -not $sizes.ContainsKey($want)) {
+      $want = @("heal_state_best.safetensors", "heal_state_last.safetensors") | Where-Object { $sizes.ContainsKey($_) } | Select-Object -First 1
+    }
+    if ($want) {
+      New-Item -ItemType Directory -Force -Path "$dest\heal" | Out-Null
+      "Descargando el estado entrenable: $want ($([math]::Round($sizes[$want] / 1GB, 2)) GiB)"
+      aws s3 cp "${src}heal/$want" "$dest\heal\$want" --endpoint-url $ep --only-show-errors
+      if ($LASTEXITCODE -ne 0 -or (Get-Item "$dest\heal\$want").Length -ne $sizes[$want]) { throw "La descarga de $want no coincide con el tamano remoto: repite -Fetch (NO hagas -Destroy)." }
+      "Estado verificado por tamano: $want"
+    } else {
+      "AVISO: no hay ningun heal_state_*.safetensors en el bucket (Gate 0 abortado o fallo antes del primer checkpoint)."
+    }
+  }
   "Resultados en $PSScriptRoot\$dest (ignorado por git). exit_code del entrenamiento: $(if (Test-Path "$dest\exit_code.txt") { (Get-Content "$dest\exit_code.txt").Trim() } else { 'no escrito (tope duro o fallo)' })"
   "Siguiente: -Destroy"
   exit 0
 }
 
 if ($Destroy) {
+  if (-not $Force) {
+    # Proteccion del gasto: el bucket guarda el estado entrenado hasta que se borra. Sin -Fetch previo se perderia.
+    $tn = Select-String -Path "tandas\$Tanda.tfvars" -Pattern '^\s*tanda\s*=\s*"([^"]+)"' | Select-Object -First 1
+    $rd = ".\results\$(if ($tn) { $tn.Matches[0].Groups[1].Value } else { 'tanda0' })\heal"
+    $have = (Test-Path "$rd\final.json") -or (Test-Path "$rd\gate0.json") -or @(Get-ChildItem $rd -Filter "heal_state_*.safetensors" -ErrorAction SilentlyContinue).Count -gt 0
+    if (-not $have) { throw "No hay resultados descargados en $rd (final.json, gate0.json o un heal_state_*.safetensors): haz -Fetch antes de -Destroy o se perderia lo entrenado. Para borrar un -Stage sin haber entrenado, usa -Destroy -Force." }
+  }
   $server = Get-Res "scaleway_instance_server"
   $z = if ($Zone) { $Zone } elseif ($server) { ($server.values.id -split "/")[0] } else { "fr-par-2" }
   $pid_ = (Get-Res "scaleway_account_project").values.id
