@@ -94,7 +94,13 @@ function Aws-Env {
   return @{ bucket = $b.values.name; region = $b.values.region; tanda = $name }
 }
 
-if ($Preflight) { & powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\preflight.ps1" -EnvFile $EnvFile; exit $LASTEXITCODE }
+if ($Preflight) {
+  # -EnvFile solo si hay valor: un argumento vacio hace que el powershell hijo falle con "Falta un argumento para el parametro 'EnvFile'".
+  $pfArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "$PSScriptRoot\preflight.ps1")
+  if ($EnvFile) { $pfArgs += @("-EnvFile", $EnvFile) }
+  & powershell @pfArgs
+  exit $LASTEXITCODE
+}
 
 if ($Stage) {
   # Sube el modelo (v2, 16,8 GiB) y el corpus al bucket ANTES de encender ninguna GPU. Crea solo proyecto + bucket (terraform -target):
