@@ -122,10 +122,12 @@ def flops_per_token(par, lora) -> dict:
     return {"active_matmul_params_B": active / 1e9, "fwd_gflop_tok": fwd / 1e9, "train_gflop_tok": train / 1e9}
 
 
-SKUS = {  # tarifa de REFERENCIA (infra/scaleway-train/variables.tf); verificar en consola. Pico BF16 denso segun ficha NVIDIA.
-    "L40S-1-48G": {"eur_h": 1.47, "peak_tflops": 362, "usable_gib": 44.8, "tokens_micro": 2048},  # 4096 no cabe con margen del 8% (ver doc)
-    "H100-1-80G": {"eur_h": 2.73, "peak_tflops": 756, "usable_gib": 79.6, "tokens_micro": 16384},
+SKUS = {  # tarifa: catalogo publico de Scaleway (EUR/min x 60, fr-par-2, leido el 2026-12-06 en b3_5): H100 0,047775 / L40S 0,024498 EUR/min.
+    # Verificar en consola. Pico BF16 denso segun ficha NVIDIA. H100: 81.559 MiB medidos por nvidia-smi en la corrida de b3_5 (79,6 GiB).
+    "L40S-1-48G": {"eur_h": 1.4699, "peak_tflops": 362, "usable_gib": 44.8, "tokens_micro": 2048},  # 4096 no cabe con margen del 8% (ver doc)
+    "H100-1-80G": {"eur_h": 2.8665, "peak_tflops": 756, "usable_gib": 79.6, "tokens_micro": 16384},
 }
+TARGET_TOK_S = 8000.0   # objetivo real fijado por el usuario (Gate 0 lo informa; el suelo duro de aborto sigue en 2.000 tok/s)
 
 
 def main() -> int:
@@ -150,13 +152,17 @@ def main() -> int:
             tps = mfu * c["peak_tflops"] * 1e12 / (fl["train_gflop_tok"] * 1e9)
             row[tag] = {"mfu": mfu, "tok_s": round(tps), "eur_per_M_tokens": round(c["eur_h"] / 3600 / tps * 1e6, 3),
                         "eur_24M_tokens": round(24e6 / tps / 3600 * c["eur_h"], 2), "h_24M_tokens": round(24e6 / tps / 3600, 2)}
+        row["mfu_needed_for_target"] = round(TARGET_TOK_S * fl["train_gflop_tok"] * 1e9 / (c["peak_tflops"] * 1e12), 3)
+        row["mfu_needed_for_floor_2000"] = round(2000 * fl["train_gflop_tok"] * 1e9 / (c["peak_tflops"] * 1e12), 3)
         res["skus"][sku] = {**c, **row}
+        mfu_line = f"   MFU necesario: 8.000 tok/s (objetivo) = {row['mfu_needed_for_target']:.1%} | 2.000 tok/s (suelo de aborto) = {row['mfu_needed_for_floor_2000']:.1%}"
         print(f"\n== {sku} (micro-batch {c['tokens_micro']} tok, {c['usable_gib']} GiB utiles, {c['eur_h']} EUR/h)")
         for k, v in m.items():
             print(f"   {k:26s} {v:8.2f}" if isinstance(v, float) else f"   {k:26s} {v}")
         for tag in ("mfu_8", "mfu_11", "mfu_20"):
             r = row[tag]
             print(f"   MFU {r['mfu']:.0%}: {r['tok_s']:>6,d} tok/s | {r['eur_per_M_tokens']:.3f} EUR/Mtok | 24 Mtok = {r['h_24M_tokens']:.2f} h = {r['eur_24M_tokens']:.2f} EUR")
+        print(mfu_line)
     out = ROOT / "artifacts" / "healing_n1_budget.json"
     out.write_text(json.dumps(res, indent=1), encoding="utf-8")
     print("\nescrito", out.relative_to(ROOT))

@@ -3,9 +3,12 @@
 # Una GPU parada TAMBIEN factura en Scaleway: el final de la instancia es siempre un DELETE por API.
 
 locals {
-  rate           = lookup(var.eur_per_hour, var.instance_type, -1)
-  billed_hours   = ceil((var.max_minutes + var.boot_overhead_minutes) / 60)
-  worst_case_eur = local.rate * local.billed_hours
+  rate = lookup(var.eur_per_hour, var.instance_type, -1)
+  # Peor caso con facturacion por MINUTO (billing_granularity_minutes = 1): tarifa x (max_minutes + arranque) / 60.
+  # Evidencia: la corrida H100 de b3_5_bonsai_lora_agents cobro 1,27 EUR por ~27 min (2,73 EUR/h x 28 min / 60 = 1,27), no una hora.
+  # Con billing_granularity_minutes = 60 se recupera el calculo antiguo por horas completas. VERIFICA en la consola antes del primer -Up.
+  billed_minutes = ceil((var.max_minutes + var.boot_overhead_minutes) / var.billing_granularity_minutes) * var.billing_granularity_minutes
+  worst_case_eur = local.rate * local.billed_minutes / 60
   resume_name    = var.resume_checkpoint == "" ? "" : basename(var.resume_checkpoint)
 }
 
@@ -129,7 +132,7 @@ resource "scaleway_instance_server" "train" {
     }
     precondition {
       condition     = local.worst_case_eur <= var.max_eur
-      error_message = "Peor caso ${local.worst_case_eur} EUR (${local.billed_hours} h facturadas x ${local.rate} EUR/h) > max_eur=${var.max_eur}. Baja max_minutes o sube max_eur de forma consciente."
+      error_message = "Peor caso ${local.worst_case_eur} EUR (${local.billed_minutes} min facturados x ${local.rate} EUR/h) > max_eur=${var.max_eur}. Baja max_minutes o sube max_eur de forma consciente."
     }
   }
 

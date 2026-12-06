@@ -244,7 +244,9 @@ def gather(name, src, extract, tok, need_tokens, ref, es_mode=None):
     cache = POOL / f"{name}.jsonl"
     docs, have = [], 0
     if cache.is_file():
-        for ln in cache.read_text(encoding="utf-8").splitlines():
+        for ln in cache.read_text(encoding="utf-8").split("\n"):   # NO splitlines(): parte en U+2028/U+0085/\x1e que json.dumps(ensure_ascii=False) deja crudos
+            if not ln.strip():
+                continue
             d = json.loads(ln)
             docs.append(d["text"]); have += d["n"]
         if have >= need_tokens:
@@ -330,7 +332,7 @@ def main() -> int:
         print("== eswiki_tech: wikimedia/wikipedia[es] (search)", flush=True)
         cache = POOL / "eswiki_tech.jsonl"
         if cache.is_file():
-            pools["eswiki_tech"] = [json.loads(l)["text"] for l in cache.read_text(encoding="utf-8").splitlines()]
+            pools["eswiki_tech"] = [json.loads(l)["text"] for l in cache.read_text(encoding="utf-8").split("\n") if l.strip()]
         else:
             w = [t for t in eswiki_docs(args.seed) if B.overlap(t, ref) < B.MAX_OVERLAP]
             cache.write_text("\n".join(json.dumps({"text": t, "n": 0}, ensure_ascii=False) for t in w), encoding="utf-8")

@@ -11,7 +11,7 @@ output "server_id" {
 }
 
 output "worst_case_eur" {
-  description = "Gasto maximo posible de esta tanda (horas facturadas x tarifa de referencia)."
+  description = "Gasto maximo posible de esta tanda: minutos facturados (max_minutes + arranque, segun billing_granularity_minutes) x tarifa de REFERENCIA. Verifica tarifa y granularidad en la consola."
   value       = local.worst_case_eur
 }
 

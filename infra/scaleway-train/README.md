@@ -11,7 +11,7 @@ entrena en un contenedor, sube checkpoints al bucket y **se borra sola**. Despu�
 | `run.ps1` | `-Preflight -Plan -Up -Status -Logs -Fetch -Destroy -Verify`. |
 | `preflight.ps1` | Stock y cuota de GPU (no gasta). |
 | `bundle/probe_gpu.py` | Tanda 0: mide TFLOPS BF16/FP32/TF32 y ancho de banda reales por SKU. |
-| `tandas/*.tfvars` | Una por tanda (`tanda0_probe`, plantilla `tanda1_template`). |
+| `tandas/*.tfvars` | Una por tanda (`tanda0_probe`, plantilla `tanda1_template`, **`tanda1_heal`**: healing Nivel 1, nunca aplicada; su `bundle_dir` es [`b3_4_qwen4_9b_surgery/train/`](../../b3_4_qwen4_9b_surgery/train/run_heal.sh)). |
 | [`HEALING_N1_DESIGN.md`](HEALING_N1_DESIGN.md) | Especificación (**solo diseño, nada aplicado**) del healing Nivel 1 de `Qwen4-9B-v2-BF16` en 1× H100: compatibilidad de stack, VRAM, parámetros entrenables, datos, Gate 0 y Tanda 1 con criterios de parada. |
 
 ## Flujo (siempre a mano, desde tu terminal)
@@ -20,6 +20,8 @@ entrena en un contenedor, sube checkpoints al bucket y **se borra sola**. Despu�
 $env:SCW_ACCESS_KEY="..."; $env:SCW_SECRET_KEY="..."; $env:SCW_DEFAULT_ORGANIZATION_ID="..."   # o -EnvFile / SCW_ENV_FILE
 .\run.ps1 -Preflight                                   # qué hay en stock y con cuota
 .\run.ps1 -Plan -Tanda tanda0_probe -Type L4-1-24G     # sin gasto: muestra recursos y peor caso
+.\run.ps1 -Stage -DryRun -Tanda tanda1_heal            # SIN credenciales ni red: valida v2 + corpus y estima la subida
+.\run.ps1 -Stage -Tanda tanda1_heal                    # SOLO proyecto + bucket y subida de v2 (16,8 GiB) + corpus; sin GPU
 .\run.ps1 -Up   -Tanda tanda0_probe -Type L4-1-24G     # pide "yes" (nunca -auto-approve)
 .\run.ps1 -Status ; .\run.ps1 -Logs                    # seguimiento
 .\run.ps1 -Fetch  -Tanda tanda0_probe                  # results\<tanda>\ (probe_gpu.json, run.log, checkpoints)
@@ -28,7 +30,10 @@ $env:SCW_ACCESS_KEY="..."; $env:SCW_SECRET_KEY="..."; $env:SCW_DEFAULT_ORGANIZAT
 
 ## Salvaguardas
 
-- **Tope de gasto en el plan:** `peor caso = tarifa × ceil((max_minutes + boot_overhead) / 60)`; si `> max_eur`, terraform se niega.
+- **Tope de gasto en el plan:** `peor caso = tarifa × ceil((max_minutes + boot_overhead) / g) × g / 60` con `g = billing_granularity_minutes`
+  (**1 = facturación por minuto, por defecto**; 60 = horas completas); si `> max_eur`, terraform se niega. Evidencia de la facturación por
+  minuto: la corrida de H100 de `b3_5_bonsai_lora_agents` cobró 1,27 € por ~27 min (no una hora), y el catálogo público da el precio por minuto.
+  **Verifícalo igualmente en la consola antes del primer `-Up`** (`run.ps1` lo recuerda en `-Stage` y en `-Up`).
 - **Tope de tiempo:** watchdog en la instancia (`max_minutes`) que sube lo que haya y borra el servidor por API.
 - **Subida periódica** de `out/` y del log (cada 5 min): si algo falla, los checkpoints ya están fuera.
 - **Sin SSH** (grupo de seguridad con entrada denegada): el log sale por el bucket (`-Logs`).
@@ -64,12 +69,14 @@ Si Scaleway ya factura por minuto, la sonda suelta de 5 min vuelve a ser razonab
 
 ## Verificar ANTES del primer `-Up`
 
-1. **Facturación vigente.** `b2bmodels` documenta mínimo de 60 minutos por instancia GPU. Con eso una Tanda 0 de
-   `< 0,50 EUR` **no es posible** (L4 ~0,79 EUR por hora facturada). Confirma si Scaleway factura ya por minuto: de
-   eso depende el patrón de arriba.
-2. **Tarifas** de `eur_per_hour` (referencias: L4 0,79 · L40S 1,47 · H100 2,73), contra la consola.
-3. **Imagen GPU OS** (`ubuntu_jammy_gpu_os_12`): `scw marketplace image list | grep gpu`.
-4. **Tag del contenedor** (`pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime`): cambia rápido (AGENTS §5.8).
+1. **Facturación vigente.** `b2bmodels` documentaba un mínimo de 60 minutos, pero la corrida de H100 de `b3_5` cobró 1,27 € por ~27 min
+   (por minuto). Es evidencia, no prueba: confírmalo en la consola. Si fuese por horas, pon `billing_granularity_minutes = 60` y un aborto
+   del Gate 0 costaría una hora entera.
+2. **Tarifas** de `eur_per_hour`: ahora son las del catálogo público leído el 2026-12-06 en `b3_5` (H100 0,047775 €/min = 2,8665 €/h ·
+   L40S 1,4699 · L4 0,7875), contra la consola.
+3. **Imagen GPU OS** (`ubuntu_jammy_gpu_os_12`): ya arrancó en `b3_5` (H100 PCIe, driver 580.178.04); `scw marketplace image list | grep gpu`.
+4. **Contenedor:** `variables.tf` lo fija por digest (`pytorch/pytorch@sha256:1262abc8…`, 2.14.1-cuda12.6-cudnn9-runtime, resuelto en
+   Docker Hub el 2026-12-06): es el que ya corrió en la H100 de `b3_5` (`results/run1/env_freeze.txt`).
 5. **Cuota y stock** con `-Preflight`: una organización nueva tiene cuota 0 en toda GPU.
 6. `aws` CLI en el PATH local (lo usan `-Fetch` y `-Logs`).
 

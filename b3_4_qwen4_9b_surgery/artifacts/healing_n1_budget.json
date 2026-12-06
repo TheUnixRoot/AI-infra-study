@@ -41,7 +41,7 @@
  },
  "skus": {
   "L40S-1-48G": {
-   "eur_h": 1.47,
+   "eur_h": 1.4699,
    "peak_tflops": 362,
    "usable_gib": 44.8,
    "tokens_micro": 2048,
@@ -65,7 +65,7 @@
     "mfu": 0.08,
     "tok_s": 1358,
     "eur_per_M_tokens": 0.301,
-    "eur_24M_tokens": 7.22,
+    "eur_24M_tokens": 7.21,
     "h_24M_tokens": 4.91
    },
    "mfu_11": {
@@ -81,10 +81,12 @@
     "eur_per_M_tokens": 0.12,
     "eur_24M_tokens": 2.89,
     "h_24M_tokens": 1.96
-   }
+   },
+   "mfu_needed_for_target": 0.471,
+   "mfu_needed_for_floor_2000": 0.118
   },
   "H100-1-80G": {
-   "eur_h": 2.73,
+   "eur_h": 2.8665,
    "peak_tflops": 756,
    "usable_gib": 79.6,
    "tokens_micro": 16384,
@@ -107,24 +109,26 @@
    "mfu_8": {
     "mfu": 0.08,
     "tok_s": 2836,
-    "eur_per_M_tokens": 0.267,
-    "eur_24M_tokens": 6.42,
+    "eur_per_M_tokens": 0.281,
+    "eur_24M_tokens": 6.74,
     "h_24M_tokens": 2.35
    },
    "mfu_11": {
     "mfu": 0.11,
     "tok_s": 3900,
-    "eur_per_M_tokens": 0.194,
-    "eur_24M_tokens": 4.67,
+    "eur_per_M_tokens": 0.204,
+    "eur_24M_tokens": 4.9,
     "h_24M_tokens": 1.71
    },
    "mfu_20": {
     "mfu": 0.2,
     "tok_s": 7091,
-    "eur_per_M_tokens": 0.107,
-    "eur_24M_tokens": 2.57,
+    "eur_per_M_tokens": 0.112,
+    "eur_24M_tokens": 2.69,
     "h_24M_tokens": 0.94
-   }
+   },
+   "mfu_needed_for_target": 0.226,
+   "mfu_needed_for_floor_2000": 0.056
   }
  }
 }

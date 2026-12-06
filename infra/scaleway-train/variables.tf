@@ -16,12 +16,12 @@ variable "instance_type" {
 }
 
 variable "eur_per_hour" {
-  description = "Tarifas de REFERENCIA (EUR/h, sin IVA) para el tope de gasto. Verifica en la consola de Scaleway antes de aplicar."
+  description = "Tarifas de REFERENCIA (EUR/h, sin IVA) para el tope de gasto: precio por MINUTO del catalogo publico de Scaleway (product-catalog, fr-par-2, leido el 2026-12-06 en b3_5: H100 0,047775 / L40S 0,024498 / L4 0,013125 EUR/min) x 60. Verifica en la consola de Scaleway antes de aplicar."
   type        = map(number)
   default = {
-    "L4-1-24G"   = 0.79
-    "L40S-1-48G" = 1.47
-    "H100-1-80G" = 2.73
+    "L4-1-24G"   = 0.7875
+    "L40S-1-48G" = 1.4699
+    "H100-1-80G" = 2.8665
   }
 }
 
@@ -42,9 +42,19 @@ variable "max_minutes" {
 }
 
 variable "boot_overhead_minutes" {
-  description = "Margen de arranque/pull de imagen que cuenta para el peor caso de facturacion."
+  description = "Margen de arranque, pull de imagen, pip y lectura de entradas que cuenta para el peor caso. Medido en b3_5 (H100): 69 s hasta la imagen descargada; el resto (pip, 17 GB de modelo) se estima: 10 min es conservador."
   type        = number
   default     = 10
+}
+
+variable "billing_granularity_minutes" {
+  description = "Granularidad de facturacion para el peor caso: 1 = por minuto (evidencia: b3_5 cobro 1,27 EUR por ~27 min de H100); 60 = horas completas. VERIFICA en la consola de Scaleway antes del primer -Up."
+  type        = number
+  default     = 1
+  validation {
+    condition     = var.billing_granularity_minutes >= 1 && var.billing_granularity_minutes <= 60
+    error_message = "billing_granularity_minutes debe estar entre 1 y 60."
+  }
 }
 
 variable "tanda" {
@@ -66,9 +76,9 @@ variable "disk_gb" {
 }
 
 variable "container_image" {
-  description = "Imagen donde corre el entrenamiento. VERIFICA el tag vigente (cambia rapido) antes de aplicar."
+  description = "Imagen donde corre el entrenamiento, FIJADA POR DIGEST: pytorch/pytorch 2.14.1-cuda12.6-cudnn9-runtime (amd64, Ubuntu 24.04, Python 3.12, torch 2.14.1+cu126, triton 3.8.0). Es la que ya corrio en una H100 de Scaleway en b3_5 (env_freeze.txt). Resuelto en Docker Hub el 2026-12-06."
   type        = string
-  default     = "pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime"
+  default     = "pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56"
 }
 
 variable "train_command" {

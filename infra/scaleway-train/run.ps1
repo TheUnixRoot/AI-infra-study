@@ -1,7 +1,9 @@
-# Una tanda de entrenamiento en Scaleway, de principio a fin, desde TU terminal (los agentes no manejan las claves):
+﻿# Una tanda de entrenamiento en Scaleway, de principio a fin, desde TU terminal (los agentes no manejan las claves):
 #
 #   run.ps1 -Preflight                                    # stock + cuota, no gasta
 #   run.ps1 -Plan -Tanda tanda0_probe -Type L4-1-24G      # terraform plan, no gasta
+#   run.ps1 -Stage -DryRun -Tanda tanda1_heal             # SIN credenciales ni red: comprueba entradas y muestra el plan de subida
+#   run.ps1 -Stage -Tanda tanda1_heal [-Yes]              # crea SOLO proyecto + bucket y sube el modelo y el corpus (NO enciende GPU); -Yes = sin 'yes' interactivo, solo para -Stage
 #   run.ps1 -Up   -Tanda tanda0_probe -Type L4-1-24G      # terraform apply (pide "yes"; muestra el peor caso en EUR)
 #   run.ps1 -Status                                       # sigue el servidor? (desaparecido = termino)
 #   run.ps1 -Logs                                         # cola del log subido al bucket
@@ -17,17 +19,27 @@ param(
   [string]$Zone = "",
   [string]$Type = "",
   [string]$EnvFile = $env:SCW_ENV_FILE,
-  [switch]$Preflight, [switch]$Plan, [switch]$Up, [switch]$Status, [switch]$Logs, [switch]$Fetch, [switch]$Destroy, [switch]$Verify
+  [switch]$Preflight, [switch]$Plan, [switch]$Up, [switch]$Status, [switch]$Logs, [switch]$Fetch, [switch]$Destroy, [switch]$Verify,
+  [switch]$Stage, [switch]$DryRun, [switch]$Yes,
+  [string]$ModelDir = "..\..\b3_4_qwen4_9b_surgery\out\Qwen4-9B-v2-BF16",
+  [string]$DataDir = "..\..\b3_4_qwen4_9b_surgery\data_heal",
+  [double]$UpMbps = 0
 )
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
-if (-not $env:SCW_SECRET_KEY -and $EnvFile -and (Test-Path $EnvFile)) {
-  foreach ($line in Get-Content $EnvFile) {
-    if ($line -match '^(SCW_[A-Z_]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim().Trim('"'), "Process") }
+$BillingNote = "VERIFICA EN LA CONSOLA DE SCALEWAY, antes del primer -Up: (1) tarifa vigente del SKU, (2) que la facturacion es por minuto (b3_5 cobro 1,27 EUR por ~27 min de H100: coherente, no probado) y (3) cuota/stock (-Preflight)."
+if (-not ($Stage -and $DryRun)) {
+  if (-not $env:SCW_SECRET_KEY -and $EnvFile -and (Test-Path $EnvFile)) {
+    foreach ($line in Get-Content $EnvFile) {
+      if ($line -match '^(SCW_[A-Z_]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim().Trim('"'), "Process") }
+    }
   }
+  if (-not $env:SCW_SECRET_KEY) { throw "SCW_SECRET_KEY no definida (entorno o -EnvFile / SCW_ENV_FILE)" }
 }
-if (-not $env:SCW_SECRET_KEY) { throw "SCW_SECRET_KEY no definida (entorno o -EnvFile / SCW_ENV_FILE)" }
 $H = @{ "X-Auth-Token" = $env:SCW_SECRET_KEY }
+# Recursos que puede haber en el state tras un -Stage (sin GPU): cualquier otro (instancia, IAM, objetos del bundle) = tanda viva.
+$StageOnlyResources = '^(random_id\.suffix|scaleway_account_project\.train|scaleway_object_bucket\.train)$'
+function Get-StateList { $o = terraform state list 2>$null; if ($LASTEXITCODE -ne 0) { return @() }; return @($o | Where-Object { $_ }) }
 
 function Get-Resources { $s = terraform show -json | ConvertFrom-Json; if ($s.values) { $s.values.root_module.resources } else { @() } }
 function Get-Res([string]$type) { Get-Resources | Where-Object { $_.type -eq $type } | Select-Object -First 1 }
@@ -46,10 +58,91 @@ function Aws-Env {
 
 if ($Preflight) { & powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\preflight.ps1" -EnvFile $EnvFile; exit $LASTEXITCODE }
 
+if ($Stage) {
+  # Sube el modelo (v2, 16,8 GiB) y el corpus al bucket ANTES de encender ninguna GPU. Crea solo proyecto + bucket (terraform -target):
+  # no hay instancia, ni IAM, ni bundle, asi que no hay GPU facturando. El bucket y su contenido tienen coste de almacenamiento
+  # (orden de centimos al mes; verifica la tarifa) hasta el -Destroy, que lo borra todo (force_destroy).
+  $vf = "tandas\$Tanda.tfvars"
+  if (-not (Test-Path $vf)) { throw "No existe $vf (disponibles: $((Get-ChildItem tandas -Filter *.tfvars).BaseName -join ', '))" }
+  $model = (Resolve-Path -LiteralPath $ModelDir).Path
+  $data = (Resolve-Path -LiteralPath $DataDir).Path
+  $leaf = Split-Path $model -Leaf
+  # --- comprobaciones locales (sin red ni credenciales)
+  $idxPath = Join-Path $model "model.safetensors.index.json"
+  if (-not (Test-Path $idxPath)) { throw "$model no parece un checkpoint HF (falta model.safetensors.index.json)" }
+  if (-not (Test-Path (Join-Path $model "v2_provenance.json"))) { throw "Falta v2_provenance.json: -Stage solo sube Qwen4-9B-v2-BF16 (la semilla del healing), no v1 ni otro directorio." }
+  $shards = @((Get-Content $idxPath -Raw | ConvertFrom-Json).weight_map.PSObject.Properties.Value | Sort-Object -Unique)
+  foreach ($s in $shards) { if (-not (Test-Path (Join-Path $model $s))) { throw "Falta el shard $s" } }
+  if (-not (Test-Path (Join-Path $model "config.json"))) { throw "Falta config.json en $model" }
+  foreach ($f in "train_ids.npy", "heldout_ids.npy", "heldout_meta.json", "reference.json", "train_meta.json") {
+    if (-not (Test-Path (Join-Path $data $f))) { throw "Falta $f en $data (python b3_4_qwen4_9b_surgery\scripts\heal_n1_data.py)" }
+  }
+  $tm = Get-Content (Join-Path $data "train_meta.json") -Raw | ConvertFrom-Json
+  if (-not ($tm.verification -and $tm.verification.pass -eq $true)) { throw "El corpus no esta verificado (python scripts\heal_n1_data.py --verify): no se sube." }
+  $mfiles = @(Get-ChildItem $model -File -Recurse); $dfiles = @(Get-ChildItem $data -File -Recurse)
+  $bytes = ($mfiles | Measure-Object Length -Sum).Sum + ($dfiles | Measure-Object Length -Sum).Sum
+  "`nStage de la tanda '$Tanda'"
+  "  modelo : $model  ($($mfiles.Count) ficheros, $([math]::Round(($mfiles | Measure-Object Length -Sum).Sum / 1GB, 2)) GiB) -> s3://<bucket>/input/model/$leaf/"
+  "  corpus : $data  ($($dfiles.Count) ficheros, $([math]::Round(($dfiles | Measure-Object Length -Sum).Sum / 1MB, 1)) MiB, verificado) -> s3://<bucket>/input/data/"
+  $rates = if ($UpMbps -gt 0) { @($UpMbps) } else { @(20, 50, 100) }
+  "  subida estimada ($([math]::Round($bytes / 1GB, 2)) GiB): " + (($rates | ForEach-Object { "$_ Mbps = $([math]::Round($bytes * 8 / ($_ * 1e6) / 60)) min" }) -join " | ") + "   (tu ancho de banda de subida NO esta medido)"
+  "  coste: 0 EUR de GPU; almacenamiento del bucket hasta -Destroy. $BillingNote"
+  if ($DryRun) {
+    "`n[DryRun] no se ha hecho nada. Con credenciales, -Stage ejecutaria:"
+    "  terraform init -input=false"
+    "  terraform apply -target=random_id.suffix -target=scaleway_account_project.train -target=scaleway_object_bucket.train -var-file=$vf ...   (pide 'yes')"
+    "  aws s3 sync `"$model`" s3://<bucket>/input/model/$leaf/ --endpoint-url https://s3.<region>.scw.cloud"
+    "  aws s3 sync `"$data`" s3://<bucket>/input/data/ --endpoint-url https://s3.<region>.scw.cloud"
+    "  y comprobaria ficheros y tamanos en el bucket contra los locales."
+    exit 0
+  }
+  if (-not (Get-Command aws -ErrorAction SilentlyContinue)) { throw "Falta la CLI 'aws' en el PATH (la usa -Stage para subir en multiparte)." }
+  if (Get-StateList | Where-Object { $_ -notmatch $StageOnlyResources }) { throw "Hay una tanda viva en el state: -Fetch y -Destroy antes de -Stage." }
+  $z = if ($Zone) { $Zone } else { "fr-par-2" }
+  $tfArgs = @("-var-file=$vf", "-var", "zone=$z", "-var", "region=$($z.Substring(0, $z.LastIndexOf('-')))")
+  terraform init -input=false | Out-Null
+  "`n$BillingNote`n`nCreando SOLO proyecto + bucket (no se crea ninguna instancia, IAM ni bundle)."
+  $tgt = @("-target=random_id.suffix", "-target=scaleway_account_project.train", "-target=scaleway_object_bucket.train")
+  # Muestra SIEMPRE lo que se va a crear. `-Yes` (solo para -Stage, que no crea computo) aplica sin pedir 'yes'; sin -Yes terraform lo pide.
+  terraform plan @tgt @tfArgs -input=false -no-color 2>&1 | Select-String -Pattern '^\s*(# scaleway|# random|Plan:)' | ForEach-Object { $_.Line.TrimEnd() }
+  if ($Yes) { terraform apply @tgt @tfArgs -input=false -auto-approve } else { terraform apply @tgt @tfArgs }
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  $c = Aws-Env
+  $ep = "https://s3.$($c.region).scw.cloud"
+  $mbytes = ($mfiles | Measure-Object Length -Sum).Sum; $dbytes = ($dfiles | Measure-Object Length -Sum).Sum
+  $sw = [System.Diagnostics.Stopwatch]::StartNew()
+  "`nSubiendo modelo -> s3://$($c.bucket)/input/model/$leaf/ (reanudable: repetir -Stage no vuelve a subir lo ya completo)"
+  aws s3 sync $model "s3://$($c.bucket)/input/model/$leaf/" --endpoint-url $ep --only-show-errors
+  if ($LASTEXITCODE -ne 0) { throw "Fallo la subida del modelo (repite -Stage para reanudar)." }
+  $tModel = $sw.Elapsed.TotalSeconds
+  "Modelo subido: $([math]::Round($mbytes / 1GB, 2)) GiB en $([math]::Round($tModel / 60, 1)) min = $([math]::Round($mbytes * 8 / 1e6 / [math]::Max($tModel, 1), 1)) Mbps medios (incluye lo que ya estuviera subido si se reanuda)"
+  "`nSubiendo corpus -> s3://$($c.bucket)/input/data/"
+  aws s3 sync $data "s3://$($c.bucket)/input/data/" --endpoint-url $ep --only-show-errors
+  if ($LASTEXITCODE -ne 0) { throw "Fallo la subida del corpus." }
+  "Subida total: $([math]::Round($bytes / 1GB, 2)) GiB en $([math]::Round($sw.Elapsed.TotalMinutes, 1)) min = $([math]::Round($bytes * 8 / 1e6 / [math]::Max($sw.Elapsed.TotalSeconds, 1), 1)) Mbps medios"
+  # verificacion: cada fichero local esta en el bucket con el mismo tamano
+  $remote = @{}
+  foreach ($ln in (aws s3 ls "s3://$($c.bucket)/input/" --recursive --endpoint-url $ep)) {
+    if ($ln -match '^\S+\s+\S+\s+(\d+)\s+(.+)$') { $remote[$Matches[2].Trim()] = [int64]$Matches[1] }
+  }
+  $bad = 0
+  foreach ($set in @(@{ root = $model; prefix = "input/model/$leaf/"; files = $mfiles }, @{ root = $data; prefix = "input/data/"; files = $dfiles })) {
+    foreach ($f in $set.files) {
+      $rel = $f.FullName.Substring($set.root.Length).TrimStart('\', '/').Replace('\', '/')
+      $key = $set.prefix + $rel
+      if (-not $remote.ContainsKey($key) -or $remote[$key] -ne $f.Length) { "FALTA o tamano distinto: $key"; $bad++ }
+    }
+  }
+  if ($bad) { throw "$bad ficheros no coinciden en el bucket: repite -Stage." }
+  "`nOK: $($mfiles.Count + $dfiles.Count) ficheros verificados en s3://$($c.bucket)/input/ . Sigue sin haber GPU. Siguiente: -Plan y, con tu OK explicito, -Up. Si desistes: -Destroy (borra bucket y contenido)."
+  exit 0
+}
+
 if ($Plan -or $Up) {
   $vf = "tandas\$Tanda.tfvars"
   if (-not (Test-Path $vf)) { throw "No existe $vf (disponibles: $((Get-ChildItem tandas -Filter *.tfvars).BaseName -join ', '))" }
-  if ($Up -and (terraform state list 2>$null)) { throw "Hay recursos vivos en el state: haz -Fetch y -Destroy de la tanda anterior antes de -Up." }
+  if ($Up -and (Get-StateList | Where-Object { $_ -notmatch $StageOnlyResources })) { throw "Hay recursos vivos en el state: haz -Fetch y -Destroy de la tanda anterior antes de -Up (un -Stage previo si se admite)." }
+  if ($Up) { "`n$BillingNote" }
   $z = if ($Zone) { $Zone } else { "fr-par-2" }
   $tfArgs = @("-var-file=$vf", "-var", "zone=$z", "-var", "region=$($z.Substring(0, $z.LastIndexOf('-')))")
   if ($Type) { $tfArgs += @("-var", "instance_type=$Type") }

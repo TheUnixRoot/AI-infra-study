@@ -316,4 +316,4 @@ Un barrido de los 128 shards del PLE del teacher (41 GB, ~2 h) acumuló por slot
 ### Estado y siguiente paso (sin gasto)
 
 - **Línea zero-training cerrada.** `out/Qwen4-9B-v2-BF16` (16,79 GiB) queda intacto como semilla limpia; v1 también. v2 **no** se publica.
-- Diseño (no ejecutado) del healing Nivel 1 en 1× H100: [`infra/scaleway-train/HEALING_N1_DESIGN.md`](infra/scaleway-train/HEALING_N1_DESIGN.md) — 712 M parámetros entrenables, Gate 0 de humo (< 0,15 € de cómputo), Tanda 1 de ~24 M tokens (≈ 5,5 €, tope 8,5 €), criterios de parada y validación local posterior. No hay ninguna medición que respalde una probabilidad de éxito.
+- Diseño del healing Nivel 1 en 1× H100, **preparado y probado en CPU pero no ejecutado** (0 € gastados): [`infra/scaleway-train/HEALING_N1_DESIGN.md`](infra/scaleway-train/HEALING_N1_DESIGN.md) — 712 M parámetros entrenables, corpus de 23,9 M tokens ya construido y verificado, Gate 0 de humo (< 0,15 € de cómputo), Tanda 1 de ≈ 5,5 € (tope duro 8,36 €, tarifa 2,8665 €/h), criterios de parada y fusión local sobre v2 hacia un `Qwen4-9B-v3-BF16` nuevo. No hay ninguna medición que respalde una probabilidad de éxito.

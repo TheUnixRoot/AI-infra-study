@@ -1,0 +1,11 @@
+# Dependencias EXACTAS del healing Nivel 1 sobre pytorch/pytorch@sha256:1262abc8... (2.14.1-cuda12.6-cudnn9-runtime).
+# torch 2.14.1+cu126 y triton 3.8.0 vienen en la imagen: NO se instalan aqui (pip no debe tocarlos).
+# Las versiones son las que ya corrieron en una H100 PCIe de Scaleway (b3_5_bonsai_lora_agents/scaleway/results/run1/env_freeze.txt)
+# y las del entorno local de las pruebas (transformers 5.26.0, safetensors 0.8.0).
+# flash-linear-attention 0.6.1: rueda pura-Python (py3-none-any, PyPI) que arrastra fla-core 0.6.1 (Triton; sin compilar). Verificado
+# en PyPI el 2026-12-06. causal-conv1d NO se instala: sus ruedas precompiladas llegan solo hasta torch 2.10 y la imagen no tiene nvcc;
+# transformers cae al conv PyTorch de referencia (la misma ruta que ya corrio en b3_5).
+transformers==5.26.0
+safetensors==0.8.0
+numpy==2.5.3
+flash-linear-attention==0.6.1
