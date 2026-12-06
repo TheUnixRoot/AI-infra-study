@@ -1,4 +1,4 @@
-﻿# Una tanda de entrenamiento en Scaleway, de principio a fin, desde TU terminal (los agentes no manejan las claves):
+# Una tanda de entrenamiento en Scaleway, de principio a fin, desde TU terminal (los agentes no manejan las claves):
 #
 #   run.ps1 -Preflight                                    # stock + cuota, no gasta
 #   run.ps1 -Plan -Tanda tanda0_probe -Type L4-1-24G      # terraform plan, no gasta
@@ -8,7 +8,13 @@
 #   run.ps1 -Status                                       # sigue el servidor? (desaparecido = termino)
 #   run.ps1 -Logs                                         # cola del log subido al bucket
 #   run.ps1 -Fetch [-All]                                 # baja out/<tanda>/ a results\<tanda>\ + SOLO el estado entrenable exportado (~1,4 GB); -All = todo
-#   run.ps1 -Destroy [-Force]                             # proyecto, bucket, claves y volumenes huerfanos: 0 EUR/h (se niega sin -Fetch previo; -Force lo salta)
+#   run.ps1 -Destroy [-KeepBucket|-PurgeBucket [-Force]] [-DryRun]
+#                                                         # SIEMPRE: instancia, volumenes, IP, IAM y bundle fuera + verificado por API (0 servidores, 0 volumenes, 0 IPs).
+#                                                         # BUCKET + proyecto: solo se borran si el entrenamiento termino bien (final.json descargado con
+#                                                         # -Fetch, rule success|completed, exit_code 0, estado exportado en local); si algo fallo o aborto se CONSERVAN
+#                                                         # (input/ intacto: reintentar -Up sin repetir los ~41 min de subida). -KeepBucket los conserva siempre;
+#                                                         # -PurgeBucket los borra siempre (sin estado entrenado sin descargar, salvo -Force)
+#   run.ps1 -ClearOut                                     # vacia out/<tanda>/ del bucket (tras -Fetch) antes de reintentar -Up; no toca input/
 #   run.ps1 -Verify                                       # comprueba que no quedan servidores train-*
 #
 # Reglas: una sola tanda viva a la vez (-Up se niega si el state no esta vacio), nunca -auto-approve, y SIEMPRE
@@ -20,7 +26,7 @@ param(
   [string]$Type = "",
   [string]$EnvFile = $env:SCW_ENV_FILE,
   [switch]$Preflight, [switch]$Plan, [switch]$Up, [switch]$Status, [switch]$Logs, [switch]$Fetch, [switch]$Destroy, [switch]$Verify,
-  [switch]$Stage, [switch]$DryRun, [switch]$Yes, [switch]$All, [switch]$Force,
+  [switch]$Stage, [switch]$DryRun, [switch]$Yes, [switch]$All, [switch]$Force, [switch]$KeepBucket, [switch]$PurgeBucket, [switch]$ClearOut,
   [string]$ModelDir = "..\..\b3_4_qwen4_9b_surgery\out\Qwen4-9B-v2-BF16",
   [string]$DataDir = "..\..\b3_4_qwen4_9b_surgery\data_heal",
   [double]$UpMbps = 0
@@ -28,7 +34,7 @@ param(
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $BillingNote = "VERIFICA EN LA CONSOLA DE SCALEWAY, antes del primer -Up: (1) tarifa vigente del SKU, (2) que la facturacion es por minuto (b3_5 cobro 1,27 EUR por ~27 min de H100: coherente, no probado) y (3) cuota/stock (-Preflight)."
-if (-not ($Stage -and $DryRun)) {
+if (-not ($DryRun -and ($Stage -or $Destroy)) -and -not $env:HEAL_TEST_DIR) {
   if (-not $env:SCW_SECRET_KEY -and $EnvFile -and (Test-Path $EnvFile)) {
     foreach ($line in Get-Content $EnvFile) {
       if ($line -match '^(SCW_[A-Z_]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim().Trim('"'), "Process") }
@@ -39,7 +45,28 @@ if (-not ($Stage -and $DryRun)) {
 $H = @{ "X-Auth-Token" = $env:SCW_SECRET_KEY }
 # Recursos que puede haber en el state tras un -Stage (sin GPU): cualquier otro (instancia, IAM, objetos del bundle) = tanda viva.
 $StageOnlyResources = '^(random_id\.suffix|scaleway_account_project\.train|scaleway_object_bucket\.train)$'
+# --- Costuras de PRUEBA (solo si HEAL_TEST_DIR esta definida; las usa tests/test_heal_n1.py): sin red, sin terraform real, sin credenciales.
+$TestDir = $env:HEAL_TEST_DIR
+if ($TestDir) { "[MODO PRUEBA] HEAL_TEST_DIR=${TestDir}: no se llama a Scaleway ni a terraform destroy." }
+function Write-TestLog([string]$m) { Add-Content -Path (Join-Path $TestDir "calls.log") -Value $m }
+function Invoke-Scw([string]$Method, [string]$Uri) {
+  if ($TestDir) {
+    Write-TestLog "$Method $Uri"
+    if ($Method -eq "Delete") { $id = ($Uri -split "/")[-1]; Set-Content -Path (Join-Path $TestDir "deleted_$id") -Value "1"; return $null }
+    $f = Join-Path $TestDir ((($Uri -replace '^https://api\.scaleway\.com/', '') -replace '[/?=&]', '_') + ".json")
+    $o = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json } else { [pscustomobject]@{ servers = @(); volumes = @(); ips = @() } }
+    if ($o.volumes) { $o.volumes = @($o.volumes | Where-Object { -not (Test-Path (Join-Path $TestDir "deleted_$($_.id)")) }) }
+    return $o
+  }
+  if ($Method -eq "Delete") { Invoke-RestMethod -Method Delete -Uri $Uri -Headers $H | Out-Null; return $null }
+  return Invoke-RestMethod -Uri $Uri -Headers $H
+}
+function Invoke-Tf([string[]]$TfArgs) {
+  if ($TestDir) { Write-TestLog ("terraform " + ($TfArgs -join " ")); $global:LASTEXITCODE = 0; return }
+  & terraform @TfArgs
+}
 function Get-StateList {
+  if ($TestDir) { $f = Join-Path $TestDir "state.txt"; if (Test-Path $f) { return @(Get-Content $f | Where-Object { $_ }) } else { return @() } }
   # Sin state (nada aplicado) `terraform state list` escribe un error en stderr: con $ErrorActionPreference = "Stop" eso aborta en PS 5.1.
   if (-not (Test-Path (Join-Path $PSScriptRoot "terraform.tfstate"))) { return @() }
   $o = terraform state list 2>$null
@@ -49,7 +76,12 @@ function Get-StateList {
 
 function Get-Resources { $s = terraform show -json | ConvertFrom-Json; if ($s.values) { $s.values.root_module.resources } else { @() } }
 function Get-Res([string]$type) { Get-Resources | Where-Object { $_.type -eq $type } | Select-Object -First 1 }
+function Get-TandaName {
+  $m = Select-String -Path "tandas\$Tanda.tfvars" -Pattern '^\s*tanda\s*=\s*"([^"]+)"' | Select-Object -First 1
+  return $(if ($m) { $m.Matches[0].Groups[1].Value } else { "tanda0" })
+}
 function Aws-Env {
+  if ($TestDir) { return @{ bucket = "bkt-test"; region = "fr-par"; tanda = (Get-TandaName) } }
   $b = Get-Res "scaleway_object_bucket"; $p = Get-Res "scaleway_account_project"
   if (-not $b) { throw "No hay bucket en el state: nada aplicado (o ya destruido)." }
   # El bucket vive en el proyecto de la tanda: el endpoint S3 lo busca como "<access key>@<project id>".
@@ -210,28 +242,99 @@ if ($Fetch) {
   exit 0
 }
 
+function Get-TrainOutcome([string]$root, [string]$rd) {
+  # ¿Termino bien? Solo con final.json DESCARGADO (-Fetch), rule success|completed, exit_code 0 y el estado exportado ya en local.
+  $r = @{ clean = $false; rule = $null; reason = "" }
+  $fj = Join-Path $rd "final.json"
+  if (-not (Test-Path $fj)) { $r.reason = "no hay final.json descargado (fallo, Gate 0 abortado, o falta -Fetch)"; return $r }
+  $f = Get-Content $fj -Raw | ConvertFrom-Json
+  $r.rule = $f.rule
+  $ec = Join-Path $root "exit_code.txt"
+  if ((Test-Path $ec) -and ((Get-Content $ec -Raw).Trim() -ne "0")) { $r.reason = "exit_code del entrenamiento = $((Get-Content $ec -Raw).Trim())"; return $r }
+  if ($f.rule -notin @("success", "completed")) { $r.reason = "el entrenamiento termino por '$($f.rule)': $($f.reason)"; return $r }
+  $sf = Join-Path $rd ([string]$f.export)
+  if (-not $f.export -or -not (Test-Path $sf) -or (Get-Item $sf).Length -eq 0) { $r.reason = "falta en local el estado exportado '$($f.export)': haz -Fetch"; return $r }
+  $r.clean = $true
+  return $r
+}
+
+function Assert-NoCompute([string]$z, [string]$pid_) {
+  # Verificacion POR API (proyecto de la tanda): 0 servidores, 0 volumenes (bloque), 0 IPs. Si queda algo, sale con codigo 1.
+  $srv = @((Invoke-Scw Get "https://api.scaleway.com/instance/v1/zones/$z/servers?project=$pid_&per_page=100").servers)
+  $vol = @((Invoke-Scw Get "https://api.scaleway.com/block/v1alpha1/zones/$z/volumes?project_id=$pid_").volumes)
+  $ips = @((Invoke-Scw Get "https://api.scaleway.com/instance/v1/zones/$z/ips?project=$pid_&per_page=100").ips)
+  "Verificado por API (proyecto $pid_, zona $z): $($srv.Count) servidores, $($vol.Count) volumenes, $($ips.Count) IPs."
+  if ($srv.Count + $vol.Count + $ips.Count -gt 0) {
+    foreach ($x in $srv) { "  QUEDA servidor $($x.name) ($($x.state))" }
+    foreach ($x in $vol) { "  QUEDA volumen $($x.name) ($($x.id))" }
+    foreach ($x in $ips) { "  QUEDA IP $($x.address)" }
+    "ATENCION: queda computo/volumen facturando. NO se toca el bucket. Revisa la consola de Scaleway o repite -Destroy."
+    exit 1
+  }
+}
+
+if ($ClearOut) {
+  $c = Aws-Env
+  $rd = ".\results\$($c.tanda)\heal"
+  $have = (Test-Path "$rd\final.json") -or (Test-Path "$rd\gate0.json") -or @(Get-ChildItem $rd -Filter "heal_state_*.safetensors" -ErrorAction SilentlyContinue).Count -gt 0
+  if (-not $have -and -not $Force) { throw "No hay resultados descargados en ${rd}: haz -Fetch (y mira lo que salio) antes de vaciar out/ del bucket, o usa -ClearOut -Force." }
+  aws s3 rm "s3://$($c.bucket)/out/$($c.tanda)/" --recursive --endpoint-url "https://s3.$($c.region).scw.cloud" --only-show-errors
+  "out/$($c.tanda)/ vaciado. input/ (modelo y corpus) intacto: ya puedes reintentar -Up sin mezclar resultados."
+  exit 0
+}
+
 if ($Destroy) {
-  if (-not $Force) {
-    # Proteccion del gasto: el bucket guarda el estado entrenado hasta que se borra. Sin -Fetch previo se perderia.
-    $tn = Select-String -Path "tandas\$Tanda.tfvars" -Pattern '^\s*tanda\s*=\s*"([^"]+)"' | Select-Object -First 1
-    $rd = ".\results\$(if ($tn) { $tn.Matches[0].Groups[1].Value } else { 'tanda0' })\heal"
-    $have = (Test-Path "$rd\final.json") -or (Test-Path "$rd\gate0.json") -or @(Get-ChildItem $rd -Filter "heal_state_*.safetensors" -ErrorAction SilentlyContinue).Count -gt 0
-    if (-not $have) { throw "No hay resultados descargados en $rd (final.json, gate0.json o un heal_state_*.safetensors): haz -Fetch antes de -Destroy o se perderia lo entrenado. Para borrar un -Stage sin haber entrenado, usa -Destroy -Force." }
+  if ($KeepBucket -and $PurgeBucket) { throw "-KeepBucket y -PurgeBucket son excluyentes." }
+  $tn = Get-TandaName
+  $root = ".\results\$tn"
+  $rd = "$root\heal"
+  $outcome = Get-TrainOutcome $root $rd
+  $state = Get-StateList
+  $compute = @($state | Where-Object { $_ -notmatch $StageOnlyResources })
+  $mode = if ($PurgeBucket) { "purge" } elseif ($KeepBucket) { "keep" } elseif ($outcome.clean) { "full" } else { "keep" }
+  $why = if ($PurgeBucket) { "-PurgeBucket explicito" } elseif ($KeepBucket) { "-KeepBucket explicito" } elseif ($outcome.clean) { "el entrenamiento termino bien (rule=$($outcome.rule)) y el estado exportado esta descargado" } else { $outcome.reason }
+  "Destroy de la tanda '$Tanda' ($tn):"
+  "  SIEMPRE: $($compute.Count) recursos de computo/IAM/bundle del state + volumenes huerfanos por API + verificacion de 0 servidores/0 volumenes/0 IPs."
+  "  BUCKET + proyecto: $(if ($mode -eq 'keep') { 'SE CONSERVAN' } else { 'SE DESTRUYEN' }) ($why)."
+  if ($DryRun) { foreach ($x in $compute) { "    - $x" }; "[DryRun] no se ha destruido nada."; exit 0 }
+  $z = if ($Zone) { $Zone } else { "fr-par-2" }
+  $server = if ($TestDir) { $null } else { Get-Res "scaleway_instance_server" }
+  if (-not $Zone -and $server) { $z = ($server.values.id -split "/")[0] }
+  $pid_ = if ($TestDir) { "proj-test" } else { (Get-Res "scaleway_account_project").values.id }
+  $tfv = @("-var-file=tandas\$Tanda.tfvars", "-var", "zone=$z", "-var", "region=$($z.Substring(0, $z.LastIndexOf('-')))")
+  # Seguro del gasto de -PurgeBucket: si el bucket guarda un estado entrenado que NO esta descargado, hace falta -Force.
+  if ($mode -eq "purge" -and -not $Force -and -not (@(Get-ChildItem $rd -Filter "heal_state_*.safetensors" -ErrorAction SilentlyContinue).Count -gt 0)) {
+    $c = Aws-Env
+    $remote = @(aws s3 ls "s3://$($c.bucket)/out/$($c.tanda)/heal/" --endpoint-url "https://s3.$($c.region).scw.cloud" 2>$null | Where-Object { $_ -match 'heal_state_.*\.safetensors' })
+    if ($remote.Count -gt 0) { throw "El bucket guarda un estado entrenado SIN descargar ($($remote.Count) fichero/s): haz -Fetch primero, o usa -Destroy -PurgeBucket -Force si de verdad quieres perderlo." }
   }
-  $server = Get-Res "scaleway_instance_server"
-  $z = if ($Zone) { $Zone } elseif ($server) { ($server.values.id -split "/")[0] } else { "fr-par-2" }
-  $pid_ = (Get-Res "scaleway_account_project").values.id
-  if ($pid_) {
-    # El servidor se borra solo pero deja su volumen raiz: bloquea el borrado del proyecto y sigue facturando. Fuera.
-    $vols = (Invoke-RestMethod -Uri "https://api.scaleway.com/block/v1alpha1/zones/$z/volumes?project_id=$pid_" -Headers $H).volumes
-    foreach ($v in $vols) {
-      "Borrando volumen huerfano $($v.name)"
-      Invoke-RestMethod -Method Delete -Uri "https://api.scaleway.com/block/v1alpha1/zones/$z/volumes/$($v.id)" -Headers $H | Out-Null
-    }
+  # 1) COMPUTO (siempre): instancia, volumen raiz, IP, grupo de seguridad, aplicacion/politica/clave IAM, bundle y objetos de entrada del state.
+  if ($compute.Count) {
+    "`n1) Destruyendo el computo del state (terraform pide 'yes')..."
+    Invoke-Tf (@("destroy") + @($compute | ForEach-Object { "-target=$_" }) + $tfv)
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  } else { "`n1) No hay computo en el state." }
+  # 2) El servidor se borra solo (watchdog) pero puede dejar su volumen raiz: bloquea el borrado del proyecto y sigue facturando. Fuera.
+  foreach ($v in @((Invoke-Scw Get "https://api.scaleway.com/block/v1alpha1/zones/$z/volumes?project_id=$pid_").volumes)) {
+    "Borrando volumen huerfano $($v.name)"
+    Invoke-Scw Delete "https://api.scaleway.com/block/v1alpha1/zones/$z/volumes/$($v.id)" | Out-Null
   }
-  terraform destroy -var-file="tandas\$Tanda.tfvars" -var "zone=$z" -var "region=$($z.Substring(0, $z.LastIndexOf('-')))"
-  if ($LASTEXITCODE -eq 0) { "`nDestruido. Comprobando que no quedan servidores..."; & $PSCommandPath -Verify -Zone $z }
-  exit $LASTEXITCODE
+  # 3) VERIFICACION POR API antes de tocar el bucket.
+  "`n2) Verificando..."
+  Assert-NoCompute $z $pid_
+  # 4) BUCKET + proyecto + random_id
+  if ($mode -eq "keep") {
+    "`n*** BUCKET CONSERVADO *** ($why)"
+    "    Se mantienen el proyecto, el bucket y input/ (modelo + corpus) = estado de -Stage: ~centimos/mes. Para reintentar: -ClearOut (tras -Fetch) y -Up, sin repetir la subida de ~41 min."
+    "    Para abandonar y dejar la cuenta a cero: .\run.ps1 -Destroy -Tanda $Tanda -PurgeBucket"
+  } else {
+    "`n3) Destruyendo bucket + proyecto ($why) (terraform pide 'yes')..."
+    Invoke-Tf (@("destroy") + $tfv)
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    "`nBucket y proyecto destruidos: cuenta a cero para esta tanda."
+    if (-not $TestDir) { "Comprobacion global de servidores train-*..."; & $PSCommandPath -Verify -Zone $z }
+  }
+  exit 0
 }
 
 if ($Verify) {

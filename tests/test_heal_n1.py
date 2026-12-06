@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -579,6 +580,206 @@ class TestInfra(unittest.TestCase):
         self.assertEqual(tf("var.billing_granularity_minutes"), 1.0)
         self.assertLessEqual(worst, 8.5)                                          # cabe en max_eur de la Tanda 1
         self.assertAlmostEqual(tf("local.worst_case_eur", "-var", "billing_granularity_minutes=60"), 2.8665 * 3, places=3)   # por horas: 3 h = 8,60 > 8,5
+
+
+@unittest.skipUnless(_powershell(), "sin PowerShell")
+class TestDestroyRules(unittest.TestCase):
+    """`run.ps1 -Destroy`: el computo se destruye SIEMPRE (y se verifica por API); el bucket + proyecto solo si todo fue bien.
+    Se ejecuta el script REAL con las costuras de prueba (HEAL_TEST_DIR): terraform destroy y la API de Scaleway se registran en
+    calls.log en vez de llamarse, y `aws` es tests/fake_aws contra un directorio local. No hay red, credenciales ni recursos reales."""
+    INFRA = ROOT / "infra" / "scaleway-train"
+    TANDA = "_test_destroy"
+    NAME = "testdestroy"
+    COMPUTE = ["scaleway_instance_server.train", "scaleway_instance_ip.train", "scaleway_instance_security_group.train", "scaleway_iam_application.train",
+               "scaleway_iam_policy.train", "scaleway_iam_api_key.train", "scaleway_object.bundle"]
+    STAGE = ["random_id.suffix", "scaleway_account_project.train", "scaleway_object_bucket.train"]
+    VOLS = "block_v1alpha1_zones_fr-par-2_volumes_project_id_proj-test.json"
+    SRVS = "instance_v1_zones_fr-par-2_servers_project_proj-test_per_page_100.json"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tf = self.INFRA / "tandas" / f"{self.TANDA}.tfvars"
+        self.tf.write_text(f'tanda = "{self.NAME}"\n', encoding="utf-8")
+        self.res = self.INFRA / "results" / self.NAME
+        shutil.rmtree(self.res, ignore_errors=True)
+        (self.tmp / "state.txt").write_text("\n".join(self.COMPUTE + self.STAGE), encoding="utf-8")
+        self.bucket = self.tmp / "bucket"
+        self.bucket.mkdir()
+
+    def tearDown(self):
+        self.tf.unlink(missing_ok=True)
+        shutil.rmtree(self.res, ignore_errors=True)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def results(self, rule=None, exit_code="0", export="heal_state_last.safetensors", write_export=True, gate0_only=False):
+        heal = self.res / "heal"
+        heal.mkdir(parents=True)
+        (self.res / "exit_code.txt").write_text(exit_code)
+        if gate0_only:
+            (heal / "gate0.json").write_text('{"passed": false}')
+            return
+        if rule:
+            (heal / "final.json").write_text(json.dumps({"rule": rule, "reason": f"test {rule}", "export": export}))
+        if write_export:
+            (heal / export).write_bytes(b"x" * 100)
+
+    def env(self):
+        env = dict(os.environ, HEAL_TEST_DIR=str(self.tmp), FAKE_BUCKET=str(self.bucket), FAKE_AWS_PY=sys.executable,
+                   PATH=str(ROOT / "tests" / "fake_aws") + os.pathsep + os.environ["PATH"])
+        env.pop("SCW_SECRET_KEY", None)
+        return env
+
+    def ps(self, *args):
+        r = subprocess.run([_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "run.ps1", *args, "-Tanda", self.TANDA],
+                           capture_output=True, text=True, cwd=self.INFRA, env=self.env(), timeout=120)
+        return r.returncode, r.stdout + r.stderr
+
+    def run_ps(self, *flags):
+        return self.ps("-Destroy", *flags)
+
+    def calls(self):
+        f = self.tmp / "calls.log"
+        return f.read_text().splitlines() if f.exists() else []
+
+    def destroys(self):
+        tf = [c for c in self.calls() if c.startswith("terraform destroy")]
+        return [c for c in tf if "-target=" in c], [c for c in tf if "-target=" not in c]
+
+    def assert_compute_destroyed_but_not_stage(self):
+        targeted, _ = self.destroys()
+        self.assertEqual(len(targeted), 1)
+        for a in self.COMPUTE:
+            self.assertIn(f"-target={a}", targeted[0])
+        for a in self.STAGE:
+            self.assertNotIn(f"-target={a}", targeted[0])           # la frontera de -Stage: nunca se apunta a random_id/proyecto/bucket
+
+    # (a) fallo / aborto: computo fuera, bucket conservado
+    def test_gate0_abort_destroys_compute_and_keeps_bucket(self):
+        self.results(exit_code="3", gate0_only=True)
+        (self.tmp / self.VOLS).write_text(json.dumps({"volumes": [{"id": "vol-1", "name": "root"}]}))
+        rc, out = self.run_ps()
+        self.assertEqual(rc, 0, out)
+        self.assert_compute_destroyed_but_not_stage()
+        self.assertEqual(self.destroys()[1], [])                      # NO hay destroy completo
+        self.assertIn("Delete https://api.scaleway.com/block/v1alpha1/zones/fr-par-2/volumes/vol-1", self.calls())
+        self.assertIn("0 servidores, 0 volumenes, 0 IPs", out)        # verificado por API tras borrar el huerfano
+        self.assertIn("BUCKET CONSERVADO", out)
+        self.assertIn("no hay final.json descargado", out)
+
+    def test_failed_or_aborted_rules_keep_bucket(self):
+        for rule in ("divergence", "abort_step100", "worsen", "overfit", "plateau", "budget_time"):
+            shutil.rmtree(self.res, ignore_errors=True)
+            (self.tmp / "calls.log").unlink(missing_ok=True)
+            self.results(rule=rule)
+            rc, out = self.run_ps()
+            self.assertEqual(rc, 0, out)
+            self.assertIn("BUCKET CONSERVADO", out, rule)
+            self.assertEqual(self.destroys()[1], [], rule)
+
+    def test_nonzero_exit_code_keeps_bucket_even_with_final_json(self):
+        self.results(rule="success", exit_code="1")
+        rc, out = self.run_ps()
+        self.assertIn("BUCKET CONSERVADO", out)
+        self.assertIn("exit_code del entrenamiento = 1", out)
+
+    def test_success_without_the_exported_state_downloaded_keeps_bucket(self):
+        self.results(rule="success", write_export=False)
+        rc, out = self.run_ps()
+        self.assertIn("BUCKET CONSERVADO", out)
+        self.assertIn("falta en local el estado exportado", out)
+
+    # (b) exito verificado: todo fuera, incluido el bucket
+    def test_verified_success_destroys_everything_including_bucket(self):
+        for rule in ("success", "completed"):
+            shutil.rmtree(self.res, ignore_errors=True)
+            (self.tmp / "calls.log").unlink(missing_ok=True)
+            self.results(rule=rule)
+            rc, out = self.run_ps()
+            self.assertEqual(rc, 0, out)
+            self.assert_compute_destroyed_but_not_stage()
+            self.assertEqual(len(self.destroys()[1]), 1, rule)         # luego un destroy COMPLETO (bucket + proyecto + random_id)
+            self.assertIn("Bucket y proyecto destruidos", out)
+            self.assertNotIn("BUCKET CONSERVADO", out)
+
+    # (c) overrides manuales
+    def test_keep_bucket_override_keeps_it_even_after_success(self):
+        self.results(rule="success")
+        rc, out = self.run_ps("-KeepBucket")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("BUCKET CONSERVADO", out)
+        self.assertIn("-KeepBucket explicito", out)
+        self.assert_compute_destroyed_but_not_stage()
+        self.assertEqual(self.destroys()[1], [])
+
+    def test_purge_bucket_override_destroys_it_after_a_failure(self):
+        self.results(exit_code="3", gate0_only=True)
+        rc, out = self.run_ps("-PurgeBucket")
+        self.assertEqual(rc, 0, out)
+        self.assert_compute_destroyed_but_not_stage()
+        self.assertEqual(len(self.destroys()[1]), 1)
+        self.assertIn("Bucket y proyecto destruidos", out)
+
+    def test_purge_bucket_refuses_to_lose_an_unfetched_trained_state_unless_forced(self):
+        remote = self.bucket / "out" / self.NAME / "heal"
+        remote.mkdir(parents=True)
+        (remote / "heal_state_best.safetensors").write_bytes(b"x" * 100)
+        rc, out = self.run_ps("-PurgeBucket")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("SIN descargar", out)
+        self.assertEqual(self.calls(), [])                              # no se destruyo NADA
+        rc, out = self.run_ps("-PurgeBucket", "-Force")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(self.destroys()[1]), 1)
+
+    def test_keep_and_purge_are_mutually_exclusive(self):
+        rc, out = self.run_ps("-KeepBucket", "-PurgeBucket")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("excluyentes", out)
+        self.assertEqual(self.calls(), [])
+
+    # verificacion por API: si queda computo, NO se toca el bucket y sale con error
+    def test_leftover_server_stops_before_touching_the_bucket(self):
+        self.results(rule="success")
+        (self.tmp / self.SRVS).write_text(json.dumps({"servers": [{"name": "train-healn1", "state": "running"}]}))
+        rc, out = self.run_ps()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("QUEDA servidor train-healn1", out)
+        self.assertIn("NO se toca el bucket", out)
+        self.assertEqual(self.destroys()[1], [])
+
+    def test_orphan_volume_is_deleted_then_verified(self):
+        self.results(rule="success")
+        (self.tmp / self.VOLS).write_text(json.dumps({"volumes": [{"id": "vol-9", "name": "root"}]}))
+        rc, out = self.run_ps()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("Borrando volumen huerfano root", out)
+        self.assertIn("0 servidores, 0 volumenes, 0 IPs", out)
+
+    def test_dry_run_prints_the_decision_and_does_nothing(self):
+        self.results(rule="success")
+        rc, out = self.run_ps("-DryRun")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("SE DESTRUYEN", out)
+        self.assertIn("[DryRun] no se ha destruido nada", out)
+        self.assertEqual(self.calls(), [])
+        shutil.rmtree(self.res, ignore_errors=True)
+        rc, out = self.run_ps("-DryRun")
+        self.assertIn("SE CONSERVAN", out)
+        self.assertEqual(self.calls(), [])
+
+    def test_clear_out_needs_fetched_results_and_leaves_input_alone(self):
+        (self.bucket / "out" / self.NAME / "heal").mkdir(parents=True)
+        (self.bucket / "out" / self.NAME / "heal" / "final.json").write_text("{}")
+        (self.bucket / "input" / "model").mkdir(parents=True)
+        (self.bucket / "input" / "model" / "m.safetensors").write_bytes(b"x")
+        rc, out = self.ps("-ClearOut")
+        self.assertNotEqual(rc, 0)
+        self.assertTrue((self.bucket / "out" / self.NAME / "heal" / "final.json").exists())   # sin resultados locales no se borra nada
+        self.results(rule="success")
+        rc, out = self.ps("-ClearOut")
+        self.assertEqual(rc, 0, out)
+        self.assertFalse((self.bucket / "out" / self.NAME).exists())
+        self.assertTrue((self.bucket / "input" / "model" / "m.safetensors").exists())
 
 
 if __name__ == "__main__":

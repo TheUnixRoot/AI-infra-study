@@ -25,7 +25,11 @@ $env:SCW_ACCESS_KEY="..."; $env:SCW_SECRET_KEY="..."; $env:SCW_DEFAULT_ORGANIZAT
 .\run.ps1 -Up   -Tanda tanda0_probe -Type L4-1-24G     # pide "yes" (nunca -auto-approve)
 .\run.ps1 -Status ; .\run.ps1 -Logs                    # seguimiento
 .\run.ps1 -Fetch  -Tanda tanda0_probe                  # results\<tanda>\ (probe_gpu.json, run.log, checkpoints)
-.\run.ps1 -Destroy -Tanda tanda0_probe                 # proyecto, bucket, claves y volúmenes huérfanos
+.\run.ps1 -Destroy -Tanda tanda1_heal                # SIEMPRE: instancia, volúmenes, IP, IAM y bundle fuera, verificado por API (0 servidores, 0 volúmenes, 0 IPs)
+                                                       # + bucket y proyecto SOLO si el entrenamiento terminó bien (final.json descargado con -Fetch); si falló o abortó se CONSERVAN
+.\run.ps1 -Destroy -Tanda tanda1_heal -KeepBucket     # conserva el bucket aunque todo fuera bien (p. ej. validar v3 en local antes de una Tanda 2)
+.\run.ps1 -Destroy -Tanda tanda1_heal -PurgeBucket    # borra también bucket y proyecto tras un fallo (abandonar); con estado entrenado sin descargar exige -Force
+.\run.ps1 -ClearOut -Tanda tanda1_heal                # tras -Fetch, vacía out/<tanda>/ del bucket para reintentar -Up sin mezclar resultados (input/ intacto)
 ```
 
 ## Salvaguardas
@@ -38,8 +42,10 @@ $env:SCW_ACCESS_KEY="..."; $env:SCW_SECRET_KEY="..."; $env:SCW_DEFAULT_ORGANIZAT
 - **Subida periódica** de `out/` y del log (cada 5 min): si algo falla, los checkpoints ya están fuera.
 - **Sin SSH** (grupo de seguridad con entrada denegada): el log sale por el bucket (`-Logs`).
 - **Una sola tanda viva:** `-Up` se niega si el state no está vacío.
-- **Una GPU parada también factura:** por eso el final es siempre un DELETE; `-Destroy` además borra el volumen raíz
-  huérfano (bloquea el borrado del proyecto y sigue facturando) y ejecuta `-Verify`.
+- **Una GPU parada también factura:** por eso el final es siempre un DELETE. `-Destroy` separa lo caro de lo barato con la misma frontera que `-Stage`:
+  el cómputo (instancia, volumen raíz y huérfanos, IP, IAM, bundle) se destruye **siempre** y se verifica por API (0 servidores, 0 volúmenes, 0 IPs); el
+  bucket + proyecto + `random_id` (céntimos/mes) se destruyen solo si el entrenamiento terminó bien y está descargado, y se **conservan** si falló o abortó,
+  para reintentar `-Up` sin repetir la subida de ~41 min. `-KeepBucket` / `-PurgeBucket` fuerzan cualquiera de los dos lados.
 - Credenciales solo del entorno o de un fichero `SCW_*`; nunca se imprimen ni se guardan. `hf_token` es opcional y, si se
   usa, queda en `user_data` y en el state local: déjalo vacío si el streaming anónimo basta.
 

@@ -221,7 +221,8 @@ El Gate 0 también fija los pasos: `S = min(364, ⌊0,95 × ventana × tok/s ÷ 
 | **Contenedor y *wheels*** | **Resuelto**: imagen por digest + dependencias exactas (§3.3), con evidencia de una corrida real |
 | Subida de 16,9 GiB | Tiempo **no medido** (tu ancho de banda de subida): a 20/50/100 Mbps serían ~113/45/23 min; el almacenamiento del bucket cuesta céntimos hasta el `-Destroy` |
 | Cuota y stock de H100 | **Pendiente**: `preflight.ps1` necesita credenciales |
-| `-Fetch` | Descarga `out/<tanda>/` completo: `heal_state_best` (~1,4 GB) y, si se exporta, `heal_state_last` (~1,4 GB); el estado de reanudación no está en `out/` |
+| `-Fetch` | Descarga logs/métricas y **solo el estado entrenable exportado** (`final.json` → `export`; sin él, el mejor o el último): ~1,4 GB, con comprobación de tamaño. `-Fetch -All` baja todo. El estado de reanudación no está en `out/` |
+| `-Destroy` | **Siempre** destruye el cómputo (instancia, volúmenes, IP, IAM, bundle) y verifica por API 0 servidores / 0 volúmenes / 0 IPs. **Bucket + proyecto**: se destruyen solo si `final.json` está descargado con `rule = success\|completed`, `exit_code = 0` y el estado exportado en local; si algo falló o abortó (Gate 0, divergencia, aborto del paso 100, presupuesto, meseta…) se **conservan** (`input/` intacto: reintentar sin repetir los ~41 min). `-KeepBucket` / `-PurgeBucket` (con estado sin descargar exige `-Force`); `-ClearOut` vacía `out/` antes de reintentar. Probado en `tests/test_heal_n1.py` (13 casos) con costuras de prueba, sin llamar a Scaleway |
 
 ## 8. Entregables previos (§8 de la versión anterior) — hechos y verificados en CPU
 
