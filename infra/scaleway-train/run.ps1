@@ -3,7 +3,7 @@
 #   run.ps1 -Preflight                                    # stock + cuota, no gasta
 #   run.ps1 -Plan -Tanda tanda0_probe -Type L4-1-24G      # terraform plan, no gasta
 #   run.ps1 -Stage -DryRun -Tanda tanda1_heal             # SIN credenciales ni red: comprueba entradas y muestra el plan de subida
-#   run.ps1 -Stage -Tanda tanda1_heal [-Yes]              # crea SOLO proyecto + bucket y sube el modelo y el corpus (NO enciende GPU); -Yes = sin 'yes' interactivo, solo para -Stage
+#   run.ps1 -Stage -Tanda tanda1_heal [-Yes]              # crea SOLO proyecto + bucket y sube el modelo y el corpus (NO enciende GPU); -Yes = sin 'yes' interactivo (tambien en -Up y -Destroy: solo tras tu OK explicito)
 #   run.ps1 -Up   -Tanda tanda0_probe -Type L4-1-24G      # terraform apply (pide "yes"; muestra el peor caso en EUR)
 #   run.ps1 -Status                                       # sigue el servidor? (desaparecido = termino)
 #   run.ps1 -Logs                                         # cola del log subido al bucket
@@ -193,7 +193,7 @@ if ($Plan -or $Up) {
   terraform init -input=false | Out-Null
   if ($Plan) { terraform plan @tfArgs; exit $LASTEXITCODE }
   "`nTanda '$Tanda' en $z. El peor caso en EUR lo valida terraform (precondicion max_eur) y se muestra en el plan."
-  terraform apply @tfArgs
+  if ($Yes) { terraform apply @tfArgs -input=false -auto-approve } else { terraform apply @tfArgs }   # -Yes = tu OK ya dado: no se pide 'yes' interactivo
   if ($LASTEXITCODE -eq 0) { "`nLanzada. Sigue con -Status / -Logs; al terminar: -Fetch y -Destroy (obligatorio)." }
   exit $LASTEXITCODE
 }
@@ -317,7 +317,7 @@ if ($Destroy) {
   # 1) COMPUTO (siempre): instancia, volumen raiz, IP, grupo de seguridad, aplicacion/politica/clave IAM, bundle y objetos de entrada del state.
   if ($compute.Count) {
     "`n1) Destruyendo el computo del state (terraform pide 'yes')..."
-    Invoke-Tf (@("destroy") + @($compute | ForEach-Object { "-target=$_" }) + $tfv)
+    Invoke-Tf (@("destroy") + @($compute | ForEach-Object { "-target=$_" }) + $tfv + $(if ($Yes) { @("-input=false", "-auto-approve") } else { @() }))
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   } else { "`n1) No hay computo en el state." }
   # 2) El servidor se borra solo (watchdog) pero puede dejar su volumen raiz: bloquea el borrado del proyecto y sigue facturando. Fuera.
@@ -335,7 +335,7 @@ if ($Destroy) {
     "    Para abandonar y dejar la cuenta a cero: .\run.ps1 -Destroy -Tanda $Tanda -PurgeBucket"
   } else {
     "`n3) Destruyendo bucket + proyecto ($why) (terraform pide 'yes')..."
-    Invoke-Tf (@("destroy") + $tfv)
+    Invoke-Tf (@("destroy") + $tfv + $(if ($Yes) { @("-input=false", "-auto-approve") } else { @() }))
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     "`nBucket y proyecto destruidos: cuenta a cero para esta tanda."
     if (-not $TestDir) { "Comprobacion global de servidores train-*..."; & $PSCommandPath -Verify -Zone $z }
