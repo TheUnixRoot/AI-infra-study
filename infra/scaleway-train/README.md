@@ -1,0 +1,81 @@
+# infra/scaleway-train — micro-tandas de entrenamiento en Scaleway
+
+Una **tanda** = un proyecto dedicado + un bucket + una clave IAM acotada + **una** instancia GPU que descarga las entradas,
+entrena en un contenedor, sube checkpoints al bucket y **se borra sola**. Después, `-Fetch` y `-Destroy` dejan la cuenta a
+0 EUR/h. Patrón copiado de `b2bmodels/infra/realtime/bench-scaleway` (el mismo que ya se aplicó con éxito allí).
+
+| Archivo | Para qué |
+| :--- | :--- |
+| `main.tf`, `variables.tf`, `outputs.tf`, `versions.tf` | Recursos y variables. El `apply` **falla** si el peor caso supera `max_eur`. |
+| `user_data.sh.tftpl` | cloud-init: tope duro, subida periódica, `docker run`, borrado del servidor. |
+| `run.ps1` | `-Preflight -Plan -Up -Status -Logs -Fetch -Destroy -Verify`. |
+| `preflight.ps1` | Stock y cuota de GPU (no gasta). |
+| `bundle/probe_gpu.py` | Tanda 0: mide TFLOPS BF16/FP32/TF32 y ancho de banda reales por SKU. |
+| `tandas/*.tfvars` | Una por tanda (`tanda0_probe`, plantilla `tanda1_template`). |
+| [`HEALING_N1_DESIGN.md`](HEALING_N1_DESIGN.md) | Especificación (**solo diseño, nada aplicado**) del healing Nivel 1 de `Qwen4-9B-v2-BF16` en 1× H100: compatibilidad de stack, VRAM, parámetros entrenables, datos, Gate 0 y Tanda 1 con criterios de parada. |
+
+## Flujo (siempre a mano, desde tu terminal)
+
+```powershell
+$env:SCW_ACCESS_KEY="..."; $env:SCW_SECRET_KEY="..."; $env:SCW_DEFAULT_ORGANIZATION_ID="..."   # o -EnvFile / SCW_ENV_FILE
+.\run.ps1 -Preflight                                   # qué hay en stock y con cuota
+.\run.ps1 -Plan -Tanda tanda0_probe -Type L4-1-24G     # sin gasto: muestra recursos y peor caso
+.\run.ps1 -Up   -Tanda tanda0_probe -Type L4-1-24G     # pide "yes" (nunca -auto-approve)
+.\run.ps1 -Status ; .\run.ps1 -Logs                    # seguimiento
+.\run.ps1 -Fetch  -Tanda tanda0_probe                  # results\<tanda>\ (probe_gpu.json, run.log, checkpoints)
+.\run.ps1 -Destroy -Tanda tanda0_probe                 # proyecto, bucket, claves y volúmenes huérfanos
+```
+
+## Salvaguardas
+
+- **Tope de gasto en el plan:** `peor caso = tarifa × ceil((max_minutes + boot_overhead) / 60)`; si `> max_eur`, terraform se niega.
+- **Tope de tiempo:** watchdog en la instancia (`max_minutes`) que sube lo que haya y borra el servidor por API.
+- **Subida periódica** de `out/` y del log (cada 5 min): si algo falla, los checkpoints ya están fuera.
+- **Sin SSH** (grupo de seguridad con entrada denegada): el log sale por el bucket (`-Logs`).
+- **Una sola tanda viva:** `-Up` se niega si el state no está vacío.
+- **Una GPU parada también factura:** por eso el final es siempre un DELETE; `-Destroy` además borra el volumen raíz
+  huérfano (bloquea el borrado del proyecto y sigue facturando) y ejecuta `-Verify`.
+- Credenciales solo del entorno o de un fichero `SCW_*`; nunca se imprimen ni se guardan. `hf_token` es opcional y, si se
+  usa, queda en `user_data` y en el state local: déjalo vacío si el streaming anónimo basta.
+
+## Estado de validación
+
+Hecho **sin credenciales y sin crear nada**: `terraform init/validate/fmt` OK, plantilla renderizada con y sin
+`hf_token`/`resume` y comprobada con `bash -n`, `run.ps1`/`preflight.ps1` sin errores de sintaxis, `probe_gpu.py` en CPU.
+
+**NO probado** (requiere cuenta y gasto): `plan`/`apply` reales, que la imagen y el contenedor existan, la política IAM,
+el borrado de volúmenes y el `-Fetch`.
+
+## Decisión de patrón: UNA instancia objetivo, smoke + entrenamiento encadenados
+
+**Se descartan las 3 sondas independientes (L4 / L40S / H100)** como Tanda 0 *si se confirma el mínimo de facturación de
+60 min*: con él, cada sonda cuesta ≥ 1 h de tarifa (≈ 5 EUR las tres en el peor caso) solo para decidir un SKU.
+Patrón acordado en su lugar:
+
+1. Verificar en la consola de Scaleway la tarifa y la granularidad de facturación vigentes (no fiarse de este README).
+2. Elegir **un solo SKU objetivo** con el estudio de VRAM / €/token (sin gastar).
+3. Lanzar **una instancia** cuyo `train_command` encadena: smoke de ~5 min (GPU, VRAM, `tok/s` reales, pasos
+   de entrenamiento mínimos) → si pasa, el entrenamiento real **en la misma sesión**, sin pagar otra hora de arranque.
+   El smoke debe salir con código ≠ 0 si algo falla (`set -e` ya corta el encadenado). `probe_gpu.py` queda como
+   primer paso del smoke, no como tanda propia.
+4. El tope sigue siendo `max_minutes` / `max_eur`; `-Fetch` y `-Destroy` al terminar.
+
+Si Scaleway ya factura por minuto, la sonda suelta de 5 min vuelve a ser razonable y este punto se revisa.
+
+## Verificar ANTES del primer `-Up`
+
+1. **Facturación vigente.** `b2bmodels` documenta mínimo de 60 minutos por instancia GPU. Con eso una Tanda 0 de
+   `< 0,50 EUR` **no es posible** (L4 ~0,79 EUR por hora facturada). Confirma si Scaleway factura ya por minuto: de
+   eso depende el patrón de arriba.
+2. **Tarifas** de `eur_per_hour` (referencias: L4 0,79 · L40S 1,47 · H100 2,73), contra la consola.
+3. **Imagen GPU OS** (`ubuntu_jammy_gpu_os_12`): `scw marketplace image list | grep gpu`.
+4. **Tag del contenedor** (`pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime`): cambia rápido (AGENTS §5.8).
+5. **Cuota y stock** con `-Preflight`: una organización nueva tiene cuota 0 en toda GPU.
+6. `aws` CLI en el PATH local (lo usan `-Fetch` y `-Logs`).
+
+## Tanda 1+
+
+Hasta que no exista `train/qat_kl_recover.py` y se haya elegido SKU con los datos de la Tanda 0 (`€/TFLOP-h = tarifa /
+tflops_bf16`, y bandwidth para la fase memory-bound), `tanda1_template.tfvars` es solo una plantilla. Para `--resume-from`
+usa `resume_checkpoint` (llega al contenedor como `$RESUME_FROM`). Los modelos grandes (Qwen3.5-2B F16, ~3,6 GB) se
+descargan desde HF dentro de la instancia, no con `input_files`.

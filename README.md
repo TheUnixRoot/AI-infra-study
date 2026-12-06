@@ -63,6 +63,7 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 | B3.1c | Gemma 4 E2B ternario (Hadamard + GPTQ N3A-1.5), PTQ puro | \[LOC]\ | ❌ Resultado negativo documentado (`KLD 1,106`) | [`b3_2_gemma4_edge/`](b3_2_gemma4_edge/README.md) |
 | B3.1d | `Qwen3.5-4B` precisión mixta (`imatrix` + `--tensor-type`, chatroom `0,99 €`) + MTP `blk.32` en 2 GB | \[LOC]\ | ✅ Completado (`KLD 0,438`, `PPL 15,79`, `21,85 tok/s` MTP, en [HF](https://huggingface.co/Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF)) | [`b3_3_qwen35_4b_mix/`](b3_3_qwen35_4b_mix/README.md) · [Informe Typst](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/) |
 | B3.4 | Optimización kernel CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` (`R=2` + MTP `ncols=2..4`, `Ternary-Bonsai-2-4B`) | \[LOC]\ | ✅ Completado (`tg128 49,29`, `MTP 67,82 dev / 62,87 heldout`) | [`b3_4_pq2_mtp_ncols24/`](b3_4_pq2_mtp_ncols24/README.md) |
+| B3.4b | Cirugía zero-training `Qwen4-35B-A3B` → `Qwen4-9B` (256→48 expertos, PLE compacto; v1 → v2 y cierre) + diseño de healing Nivel 1 en H100 | \[LOC]\ | ❌ Línea zero-training cerrada (`PPL 20,77 = 3,0×` el teacher, `COHERENT: false`, 0 €); 🟡 healing diseñado, no ejecutado | [`b3_4_qwen4_9b_surgery/`](b3_4_qwen4_9b_surgery/README.md) · [Diseño healing](infra/scaleway-train/HEALING_N1_DESIGN.md) |
 | B3.2 | FP8 vs AWQ + KV-Cache FP8 | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
 
 | B3.3 | Speculative decoding | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
@@ -185,6 +186,8 @@ con `sudo shutdown -h +90`.
 ├── b3_2_gemma4_edge/      # B3.1c/E3 Gemma 4 E2B ternario PTQ (N3A-1.5): pipeline, gates y resultado negativo
 ├── b3_3_qwen35_4b_mix/    # B3.1d Qwen3.5-4B precisión mixta (< 1 EUR) en GTX 1050 2 GB vs Ternary-Bonsai-2-4B
 ├── b3_4_pq2_mtp_ncols24/  # B3.4 Kernel CUDA sm_61 PQ2_0 + Q8_1 __dp4a para MTP ncols=2..4 en Bonsai-2-4B
+├── b3_4_qwen4_9b_surgery/ # B3.4b Cirugía zero-training Qwen4-35B-A3B → Qwen4-9B (v1/v2, cierre) y base del healing N1
+├── infra/scaleway-train/  # Terraform de micro-tandas de entrenamiento en Scaleway (nada aplicado) + diseño HEALING_N1
 
 ├── artifacts/             # Salidas JSON/CSV/TXT reales generadas por los runners
 ├── tests/                 # Suite unitaria offline (sin GPU)

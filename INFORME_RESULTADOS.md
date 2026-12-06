@@ -275,3 +275,45 @@ Partiendo de `Qwen3.5-4B-BF16.gguf` (`8023,65 MiB`), el bucle autónomo Worker-A
 | **Campeón (`0d5952a`, bucle único `c += 32`, `s[R][C]`)** | **67,82 (`+15,9 %`)** *(75,36 %)* | **62,87 (`+16,6 %`)** *(62,26 %)* | **`762,2 / 1357,5 / 1407,1`** (`+18,8/+25,5/+37,7 %`) | **`64 / 95 / 96`** (`0`) | `49,29 / 299,42` | `2,18e-4` (`>= 99,12 %`) |
 
 - **Veredicto:** eliminar el bucle externo `w = 0..3` y los acumuladores duplicados `v[R][C]` redujo el uso de registros en `ncols = 2..4` de `96/128/128` a **`64/95/96` (`0 spills`)**, disparando el throughput del kernel hasta **`+37,7 %`** (`1407 GFLOP/s` en `ncols = 4`) y acelerando el decode especulativo MTP real en **`+16,6 %` en `heldout`** (`53,94 → 62,87 tok/s` con tasa de aceptación estable `61,50 → 62,26 %`) y **`+15,9 %` en `dev`** (`58,50 → 67,82 tok/s`; `+29,3 %` frente al `52,46 tok/s` stock de PrismML), sin degradar `tg128` (`49,29 tok/s`) ni `pp512` (`299,42 tok/s`). En contraste, bajar `R` a `2` (`-18,9 %`) destruyó la reutilización de activaciones y forzar `__launch_bounds__(128, 8)` provocó `15.340 B` de spills (`-62,8 %`).
+
+## 13. Cirugía `Qwen4-9B` (`b3_4_qwen4_9b_surgery`): zero-training v1 → v2 y cierre de la línea (0 EUR)
+
+> Práctica, método y reproducción: [`b3_4_qwen4_9b_surgery/README.md`](b3_4_qwen4_9b_surgery/README.md) (§7) · Model card: [`MODEL_CARD_HF.md`](b3_4_qwen4_9b_surgery/MODEL_CARD_HF.md). Datos: [`decision_v2.json`](b3_4_qwen4_9b_surgery/artifacts/decision_v2.json), [`e2_v2.json`](b3_4_qwen4_9b_surgery/artifacts/e2_v2.json), [`final_verdict_v2.json`](b3_4_qwen4_9b_surgery/artifacts/final_verdict_v2.json), [`exp1_ple_variants.json`](b3_4_qwen4_9b_surgery/artifacts/exp1_ple_variants.json), [`exp1b_norm_variants.json`](b3_4_qwen4_9b_surgery/artifacts/exp1b_norm_variants.json). Gasto total de la cadena v2: **0,00 EUR** (CPU local; sin llamadas a Sonnet ni GPU en cloud).
+
+Se convierte `Qwen4-35B-A3B` (256 expertos/capa) en un modelo de **9,0 B de parámetros** (48 expertos/capa, tabla PLE compacta) **sin ningún paso de gradiente**. Evaluación: arnés fp32 capa a capa en CPU, 16 trozos held-out de 256 tokens (8 base + 8 EN extra) deduplicados por 8-gramas; teacher = 35B BF16 con PLE exacto.
+
+| Modelo | PPL base8 | × teacher | PPL all16 | EN | ES | código | `<think>` | Q4_K_M: aciertos / bucles |
+| :-- | --: | --: | --: | --: | --: | --: | --: | :--: |
+| Teacher `Qwen4-35B-A3B` | 6,92 | 1,0× | 7,45 | 12,7 | 11,6 | 3,36 | 4,64 | — |
+| v1 (masa softmax, corpus antiguo) | 35,45 | 5,1× | 63,12 | 153,6 | 31,3 | 17,4 | 18,9 | 4/12 · 6 |
+| **v2 (REAP-total, corpus v2)** | **20,77** | **3,0×** | **34,15** | 74,8 | 32,7 | 14,1 | **5,38 (1,16×)** | **6/12 · 4** |
+| v2 con PLE exacto del teacher *(diagnóstico, no es un checkpoint)* | 15,73 | 2,27× | 25,53 | 54,5 | 26,8 | 8,33 | 5,04 | — |
+| *(referencia)* preview de terceros IQ1_S | — | — | — | — | — | — | — | 7/12 · 5 |
+
+- **Veredicto: `COHERENT: false`.** Puerta de PPL (≤ 2,5× → base8 ≤ 17,30): 20,77 ✗; batería ≥ 7/12: 6 ✗; bucles ≤ 2: 4 ✗. Q4_K_M de v2: `5,232 GiB`, puerta de normas `154/154 PASS`.
+- **Qué mejoró (−46 % de PPL all16 frente a v1):** criterio REAP-total (Σ g·‖f‖₂) sobre un corpus natural multi-dominio (router: 192 × 512 tokens; PLE: 4,01 M tokens). La retención de activaciones top-8 del teacher **no** predijo el PPL: C1 (conteo top-8) retiene más (35,1 % frente a 31,7 %) y rinde peor (27,16 frente a 20,77). Con PLE compacto → exacto: v1 35,45 → 27,67; C1 27,16 → 20,92; **C3b 20,77 → 15,73**; C0 47,11 → 38,46; C4b 43,06 → 35,19.
+- **El PLE compacto cuesta ≈ 25 %** (20,77 → 15,73). `<think>` queda casi recuperado y **EN es el dominio más débil** (5,9× en base8, 7,0× en las 8 piezas extra).
+
+### Experimentos 1 y 1b: vector por slot del PLE
+
+Un barrido de los 128 shards del PLE del teacher (41 GB, ~2 h) acumuló por slot de la tabla compacta (≈ 26 filas del teacher colisionan en cada uno) los estadísticos `Σ cᵢvᵢ`, `Σ cᵢ²vᵢ`, `Σ cᵢ`, `Σ cᵢ²`, `max cᵢ` y el vector top-1, para evaluar variantes cerradas del vector del slot **sin tocar el checkpoint** (`make_v2p.py` no se ejecutó).
+
+| Variante (PPL base8; v2 = 20,77) | Sin restaurar norma | Con norma restaurada a ‖top-1‖ |
+| :-- | --: | --: |
+| Top-1 enviado (V0) | **20,77** | — |
+| A · media ponderada por conteo | 22,61 | 21,65 (0,85×: 21,85) |
+| B · encogimiento hacia la media de la cabeza (λ = 32) | 24,39 | 24,43 |
+| C · media afilada (pesos c²) | 20,76 | **20,57** |
+| D · *gating* τ = 0,5 con media | 22,20 | 21,65 |
+| B · encogimiento hacia 0 (λ = 8 / 32 / 128 / 512) | 22,74 / 23,27 / 25,45 / 33,02 | — |
+| D · *gating* con cero (τ = 0,3 / 0,5 / 0,7) | 24,80 / 33,37 / 50,80 | — |
+
+- **Ninguna variante mejora el top-1** (mejor: 20,57, −1 %, dentro del ruido: dos tablas top-1 con corpus distintos ya difieren un 0,6 %). El umbral para construir `v2p` era base8 < 19,5; no se construyó.
+- **El coseno con el vector exacto mejora (0,306 → 0,356) y el PPL empeora**: la rama `value` del PLE es lineal en el embedding, y a igual coseno el PPL sube de forma monótona al caer la norma (familia B: norma 0,44 → 0,14 da 22,7 → 33,0).
+- **Matiz sobre la norma:** restaurarla recupera aproximadamente la mitad de la pérdida de las variantes de media (A: 22,61 → 21,65; D: 22,20 → 21,65), pero **no** las lleva por debajo del top-1 (siguen un 4 % por encima) y no ayuda a B (24,39 → 24,43). El encogimiento de norma no explica que las alternativas no superen al top-1.
+- **Conclusión:** entre los vectores de slot en forma cerrada, el top-1 ya roza el techo zero-training para una tabla que reparte cada slot entre ~26 filas. El 25 % restante hasta el PLE exacto necesita una tabla entrenada.
+
+### Estado y siguiente paso (sin gasto)
+
+- **Línea zero-training cerrada.** `out/Qwen4-9B-v2-BF16` (16,79 GiB) queda intacto como semilla limpia; v1 también. v2 **no** se publica.
+- Diseño (no ejecutado) del healing Nivel 1 en 1× H100: [`infra/scaleway-train/HEALING_N1_DESIGN.md`](infra/scaleway-train/HEALING_N1_DESIGN.md) — 712 M parámetros entrenables, Gate 0 de humo (< 0,15 € de cómputo), Tanda 1 de ~24 M tokens (≈ 5,5 €, tope 8,5 €), criterios de parada y validación local posterior. No hay ninguna medición que respalde una probabilidad de éxito.
