@@ -31,3 +31,21 @@ Cada incidente costó dinero real. Aquí queda el registro y la lista de comprob
 ## Pendiente de verificar solo con GPU de pago
 
 - El camino real de `fla` (Triton) en la H100: `gdn_parity` pasó (error relativo 0,0038 frente a PyTorch), pero el `fwd_bwd` completo con `fla` aún no se ha ejecutado.
+
+## Tanda 0 de KL-QAT (reintento, 2026-12-07): resultado y lecciones
+
+Con las dos correcciones y el preflight en verde, la Tanda 0 pasó limpia (servidor 18:50 → ~19:00, **≈ 0,45 €**; con el intento fallido, ≈ 0,8 € en total, estimado por minutos × tarifa: verificar en la consola). El servidor se borró solo y `-Destroy` verificó 0/0/0 a la primera.
+
+| Medido en la H100 | Valor |
+| :-- | --: |
+| Gate 0 (`fla 0.6.1` real, paridad `fla` vs PyTorch, `fwd_bwd`, señal de aprendizaje, 2B-like y 4B-like) | todo `PASS` (error relativo `gdn_parity` 0,0038) |
+| Throughput de entrenamiento (pasos 1-6, 65 536 tokens/paso, `micro_rows` 4) | **4 464 tok/s** (mediana; 4 436-4 481) ≈ 11 % de MFU |
+| Pico de VRAM (`max_memory_allocated` en el gate) | **26,8 GiB** de 80 (estimación previa 48-55 GiB: sobraba) |
+| Evaluación completa en el paso 0 (131 072 tokens) | ≈ 17 s; KL(t‖s) 1,868; PPL held-out 29,5 (texto 82,0 · chat 24,9 · código 34,0 · razonamiento 10,8) |
+| Arranque hasta el primer paso | ≈ 7,1 min (imagen, `pip`, carga de los GGUF, Gate 0, gate del minuto 2) |
+
+Lecciones nuevas:
+- **El gate del minuto 2 tardó 108 s con un límite de 120 s** (autotune/compilación de Triton): margen insuficiente y falso aborto probable en la Tanda 1. Se sube a `--gate-seconds 240` (`EXTRA_ARGS` en el tfvars de la Tanda 1).
+- Vaciar `out/<tanda>/` del bucket (`-ClearOut`) **justo después de `-Up`** evita leer logs de la corrida anterior; el `-Fetch` no borra ficheros locales viejos (`exit_code.txt` y `timings.jsonl` locales eran de la tanda fallida: la verdad está en `run.log`).
+- La estimación analítica de VRAM de `klqat_train.py estimate` fue conservadora (55 GiB frente a 26,8 medidos): usar el valor medido para decidir `micro_rows`.
+

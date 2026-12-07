@@ -1,0 +1,14 @@
+{
+ "rule": "tanda_end",
+ "reason": "micro-tanda of 6 steps done; continue with --resume-from",
+ "export": "last",
+ "step": 6,
+ "exit_code": 0,
+ "seconds": 244.9,
+ "best": [
+  1.8683381415903568,
+  0
+ ],
+ "init_kl": 1.8683381415903568,
+ "done": false
+}

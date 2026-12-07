@@ -164,18 +164,20 @@ class TestKlqatTerraform(unittest.TestCase):
         c = subprocess.run(["terraform", "console", f"-var-file=tandas/{tfvars}.tfvars"], input=expr + "\n", capture_output=True, text=True, cwd=INFRA, timeout=120)
         return float(c.stdout.strip().splitlines()[-1])
 
-    def test_worst_case_cost_fits_the_5_eur_cap_and_both_tandas_share_the_bucket(self):
+    def test_worst_case_cost_and_both_tandas_share_the_bucket(self):
         subprocess.run(["terraform", "init", "-input=false"], capture_output=True, cwd=INFRA, timeout=300)
         w0, w1 = self.tf("klqat2b_t0", "local.worst_case_eur"), self.tf("klqat2b_t1", "local.worst_case_eur")
         self.assertAlmostEqual(w0, 0.047775 * 32, places=3)
-        self.assertAlmostEqual(w1, 0.047775 * 70, places=3)
-        self.assertLessEqual(w0 + w1, 5.0)
+        self.assertLessEqual(w0, 1.6)
+        self.assertLessEqual(w1, 7.2)                                    # Fase 1: ~4-7 EUR de H100 (peor caso con facturacion por minuto)
         t0 = (INFRA / "tandas" / "klqat2b_t0.tfvars").read_text()
         t1 = (INFRA / "tandas" / "klqat2b_t1.tfvars").read_text()
         self.assertIn('tanda                       = "klqat2b"', t0)
         self.assertIn('tanda                       = "klqat2b"', t1)    # mismo bucket: un solo -Stage
         self.assertIn("# keep_bucket = true", t0)
-        self.assertIn("PLACEHOLDER", t1)                                # t1 no se lanza sin calibrar con el tok/s de t0
+        self.assertIn("# keep_bucket = true", t1)
+        self.assertIn("CALIBRADA", t1)                                  # T1 calibrada con el tok/s medido en T0 (calibrate_klqat_t1.py)
+        self.assertIn("--gate-seconds 240", t1)                         # el gate del minuto 2 tardo 108 s con limite de 120 s en T0: margen insuficiente
 
 
 class TestKlqatBundle(unittest.TestCase):

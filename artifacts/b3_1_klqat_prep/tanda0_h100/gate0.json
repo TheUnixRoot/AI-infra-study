@@ -1,0 +1,78 @@
+[
+ {
+  "check": "env",
+  "torch": "2.14.1+cu126",
+  "USE_HUB_KERNELS": "NO",
+  "status": "pass",
+  "fla": "0.6.1",
+  "causal_conv1d": "absent (optional, never compiled)"
+ },
+ {
+  "check": "ste_exact",
+  "status": "pass",
+  "tensors": 14,
+  "bad": [],
+  "model": "2b_like"
+ },
+ {
+  "check": "gdn_parity",
+  "status": "pass",
+  "rel_err": 0.003781211329624057,
+  "tol": 0.05,
+  "model": "2b_like"
+ },
+ {
+  "check": "v_order",
+  "status": "skip",
+  "reason": "equal K/V heads (2B): the switch has no effect",
+  "model": "2b_like"
+ },
+ {
+  "check": "fwd_bwd",
+  "status": "pass",
+  "loss": 4.8325653076171875,
+  "kl": 1.0039522647857666,
+  "ce": 9.460847854614258,
+  "nonfinite_groups": [],
+  "zero_grad_groups": [],
+  "model": "2b_like"
+ },
+ {
+  "check": "learning_signal",
+  "status": "pass",
+  "first": 4.8325653076171875,
+  "last": 2.655184745788574,
+  "model": "2b_like"
+ },
+ {
+  "check": "ste_exact",
+  "status": "pass",
+  "tensors": 14,
+  "bad": [],
+  "model": "4b_like"
+ },
+ {
+  "check": "v_order",
+  "status": "pass",
+  "tiled_vs_grouped_unpermuted_maxdiff": 12.470645904541016,
+  "tiled_permuted_vs_grouped_maxdiff": 8.702278137207031e-06,
+  "model": "4b_like"
+ },
+ {
+  "check": "fwd_bwd",
+  "status": "pass",
+  "loss": 4.871273040771484,
+  "kl": 1.0198674201965332,
+  "ce": 9.358158111572266,
+  "nonfinite_groups": [],
+  "zero_grad_groups": [],
+  "model": "4b_like"
+ },
+ {
+  "check": "learning_signal",
+  "status": "pass",
+  "first": 4.871273040771484,
+  "last": 2.687171459197998,
+  "model": "4b_like"
+ }
+]

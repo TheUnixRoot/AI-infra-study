@@ -69,13 +69,15 @@ def from_t0(d: Path) -> dict:
     return out
 
 
-def write_tfvars(p: dict) -> None:
+def write_tfvars(p: dict, extra_args: str = "") -> None:
     f = HERE / "tandas" / "klqat2b_t1.tfvars"
     t = f.read_text(encoding="utf-8")
     t = re.sub(r"\n# \*\*\* PLACEHOLDER.*?\*\*\* ?\n(# \*\*\*.*\n)*", "\n# CALIBRADA con la Tanda 0 (calibrate_klqat_t1.py): ver cabecera de la tanda.\n", t, flags=re.S)
     t = re.sub(r"max_minutes\s*=\s*\d+", f"max_minutes                 = {p['max_minutes']}", t)
     t = re.sub(r"max_eur\s*=\s*[\d.]+", f"max_eur                     = {max(p['worst_case_eur'], 0.0) + 0.05:.2f}", t)
-    t = re.sub(r'train_command\s*=\s*".*"', f'train_command               = "PHASE=train STEPS={p["steps"]} ROWS={ROWS} MICRO_ROWS=4 TRAIN_MAX_EUR={p["train_max_eur"]:.2f} bash run_klqat.sh"', t)
+    extra = f" EXTRA_ARGS='{extra_args}'" if extra_args else ""
+    cmd = f'train_command               = "PHASE=train STEPS={p["steps"]} ROWS={ROWS} MICRO_ROWS=4 TRAIN_MAX_EUR={p["train_max_eur"]:.2f}{extra} bash run_klqat.sh"'
+    t = re.sub(r'train_command\s*=\s*".*"', lambda _m: cmd, t)
     f.write_text(t, encoding="utf-8", newline="\n")
     print("reescrito", f)
 
@@ -91,6 +93,7 @@ def main() -> int:
     ap.add_argument("--steps", type=int, nargs="*", default=[427, 340, 270, 200])
     ap.add_argument("--pick", type=int, default=None)
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--extra-args", default="", help="se pasa a klqat_train.py via EXTRA_ARGS (p. ej. '--gate-seconds 240')")
     a = ap.parse_args()
     tok_s = a.tok_s
     if a.from_t0:
@@ -109,7 +112,7 @@ def main() -> int:
         print(f"{r['steps']:>6} {r['tokens'] / 1e6:>9.1f} {r['epochs_of_DATA']:>7} {r['train_min']:>9} {r['window_min']:>8} {r['max_minutes']:>8} {r['expected_eur']:>12} {r['worst_case_eur']:>13} {r['train_max_eur']:>13}")
     if a.write:
         pick = a.pick or rows[0]["steps"]
-        write_tfvars(next(r for r in rows if r["steps"] == pick))
+        write_tfvars(next(r for r in rows if r["steps"] == pick), a.extra_args)
     return 0
 
 
