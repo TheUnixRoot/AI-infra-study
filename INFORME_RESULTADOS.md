@@ -352,5 +352,13 @@ Mediciones reales de la preparación (`artifacts/b3_1_klqat_prep/`, detalle en [
 | Duelo de 10 prompts | 0/10 vacíos | 0/10 vacíos, 10/10 idénticos |
 | `tg128` | 70,37 tok/s | 21,7 tok/s (GPU en P5 a 696/810 MHz; no es calidad) |
 
-`DATA/` del KL-QAT: 27,99 M tokens (4 dominios), tokens especiales de Qwen3.5 presentes, 0 contaminación de 32-gramas con held-out y OOD tras eliminar 6 filas de código; la política de 8-gramas del chat no se cumple (≈ 34 %, conservadora). **No hay resultados de QAT**: el entrenamiento está pendiente de stock de H100 en Scaleway (preflight: escasez en `fr-par-2` y `pl-waw-2`).
+`DATA/` del KL-QAT: 27,99 M tokens (4 dominios), tokens especiales de Qwen3.5 presentes, 0 contaminación de 32-gramas con held-out y OOD tras eliminar 6 filas de código; la política de 8-gramas del chat no se cumple (≈ 34 %, conservadora). **Resultados del KL-QAT (H100 de Scaleway, 2026-12-07):** Gate 0 con `fla` real superado; 4.464 tok/s y 26,8 GiB de pico; la corrida paró en el paso 300/427 por la regla `success` (cosine decay a medias). Con el mismo arnés y la GPU en P0:
+
+| `PQ2_0` 493,3 MiB (WikiText-2, 8×512) | PPL | KLD medio | SameTop | `tg128` (GPU en P0) | Duelo: vacías / con bucle |
+| :-- | --: | --: | --: | --: | --: |
+| `N3A-1` PTQ (línea base) | 53,12 | 1,378 | 47,06 % | 59,9 tok/s | 0/10 · 7/10 |
+| **`N3A-1` + KL-QAT (paso 300/427)** | **27,78** (±2,0) | **0,781** | **58,82 %** | 59,9 tok/s | 0/10 · **1/10** |
+| `Ternary-Bonsai-2-2B` | 25,48 | 0,524 | 64,46 % | 59,7 tok/s | 0/10 · 0/10 |
+
+Fuga F16 → `PQ2_0` 0,014 PPL; round-trip del exportador sin entrenar idéntico byte a byte al `PQ2_0` de la línea base. Coste ≈ 4,0 € (Tanda 1) + ≈ 0,8 € (Tanda 0). La PPL tiene ±2,0 de error estadístico (8 chunks); no se ha corrido ningún benchmark estándar. Detalle y reservas en [`b3_1_hadamard_bonsai/README.md` §4.5](b3_1_hadamard_bonsai/README.md).
 

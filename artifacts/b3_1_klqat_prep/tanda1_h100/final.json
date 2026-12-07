@@ -1,0 +1,14 @@
+{
+ "rule": "success",
+ "reason": "KL 0.9042 <= 0.5 x step-0 KL in 2 full evals",
+ "export": "last",
+ "step": 300,
+ "exit_code": 0,
+ "seconds": 4833.9,
+ "best": [
+  0.9041805565357208,
+  300
+ ],
+ "init_kl": 1.8683381415903568,
+ "done": true
+}

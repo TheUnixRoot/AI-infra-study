@@ -49,3 +49,11 @@ Lecciones nuevas:
 - Vaciar `out/<tanda>/` del bucket (`-ClearOut`) **justo después de `-Up`** evita leer logs de la corrida anterior; el `-Fetch` no borra ficheros locales viejos (`exit_code.txt` y `timings.jsonl` locales eran de la tanda fallida: la verdad está en `run.log`).
 - La estimación analítica de VRAM de `klqat_train.py estimate` fue conservadora (55 GiB frente a 26,8 medidos): usar el valor medido para decidir `micro_rows`.
 
+## Tanda 1 de KL-QAT (2026-12-07): terminó en el paso 300/427 por la regla `success` (cosine a medias)
+
+- **Qué pasó:** la corrida paró sola en el paso 300 con `rule: success` (`KL 0.9042 <= 0.5 x KL del paso 0` en 2 evaluaciones completas seguidas: pasos 200 y 300). Es el valor por defecto `success_kl_ratio = 0.5` del `StopController`. El `lr_factor` era 0,302 en el paso 300 (habría llegado a 0,1 en el 427): el cosine decay quedó a medias, justo lo que se quería evitar.
+- **Causa raíz:** al calibrar la Tanda 1 sólo se calcularon pasos, tiempo y euros; **no se revisaron las reglas de parada del entrenador**. Una regla `success` pensada como atajo de ahorro cortó la corrida de una sola pieza.
+- **Coste:** ≈ 4,0 € (84 min de H100), menos que los ~6 € previstos.
+- **Regla nueva:** antes de lanzar una corrida que debe completar su schedule, listar TODAS las reglas de parada (`success`, `plateau`, `worsen`, `overfit`, `abort`, tiempo y euros) y decidir para cada una si debe estar activa. Para un ciclo completo: `--success-kl-ratio 0` (o desactivar) y dejar sólo divergencia, tiempo y euros. Añadido como comprobación del preflight (pendiente de automatizar: el preflight debería fallar si `EXTRA_ARGS` no fija la política de parada).
+- **No reanudable:** `run_klqat.sh` borra `resume.pt` (9 GB) y no se sube; sólo quedan `pack_best`/`pack_last` (niveles ternarios + escalas fp16, sin latentes fp32 ni estado del optimizador). Continuar desde el paso 300 sería una corrida nueva con warm start desde el pack, no una reanudación exacta.
+

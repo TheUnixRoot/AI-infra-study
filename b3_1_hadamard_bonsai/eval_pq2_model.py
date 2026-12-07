@@ -60,14 +60,29 @@ def cmd_run(a) -> int:
         mf.write_text(json.dumps(res, indent=1, default=str) + "\n", encoding="utf-8")
 
     save()
+    if a.only_bench:
+        # SOLO velocidad (misma sesion/estado de GPU para comparar): conserva el resto de mediciones; guarda la anterior como bench_previous
+        if "bench" in res:
+            res["bench_previous"] = res["bench"]
+        print("=== [bench only] ===", flush=True)
+        res["gpu_clocks_before_bench"] = gpu_clocks()
+        res["bench"] = run_llama_bench(bin_dir, gguf, ngl=a.ngl, reps=a.reps, threads=a.threads, tmp_dir=tmp, raw_log=logs / "bench_again.log")
+        res["gpu_clocks_after_bench"] = gpu_clocks()
+        save()
+        print("[ok]", mf, flush=True)
+        return 0
     print("=== [ppl/kld] ===", flush=True)
-    res["ppl"] = run_perplexity(bin_dir, gguf, corpus, ngl=99, ctx=512, batch=128, chunks=8, threads=a.threads, tmp_dir=tmp, raw_log=logs / "ppl.log", kld_base=LOGITS)
+    res["ppl"] = run_perplexity(bin_dir, gguf, corpus, ngl=a.ngl, ctx=512, batch=128, chunks=8, threads=a.threads, tmp_dir=tmp, raw_log=logs / "ppl.log", kld_base=LOGITS)
     save()
     if not a.skip_bench:
         print("=== [bench] ===", flush=True)
-        res["bench"] = run_llama_bench(bin_dir, gguf, ngl=99, reps=a.reps, threads=a.threads, tmp_dir=tmp, raw_log=logs / "bench.log")
+        res["gpu_clocks_before_bench"] = gpu_clocks()
+        res["bench"] = run_llama_bench(bin_dir, gguf, ngl=a.ngl, reps=a.reps, threads=a.threads, tmp_dir=tmp, raw_log=logs / "bench.log")
         res["gpu_clocks_after_bench"] = gpu_clocks()
         save()
+    if a.skip_duel:
+        print("[ok]", mf, flush=True)
+        return 0
     duel = {}
     for pid, cat, ptext in PROMPT_DUEL:
         print(f"  [duel] {pid}...", flush=True)
@@ -105,6 +120,9 @@ def main() -> int:
     r.add_argument("--threads", type=int, default=4)
     r.add_argument("--reps", type=int, default=3)
     r.add_argument("--skip-bench", action="store_true")
+    r.add_argument("--skip-duel", action="store_true")
+    r.add_argument("--only-bench", action="store_true", help="solo repite llama-bench (guarda el anterior como bench_previous)")
+    r.add_argument("--ngl", type=int, default=99, help="99 = todo en GPU; 0 = CPU (modelos F16 que no caben en 2 GB)")
     c = sub.add_parser("compare")
     c.add_argument("--tags", nargs="+", required=True)
     a = ap.parse_args()

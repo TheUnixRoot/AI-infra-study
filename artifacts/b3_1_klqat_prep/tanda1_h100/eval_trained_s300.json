@@ -1,0 +1,58 @@
+{
+ "tag": "trained_s300",
+ "gguf": "qwen3.5-2b-N3A1-QAT-step300-PQ2_0.gguf",
+ "file_mib": 493.3,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 62"
+ },
+ "ppl": {
+  "ppl": 27.78145,
+  "ppl_unc": 2.015592,
+  "ppl_base": 13.390862,
+  "kld_mean": 0.781336,
+  "kld_median": 0.476565,
+  "kld_p99": 5.602724,
+  "same_top_pct": 58.824,
+  "ppl_peak_rss_mib": 1057.5,
+  "ppl_peak_vram_mib": 701.0,
+  "ppl_delta_vram_mib": 701.0
+ },
+ "bench": {
+  "pp512_tok_s": 647.02,
+  "pp512_std": 0.22,
+  "tg128_tok_s": 59.88,
+  "tg128_std": 0.07,
+  "peak_rss_mib": 569.2,
+  "peak_vram_mib": 1083.0,
+  "delta_vram_mib": 1083.0
+ },
+ "gpu_clocks_after_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 63"
+ },
+ "duel": {
+  "code_py_quicksort": "[Start thinking]\n\nHere is the user's request for a Python function that performs binary search. The user wants the output to be the index or -1.\n\nTo do this, I need to create a function that takes an array of integers and a target integer. The function should return the index of the first element in the array, or -1 if the target is not in the array.\n\nLet me think about the logic. If the target is not in the array, the function should return -1. If the target is in the array, the function should return the index of the first element.\n\nI can use the `range` function",
+  "code_py_lru": "[Start thinking]\n\nHere's a Python class that implements a capacity-bounded LRU cache with `get(k)` and `put(k, v)`. The key is to ensure that the cache is always full, even if the capacity is not set.\n\nTo implement this, we need to:\n1. Create a dictionary to store the keys and values.\n2. Implement the `get` method to retrieve the value from the cache.\n3. Implement the `put` method to update the cache with the new key and value.\n4. Ensure that the cache is full and that the capacity is not exceeded.\n\nHere's a complete",
+  "code_sql_top3": "[Start thinking]\n\nHere is a step-by-step breakdown of the SQL query to achieve the desired result.\n\n1.  **Identify the tables**:\n    - `employees` (id, dept_id, salary)\n    - `departments` (id, name)\n\n2.  **Define the functions**:\n    - `SELECT`:\n        - `SELECT employees.id, employees.dept_id, employees.salary`\n        - `SELECT departments.id, departments.name`\n    - `GROUP BY`:\n        - `GROUP BY employees.id, departments.id`\n    - `ORDER BY`:\n        - `ORDER BY employees",
+  "code_cpp_raii": "[Start thinking]\n\nHere's a complete solution to demonstrate a 10-line C++ RAII wrapper around FILE* with non-copyable semantics:\n\n```cpp\n#include <iostream>\n#include <string>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h>\n#include <string.h",
+  "json_gpu_spec": "[Start thinking]\n\nHere's the response you'd like to get:\n```json\n{\n  \"gpu\": \"NVIDIA GTX 1050 2GB\",\n  \"vram_gb\": \"128\",\n  \"quant\": \"2.0\"\n}\n```\n\nI'll make sure to format the JSON correctly and ensure it's valid.\n[End thinking]\n\n{\n  \"gpu\": \"NVIDIA GTX 1050 2GB\",\n  \"vram_gb\": \"128\",\n  \"quant\": \"2.0\"\n}",
+  "json_api_err": "[Start thinking]\n\nHere's the response you're trying to create. The user wants a JSON object with an HTTP 429 error, and the fields should be \"error\", \"retry_after_sec\", and \"details\". The user wants the JSON to be valid and follow the standard format of an HTTP 429 error.\n\nI need to create a JSON object with the following structure:\n- \"error\": \"429\"\n- \"retry_after_sec\": 30\n- \"details\": {\n    \"message\": \"The server encountered a 429 error. The server is not responding to the request.\"",
+  "logic_trains": "[Start thinking]\n\nHere's the step-by-step breakdown:\n\n1.  **Identify the components**:\n    - Train length: 120 km\n    - Time: 1.5 hours\n    - Stop time: 30 minutes\n    - Train speed: 120 km/h (assuming speed is constant)\n    - Travel time: 1 hour\n    - Total time: 1.5 hours + 30 minutes + 1 hour = 1.5 hours + 30 minutes + 1 hour = 1.5 + 30 + 1 = 16.",
+  "logic_syllogism": "[Start thinking]\n\nHere's the thought process:\n\n1.  **Analyze the input**: The user is asking if `blk.0.ssm_out.weight` can be F32.\n2.  **Identify the context**: The user is referring to the `weight_names` dictionary, which contains all the weights in the `ssm_out` block.\n3.  **Determine the type**: The user is asking if the weights are F32.\n4.  **Analyze the input's context**: The user is asking if the weights are F32.\n5.  **Determine the answer**:",
+  "tech_hadamard": "[Start thinking]\n\nHere's the response:\n\nThe Sylvester-Walsh-Hadamard rotation is a powerful transformation that reduces quantization error in neural weights by transforming the input data into a specific, linear transformation. This transformation is essential for maintaining the structure of the neural network, which is crucial for the accuracy and stability of the model.\n\nThe transformation is applied to the input data, which is typically a matrix of values. The transformation is then applied to the weights, which are the coefficients of the neural network. The transformation is applied to t",
+  "tech_kv_cache": "[Start thinking]\n\nHere's the step-by-step breakdown of the problem:\n\n1.  **Identify the key parameters**:\n    - Number of attention layers: 6\n    - Number of KV heads: 2\n    - Head dimension: 256\n    - Number of tokens in FP16: 4096\n\n2.  **Calculate the memory required for the attention layer**:\n    - The attention layer has 6 attention layers.\n    - Each attention layer has 6 heads.\n    - Each head has 256 elements.\n    - The total number of elements in the attention"
+ },
+ "empty_outputs": "0/10",
+ "bench_previous": {
+  "pp512_tok_s": 646.58,
+  "pp512_std": 0.33,
+  "tg128_tok_s": 59.52,
+  "tg128_std": 0.11,
+  "peak_rss_mib": 569.4,
+  "peak_vram_mib": 1083.0,
+  "delta_vram_mib": 1083.0
+ },
+ "gpu_clocks_before_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 62"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "tag": "trained_s300_f16",
+ "gguf": "qat_F16_step300.gguf",
+ "file_mib": 3600.8,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 62"
+ },
+ "ppl": {
+  "ppl": 27.767231,
+  "ppl_unc": 2.014652,
+  "ppl_base": 13.390862,
+  "kld_mean": 0.7809,
+  "kld_median": 0.475561,
+  "kld_p99": 5.587894,
+  "same_top_pct": 58.676,
+  "ppl_peak_rss_mib": 4491.2,
+  "ppl_peak_vram_mib": 1669.0,
+  "ppl_delta_vram_mib": 1669.0
+ }
+}

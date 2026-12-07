@@ -1,0 +1,58 @@
+{
+ "tag": "bonsai2",
+ "gguf": "Ternary-Bonsai-2-2B-PQ2_0.gguf",
+ "file_mib": 493.3,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 61"
+ },
+ "ppl": {
+  "ppl": 25.477264,
+  "ppl_unc": 1.863703,
+  "ppl_base": 13.390862,
+  "kld_mean": 0.523848,
+  "kld_median": 0.391445,
+  "kld_p99": 2.612701,
+  "same_top_pct": 64.461,
+  "ppl_peak_rss_mib": 1057.6,
+  "ppl_peak_vram_mib": 760.0,
+  "ppl_delta_vram_mib": 702.0
+ },
+ "bench": {
+  "pp512_tok_s": 646.48,
+  "pp512_std": 0.37,
+  "tg128_tok_s": 59.7,
+  "tg128_std": 0.12,
+  "peak_rss_mib": 569.9,
+  "peak_vram_mib": 1083.0,
+  "delta_vram_mib": 1083.0
+ },
+ "gpu_clocks_after_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 62"
+ },
+ "duel": {
+  "code_py_quicksort": "[Start thinking]\n\nThe user wants a concise Python function for binary search that returns the index or -1 if not found.\n[End thinking]\n\n```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n```",
+  "code_py_lru": "[Start thinking]\n\nThe user wants me to create a Python class that implements a capacity-bounded LRU cache using collections.OrderedDict. This is a common pattern for implementing cache systems.\n\nKey requirements:\n1. Use OrderedDict to maintain insertion order\n2. Implement get(k) - retrieve value if exists, return None if not\n3. Implement put(k,v) - store value if not exists, update if exists\n4. Maintain capacity (LRU - Least Recently Used)\n5. When a slot is full, evict the least recently used item\n\nI'll need to:\n- Keep track of all cached items\n- Maintain",
+  "code_sql_top3": "[Start thinking]\n\nThe user wants an ANSI SQL query that:\n1. Joins the employees table with the departments table\n2. Calculates the average salary per department\n3. Returns the top 3 departments by average salary\n\nI need to use:\n- JOIN to connect employees and departments\n- AVG() to calculate average salary\n- ORDER BY to sort by average salary\n- LIMIT or TOP to get top 3 results\n\nLet me write a clear query with proper syntax.\n[End thinking]\n\n```sql\nSELECT \n    d.name AS department_name,\n    AVG(e.salary) AS average_salary\nFROM \n    employees e\nJOIN",
+  "code_cpp_raii": "[Start thinking]\n\nThe user wants a 10-line C++ RAII wrapper around FILE* with non-copyable semantics. This is a common pattern for file handling where you want to avoid copying the file pointer or file object.\n\nKey requirements:\n1. 10 lines of code\n2. RAII (Resource Acquisition Is Initialization) pattern\n3. Non-copyable semantics (no copies of FILE* or FILE)\n4. Wrapper around FILE*\n\nLet me create a clean, minimal implementation:\n\n```cpp\n#include <fstream>\n#include <string>\n#include <memory>\n\nclass FileWrapper {\nprivate:",
+  "json_gpu_spec": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the Request:**\n    *   Output format: ONLY valid JSON.\n    *   Keys required: `gpu`, `vram_gb`, `quant`.\n    *   Content description: NVIDIA GTX 1050 2GB running PQ2_0.\n\n2.  **Determine Values:**\n    *   `gpu`: \"NVIDIA GTX 1050\" (or similar identifier).\n    *   `vram_gb`: 2 (The prompt specifies 2GB).\n    *   `quant`: \"PQ2_0",
+  "json_api_err": "[Start thinking]\n\nThe user wants me to return a JSON object representing an HTTP 429 error with specific fields:\n- error\n- retry_after_sec\n- details\n\nA HTTP 429 error typically indicates a rate limit exceeded. I need to create a valid JSON structure with these fields.\n\nLet me create the JSON object:\n[End thinking]\n\n```json\n{\n  \"error\": \"Rate limit exceeded\",\n  \"retry_after_sec\": 300,\n  \"details\": \"Your request was too frequent. Please try again later.\"\n}\n```",
+  "logic_trains": "[Start thinking]\n\nHere's my thought process for solving this problem:\n\n1.  **Analyze the Request:**\n    *   **Given:**\n        *   Distance 1 ($d_1$) = 120 km\n        *   Time 1 ($t_1$) = 1.5 hours\n        *   Stop time ($t_{stop}$) = 30 minutes\n        *   Distance 2 ($d_2$) = 90 km\n        *   Time 2 ($t_2$) = 1 hour\n    *   **Goal:** Calculate the overall average",
+  "logic_syllogism": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the Request:** The user is asking whether a specific tensor (`blk.0.ssm_out.weight`) can have a data type `F32` given the context that all tensors in `weight_names` are `PQ2_0`. The answer needs to be \"Yes\" or \"No\" followed by a one-sentence explanation.\n\n2.  **Analyze the Context:**\n    *   `weight_names` contains tensors named `PQ2_0`.\n    *   `blk.0.ssm_out.weight` is one of these tensors.",
+  "tech_hadamard": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the Request:**\n    *   Topic: Sylvester-Walsh-Hadamard rotation (SWHR) in neural weights.\n    *   Task: Explain why it reduces quantization error.\n    *   Constraint: Exactly two sentences.\n\n2.  **Identify Key Concepts:**\n    *   Sylvester-Walsh-Hadamard rotation: This is likely referring to the Walsh-Hadamard transform or a related rotation used in neural network optimization (e.g., for weight initialization or training). However, the term \"Sylvester-Walsh-Hadamard",
+  "tech_kv_cache": "[Start thinking]\n\nHere's my thought process for computing the KV cache size:\n\n1.  **Understand the Goal:** The objective is to calculate the total size of the KV cache (Key-Value cache) in Megabytes (MiB) for a specific set of neural network parameters.\n\n2.  **Identify the Inputs:**\n    *   Number of attention layers ($L$): 6\n    *   Number of KV heads ($H$): 2\n    *   Head dimension ($d_{head}$): 256\n    *   Number of tokens ($T$): 4096"
+ },
+ "empty_outputs": "0/10",
+ "bench_previous": {
+  "pp512_tok_s": 603.0,
+  "pp512_std": 74.25,
+  "tg128_tok_s": 21.53,
+  "tg128_std": 0.02,
+  "peak_rss_mib": 569.5,
+  "peak_vram_mib": 1133.0,
+  "delta_vram_mib": 1083.0
+ },
+ "gpu_clocks_before_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 61"
+ }
+}
