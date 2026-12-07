@@ -1,0 +1,49 @@
+{
+ "tag": "trained_t2_c32",
+ "gguf": "qwen3.5-2b-N3A1-QAT-t2-PQ2_0.gguf",
+ "file_mib": 493.3,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 58"
+ },
+ "ppl": {
+  "ppl": 23.229801,
+  "ppl_unc": 0.837423,
+  "ppl_base": 10.645307,
+  "kld_mean": 0.783282,
+  "kld_median": 0.463009,
+  "kld_p99": 5.41582,
+  "same_top_pct": 61.262,
+  "ppl_peak_rss_mib": 1057.8,
+  "ppl_peak_vram_mib": 701.0,
+  "ppl_delta_vram_mib": 701.0
+ },
+ "gpu_clocks_before_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 61"
+ },
+ "bench": {
+  "pp512_tok_s": 646.18,
+  "pp512_std": 0.65,
+  "tg128_tok_s": 59.81,
+  "tg128_std": 0.06,
+  "peak_rss_mib": 569.8,
+  "peak_vram_mib": 1083.0,
+  "delta_vram_mib": 1083.0
+ },
+ "gpu_clocks_after_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 62"
+ },
+ "duel": {
+  "code_py_quicksort": "[Start thinking]\n\nHere is the user's request for a Python function that performs binary search on an array. The function needs to return the index or -1.\n\nTo understand the problem, I need to consider the following:\n1. The input array is a list of integers.\n2. The target is a number.\n3. The function should return the index of the element that is closest to the target.\n4. If the target is not in the array, the function should return -1.\n\nI'll need to implement the `binary_search` function using a simple loop to find the index of the element that is closest to",
+  "code_py_lru": "[Start thinking]\n\nHere's a Python class that implements a capacity-bounded LRU cache with get and put methods:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    \"\"\"\n    A capacity-bounded LRU cache with get and put methods.\n    \n    The cache stores:\n    - A dictionary of keys and values.\n    - A dictionary of keys and values with a capacity limit.\n    - A dictionary of keys and values with a capacity limit.\n    - A dictionary of keys and values with a capacity limit.\n    - A dictionary of keys and values with a capacity limit.\n    -",
+  "code_sql_top3": "[Start thinking]\n\nHere is the user's request for an ANSI SQL query that returns the top 3 departments by average employee salary from the `employees` table and the `departments` table.\n\nThe user wants to:\n1. Identify the departments in the `departments` table.\n2. Calculate the average salary for each department.\n3. Order the departments by average salary (descending).\n4. Select the top 3 departments.\n\nLet's break down the steps to ensure the correct SQL query:\n\n1. **Select the departments**:\n   - Use `SELECT department_id, name FROM departments` to get the list of departments",
+  "code_cpp_raii": "[Start thinking]\n\nHere's a complete solution to demonstrate a 10-line C++ RAII wrapper around FILE* with non-copyable semantics:\n\n```cpp\n#include <iostream>\n#include <string>\n#include <vector>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string>\n#include <string",
+  "json_gpu_spec": "[Start thinking]\n\nHere's the response you're trying to create:\n\n```json\n{\n  \"gpu\": \"NVIDIA GTX 1050 2GB\",\n  \"vram_gb\": \"2\",\n  \"quant\": \"2.0\"\n}\n```\n\nI've checked the format and structure of the JSON. The keys are `gpu`, `vram_gb`, and `quant`, and the values are the correct values for the NVIDIA GTX 1050 2GB running PQ2_0. The values are correct, and the format is correct. The values are correct, and the format",
+  "json_api_err": "[Start thinking]\n\nHere's the response you're looking for:\n\n```json\n{\n  \"error\": \"HTTP 429 Error\",\n  \"retry_after_sec\": 30,\n  \"details\": {\n    \"message\": \"Request too large\",\n    \"status_code\": 429,\n    \"message_description\": \"Request too large\"\n  }\n}\n```\n\nI've checked the response format and structure. The JSON should be valid and follow the standard format of an HTTP 429 error response. The fields `error`, `retry_after_sec`, and `details` are",
+  "logic_trains": "[Start thinking]\n\nHere's the step-by-step breakdown:\n\n1.  **Identify the components**:\n   - Train length: 120 km\n   - Time: 1.5 hours\n   - Stop time: 30 minutes (30 minutes = 15 minutes)\n   - Train speed: 90 km/h (since 120 km is the total distance)\n\n2.  **Calculate the time for the first part**:\n   - Time for first part: 1.5 hours * 30 minutes = 45 minutes.\n   - Time for second part:",
+  "logic_syllogism": "[Start thinking]\n\nHere's the thought process:\n\n1.  **Identify the context**: The user is asking if `blk.0.ssm_out.weight` can be F32.\n2.  **Analyze the input**: The input is a tensor named `blk.0.ssm_out.weight`.\n3.  **Determine the type**: The input is a tensor of type `F32` (float32).\n4.  **Check the type**: The user is asking if the tensor can be F32.\n5.  **Analyze the type**: The input is a tensor of type `",
+  "tech_hadamard": "[Start thinking]\n\nHere is the user's request for a two-sentence explanation of why Sylvester-Walsh-Hadamard rotation reduces quantization error in neural weights.\n\nThe user wants to explain the effect of Sylvester-Walsh-Hadamard rotation on the quantization error in neural weights. The user wants to explain in two sentences.\n\nFirst, let's break down the key concepts involved. Sylvester-Walsh-Hadamard rotation is a type of matrix transformation that is used in neural networks to reduce the quantization error in the weights. It is a linear transformation that is symmetric with respect to the inp",
+  "tech_kv_cache": "[Start thinking]\n\nHere's the step-by-step breakdown of the calculation for the KV cache size in MiB:\n\n1.  **Compute the number of attention layers**:\n   - Number of attention layers = 6\n   - Number of heads = 2\n   - Number of heads in each layer = 2\n   - Number of heads in each layer = 2\n   - Number of heads in each layer = 2\n   - Number of heads in each layer = 2\n   - Number of heads in each layer = 2\n   - Number of heads in each layer = 2\n   - Number of heads"
+ },
+ "empty_outputs": "0/10"
+}

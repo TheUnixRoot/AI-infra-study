@@ -4,11 +4,27 @@
   "session_api_cap_eur": 40,
   "phase_now": "A",
   "phases": {
-    "infra": {"status": "done", "notes": "session_budget.py, api_validator.py, health_check.py, trigger every 2h"},
-    "A": {"status": "starting", "notes": "download F16 4B -> N3A-1 4B GPTQ -> PQ2_0 -> compare vs Ternary-Bonsai-2-4B"},
-    "B": {"status": "queued"},
-    "C": {"status": "queued"},
-    "D": {"status": "queued"}
+    "infra": {
+      "status": "done",
+      "notes": "session_budget.py, api_validator.py, health_check.py, trigger every 2h"
+    },
+    "A": {
+      "status": "in_progress",
+      "gates": {
+        "1_f16_downloaded": "PASS sha256=4bb631cfc54da74f9be3c44de1e03e66df395d1126a4f8727811294dbf7081ef size=8424393504",
+        "2_meta_and_special_tokens": "PASS (426 tensors, hparams match, 4 special ids in vocab)"
+      },
+      "next": "calib special tokens check; wait Tanda 2 eval to finish (GPU/RAM), then verify V-head order (--verify-fp16) and launch GPTQ 4B in background"
+    },
+    "B": {
+      "status": "queued"
+    },
+    "C": {
+      "status": "queued"
+    },
+    "D": {
+      "status": "queued"
+    }
   },
-  "paid_gpu": "Tanda 2 (klqat2b_t2) running on Scaleway H100 until ~23:50 local; fetch/destroy/eval pending"
+  "paid_gpu": "Tanda 2 (klqat2b_t2) FINISHED 2026-12-07 23:44, destroyed (0/0/0 verified), bucket kept. ~5.5 EUR. Local eval 32 chunks: PPL 23.2298 / KLD 0.7833 / SameTop 61.26 (= step-300 of T1: 23.2306); Bonsai 20.11. HF upload and bucket purge pending user decision."
 }

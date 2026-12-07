@@ -1,0 +1,105 @@
+Unable to find image 'amazon/aws-cli:latest' locally
+latest: Pulling from amazon/aws-cli
+57f8bed354f2: Pulling fs layer
+4b330edbc633: Pulling fs layer
+e89b88f7dcb0: Pulling fs layer
+d0e2c668b592: Pulling fs layer
+6faca225ed32: Pulling fs layer
+4b330edbc633: Download complete
+d0e2c668b592: Download complete
+57f8bed354f2: Download complete
+6faca225ed32: Download complete
+e89b88f7dcb0: Download complete
+57f8bed354f2: Pull complete
+6faca225ed32: Pull complete
+e89b88f7dcb0: Pull complete
+4b330edbc633: Pull complete
+d0e2c668b592: Pull complete
+Digest: sha256:5fd62223d23c67e52e126f203861ff79c77c53522db4fabf02c6afeee92b96c0
+Status: Downloaded newer image for amazon/aws-cli:latest
+Completed 958 Bytes/7.1 GiB (60.5 KiB/s) with 13 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/data/ood_meta.json to ../opt/train/in/data/ood_meta.json
+Completed 958 Bytes/7.1 GiB (60.5 KiB/s) with 12 file(s) remainingCompleted 3.1 KiB/7.1 GiB (126.6 KiB/s) with 12 file(s) remaining download: s3://aiinfra-klqat2b-38e9f6dd/input/data/data_verification.json to ../opt/train/in/data/data_verification.json
+Completed 3.1 KiB/7.1 GiB (126.6 KiB/s) with 11 file(s) remainingCompleted 6.6 KiB/7.1 GiB (245.7 KiB/s) with 11 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/data/data_manifest.json to ../opt/train/in/data/data_manifest.json
+Completed 6.6 KiB/7.1 GiB (245.7 KiB/s) with 10 file(s) remainingCompleted 120.0 KiB/7.1 GiB (3.8 MiB/s) with 10 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/data/train_meta.json to ../opt/train/in/data/train_meta.json
+Completed 120.0 KiB/7.1 GiB (3.8 MiB/s) with 9 file(s) remainingCompleted 248.4 KiB/7.1 GiB (5.9 MiB/s) with 9 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/data/ood_ids.npy to ../opt/train/in/data/ood_ids.npy
+Completed 248.4 KiB/7.1 GiB (5.9 MiB/s) with 8 file(s) remainingCompleted 250.5 KiB/7.1 GiB (4.1 MiB/s) with 8 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/model/qwen35_2b_n3a1_stage/parity_report.json to ../opt/train/in/model/qwen35_2b_n3a1_stage/parity_report.json
+Completed 250.5 KiB/7.1 GiB (4.1 MiB/s) with 7 file(s) remainingCompleted 251.0 KiB/7.1 GiB (3.6 MiB/s) with 7 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/data/heldout_meta.json to ../opt/train/in/data/heldout_meta.json
+Completed 251.0 KiB/7.1 GiB (3.6 MiB/s) with 6 file(s) remainingCompleted 352.5 KiB/7.1 GiB (5.0 MiB/s) with 6 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/bundle.zip to ../opt/train/in/bundle.zip
+Completed 352.5 KiB/7.1 GiB (5.0 MiB/s) with 5 file(s) remainingCompleted 864.9 KiB/7.1 GiB (9.9 MiB/s) with 5 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/data/heldout_ids.npy to ../opt/train/in/data/heldout_ids.npy
+Completed 864.9 KiB/7.1 GiB (9.9 MiB/s) with 4 file(s) remainingCompleted 13.1 MiB/7.1 GiB (27.9 MiB/s) with 4 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/model/qwen35_2b_n3a1_stage/tokenizer.json to ../opt/train/in/model/qwen35_2b_n3a1_stage/tokenizer.json
+Completed 13.1 MiB/7.1 GiB (27.9 MiB/s) with 3 file(s) remainingCompleted 119.8 MiB/7.1 GiB (173.3 MiB/s) with 3 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/data/train_ids.npy to ../opt/train/in/data/train_ids.npy
+Completed 119.8 MiB/7.1 GiB (173.3 MiB/s) with 2 file(s) remainingCompleted 231.8 MiB/7.1 GiB (226.7 MiB/s) with 2 file(s) remainingCompleted 423.8 MiB/7.1 GiB (395.5 MiB/s) with 2 file(s) remainingCompleted 527.8 MiB/7.1 GiB (247.3 MiB/s) with 2 file(s) remainingCompleted 687.8 MiB/7.1 GiB (320.7 MiB/s) with 2 file(s) remainingCompleted 895.8 MiB/7.1 GiB (285.6 MiB/s) with 2 file(s) remainingCompleted 1.1 GiB/7.1 GiB (364.9 MiB/s) with 2 file(s) remaining  Completed 1.4 GiB/7.1 GiB (339.5 MiB/s) with 2 file(s) remaining  Completed 1.7 GiB/7.1 GiB (401.3 MiB/s) with 2 file(s) remaining  Completed 1.8 GiB/7.1 GiB (355.2 MiB/s) with 2 file(s) remaining  Completed 2.0 GiB/7.1 GiB (380.2 MiB/s) with 2 file(s) remaining  Completed 2.1 GiB/7.1 GiB (353.7 MiB/s) with 2 file(s) remaining  Completed 2.3 GiB/7.1 GiB (381.8 MiB/s) with 2 file(s) remaining  Completed 2.5 GiB/7.1 GiB (351.2 MiB/s) with 2 file(s) remaining  Completed 2.6 GiB/7.1 GiB (365.2 MiB/s) with 2 file(s) remaining  Completed 2.8 GiB/7.1 GiB (352.8 MiB/s) with 2 file(s) remaining  Completed 3.1 GiB/7.1 GiB (384.4 MiB/s) with 2 file(s) remaining  Completed 3.3 GiB/7.1 GiB (364.6 MiB/s) with 2 file(s) remaining  Completed 3.5 GiB/7.1 GiB (387.0 MiB/s) with 2 file(s) remaining  Completed 3.7 GiB/7.1 GiB (365.9 MiB/s) with 2 file(s) remaining  Completed 3.9 GiB/7.1 GiB (384.0 MiB/s) with 2 file(s) remaining  Completed 4.1 GiB/7.1 GiB (370.9 MiB/s) with 2 file(s) remaining  Completed 4.3 GiB/7.1 GiB (388.6 MiB/s) with 2 file(s) remaining  Completed 4.4 GiB/7.1 GiB (366.9 MiB/s) with 2 file(s) remaining  Completed 4.6 GiB/7.1 GiB (377.8 MiB/s) with 2 file(s) remaining  Completed 4.8 GiB/7.1 GiB (366.4 MiB/s) with 2 file(s) remaining  Completed 5.0 GiB/7.1 GiB (382.3 MiB/s) with 2 file(s) remaining  Completed 5.2 GiB/7.1 GiB (364.2 MiB/s) with 2 file(s) remaining  Completed 5.4 GiB/7.1 GiB (377.9 MiB/s) with 2 file(s) remaining  Completed 5.6 GiB/7.1 GiB (366.9 MiB/s) with 2 file(s) remaining  Completed 5.9 GiB/7.1 GiB (381.4 MiB/s) with 2 file(s) remaining  Completed 6.1 GiB/7.1 GiB (370.1 MiB/s) with 2 file(s) remaining  Completed 6.3 GiB/7.1 GiB (374.6 MiB/s) with 2 file(s) remaining  Completed 6.4 GiB/7.1 GiB (371.4 MiB/s) with 2 file(s) remaining  download: s3://aiinfra-klqat2b-38e9f6dd/input/model/qwen35_2b_n3a1_stage/S_rot.gguf to ../opt/train/in/model/qwen35_2b_n3a1_stage/S_rot.gguf
+Completed 6.4 GiB/7.1 GiB (371.4 MiB/s) with 1 file(s) remainingCompleted 6.6 GiB/7.1 GiB (380.8 MiB/s) with 1 file(s) remainingCompleted 7.1 GiB/7.1 GiB (387.2 MiB/s) with 1 file(s) remainingCompleted 7.1 GiB/7.1 GiB (388.4 MiB/s) with 1 file(s) remainingdownload: s3://aiinfra-klqat2b-38e9f6dd/input/model/qwen35_2b_n3a1_stage/T.gguf to ../opt/train/in/model/qwen35_2b_n3a1_stage/T.gguf
+docker.io/pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56: Pulling from pytorch/pytorch
+cfdd295b7ca4: Pulling fs layer
+90bf0426ce5b: Pulling fs layer
+9dfa22e3376b: Pulling fs layer
+6a48c043a157: Pulling fs layer
+0e78a9c8f896: Pulling fs layer
+3e98dc7bc48e: Pulling fs layer
+90bf0426ce5b: Download complete
+3e98dc7bc48e: Download complete
+9dfa22e3376b: Download complete
+cfdd295b7ca4: Download complete
+0e78a9c8f896: Download complete
+0e78a9c8f896: Pull complete
+3e98dc7bc48e: Pull complete
+6a48c043a157: Download complete
+6a48c043a157: Pull complete
+90bf0426ce5b: Pull complete
+9dfa22e3376b: Pull complete
+cfdd295b7ca4: Pull complete
+Digest: sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+Status: Downloaded newer image for pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+docker.io/pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+[run] inicio PHASE=train | uptime=92s | MAX_MINUTES=143 | 2026-12-07T20:52:26Z
+name, memory.total [MiB], driver_version
+NVIDIA H100 PCIe, 81559 MiB, 580.178.04
+Python 3.12.3
+bundle OK: 20 ficheros
+torch 2.14.1+cu126 cuda 12.6 NVIDIA H100 PCIe
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+spin 0.18 requires click!=8.3.0,<8.4,>=8, but you have click 8.5.1 which is incompatible.
+einops==0.8.2
+fla-core==0.6.1
+flash-linear-attention==0.6.1
+gguf==0.19.0
+huggingface_hub==2.6.0
+numpy==2.5.3
+safetensors==0.8.0
+tokenizers==0.23.3
+torch==2.14.1+cu126
+torchaudio==2.11.0+cu126
+torchelastic==0.2.2
+torchvision==0.29.1+cu126
+transformers==5.26.0
+triton==3.8.0
+Detected NVIDIA Hopper (sm90) with Triton 3.8.0. Triton 3.9.0 or newer is recommended for Hopper and Blackwell. Please consider upgrading Triton.
+fla 0.6.1 | gguf ok
+[run] entorno listo | uptime=110s
+[run] ventana de entrenamiento: 134 min
+Detected NVIDIA Hopper (sm90) with Triton 3.8.0. Triton 3.9.0 or newer is recommended for Hopper and Blackwell. Please consider upgrading Triton.
+[ok] mode=n2 snap=twn block_size=512 sign_mode=explicit tied=True weight_names=13 rotated=14 snapped=14 -> g0_2b_like_rot.gguf (15.5 MiB in 0.3s)
+[ok] mode=n2 snap=twn block_size=512 sign_mode=explicit tied=True weight_names=13 rotated=14 snapped=14 -> g0_4b_like_rot.gguf (15.0 MiB in 0.3s)
+20:54:53 gate0: {'env': 'pass', 'ste_exact': 'pass', 'gdn_parity': 'pass', 'v_order': 'pass', 'fwd_bwd': 'pass', 'learning_signal': 'pass'}
+20:54:53 loading teacher + student (backend=fla, grid=bf16, dtype=bf16)
+20:56:59 minute-2 gate: {'check': 'minute2', 'floor_tok_s': 1500.0, 'status': 'pass', 'tok_s': 4589.46524949597, 'elapsed_s': 108.64089012145996, 'peak_vram_gib': 26.780241012573242}
+20:57:16 step 0: held-out KL(t||s)=1.8683 ppl=81.994 ood_ppl=20.792
+22:44:43 final: {'rule': 'completed', 'reason': '427 steps done', 'export': 'last', 'step': 427, 'exit_code': 0, 'seconds': 6716.2, 'best': [0.8859563609585166, 400], 'init_kl': 1.8683381415903568, 'done': True}
+[run] klqat_train rc=0 | uptime=6830s | 2026-12-07T22:44:44Z
+total 11151648
+drwxr-xr-x 3 root root       4096 Dec  7 22:44 .
+drwxr-xr-x 3 root root       4096 Dec  7 20:56 ..
+-rw-r--r-- 1 root root        273 Dec  7 20:52 env_freeze.txt
+-rw-r--r-- 1 root root          0 Dec  7 20:52 estimate_2b.err
+-rw-r--r-- 1 root root       1364 Dec  7 20:52 estimate_2b.json
+-rw-r--r-- 1 root root       6019 Dec  7 22:44 evals.jsonl
+-rw-r--r-- 1 root root        214 Dec  7 22:44 final.json
+-rw-r--r-- 1 root root       1512 Dec  7 20:54 gate0.json
+drwxr-xr-x 2 root root       4096 Dec  7 20:54 gate0_tmp
+-rw-r--r-- 1 root root        167 Dec  7 20:56 gate_minute2.json
+-rw-r--r-- 1 root root 7586229048 Dec  7 22:44 latent_state_lite.ptstate
+-rw------- 1 root root 1916430912 Dec  7 22:37 pack_best.safetensors
+-rw------- 1 root root 1916430888 Dec  7 22:44 pack_last.safetensors
+-rw-r--r-- 1 root root       1469 Dec  7 20:55 plan.json
+-rw-r--r-- 1 root root     131084 Dec  7 22:44 train_log.jsonl

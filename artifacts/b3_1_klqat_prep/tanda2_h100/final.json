@@ -1,0 +1,14 @@
+{
+ "rule": "completed",
+ "reason": "427 steps done",
+ "export": "last",
+ "step": 427,
+ "exit_code": 0,
+ "seconds": 6716.2,
+ "best": [
+  0.8859563609585166,
+  400
+ ],
+ "init_kl": 1.8683381415903568,
+ "done": true
+}

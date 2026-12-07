@@ -1,0 +1,8 @@
+{
+ "check": "minute2",
+ "floor_tok_s": 1500.0,
+ "status": "pass",
+ "tok_s": 4589.46524949597,
+ "elapsed_s": 108.64089012145996,
+ "peak_vram_gib": 26.780241012573242
+}

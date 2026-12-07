@@ -1,0 +1,52 @@
+{
+ "size": "2b",
+ "micro_rows": 4,
+ "seq": 2048,
+ "embd_mode": "full",
+ "params": {
+  "ternary": 1880096768,
+  "f32": 1728320,
+  "embedding": 508559360,
+  "layers": 24,
+  "gdn": 18,
+  "full": 6,
+  "hidden": 2048,
+  "ffn": 6144,
+  "vocab": 248320,
+  "qkv_dim": 6144,
+  "v_inner": 2048
+ },
+ "vram_gib": {
+  "student_master_grad_adam": 28.26025104522705,
+  "teacher_bf16": 3.5083916187286377,
+  "embedding_transients": 8.525390625,
+  "ckpt_boundaries": 0.75,
+  "layer_working_set": 1.78125,
+  "layer_weights_transient": 0.4375,
+  "ce_chunk_logits": 2.841796875,
+  "cuda_context_and_slack": 2.0,
+  "total_before_fragmentation": 48.10458016395569,
+  "total_with_15pct_fragmentation": 55.32026718854904
+ },
+ "time_assumptions": {
+  "flops_per_token": 18818250880.0,
+  "peak_tflops_bf16_dense": 756.0,
+  "tokens": 50000000.0,
+  "note": "10N FLOPs/token (8N student incl. recompute + 2N teacher); attention/GDN FLOPs ignored; MFU values are ASSUMPTIONS, not measurements"
+ },
+ "time": {
+  "mfu_0.15": {
+   "tok_s": 6026.0648411548855,
+   "hours_for_tokens": 2.304802429943171
+  },
+  "mfu_0.25": {
+   "tok_s": 10043.44140192481,
+   "hours_for_tokens": 1.3828814579659023
+  },
+  "mfu_0.35": {
+   "tok_s": 14060.817962694733,
+   "hours_for_tokens": 0.9877724699756447
+  }
+ },
+ "status": "ESTIMATE ONLY (to be verified by the measured peak in gate0.json / train_log.jsonl)"
+}

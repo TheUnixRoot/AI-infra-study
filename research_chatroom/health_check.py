@@ -105,7 +105,10 @@ def validations_check():
             recent.append({"file": f.name, "verdict": j["result"].get("verdict"), "cost_eur": j.get("cost_eur")})
         except Exception:  # noqa: BLE001
             recent.append({"file": f.name, "verdict": "unreadable"})
-    bad = [r for r in recent[-3:] if r["verdict"] in ("REJECT", "UNPARSEABLE", "unreadable")]
+    latest: dict[str, dict] = {}                      # una validacion repetida de la misma fase sustituye a la anterior
+    for r in recent:
+        latest[re.sub(r"^\d{8}_\d{6}_", "", r["file"])] = r
+    bad = [r for r in latest.values() if r["verdict"] in ("REJECT", "UNPARSEABLE", "unreadable")]
     add("validations", "WARN" if bad else "OK", {"count": len(files), "last": recent[-3:]})
 
 
