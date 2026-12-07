@@ -171,6 +171,15 @@ Para explicar el salto `58,37 → 25,48` frente a `Bonsai 2` antes de asumir que
 
 ---
 
+### 4.5 KL-QAT de `N3A-1` (Fase 1): preparación a 0 € y paridad (2026-12-07)
+
+Objetivo: romper el muro PTQ (`PPL 53,12`, `KLD 1,3776`) con **KL-QAT** (STE exacto a `PQ2_0`, destilación densa desde el `F16` congelado) en una sola corrida en una H100. **Estado: preparado, sin entrenar**; no hay ninguna cifra de QAT todavía (`artifacts/b3_1_klqat_prep/` solo contiene paridad y verificación de datos).
+
+- **Paridad real de `N3A-1`** (`parity_n3a1_2b.py`, Docker GPU, `bin-prism` `43f31f4`): regenerado `S_rot` (GPTQ 6.633 s) y empaquetado a `PQ2_0` reproduce lo archivado: `493,3 MiB`, `PPL 53,1229` (idéntico), `KLD 1,377635` (1,377626 archivado), `SameTop 47,059 %`, fuga `F16 → PQ2_0 = 0,020 PPL` (límite 0,15), duelo `10/10` idéntico al archivado y `0/10` salidas vacías. El veredicto lo calcula código con umbrales fijados antes de medir (`artifacts/b3_1_klqat_prep/parity_report.json`).
+- **Anomalía de velocidad local**: `tg128 = 21,7 tok/s` (archivado 70,37). Mismos flags (`-ngl 99 -fa 1 -lm none`), mismo binario; la GPU se queda en **P5 (696 MHz GPU / 810 MHz memoria)** durante la mayor parte de la corrida (solo unas pocas muestras en P0 a 1354/3504 MHz). Como la decodificación depende del ancho de banda, el cociente ~3-4× encaja. No afecta a PPL/KLD ni al entrenamiento; para `tok/s` fiables hay que fijar relojes o calentar la GPU.
+- **`DATA/`** (`klqat_data.py`, 100 % HF gratuito en streaming): `13.658` filas × 2.049 = `27,99 M` tokens (texto 3.416, código 3.410, chat 3.416, razonamiento 3.416), tokens especiales `248045/248046/248068/248069` presentes (37.876 / 36.371 / 10.284 / 9.016), **0 ventanas de 32 tokens compartidas con el held-out ni con el OOD** (hash propio independiente + verificador del módulo). Dos correcciones medidas: (1) la regla de 8-gramas descartaba el 72 % de los documentos de razonamiento (frases formulaicas, no contaminación) y ahora solo se aplica contra GSM8K; (2) 6 filas de código compartían ventanas de 32 tokens que cruzan el separador `<|endoftext|>` y se eliminaron. La política interna de 8-gramas del chat (≤ 2 %) **no se cumple** (≈ 34 % de `smoltalk`, por prompts de sistema repetidos): conservadora, no es contaminación.
+- **Infra**: `infra/scaleway-train/run.ps1 -Job klqat` (`-Stage`/`-Fetch`/`-Destroy`), tandas `klqat2b_t0` (sonda: `gate0 --require-fla` + 6 pasos que miden `tok/s` y VRAM) y `klqat2b_t1` (una sola pieza, placeholder hasta calibrar con T0; `calibrate_klqat_t1.py`). El cómputo se destruye siempre (0 servidores/volúmenes/IPs verificado por API) y el bucket `input/` se conserva (`# keep_bucket = true`).
+
 ## 5. Ejecución reproducible y acompañante Android Termux
 
 ```bash

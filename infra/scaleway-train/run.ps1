@@ -221,6 +221,16 @@ if ($Stage) {
 if ($Plan -or $Up) {
   $vf = "tandas\$Tanda.tfvars"
   if (-not (Test-Path $vf)) { throw "No existe $vf (disponibles: $((Get-ChildItem tandas -Filter *.tfvars).BaseName -join ', '))" }
+  if ($Up -and $Job -eq "klqat") {
+    # BARRERA (incidentes del 2026-12-07, ver LECCIONES_GPU_DE_PAGO.md): no se enciende una GPU de pago sin el preflight gratuito en verde para ESTE bundle.
+    $pf = Join-Path $PSScriptRoot "preflight_ok.json"
+    $bm = Join-Path $PSScriptRoot "bundle_klqat\bundle_manifest.json"
+    if (-not (Test-Path $pf)) { throw "Falta preflight_ok.json: ejecuta 'python preflight_paid_run.py --tanda $Tanda' (gratis, CUDA local) antes de -Up y lee LECCIONES_GPU_DE_PAGO.md." }
+    if (-not (Test-Path $bm)) { throw "Falta bundle_klqat\bundle_manifest.json: ejecuta 'python make_bundle_klqat.py'." }
+    $pfo = Get-Content $pf -Raw | ConvertFrom-Json
+    if ($pfo.tanda -ne $Tanda) { throw "preflight_ok.json es de la tanda '$($pfo.tanda)', no de '$Tanda': repite el preflight para esta tanda." }
+    if ($pfo.bundle_manifest_sha256 -ne (Get-FileHash $bm -Algorithm SHA256).Hash.ToLower()) { throw "El bundle cambio despues del preflight (hash distinto): repite preflight_paid_run.py." }
+  }
   if ($Up -and (Get-StateList | Where-Object { $_ -notmatch $StageOnlyResources })) { throw "Hay recursos vivos en el state: haz -Fetch y -Destroy de la tanda anterior antes de -Up (un -Stage previo si se admite)." }
   if ($Up) { "`n$BillingNote" }
   $z = if ($Zone) { $Zone } else { "fr-par-2" }

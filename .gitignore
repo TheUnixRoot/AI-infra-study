@@ -87,3 +87,5 @@ b3_6_prelude_prune_n3a1/models/
 
 # Bundle del KL-QAT N3A-1 (generado por infra/scaleway-train/make_bundle_klqat.py)
 infra/scaleway-train/bundle_klqat/
+
+infra/scaleway-train/preflight_ok.json

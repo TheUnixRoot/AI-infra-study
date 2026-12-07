@@ -134,14 +134,22 @@ class FoldSpec:
         self.signs = {w: s.to(device) for w, s in self.signs.items()}
         return self
 
+    def _follow(self, device) -> None:
+        """H and the signs are plain tensors (FoldSpec is not an nn.Module), so `model.to(cuda)` never moved them: the first CUDA Gate 0 on the H100
+        failed with 'mat2 is on cpu' (found 2026-12-07, Tanda 0). They now follow the device of the tensor being folded."""
+        if self.H.device != torch.device(device):
+            self.to(device)
+
     def fold(self, x: torch.Tensor) -> torch.Tensor:
         """x_rot = blockwise((x * s) @ H) on the last axis, fp32 math, original dtype out."""
+        self._follow(x.device)
         w = x.shape[-1]
         xs = x.float() * self.signs[w]
         return (xs.reshape(-1, self.block) @ self.H).reshape(x.shape).to(x.dtype)
 
     def unfold_rows(self, rows: torch.Tensor) -> torch.Tensor:
         """Inverse for embedding rows [..., width]: (rows_rot @ H) * s (H symmetric orthogonal)."""
+        self._follow(rows.device)
         w = rows.shape[-1]
         y = rows.float().reshape(-1, self.block) @ self.H
         return y.reshape(rows.shape) * self.signs[w]
@@ -203,7 +211,7 @@ def set_gdn_backend(name: str) -> str:
             name = "torch"
     if name == "fla":
         from fla.ops.gated_delta_rule import chunk_gated_delta_rule  # noqa: F401  (hard requirement, raises if missing)
-    elif name != "torch":
+    elif name not in ("torch", "fla_stub"):
         raise ValueError(f"unknown GDN backend {name!r}")
     _GDN_BACKEND["name"] = name
     return name
@@ -218,6 +226,13 @@ def expand_heads(x: torch.Tensor, rep: int, tiled: bool) -> torch.Tensor:
 
 def delta_rule(q, k, v, g, beta):
     """q,k,v [B,T,H,D] (q,k already L2-normalised, v-head count), g/beta [B,T,H]. Returns [B,T,H,D]."""
+    if _GDN_BACKEND["name"] == "fla_stub":
+        # LOCAL emulation of the Triton/fla constraint (Pascal cannot run Triton): every tensor handed to the kernel must live on CUDA. The real
+        # kernel raised "Pointer argument cannot be accessed from Triton (cpu tensor?)" on the H100 (Tanda 0, 2026-12-07); the math is the torch reference.
+        for n, x in (("q", q), ("k", k), ("v", v), ("g", g), ("beta", beta)):
+            if not x.is_cuda:
+                raise ValueError(f"Pointer argument cannot be accessed from Triton (cpu tensor?) [fla_stub: {n} is on {x.device}]")
+        return delta_net_chunked_torch(q, k, v, g, beta, chunk_size=64)
     if _GDN_BACKEND["name"] == "fla":
         from fla.ops.gated_delta_rule import chunk_gated_delta_rule
         o, _ = chunk_gated_delta_rule(q=q, k=k, v=v, g=g.float(), beta=beta.to(q.dtype), initial_state=None,

@@ -66,13 +66,13 @@
   },
   {
    "path": "klqat_export.py",
-   "bytes": 10569,
-   "sha256": "43d1c7da6609215eaff043535b14b476be2bb5b2bf688aa7ea08c907d6dde5b4"
+   "bytes": 11027,
+   "sha256": "cf4f6a086f6e0bc76546661224a8edfc192945aeaea50e9ba8f5c4a10d3ccf9f"
   },
   {
    "path": "klqat_model.py",
-   "bytes": 31689,
-   "sha256": "bc69c9d20a0b46d9d500b25f15e935653f31008e7336aa66f327c53cbfc7dc87"
+   "bytes": 32819,
+   "sha256": "feaaf65ef5c00ffc2759ee79be76aba9ab548b9fb8ded8d354dd670b61e1f9b5"
   },
   {
    "path": "klqat_paths.py",
@@ -86,8 +86,8 @@
   },
   {
    "path": "klqat_train.py",
-   "bytes": 40234,
-   "sha256": "69b8249212f9f3f211cb3b156694fdb3bcf0ddd08b4a9950e0496817d88a805b"
+   "bytes": 40743,
+   "sha256": "1bed28f0cbad9de286b65cf761722875ee7f740ac6bcd63c501a9df862d19c76"
   },
   {
    "path": "make_manifest.py",
@@ -126,8 +126,8 @@
   },
   {
    "path": "verify_offline_report.json",
-   "bytes": 5525,
-   "sha256": "93831196e4fd50f0494da2478986c201720827f1168d52a7ebc3112867e1501b"
+   "bytes": 5522,
+   "sha256": "ce0b4d71e0b8cc3d8e38ade5561842f03f785f0ee8a680de10f62b7243b71aee"
   }
  ]
 }

@@ -338,3 +338,19 @@ Sobre la semilla v2 se entrenaron **712 M parámetros (7,9 %)**: tabla PLE, proy
 - **Línea zero-training cerrada** (v1, v2: no coherentes). `out/Qwen4-9B-v2-BF16` (16,79 GiB) queda **intacto y en solo lectura** (idéntico a su manifiesto SHA-256, `artifacts/v2_manifest.json`); v1 también.
 - **v3 es un checkpoint de investigación local, no se publica.** Conservados: `out/Qwen4-9B-v3-BF16`, `out/gguf/Qwen4-9B-v3-Q4_K_M.gguf` y el estado entrenado (`heal_state_last.safetensors`, 1,42 GB, SHA-256 `d2f1f613…`).
 - Siguiente práctica: `Qwen3.5-2B` (`N3A-1` KL-QAT).
+
+## 14. `Qwen3.5-2B N3A-1` → KL-QAT (Fase 1): paridad de la línea base y datos verificados (0 €, sin entrenar)
+
+Mediciones reales de la preparación (`artifacts/b3_1_klqat_prep/`, detalle en [`b3_1_hadamard_bonsai/README.md` §4.5](b3_1_hadamard_bonsai/README.md)):
+
+| `N3A-1 PQ2_0` | Archivado | Regenerado |
+| :-- | --: | --: |
+| Tamaño | 493,3 MiB | 493,3 MiB |
+| PPL (WikiText-2, 8×512) | 53,1229 | 53,1229 |
+| KLD medio / SameTop | 1,377626 / 47,059 % | 1,377635 / 47,059 % |
+| Fuga `F16 → PQ2_0` | — | 0,020 PPL (límite 0,15) |
+| Duelo de 10 prompts | 0/10 vacíos | 0/10 vacíos, 10/10 idénticos |
+| `tg128` | 70,37 tok/s | 21,7 tok/s (GPU en P5 a 696/810 MHz; no es calidad) |
+
+`DATA/` del KL-QAT: 27,99 M tokens (4 dominios), tokens especiales de Qwen3.5 presentes, 0 contaminación de 32-gramas con held-out y OOD tras eliminar 6 filas de código; la política de 8-gramas del chat no se cumple (≈ 34 %, conservadora). **No hay resultados de QAT**: el entrenamiento está pendiente de stock de H100 en Scaleway (preflight: escasez en `fr-par-2` y `pl-waw-2`).
+

@@ -191,5 +191,79 @@ class TestKlqatBundle(unittest.TestCase):
         self.assertNotIn(b"\r\n".decode(), run_sh)                      # LF
 
 
+@unittest.skipUnless(_powershell(), "sin PowerShell")
+class TestPreflightGuard(unittest.TestCase):
+    """`run.ps1 -Job klqat -Up` se niega sin un preflight gratuito en verde para ESTE bundle (incidentes del 2026-12-07)."""
+    PF = INFRA / "preflight_ok.json"
+
+    def setUp(self):
+        self.backup = self.PF.read_bytes() if self.PF.exists() else None
+        self.PF.unlink(missing_ok=True)
+
+    def tearDown(self):
+        self.PF.unlink(missing_ok=True)
+        if self.backup is not None:
+            self.PF.write_bytes(self.backup)
+
+    def up(self):
+        env = dict(os.environ, HEAL_TEST_DIR=tempfile.gettempdir())      # costura de prueba: sin credenciales; el guard salta ANTES de terraform
+        env.pop("SCW_SECRET_KEY", None)
+        r = subprocess.run([_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "run.ps1", "-Job", "klqat", "-Up", "-Tanda", "klqat2b_t0"],
+                           capture_output=True, text=True, cwd=INFRA, env=env, timeout=120)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_refuses_without_preflight(self):
+        rc, out = self.up()
+        self.assertNotEqual(rc, 0)
+        self.assertIn("Falta preflight_ok.json", out)
+
+    def test_refuses_when_the_bundle_changed_after_the_preflight(self):
+        self.PF.write_text(json.dumps({"tanda": "klqat2b_t0", "bundle_manifest_sha256": "0" * 64}), encoding="utf-8")
+        rc, out = self.up()
+        self.assertNotEqual(rc, 0)
+        self.assertIn("El bundle cambio despues del preflight", out)
+
+    def test_refuses_a_preflight_of_another_tanda(self):
+        self.PF.write_text(json.dumps({"tanda": "otra", "bundle_manifest_sha256": "0" * 64}), encoding="utf-8")
+        rc, out = self.up()
+        self.assertNotEqual(rc, 0)
+        self.assertIn("es de la tanda 'otra'", out)
+
+
+class TestKlqatT1Calibration(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(INFRA))
+        import calibrate_klqat_t1 as C
+        self.C = C
+
+    def test_plan_arithmetic(self):
+        p = self.C.plan(427, 4000.0, 12.0, 25.0, 70.0, 0.15)
+        self.assertEqual(p["steps"], 427)
+        self.assertAlmostEqual(p["step_s"], 65536 / 4000, places=2)
+        # 427 pasos x 16.384 s + 17 evals ligeras x 25 s + 4 completas x 70 s = 7 003 s + 705 s -> 128.5 min
+        self.assertAlmostEqual(p["train_min"], (427 * 16.384 + 17 * 25 + 4 * 70) / 60, delta=0.1)
+        self.assertEqual(p["window_min"], __import__("math").ceil(p["train_min"] * 1.15))
+        self.assertEqual(p["max_minutes"], p["window_min"] + 12 + 8)
+        self.assertAlmostEqual(p["worst_case_eur"], round(0.047775 * (p["max_minutes"] + 10), 2), places=2)
+        self.assertLess(p["expected_eur"], p["worst_case_eur"])
+
+    def test_faster_throughput_is_cheaper_and_full_cycle_fits_the_6_eur_goal_at_8k(self):
+        slow, fast = self.C.plan(427, 4000.0, 12.0, 25.0, 70.0, 0.15), self.C.plan(427, 8000.0, 12.0, 25.0, 70.0, 0.15)
+        self.assertLess(fast["expected_eur"], slow["expected_eur"])
+        self.assertLessEqual(fast["expected_eur"], 6.0)
+
+    def test_reads_t0_results(self):
+        with tempfile.TemporaryDirectory() as td:
+            k = Path(td) / "klqat"
+            k.mkdir()
+            (k / "gate_minute2.json").write_text(json.dumps({"tok_s": 3000.0, "peak_vram_gib": 41.5}))
+            (k / "train_log.jsonl").write_text("\n".join(json.dumps({"step": i, "tok_s": v}) for i, v in enumerate([1000, 4000, 4200, 4100], 1)))
+            (Path(td) / "timings.jsonl").write_text(json.dumps({"step": "inputs_downloaded", "uptime_s": 360}))
+            m = self.C.from_t0(Path(td))
+            self.assertEqual(m["tok_s_train"], 4100)                 # mediana sin el 1er paso (calentamiento)
+            self.assertEqual(m["peak_vram_gib"], 41.5)
+            self.assertEqual(m["boot_min_to_inputs"], 6.0)
+
+
 if __name__ == "__main__":
     unittest.main()

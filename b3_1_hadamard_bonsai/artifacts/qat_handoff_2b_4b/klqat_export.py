@@ -169,7 +169,10 @@ def export(pack_path: Path, template: Path, out: Path, report: Path | None = Non
         assert "output.weight" not in so.by_name
         for n in rot:
             if n.endswith(("ssm_alpha.weight", "ssm_beta.weight")):
-                assert so.by_name[n]["type"] == F32_TYPE, f"{n}: ssm_alpha/ssm_beta must stay F32 (2B contract)"
+                # ORCHESTRATOR FIX (2026-12-07, found by the real-weights round trip): the F32 requirement of the 2B contract applies to the PQ2_0
+                # FILE and is enforced by `llama-quantize --tensor-type ssm_alpha=f32 --tensor-type ssm_beta=f32`; the F16 export must keep the
+                # TEMPLATE's type (F16 in the real N3A-1 GGUF; the old assertion demanded F32 here and could never pass on real weights).
+                assert so.by_name[n]["type"] == by[n]["type"], f"{n}: exported type {so.by_name[n]['type']} != template type {by[n]['type']}"
         leak = leak_self_check(so, qnames, pack)
         n_prism = len(pr1)
     finally:

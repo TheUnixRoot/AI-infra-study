@@ -405,15 +405,22 @@ def check_v_order(orig_gguf: Path, device: str = "cpu") -> dict:
     cfg = tg.cfg
     if cfg.ssm_dt_rank == cfg.ssm_groups:
         return {"check": "v_order", "status": "skip", "reason": "equal K/V heads (2B): the switch has no effect"}
-    ids = torch.from_numpy(np.random.default_rng(3).integers(0, tg.vocab, (1, 48)))
-    with torch.no_grad():
-        hg, Wg = tg(ids)
-        lg = torch.nn.functional.linear(hg, Wg)
-        h0, W0 = tt(ids)
-        l_unperm = torch.nn.functional.linear(h0, W0)
-        M.permute_v_heads_grouped_to_tiled(tt)
-        h1, W1 = tt(ids)
-        l_perm = torch.nn.functional.linear(h1, W1)
+    ids = torch.from_numpy(np.random.default_rng(3).integers(0, tg.vocab, (1, 48))).to(device)
+    # ORCHESTRATOR FIX (Tanda 0, 2026-12-07): this check runs on `device` (CPU by default) while the global GDN backend may be `fla` (Triton), which
+    # rejects CPU tensors ("Pointer argument cannot be accessed from Triton (cpu tensor?)"). The layout comparison needs the reference torch GDN.
+    prev_backend = M._GDN_BACKEND["name"]
+    M._GDN_BACKEND["name"] = "torch"
+    try:
+        with torch.no_grad():
+            hg, Wg = tg(ids)
+            lg = torch.nn.functional.linear(hg, Wg)
+            h0, W0 = tt(ids)
+            l_unperm = torch.nn.functional.linear(h0, W0)
+            M.permute_v_heads_grouped_to_tiled(tt)
+            h1, W1 = tt(ids)
+            l_perm = torch.nn.functional.linear(h1, W1)
+    finally:
+        M._GDN_BACKEND["name"] = prev_backend
     differs = float((l_unperm - lg).abs().max())
     same = float((l_perm - lg).abs().max())
     ok = differs > 1e-3 and same < 1e-3
@@ -566,7 +573,7 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--dtype", default="bf16", choices=["bf16", "fp32"])
     t.add_argument("--grid", default=None, choices=[None, "bf16", "fp16"], help="scale grid; default bf16 for bf16 compute, fp16 for fp32")
     t.add_argument("--v-order", default="auto", choices=["auto", "tiled", "grouped"])
-    t.add_argument("--gdn-backend", default="fla", choices=["auto", "fla", "torch"])
+    t.add_argument("--gdn-backend", default="fla", choices=["auto", "fla", "torch", "fla_stub"])
     t.add_argument("--steps", type=int, default=400, help="TOTAL steps of the schedule (constant across micro-tandas)")
     t.add_argument("--rows", type=int, default=32, help="rows (sequences) per optimiser step")
     t.add_argument("--micro-rows", type=int, default=4)
@@ -605,7 +612,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--out", type=Path, required=True)
     g.add_argument("--device", default="cpu")
     g.add_argument("--grid", default="fp16")
-    g.add_argument("--gdn-backend", default="auto", choices=["auto", "fla", "torch"])
+    g.add_argument("--gdn-backend", default="auto", choices=["auto", "fla", "torch", "fla_stub"])
     g.add_argument("--require-fla", action="store_true")
     g.add_argument("--clip", type=float, default=1.0)
     g.add_argument("--temperature", type=float, default=2.0)
