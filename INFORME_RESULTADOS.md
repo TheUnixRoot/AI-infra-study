@@ -360,5 +360,5 @@ Mediciones reales de la preparación (`artifacts/b3_1_klqat_prep/`, detalle en [
 | **`N3A-1` + KL-QAT (paso 300/427)** | **27,78** (±2,0) | **0,781** | **58,82 %** | 59,9 tok/s | 0/10 · **1/10** |
 | `Ternary-Bonsai-2-2B` | 25,48 | 0,524 | 64,46 % | 59,7 tok/s | 0/10 · 0/10 |
 
-Fuga F16 → `PQ2_0` 0,014 PPL; round-trip del exportador sin entrenar idéntico byte a byte al `PQ2_0` de la línea base. Coste ≈ 4,0 € (Tanda 1) + ≈ 0,8 € (Tanda 0). La PPL tiene ±2,0 de error estadístico (8 chunks); no se ha corrido ningún benchmark estándar. Detalle y reservas en [`b3_1_hadamard_bonsai/README.md` §4.5](b3_1_hadamard_bonsai/README.md).
+Fuga F16 → `PQ2_0` 0,014 PPL; round-trip del exportador sin entrenar idéntico byte a byte al `PQ2_0` de la línea base. Coste ≈ 4,0 € (Tanda 1) + ≈ 0,8 € (Tanda 0). Con **32 chunks** (±0,8 de error; los 8 primeros chunks eran más difíciles): `N3A-1` PTQ 40,59 · **KL-QAT paso 300 23,23** · Bonsai 20,11 de PPL, y KLD 1,294 · 0,786 · 0,521: el hueco con Bonsai es real (+3,1 PPL, +15 %). No se ha corrido ningún benchmark estándar. Detalle y reservas en [`b3_1_hadamard_bonsai/README.md` §4.5](b3_1_hadamard_bonsai/README.md).
 

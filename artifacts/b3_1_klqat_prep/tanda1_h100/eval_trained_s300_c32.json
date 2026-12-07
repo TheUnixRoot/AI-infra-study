@@ -1,0 +1,21 @@
+{
+ "tag": "trained_s300_c32",
+ "gguf": "qwen3.5-2b-N3A1-QAT-step300-PQ2_0.gguf",
+ "file_mib": 493.3,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 62"
+ },
+ "ppl": {
+  "ppl": 23.230563,
+  "ppl_unc": 0.836909,
+  "ppl_base": 10.645307,
+  "kld_mean": 0.785767,
+  "kld_median": 0.471153,
+  "kld_p99": 5.581247,
+  "same_top_pct": 61.103,
+  "ppl_peak_rss_mib": 1057.9,
+  "ppl_peak_vram_mib": 701.0,
+  "ppl_delta_vram_mib": 701.0
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "tag": "n3a1_ptq_c32",
+ "gguf": "qwen3.5-2b-N3A1-gptq-PQ2_0.gguf",
+ "file_mib": 493.3,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 59"
+ },
+ "ppl": {
+  "ppl": 40.588805,
+  "ppl_unc": 1.545775,
+  "ppl_base": 10.645307,
+  "kld_mean": 1.294246,
+  "kld_median": 0.791711,
+  "kld_p99": 7.943949,
+  "same_top_pct": 50.882,
+  "ppl_peak_rss_mib": 1057.6,
+  "ppl_peak_vram_mib": 701.0,
+  "ppl_delta_vram_mib": 701.0
+ }
+}
