@@ -1,0 +1,42 @@
+{
+ "mode": "default template (open <think> in the prompt), cap 768 tokens",
+ "rows": [
+  {
+   "name": "widgets",
+   "prompt": "If 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets? Think step by step.",
+   "rc": 0,
+   "seconds": 99.9,
+   "words": 511,
+   "think_closed": false,
+   "words_after_think": 0,
+   "hit_cap_probably": true,
+   "head": "[Start thinking]\r\n\r\nOkay, let's try to figure out this problem. So, the question is: If 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets? I need to think step by step. Let me start by breaking down t",
+   "tail": "t me check with another example. Suppose we have 6 machines instead of 3. If 6 machines make 6 widgets in 3 minutes, then each machine makes 1 widget in 3 minutes, so the time is still 3 minutes. Similarly, if we have 300 machines making 30"
+  },
+  {
+   "name": "mult",
+   "prompt": "What is 17 * 23? Show your reasoning.",
+   "rc": 0,
+   "seconds": 102.0,
+   "words": 447,
+   "think_closed": false,
+   "words_after_think": 0,
+   "hit_cap_probably": false,
+   "head": "[Start thinking]\r\n\r\nOkay, so I need to multiply 17 by 23. Hmm, let me think about how to do this. I remember learning different methods for multiplication when I was younger. Maybe I can use the standard algorithm or maybe something like th",
+   "tail": "* 3 = 30\r\n\r\n7 * 20 = 140\r\n\r\n7 * 3 = 21\r\n\r\nNow, add all these up: 200 + 30 + 140 + 21. Let's add step by step. 200 + 30 is 230. 230 + 140 is 370. 370 + 21 is 391. Same result.\r\n\r\nAnother way to think about it is using the FOILS method. FOILS"
+  },
+  {
+   "name": "sky",
+   "prompt": "Explain briefly why the sky is blue.",
+   "rc": 0,
+   "seconds": 21.8,
+   "words": 95,
+   "think_closed": false,
+   "words_after_think": 0,
+   "hit_cap_probably": false,
+   "head": "The sky is blue because of the atmospheric composition and the properties of light. The atmosphere is composed of gases and particles that absorb and reflect light. When sunlight enters the atmosphere, it is absorbed by the gases and partic",
+   "tail": "led the greenhouse effect. Additionally, the blue color of the sky is due to the presence of blue pigments in the atmosphere, which absorb sunlight and reflect it back out into the sky. This combination of factors makes the sky appear blue."
+  }
+ ],
+ "endless": 1
+}
