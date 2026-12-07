@@ -1,0 +1,14 @@
+{
+  "program": "offline models (Qwen3.5-4B, Gemma 4 E2B/E4B, Gemma-4-26B-A4B)",
+  "started": "2026-12-07",
+  "session_api_cap_eur": 40,
+  "phase_now": "A",
+  "phases": {
+    "infra": {"status": "done", "notes": "session_budget.py, api_validator.py, health_check.py, trigger every 2h"},
+    "A": {"status": "starting", "notes": "download F16 4B -> N3A-1 4B GPTQ -> PQ2_0 -> compare vs Ternary-Bonsai-2-4B"},
+    "B": {"status": "queued"},
+    "C": {"status": "queued"},
+    "D": {"status": "queued"}
+  },
+  "paid_gpu": "Tanda 2 (klqat2b_t2) running on Scaleway H100 until ~23:50 local; fetch/destroy/eval pending"
+}

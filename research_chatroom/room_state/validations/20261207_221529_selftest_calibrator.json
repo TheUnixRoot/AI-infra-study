@@ -1,0 +1,72 @@
+{
+  "phase": "selftest_calibrator",
+  "goal": "Validate that the Tanda-1 calibration arithmetic is correct and honest about its assumptions",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "infra/scaleway-train/calibrate_klqat_t1.py"
+  ],
+  "outputs": [],
+  "cost_eur": 0.0435,
+  "seconds": 27.2,
+  "session_spent_eur": 15.8135,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-07T22:15:29",
+  "result": {
+    "verdict": "CONCERNS",
+    "issues": [
+      {
+        "severity": "minor",
+        "evidence": "Line 46: expected_eur = RATE*(train_min + boot_min + EXPORT_MARGIN_MIN). Line 45: worst_case_eur = RATE*(max_min + BOOT_OVERHEAD_BILLED). The docstring (lines 8-16) does not define expected_eur at all.",
+        "why": "The expected cost leaves out the 10 billed overhead minutes that the worst case includes, so it is understated by about 0.48 EUR (10 × 0.047775). It also has no safety margin on train_min. The printed 'esperado EUR' column is therefore not comparable to 'peor caso EUR', and its definition is undocumented.",
+        "fix": "Add BOOT_OVERHEAD_BILLED to expected_eur, or document the formula and its exclusions in the docstring."
+      },
+      {
+        "severity": "minor",
+        "evidence": "Line 41: max_min = math.ceil(window + boot_min + EXPORT_MARGIN_MIN). Docstring line 13 shows no ceil.",
+        "why": "This is a harmless, conservative rounding up for a fractional boot_min, but the code and docstring differ slightly.",
+        "fix": "Mention the ceil in the docstring."
+      },
+      {
+        "severity": "minor",
+        "evidence": "Line 77: max_eur = worst_case_eur + 0.05. Line 45 rounds worst_case_eur to 2 decimals.",
+        "why": "The margin is tiny, so any rounding or rate difference in terraform's local.worst_case_eur could make the max_eur guard fire. Whether terraform computes the same value cannot be checked here. The RATE is flagged 'VERIFICAR' (line 27), so the worst-case EUR depends on an unverified price.",
+        "fix": "Compute max_eur from unrounded values and ceil to the next cent, and confirm the rate against the Scaleway console."
+      },
+      {
+        "severity": "minor",
+        "evidence": "Lines 76-77: re.sub(r\"max_minutes\\s*=\\s*\\d+\") and re.sub(r\"max_eur\\s*=\\s*[\\d.]+\") are unanchored. Line 115: next(r for r in rows if r['steps']==pick) has no default. Line 114: --write silently defaults to rows[0], which is 427 steps.",
+        "why": "The regexes could also rewrite matches inside comments or inside longer variable names such as boot_max_minutes. A --pick value that is not in --steps raises a bare StopIteration. A --write run without --pick quietly picks the largest option.",
+        "fix": "Anchor the patterns with ^...$ and re.M, and fail with a clear message if --pick is not in the list. Require --pick when --write is used."
+      },
+      {
+        "severity": "minor",
+        "evidence": "Lines 38 and 91: eval_s = (steps//25)*eval_light + (steps//100)*eval_full, with both defaults flagged as SUPUESTO. Line 61: the median of train_log tok_s is used as the steady-state rate.",
+        "why": "The model assumes the logged tok_s excludes eval time and that the steps//25 and steps//100 counts match the trainer's actual eval schedule. It also assumes the trainer's --max-minutes window covers eval time. The safety factor is applied to training time only, not to boot. None of this can be checked from the code shown. The model is declared honest about assumptions, but these specific assumptions are not listed.",
+        "fix": "List these assumptions in the docstring, and check that the trainer's eval cadence and max-minutes semantics match."
+      },
+      {
+        "severity": "minor",
+        "evidence": "The input contains no command output from running the script, and no test cases.",
+        "why": "No numbers were produced for review, so the claim of validation rests on my hand check alone.",
+        "fix": "Attach a run output, for example with --tok-s 4200 --boot-min 11."
+      }
+    ],
+    "verified": [
+      "step_s = 32*2048/tok_s is implemented as in docstring line 9 (TOKENS_PER_STEP = 65536).",
+      "eval_s, train_min, window = ceil(train_min*(1+safety)), max_min = window + boot + 8 (with ceil), worst_eur = RATE*(max_min+10) and train_max_eur = RATE*window all match docstring lines 10-15.",
+      "Hand check at tok/s=4200, 427 steps, boot 11 min: step_s≈15.6, eval≈705 s, train_min≈122.9, window=142, max_min=161, worst≈8.17 EUR. This is consistent with the formulas.",
+      "RATE 0.047775 EUR/min equals 2.8665 EUR/h, as the comment states.",
+      "427 steps × 65536 = 27.98M tokens against DATA_TOKENS 27,985,242, which is about 1.0 epoch. The epochs_of_DATA computation is consistent.",
+      "The tok_s=0 and None case is guarded at line 105, so there is no ZeroDivisionError for 0. Negative values are not guarded.",
+      "No C:\\ paths, secrets, or unbounded resource use appear in the code. The tfvars write is local and small."
+    ],
+    "cannot_verify": [
+      "That terraform's local.worst_case_eur and boot_overhead_minutes actually match lines 29 and 45.",
+      "That the Scaleway rate is current.",
+      "The tandas/klqat2b_t1.tfvars format and whether the PLACEHOLDER regex at line 75 works as intended.",
+      "The gate_minute2.json, train_log.jsonl and timings.jsonl schemas.",
+      "Whether the trainer's tok_s excludes eval time, and what its --max-minutes and --max-eur semantics are."
+    ],
+    "summary": "The core plan() arithmetic matches the module docstring and gives sensible numbers, with no unit errors. The concerns are minor. expected_eur is undocumented and omits the billed overhead. The max_eur margin is thin. The tfvars write regexes are loose, and --pick has no error handling. Several modelling assumptions are not listed. No run output was supplied to confirm the manager's claims."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "phase": "infra_plan",
+  "goal": "Review the offline-program infrastructure and plan: a global 40 EUR API ledger, a read-only API validator, a 2-hourly health check, and the phase plan with its disk budget. Find real defects, unsafe assumptions, and anything that could waste money or disk.",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "research_chatroom/session_budget.py",
+    "research_chatroom/api_validator.py",
+    "research_chatroom/health_check.py",
+    "research_chatroom/OFFLINE_PROGRAM.md"
+  ],
+  "outputs": [],
+  "cost_eur": 0.0606,
+  "seconds": 34.3,
+  "session_spent_eur": 15.8741,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-07T22:18:12",
+  "result": {
+    "verdict": "UNPARSEABLE",
+    "raw": ""
+  }
+}

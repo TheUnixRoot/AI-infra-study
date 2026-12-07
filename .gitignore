@@ -89,3 +89,6 @@ b3_6_prelude_prune_n3a1/models/
 infra/scaleway-train/bundle_klqat/
 
 infra/scaleway-train/preflight_ok.json
+
+# health-check snapshots (se regeneran cada 2 h)
+research_chatroom/room_state/health/

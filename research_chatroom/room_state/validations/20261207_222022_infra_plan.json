@@ -1,0 +1,95 @@
+{
+  "phase": "infra_plan",
+  "goal": "Review the offline-program infrastructure and plan: a global 40 EUR API ledger, a read-only API validator, a 2-hourly health check, and the phase plan with its disk budget. Find real defects, unsafe assumptions, and anything that could waste money or disk.",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "research_chatroom/session_budget.py",
+    "research_chatroom/api_validator.py",
+    "research_chatroom/health_check.py",
+    "research_chatroom/OFFLINE_PROGRAM.md"
+  ],
+  "outputs": [],
+  "cost_eur": 0.1741,
+  "seconds": 113.2,
+  "session_spent_eur": 16.0483,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-07T22:20:22",
+  "result": {
+    "verdict": "CONCERNS",
+    "issues": [
+      {
+        "severity": "major",
+        "evidence": "health_check.py:90 `FAIL if age_min>170, WARN if >150 or stopped`; the timer runs every 2 h (OFFLINE_PROGRAM.md:29); the program is declared \"0 € de GPU de pago\" (line 17). The check does not look at the server type.",
+        "why": "The program allows no paid GPU at all, yet a live GPU server only becomes FAIL after 170 min. With a 2 h poll it can be detected anywhere from 170 to 290 min after creation, so a leaked H100 can bill several hours. The thresholds are tied to the old Tanda-2 cap of 143 min. The check is also not GPU-specific: it applies the same thresholds to any server in the project.",
+        "fix": "While the program is 0 € GPU, make any server that is not stopped and has a GPU commercial_type an immediate FAIL, whatever its age. Optionally shorten the interval or add a cheap separate check for live servers. Also say explicitly who deletes a leaked server (the Opus subagent is only told \"sin GPU de pago\")."
+      },
+      {
+        "severity": "major",
+        "evidence": "health_check.py:27,76-82 hardcode a session-specific C:\\...\\AppData\\Local\\Temp\\claude\\...\\scratchpad\\chk.ps1 as the credential source. If it is missing, line 77 gives only WARN. Any exception (401, timeout) at line 93 is also only WARN.",
+        "why": "The leak detector depends on a temp file that can vanish between sessions. When it does, the result is a generic WARN that looks the same as the routine Docker WARN, so a leaked server is silently unmonitored. It also leaves a plaintext secret in a temp folder on C:. Reading it is not a C: write, but the choice is fragile and contradicts the \"C: prohibido\" spirit.",
+        "fix": "Take the key from an env var or a protected file on D:. Make 'cannot verify Scaleway' a distinct, loud level (for example FAIL after N consecutive occurrences), and test that auth failure is distinguishable from \"no servers\"."
+      },
+      {
+        "severity": "major",
+        "evidence": "health_check.py:63-69 (docker) and :120 (any WARN → status WARN). Line 65 says a stopped Docker Desktop is \"normal\" but still adds WARN. OFFLINE_PROGRAM.md:29 launches an Opus subagent on any WARN/FAIL.",
+        "why": "With Docker Desktop idle, which is the normal state, almost every run is WARN. That triggers a senior subagent every 2 h for nothing and trains everyone to ignore WARNs, so a real one is easy to miss. The long-running regex `(\\d+) hours|About an hour` also misses containers running for days (RunningFor \"2 days\"). Nothing checks the \"one CUDA container at a time\" rule, since only names are listed and there is no count>1 check.",
+        "fix": "Make Docker-down level OK or INFO when no work is scheduled. Add days to the regex, or parse StartedAt. Flag >1 running container (WARN or FAIL). Only escalate to Opus on FAIL, or on WARN from a defined actionable subset."
+      },
+      {
+        "severity": "major",
+        "evidence": "OFFLINE_PROGRAM.md:31-40: per-phase \"pico\" values of 21/25/28/20 GiB, \"en serie\", with \"se liberan los F16 regenerables (los del bucle de entrenamiento se conservan hasta que se haya entrenado)\". The program has no paid GPU, so training does not happen within it.",
+        "why": "The peaks are per phase. The student F16 and the logits of A and B are retained indefinitely, because the training that would release them is outside this program. Rough sum from the table's own numbers: A residual ≈ 20 GiB, B ≈ 20+ GiB, then C's peak 28 GiB, which is ≈ 70 GiB against 55–66 GiB free. D adds another ~20 GiB. The disk budget therefore does not show that the whole program fits.",
+        "fix": "Add a cumulative column (retained after each phase). Decide what is moved or deleted (for example upload to HF and delete). Set explicit go/no-go disk thresholds per phase start, not only the 12 GiB WARN."
+      },
+      {
+        "severity": "minor",
+        "evidence": "The plan states \"todo en D:\" (line 21) but sets no HF_HOME, TEMP, pip cache, or Docker Desktop data-root/WSL vhdx location. disk_check (health_check.py:56) only observes free space after the fact.",
+        "why": "HF downloads (including D's streamed shards), Docker Desktop's WSL2 vhdx and temp files default to C:. With C: <2 GiB free that is the main risk. I cannot see whether these are already relocated.",
+        "fix": "Document and verify HF_HOME/HF_HUB_CACHE/TMP/Docker data-root on D: before Phase A. Make the C: free-space check a gate, not just a monitor."
+      },
+      {
+        "severity": "minor",
+        "evidence": "api_validator.py:98-104: the retry loop raises max_tokens to 12000 with no re-check against max_call_eur or remaining(led). The pre-check at lines 91-94 estimates only 4000 output tokens. Line 86 checks only hard_kill, so the 90 % soft stop is never honored. The loop at lines 99-103 has no try/except, so a failed API call crashes with no ledger entry.",
+        "why": "The overshoot is small (cents to a few tenths of a EUR) against a 1.2 EUR margin between the 97 % kill and the 40 EUR cap, so the cap is unlikely to be exceeded. But the per-call guard is not honest about the worst case, and the soft stop described in the docstring is not enforced here.",
+        "fix": "Estimate the worst case with the actual max_tokens (12000) and re-check before the retry. Warn or refuse at soft_stop. Catch API errors and report them."
+      },
+      {
+        "severity": "minor",
+        "evidence": "session_budget.py:26-34 and 45: the ledger is created and preloaded only if the file is missing, then re-read through BudgetLedger. Health_check and the validator each load the ledger at start and call record_usage (api_validator.py:100, health_check.py:48).",
+        "why": "If the ledger is read-modify-write from in-memory totals, two concurrent processes (validator and the 2 h health check, or any worker still using its own ledger) can lose updates and undercount. Deleting or resetting the file silently restores 15.77 and loses all later spend. Whether `BudgetLedger` reloads on save, preserves the `preloaded_*` fields, and writes atomically cannot be verified because orchestrator.py was not provided. The cap also covers only code that goes through `get_ledger()`: anything else using the same key (workers, ad-hoc scripts, or a subagent writing its own call) is outside it.",
+        "fix": "Use a file lock plus reload-before-add in record_usage, with an atomic write. Keep an append-only spend log as the source of truth. Pass a reminder to subagents that every API call must use get_ledger."
+      },
+      {
+        "severity": "minor",
+        "evidence": "health_check.py:47 uses the model \"claude-haiku-5-5\" but cost is recorded through `led.record_usage`, which uses one `led.pricing` (apparently the default Sonnet pricing, not shown). api_validator.py:54-57 read_trunc uses `p.read_bytes()` on the whole file, and the validator sends arbitrary files to the external API with no secret scan.",
+        "why": "If the model id is invalid, the health check reports a false API FAIL (cannot verify the id exists). Cost is probably overestimated for Haiku, which is conservative but inexact. Reading a whole huge log into RAM before truncating is unbounded. Pasting arbitrary files could leak secrets even though .env is not read.",
+        "fix": "Validate the model id from config. Read only the needed bytes (seek the tail). Add a simple secret-pattern scan or an allowlist of paths before sending."
+      },
+      {
+        "severity": "minor",
+        "evidence": "The plan table gives \"F16 8,6 (QAT GGUF de Google)\" for Gemma 4 E2B, F16 ~15 GiB for E4B, and 17 GiB BF16 for the 26B-A4B pruned to 32/40 experts (7.5B/9.0B).",
+        "why": "The Qwen3.5-4B arithmetic (7.85+7.85+1.1+3.8 ≈ 20.6) and the D size (9B × 2 bytes ≈ 16.8 GiB) are internally consistent. The Gemma 4 sizes cannot be checked against the model files from what is shown, and a \"QAT\" GGUF that is F16 is unusual. Logits for the 262k vocab at 32 chunks are not shown and are probably larger than Qwen's 3.8 GiB.",
+        "fix": "Record measured sizes after the first download and update the table. Make sure logits sizing in B scales with the 262k vocabulary."
+      }
+    ],
+    "verified": [
+      "The cap arithmetic holds: the 97 % kill is at 38.8 EUR and 38.8 − 15.77 ≈ 23.0 EUR, matching the \"~23 €\" claim.",
+      "The validator checks hard-kill before the call, estimates cost per call and enforces max_call_eur and remaining(), and counts the cost of both attempts.",
+      "The validator has no tool access and does not read .env.",
+      "The health check does cover the ledger, the API (a real minimal call recorded in the ledger), disk on D: and C:, Docker, Scaleway servers and recent validations.",
+      "Qwen3.5-4B phase A and phase D sizes are arithmetically plausible.",
+      "No C: writes were found in the scripts. They only write to room_state under ROOT, and the only C: access is the read of the credential file.",
+      "The plan states honestly that the scope is several days and that B and D are not done without their gates."
+    ],
+    "cannot_verify": [
+      "The BudgetLedger implementation: locking, atomic save, how record_usage computes cost per model, and whether the preloaded fields survive a save.",
+      "Whether ROOT is on D:.",
+      "Whether claude-haiku-5-5 and DEFAULT_MODEL exist and are priced correctly.",
+      "Real Gemma 4 E2B/E4B/26B-A4B file sizes.",
+      "Whether the remote trigger trig_01BeCm... can run local D: scripts, and what the Opus subagent is allowed to do on Scaleway.",
+      "Whether the Scaleway API returns creation_date in the format parsed at health_check.py:88 for all server states.",
+      "Whether HF and Docker caches are already relocated to D:."
+    ],
+    "summary": "The ledger and validator are reasonably built, and the cap looks hard to exceed in practice: the margin is ~1.2 EUR and the validator's only overshoot (the 12000-token retry) is cents. The weak points are elsewhere. The leaked-GPU detector is too slow and fragile for a program that allows no paid GPU: 170 min before FAIL on a 2 h poll, a credential read from a session temp file on C:, and only WARN when that file or auth fails. Constant Docker WARNs would trigger an Opus subagent every 2 h. The disk plan reports per-phase peaks, not the cumulative retained size, and the cumulative total seems to exceed the free space. The health check does not enforce the one-CUDA-container rule, and the plan does not say how caches stay on D:. These are fixable, so I recommend CONCERNS rather than REJECT."
+  }
+}

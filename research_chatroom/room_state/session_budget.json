@@ -1,0 +1,16 @@
+{
+  "max_eur": 40.0,
+  "usd_per_eur": 1.05,
+  "soft_stop_eur": 36.0,
+  "hard_kill_eur": 38.8,
+  "total_eur": 16.04835,
+  "total_usd": 16.850768,
+  "calls": 6,
+  "tokens": {
+    "input_tokens": 38809,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 21465
+  },
+  "updated_at": "2026-12-07T21:22:57.999460+00:00"
+}
