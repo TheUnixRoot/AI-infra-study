@@ -14,7 +14,9 @@
 #                                                         # -Fetch, rule success|completed, exit_code 0, estado exportado en local); si algo fallo o aborto se CONSERVAN
 #                                                         # (input/ intacto: reintentar -Up sin repetir los ~41 min de subida). -KeepBucket los conserva siempre;
 #                                                         # -PurgeBucket los borra siempre (sin estado entrenado sin descargar, salvo -Force)
-#   run.ps1 -ClearOut                                     # vacia out/<tanda>/ del bucket (tras -Fetch) antes de reintentar -Up; no toca input/
+#   run.ps1 -ClearOut                                     # vacia out/<tanda>/ del bucket (tras -Fetch) antes de reintentar -Up; no toca input/. SE NIEGA si hay un estado de entrenamiento
+#                                                         # (state_*.ptstate) en el bucket: promuevelo antes con -PromoteState, o usa -Force si quieres perderlo.
+#   run.ps1 -PromoteState                                 # copia (en el bucket, sin bajarlo) el state_*_step<N>.ptstate de out/<tanda>/ a input/resume/resume.pt para CONTINUAR en otra tanda (USE_RESUME=1)
 #   run.ps1 -Verify                                       # comprueba que no quedan servidores train-*
 #
 # Reglas: una sola tanda viva a la vez (-Up se niega si el state no esta vacio), nunca -auto-approve, y SIEMPRE
@@ -26,7 +28,7 @@ param(
   [string]$Type = "",
   [string]$EnvFile = $env:SCW_ENV_FILE,
   [switch]$Preflight, [switch]$Plan, [switch]$Up, [switch]$Status, [switch]$Logs, [switch]$Fetch, [switch]$Destroy, [switch]$Verify,
-  [switch]$Stage, [switch]$DryRun, [switch]$Yes, [switch]$All, [switch]$Force, [switch]$KeepBucket, [switch]$PurgeBucket, [switch]$ClearOut,
+  [switch]$Stage, [switch]$DryRun, [switch]$Yes, [switch]$All, [switch]$Force, [switch]$KeepBucket, [switch]$PurgeBucket, [switch]$ClearOut, [switch]$PromoteState,
   [string]$ModelDir = "..\..\b3_4_qwen4_9b_surgery\out\Qwen4-9B-v2-BF16",
   [string]$DataDir = "..\..\b3_4_qwen4_9b_surgery\data_heal",
   [double]$UpMbps = 0,
@@ -326,9 +328,37 @@ function Assert-NoCompute([string]$z, [string]$pid_) {
   }
 }
 
+function Get-RemoteStates($c) {
+  # estados de entrenamiento conservados en el bucket: state_<modo>_step<N>.ptstate (nombre, tamano)
+  $ep = "https://s3.$($c.region).scw.cloud"
+  $o = @()
+  foreach ($ln in @(aws s3 ls "s3://$($c.bucket)/out/$($c.tanda)/$OutSub/" --endpoint-url $ep 2>$null)) {
+    if ($ln -match '^\S+\s+\S+\s+(\d+)\s+(state_\S+\.ptstate)$') { $o += [pscustomobject]@{ name = $Matches[2]; size = [int64]$Matches[1] } }
+  }
+  return $o
+}
+
+if ($PromoteState) {
+  $c = Aws-Env
+  $ep = "https://s3.$($c.region).scw.cloud"
+  $st = @(Get-RemoteStates $c)
+  if (-not $st.Count) { throw "No hay ningun state_*.ptstate en s3://$($c.bucket)/out/$($c.tanda)/$OutSub/ (la corrida no lo guardo o ya se vacio out/)." }
+  $pick = $st | Sort-Object { if ($_.name -match 'step(\d+)') { [int]$Matches[1] } else { 0 } } | Select-Object -Last 1
+  "Estado a promover: $($pick.name) ($([math]::Round($pick.size / 1GB, 2)) GiB)"
+  aws s3 cp "s3://$($c.bucket)/out/$($c.tanda)/$OutSub/$($pick.name)" "s3://$($c.bucket)/input/resume/resume.pt" --endpoint-url $ep --only-show-errors
+  if ($LASTEXITCODE -ne 0) { throw "Fallo la copia en el bucket." }
+  $ok = @(aws s3 ls "s3://$($c.bucket)/input/resume/" --endpoint-url $ep | Where-Object { $_ -match "\s$($pick.size)\s+resume\.pt$" }).Count
+  if (-not $ok) { throw "resume.pt no coincide en tamano con el original: no lo uses." }
+  "OK: input/resume/resume.pt ($($pick.size) bytes) listo. Para continuar: USE_RESUME=1 en el train_command (el entrenador usa --resume-from; las tandas siguientes lo descargan con input/). -ClearOut ya no se negara (el estado esta tambien en input/resume/)."
+  exit 0
+}
+
 if ($ClearOut) {
   $c = Aws-Env
   $rd = ".\results\$($c.tanda)\$OutSub"
+  $states = @(Get-RemoteStates $c)
+  $promoted = @(aws s3 ls "s3://$($c.bucket)/input/resume/" --endpoint-url "https://s3.$($c.region).scw.cloud" 2>$null | Where-Object { $_ -match 'resume\.pt$' }).Count
+  if ($states.Count -and -not $promoted -and -not $Force) { throw "Hay un estado de entrenamiento en el bucket ($(($states | ForEach-Object { $_.name }) -join ', ')) y NO esta promovido a input/resume/. -ClearOut lo borraria: ejecuta -PromoteState primero, o usa -ClearOut -Force si quieres perderlo." }
   $have = (Test-Path "$rd\final.json") -or (Test-Path "$rd\gate0.json") -or @(Get-ChildItem $rd -Filter $StatePattern -ErrorAction SilentlyContinue).Count -gt 0
   if (-not $have -and -not $Force) { throw "No hay resultados descargados en ${rd}: haz -Fetch (y mira lo que salio) antes de vaciar out/ del bucket, o usa -ClearOut -Force." }
   aws s3 rm "s3://$($c.bucket)/out/$($c.tanda)/" --recursive --endpoint-url "https://s3.$($c.region).scw.cloud" --only-show-errors
@@ -357,6 +387,11 @@ if ($Destroy) {
   $pid_ = if ($TestDir) { "proj-test" } else { (Get-Res "scaleway_account_project").values.id }
   $tfv = @("-var-file=tandas\$Tanda.tfvars", "-var", "zone=$z", "-var", "region=$($z.Substring(0, $z.LastIndexOf('-')))")
   # Seguro del gasto de -PurgeBucket: si el bucket guarda un estado entrenado que NO esta descargado, hace falta -Force.
+  if ($mode -eq "purge" -and -not $Force) {
+    $cs = Aws-Env
+    $rs = @(Get-RemoteStates $cs)
+    if ($rs.Count) { throw "El bucket guarda un estado de entrenamiento ($(($rs | ForEach-Object { $_.name }) -join ', ')): -PurgeBucket lo borraria. Usa -Destroy -PurgeBucket -Force si de verdad quieres perderlo." }
+  }
   if ($mode -eq "purge" -and -not $Force -and -not (@(Get-ChildItem $rd -Filter $StatePattern -ErrorAction SilentlyContinue).Count -gt 0)) {
     $c = Aws-Env
     $remote = @(aws s3 ls "s3://$($c.bucket)/out/$($c.tanda)/$OutSub/" --endpoint-url "https://s3.$($c.region).scw.cloud" 2>$null | Where-Object { $_ -match $StateRegex })

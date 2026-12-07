@@ -188,7 +188,11 @@ class TestKlqatBundle(unittest.TestCase):
         self.assertIn("USE_HUB_KERNELS=NO", run_sh)
         self.assertIn("--require-fla", run_sh)
         code = "\n".join(l for l in run_sh.splitlines() if not l.lstrip().startswith("#"))
-        self.assertNotIn("--resume-from", code)                         # la Tanda 1 es de una sola pieza (solo se menciona en comentarios)
+        # --resume-from solo existe como opcion EXPLICITA (USE_RESUME=1): por defecto la corrida es de una sola pieza
+        self.assertEqual(code.count("--resume-from"), 1)
+        i = code.index("--resume-from")
+        self.assertIn('if [ "${USE_RESUME:-0}" = "1" ]; then', code[:i])
+        self.assertIn("fi", code[i:])
         self.assertIn('rm -f "$OUT/resume.pt"', run_sh)
         self.assertNotIn(b"\r\n".decode(), run_sh)                      # LF
 
@@ -267,6 +271,67 @@ class TestKlqatT1Calibration(unittest.TestCase):
             self.assertEqual(m["boot_min_to_inputs"], 6.0)
 
 
+@unittest.skipUnless(_powershell(), "sin PowerShell")
+class TestKlqatTrainingState(unittest.TestCase):
+    """Un estado de entrenamiento guardado en el bucket (state_*.ptstate) no se pierde por accidente: -ClearOut y -PurgeBucket se niegan; -PromoteState lo copia a input/resume/."""
+    TANDA, NAME = "_test_state", "teststate"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tf = INFRA / "tandas" / f"{self.TANDA}.tfvars"
+        self.tf.write_text(f'tanda = "{self.NAME}"\n', encoding="utf-8")
+        self.res = INFRA / "results" / self.NAME
+        shutil.rmtree(self.res, ignore_errors=True)
+        (self.res / "klqat").mkdir(parents=True)
+        (self.res / "klqat" / "final.json").write_text(json.dumps({"rule": "completed", "export": "last"}))   # resultados ya descargados
+        self.out = self.tmp / "bucket" / "out" / self.NAME / "klqat"
+        self.out.mkdir(parents=True)
+        (self.out / "state_lite_step120.ptstate").write_bytes(b"a" * 50)
+        (self.out / "state_lite_step427.ptstate").write_bytes(b"b" * 100)
+        (self.out / "final.json").write_text("{}")
+        (self.tmp / "state.txt").write_text("random_id.suffix\nscaleway_account_project.train\nscaleway_object_bucket.train", encoding="utf-8")
+
+    def tearDown(self):
+        self.tf.unlink(missing_ok=True)
+        shutil.rmtree(self.res, ignore_errors=True)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def ps(self, *flags):
+        env = dict(os.environ, HEAL_TEST_DIR=str(self.tmp), FAKE_BUCKET=str(self.tmp / "bucket"), FAKE_AWS_PY=sys.executable,
+                   PATH=str(ROOT / "tests" / "fake_aws") + os.pathsep + os.environ["PATH"])
+        env.pop("SCW_SECRET_KEY", None)
+        r = subprocess.run([_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "run.ps1", "-Job", "klqat", *flags, "-Tanda", self.TANDA],
+                           capture_output=True, text=True, cwd=INFRA, env=env, timeout=120)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_clearout_and_purge_refuse_while_the_state_is_not_promoted(self):
+        rc, out = self.ps("-ClearOut")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("NO esta promovido", out)
+        self.assertTrue((self.out / "state_lite_step427.ptstate").exists())              # nada se borro
+        rc, out = self.ps("-Destroy", "-PurgeBucket", "-Yes")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("guarda un estado de entrenamiento", out)
+
+    def test_promote_copies_the_latest_step_inside_the_bucket_and_then_clearout_is_allowed(self):
+        rc, out = self.ps("-PromoteState")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("state_lite_step427.ptstate", out)                                  # el de mayor paso, no el de menor
+        promoted = self.tmp / "bucket" / "input" / "resume" / "resume.pt"
+        self.assertEqual(promoted.read_bytes(), b"b" * 100)
+        rc, out = self.ps("-ClearOut")
+        self.assertEqual(rc, 0, out)
+        self.assertFalse((self.out / "state_lite_step427.ptstate").exists())              # out/ vaciado
+        self.assertTrue(promoted.exists())                                                # el estado sigue en input/resume/
+
+    def test_promote_without_a_state_says_so(self):
+        for f in self.out.glob("state_*"):
+            f.unlink()
+        rc, out = self.ps("-PromoteState")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("No hay ningun state_*.ptstate", out)
+
+
 class TestStopPolicyPreflight(unittest.TestCase):
     """Leccion de la Tanda 1 (paro en el paso 300/427 por `success`): el preflight exige una politica de parada EXPLICITA en toda corrida PHASE=train."""
 
@@ -291,12 +356,30 @@ class TestStopPolicyPreflight(unittest.TestCase):
         self.assertIn("STEPS=427", t2)
         self.assertIn("KEEP_LATENT=1", t2)
 
-    def test_runner_keeps_the_latent_state_only_when_asked_and_fetch_does_not_download_it(self):
+    def test_runner_saves_the_state_by_default_and_fetch_does_not_download_it(self):
         sh = (INFRA / "klqat" / "run_klqat.sh").read_text()
-        self.assertIn("latent_state_lite.ptstate", sh)
-        self.assertIn('KEEP_LATENT:-0', sh)
+        self.assertIn("KEEP_STATE:-lite", sh)                               # por defecto se guarda (lite)
+        self.assertIn('state_${STATE}_step${N}.ptstate', sh)
+        self.assertIn("lite|full|none", sh)
+        self.assertIn("USE_RESUME", sh)
+        self.assertIn('[ "$PHASE" = "gate" ] && STATE="${KEEP_STATE:-none}"', sh)   # la sonda de la Tanda 0 no guarda 9 GiB por 6 pasos
         ps = (INFRA / "run.ps1").read_text()
         self.assertIn('--exclude "*.ptstate"', ps)
+        self.assertIn("-PromoteState", ps)
+        self.assertIn("-ClearOut y -PurgeBucket", sh)                       # documentado: no borran el estado sin -Force
+
+    def test_runner_shell_syntax_is_valid(self):
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("sin bash")
+        r = subprocess.run([bash, "-n", str(INFRA / "klqat" / "run_klqat.sh")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_preflight_checks_disk_for_the_state(self):
+        steps = []
+        self.P.disk_check("klqat2b_t2", steps)                              # disk_gb 150 >= 60 + 9
+        self.P.disk_check("klqat2b_t0", steps)                              # sonda: no aplica
+        self.assertTrue(all(s["ok"] for s in steps))
 
 
 if __name__ == "__main__":

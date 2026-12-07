@@ -39,7 +39,7 @@ elif cmd == "ls":
 elif cmd == "rm":
     shutil.rmtree(local(args[0]), ignore_errors=True)
 elif cmd == "cp":
-    src, dest = local(args[0]), Path(args[1])
+    src, dest = local(args[0]), (local(args[1]) if args[1].startswith("s3://") else Path(args[1]))   # s3->local y s3->s3 (copia en el bucket)
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dest)
 else:

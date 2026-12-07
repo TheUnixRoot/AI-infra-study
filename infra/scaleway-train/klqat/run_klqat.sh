@@ -4,7 +4,11 @@
 # Entradas subidas por `run.ps1 -Job klqat -Stage`: /opt/train/in/model/qwen35_2b_n3a1_stage/{T.gguf,S_rot.gguf,tokenizer.json,parity_report.json} y /opt/train/in/data.
 #   PHASE=gate  -> Tanda 0: gate0 (con paridad fla-vs-torch en GPU) + sonda de entrenamiento de PROBE_STEPS pasos (mide tok/s y VRAM reales; no entrena de verdad).
 #   PHASE=train -> Tanda 1: UNA sola corrida (sin --resume-from) de STEPS pasos con el cosine completo; sin resume.pt periodico.
-# Variables (las fija train_command en el tfvars): PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS, KEEP_LATENT (1 = conservar el estado latente en el bucket).
+# Variables (las fija train_command en el tfvars): PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS.
+#   KEEP_STATE=lite|full|none (defecto lite): estado de entrenamiento que se CONSERVA en el bucket (out/<tanda>/klqat/state_<modo>_step<N>.ptstate, sin descargarlo a casa).
+#       lite = latentes fp32 + escalas, sin Adam (~9 GiB en 2B); full = con Adam (~27 GiB en 2B, continuacion exacta); none = no guardar.
+#       (KEEP_LATENT=1 se sigue aceptando = lite; KEEP_LATENT=0 = none.) Promover para continuar: run.ps1 -PromoteState; luego USE_RESUME=1.
+#   USE_RESUME=1: si existe /opt/train/in/resume/resume.pt (input/resume/ del bucket) el entrenador continua con --resume-from.
 set -uo pipefail
 cd "$(dirname "$0")"
 PHASE="${PHASE:-gate}"
@@ -12,6 +16,7 @@ OUT="${OUT_DIR:-/opt/train/out}/klqat"
 mkdir -p "$OUT" /opt/train/work
 export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HOME=/opt/train/hf TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 USE_HUB_KERNELS=NO
 export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore PIP_DISABLE_PIP_VERSION_CHECK=1
+IN=/opt/train/in
 MODEL=/opt/train/in/model/qwen35_2b_n3a1_stage
 DATA=/opt/train/in/data
 echo "[run] inicio PHASE=${PHASE} | uptime=$(cut -d. -f1 /proc/uptime)s | MAX_MINUTES=${MAX_MINUTES:-?} | $(date -u +%FT%TZ)"
@@ -48,7 +53,16 @@ python klqat_train.py estimate --size 2b > "$OUT/estimate_2b.json" 2>"$OUT/estim
 
 COMMON=(--teacher-gguf "$MODEL/T.gguf" --student-gguf "$MODEL/S_rot.gguf" --data "$DATA" --out "$OUT" --device cuda --dtype bf16 --gdn-backend fla
         --require-gpu --require-fla --rows "${ROWS:-32}" --micro-rows "${MICRO_ROWS:-4}" --steps "${STEPS:-400}" --max-minutes "$WINDOW"
-        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --resume-lite --ckpt-every 1000000)
+        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000)
+STATE="${KEEP_STATE:-lite}"; [ "$PHASE" = "gate" ] && STATE="${KEEP_STATE:-none}"      # la sonda de la Tanda 0 no guarda estado salvo que se pida
+[ "${KEEP_LATENT:-}" = "1" ] && STATE=lite; [ "${KEEP_LATENT:-}" = "0" ] && STATE=none
+case "$STATE" in lite|full|none) ;; *) echo "[run] FALLO: KEEP_STATE=$STATE no es lite|full|none"; exit 1;; esac
+[ "$STATE" != "full" ] && COMMON+=(--resume-lite)      # lite y none: sin estado del optimizador (lo que se guarde sale ~3x mas pequeno)
+if [ "${USE_RESUME:-0}" = "1" ]; then
+  [ -f "$IN/resume/resume.pt" ] || { echo "[run] FALLO: USE_RESUME=1 pero no hay $IN/resume/resume.pt (run.ps1 -PromoteState)"; exit 1; }
+  COMMON+=(--resume-from "$IN/resume/resume.pt")
+  echo "[run] continuando desde $IN/resume/resume.pt"
+fi
 if [ "$PHASE" = "gate" ]; then
   python klqat_train.py gate0 --out "$OUT" --device cuda --gdn-backend fla --require-fla || { RC=$?; echo "[run] gate0 rc=$RC"; exit $RC; }
   python klqat_train.py train "${COMMON[@]}" --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
@@ -56,12 +70,14 @@ else
   python klqat_train.py train "${COMMON[@]}" --with-gate0 --eval-every 25 --full-eval-every 100 ${EXTRA_ARGS:-}
 fi
 RC=$?
-if [ "${KEEP_LATENT:-0}" = "1" ] && [ -f "$OUT/resume.pt" ]; then
-  # Estado latente fp32 + escalas (sin Adam, --resume-lite, ~9 GB): se renombra para que NO case con el filtro "*.pt" de la subida y quede en el bucket.
-  # Permite una continuacion exacta de los latentes en otra tanda (el pack solo guarda niveles ternarios). -Fetch NO lo baja salvo -All.
-  mv "$OUT/resume.pt" "$OUT/latent_state_lite.ptstate"
+if [ "$STATE" != "none" ] && [ -f "$OUT/resume.pt" ]; then
+  # Estado de entrenamiento (el pack final solo guarda niveles ternarios + escalas). Se renombra para que NO case con el filtro "*.pt" de la subida y quede en el
+  # bucket; -Fetch NO lo baja (salvo -All). Para continuar: run.ps1 -PromoteState y USE_RESUME=1. -ClearOut y -PurgeBucket se niegan a borrarlo sin -Force.
+  N=$(python -c "import json,sys; print(json.load(open('$OUT/final.json'))['step'])" 2>/dev/null || echo unknown)
+  mv "$OUT/resume.pt" "$OUT/state_${STATE}_step${N}.ptstate"
+  echo "[run] estado guardado: state_${STATE}_step${N}.ptstate ($(du -h "$OUT/state_${STATE}_step${N}.ptstate" | cut -f1))"
 else
-  rm -f "$OUT/resume.pt"      # ~9 GB: no se sube
+  rm -f "$OUT/resume.pt"      # no se guarda
 fi
 echo "[run] klqat_train rc=${RC} | uptime=$(cut -d. -f1 /proc/uptime)s | $(date -u +%FT%TZ)"
 ls -la "$OUT" | head -30

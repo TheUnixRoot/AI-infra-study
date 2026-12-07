@@ -100,6 +100,23 @@ def stop_policy(tanda: str, steps: list) -> None:
         raise SystemExit("PREFLIGHT FALLIDO: la corrida puede pararse antes de completar el schedule por una regla por defecto. Fija " + ", ".join(need) + " en EXTRA_ARGS.")
 
 
+def disk_check(tanda: str, steps: list) -> None:
+    """El estado de entrenamiento (lite ~9 GiB, full ~27 GiB en 2B) + imagen + GGUF + packs debe caber en el disco de la instancia."""
+    t = (HERE / "tandas" / f"{tanda}.tfvars").read_text(encoding="utf-8")
+    m = re.search(r"^\s*disk_gb\s*=\s*(\d+)", t, re.M)
+    disk = int(m.group(1)) if m else 0
+    cmd = (re.search(r'^\s*train_command\s*=\s*"(.*)"', t, re.M) or [None, ""])[1]
+    if "PHASE=train" not in cmd:
+        steps.append({"step": "disco para el estado", "ok": True, "note": "no es PHASE=train"})
+        return
+    need = 60 + (27 if "KEEP_STATE=full" in cmd else 9)      # imagen ~10 + GGUF 7,2 + DATA + packs 3,7 + holgura + estado
+    ok = disk >= need
+    steps.append({"step": "disco para el estado", "ok": ok, "disk_gb": disk, "needed_gb": need})
+    print(f"[{'OK ' if ok else 'FALLO'}] disco {disk} GB >= {need} GB necesarios (incluye el estado de entrenamiento)", flush=True)
+    if not ok:
+        raise SystemExit(f"PREFLIGHT FALLIDO: disk_gb={disk} < {need}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tanda", default="klqat2b_t0")
@@ -126,6 +143,7 @@ def main() -> int:
         import shutil
         shutil.rmtree(p, ignore_errors=True)
     stop_policy(a.tanda, steps)
+    disk_check(a.tanda, steps)
     wc = worst_case(a.tanda, a.cap_eur, steps)
     bm = (HERE / "bundle_klqat" / "bundle_manifest.json").read_bytes()
     out = {"tanda": a.tanda, "bundle_manifest_sha256": hashlib.sha256(bm).hexdigest(), "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "steps": steps, **wc,

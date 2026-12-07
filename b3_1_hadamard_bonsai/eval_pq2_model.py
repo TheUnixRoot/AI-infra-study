@@ -22,7 +22,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TMP = HERE / ".tmp" / "eval"
-LOGITS = HERE / ".tmp" / "parity" / "qwen35_2b_f16_ctx512_chunks8.logits"
+PARITY = HERE / ".tmp" / "parity"
+
+
+def logits_path(chunks: int) -> Path:
+    return PARITY / f"qwen35_2b_f16_ctx512_chunks{chunks}.logits"
+
+
+LOGITS = logits_path(8)
 
 
 def is_empty(out: str) -> bool:
@@ -48,8 +55,9 @@ def cmd_run(a) -> int:
     logs.mkdir(parents=True, exist_ok=True)
     tmp.mkdir(parents=True, exist_ok=True)
     corpus = HERE / "data" / "wikitext-2-raw" / "wiki.test.raw"
-    if not gguf.is_file() or not LOGITS.is_file():
-        print("FALTA", gguf if not gguf.is_file() else LOGITS)
+    lg = logits_path(a.chunks)
+    if not gguf.is_file() or not lg.is_file():
+        print("FALTA", gguf if not gguf.is_file() else lg)
         return 2
     mf = out_dir / "measurements.json"
     res = json.loads(mf.read_text()) if mf.is_file() else {}
@@ -72,7 +80,7 @@ def cmd_run(a) -> int:
         print("[ok]", mf, flush=True)
         return 0
     print("=== [ppl/kld] ===", flush=True)
-    res["ppl"] = run_perplexity(bin_dir, gguf, corpus, ngl=a.ngl, ctx=512, batch=128, chunks=8, threads=a.threads, tmp_dir=tmp, raw_log=logs / "ppl.log", kld_base=LOGITS)
+    res["ppl"] = run_perplexity(bin_dir, gguf, corpus, ngl=a.ngl, ctx=512, batch=128, chunks=a.chunks, threads=a.threads, tmp_dir=tmp, raw_log=logs / "ppl.log", kld_base=lg)
     save()
     if not a.skip_bench:
         print("=== [bench] ===", flush=True)
@@ -91,6 +99,25 @@ def cmd_run(a) -> int:
     res["empty_outputs"] = f"{sum(is_empty(o) for o in duel.values())}/10"
     save()
     print("[ok]", mf, flush=True)
+    return 0
+
+
+def cmd_baseline(a) -> int:
+    """Logits base del Qwen3.5-2B F16 (CPU, ngl 0) para `a.chunks` chunks de WikiText-2: referencia del KLD/SameTop de todos los modelos."""
+    sys.path.insert(0, str(HERE))
+    from bench_suite import run_perplexity  # noqa: E402
+    bin_dir = HERE / ".build" / "bin-prism"
+    f16 = HERE / "models" / "Qwen3.5-2B-F16.gguf"
+    out = logits_path(a.chunks)
+    logs = TMP / f"baseline_c{a.chunks}"
+    logs.mkdir(parents=True, exist_ok=True)
+    if out.is_file():
+        print("ya existe", out)
+        return 0
+    r = run_perplexity(bin_dir, f16, HERE / "data" / "wikitext-2-raw" / "wiki.test.raw", ngl=0, ctx=512, batch=128, chunks=a.chunks, threads=a.threads,
+                       tmp_dir=logs, raw_log=logs / "baseline.log", save_logits=out)
+    (logs / "baseline.json").write_text(json.dumps(r, indent=1, default=str) + "\n", encoding="utf-8")
+    print("[ok]", out, r.get("ppl"), flush=True)
     return 0
 
 
@@ -119,14 +146,18 @@ def main() -> int:
     r.add_argument("--tag", required=True)
     r.add_argument("--threads", type=int, default=4)
     r.add_argument("--reps", type=int, default=3)
+    r.add_argument("--chunks", type=int, default=8, help="chunks de WikiText-2 (ctx 512); 32 reduce el error estadistico de la PPL ~2x frente a 8")
     r.add_argument("--skip-bench", action="store_true")
     r.add_argument("--skip-duel", action="store_true")
     r.add_argument("--only-bench", action="store_true", help="solo repite llama-bench (guarda el anterior como bench_previous)")
     r.add_argument("--ngl", type=int, default=99, help="99 = todo en GPU; 0 = CPU (modelos F16 que no caben en 2 GB)")
+    b = sub.add_parser("baseline")
+    b.add_argument("--chunks", type=int, default=32)
+    b.add_argument("--threads", type=int, default=4)
     c = sub.add_parser("compare")
     c.add_argument("--tags", nargs="+", required=True)
     a = ap.parse_args()
-    return cmd_run(a) if a.cmd == "run" else cmd_compare(a)
+    return {"run": cmd_run, "baseline": cmd_baseline, "compare": cmd_compare}[a.cmd](a)
 
 
 if __name__ == "__main__":
