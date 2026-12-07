@@ -1,0 +1,150 @@
+{
+ "chat_template_sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+ "counts": {
+  "heldout_rows": 64,
+  "ood_rows": 64,
+  "train_rows": 13658,
+  "train_tokens": 27985242
+ },
+ "dedup": {
+  "chat": {
+   "docs_kept": 8507,
+   "docs_seen": 17458,
+   "dropped_32gram": 3027,
+   "dropped_8gram": 5924,
+   "rows": 3416
+  },
+  "code": {
+   "docs_kept": 7188,
+   "docs_seen": 7756,
+   "dropped_32gram": 568,
+   "dropped_8gram": 0,
+   "rows": 3416
+  },
+  "ood_gsm8k": {
+   "docs_kept": 85,
+   "docs_seen": 85,
+   "dropped_32gram": 0,
+   "dropped_8gram": 0,
+   "rows": 0
+  },
+  "ood_wikitext": {
+   "docs_kept": 105,
+   "docs_seen": 105,
+   "dropped_32gram": 0,
+   "dropped_8gram": 0,
+   "rows": 0
+  },
+  "reason": {
+   "docs_kept": 1852,
+   "docs_seen": 1863,
+   "dropped_32gram": 1,
+   "dropped_8gram": 10,
+   "rows": 3416
+  },
+  "text": {
+   "docs_kept": 8024,
+   "docs_seen": 8029,
+   "dropped_32gram": 5,
+   "dropped_8gram": 0,
+   "rows": 3416
+  }
+ },
+ "dedup_policy": {
+  "frac_8gram": {
+   "chat": 0.3393286745331653,
+   "reason": 0.005367686527106817
+  },
+  "gram_big": 32,
+  "gram_small_chat": 8,
+  "max_frac_8gram": 0.02,
+  "min_run_8gram": 2,
+  "policy_8gram_ok": false
+ },
+ "files_sha256": {
+  "heldout_ids.npy": "5b498e0caed820a8078dc39c08883387ac05d10810427057a003fb5aa971d271",
+  "ood_ids.npy": "3280e425e8b97d1015ad063ea630d9adc3967f93ba6982a7b9bd7244613e6792",
+  "train_ids.npy": "08296ba72d6e873eeb9b58404ddbfce04d49fe02b1fe925900880bd96ce65fef"
+ },
+ "license_note": "licences copied from HF dataset cards at authoring time; the orchestrator must verify before release",
+ "mix": {
+  "chat": 0.25,
+  "code": 0.25,
+  "reason": 0.25,
+  "text": 0.25
+ },
+ "ood_row_len": 513,
+ "ood_sources": [
+  {
+   "domain": "ood_wikitext",
+   "file": "wikitext-2-raw-v1/test-00000-of-00001.parquet",
+   "license": "cc-by-sa-3.0",
+   "name": "wikitext2_test",
+   "repo": "Salesforce/wikitext"
+  },
+  {
+   "domain": "ood_gsm8k",
+   "file": "main/test-00000-of-00001.parquet",
+   "license": "mit",
+   "name": "gsm8k_test",
+   "repo": "openai/gsm8k"
+  }
+ ],
+ "row_len": 2049,
+ "schema": 1,
+ "scrub": {
+  "by_domain": {
+   "code": 6
+  },
+  "reason": "train rows sharing >= 1 32-token window with held-out/OOD (windows that cross the <|endoftext|> separator)",
+  "rows_removed": 6,
+  "window_hits": 13
+ },
+ "seed": 1234,
+ "seq": 2048,
+ "sources": [
+  {
+   "domain": "text",
+   "held_file": "sample/10BT/001_00000.parquet",
+   "license": "odc-by",
+   "name": "fineweb_edu",
+   "repo": "HuggingFaceFW/fineweb-edu",
+   "train_file": "sample/10BT/000_00000.parquet"
+  },
+  {
+   "domain": "code",
+   "held_file": "data/train-00001-of-00880.parquet",
+   "license": "apache-2.0 (dataset); files filtered to permissive licences",
+   "name": "github_code_clean",
+   "repo": "codeparrot/github-code-clean",
+   "train_file": "data/train-00000-of-00880.parquet"
+  },
+  {
+   "domain": "chat",
+   "held_file": "data/all/train-00001-of-00009.parquet",
+   "license": "apache-2.0 (per smoltalk card; verify)",
+   "name": "smoltalk",
+   "repo": "HuggingFaceTB/smoltalk",
+   "train_file": "data/all/train-00000-of-00009.parquet"
+  },
+  {
+   "domain": "reason",
+   "held_file": "data/cot-00001-of-00144.parquet",
+   "license": "cc-by-4.0",
+   "name": "openmath_reasoning",
+   "repo": "nvidia/OpenMathReasoning",
+   "train_file": "data/cot-00000-of-00144.parquet"
+  }
+ ],
+ "special_tokens": {
+  "eot_id": 248044,
+  "special_ids": [
+   248045,
+   248046,
+   248068,
+   248069
+  ]
+ },
+ "tokenizer": "tokenizer.json",
+ "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+}

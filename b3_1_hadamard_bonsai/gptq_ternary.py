@@ -29,6 +29,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import n3a1_config  # noqa: E402
 from make_bonsai_ablation import (  # noqa: E402
     ARR,
     BOOL,
@@ -186,7 +187,7 @@ def delta_net_chunked_torch(
 
 
 class Qwen35Config:
-    def __init__(self, meta: dict[str, object]) -> None:
+    def __init__(self, meta: dict[str, object], v_order: str = "grouped") -> None:
         self.n_layers = int(meta["qwen35.block_count"])
         self.n_embd = int(meta["qwen35.embedding_length"])
         self.n_ff = int(meta["qwen35.feed_forward_length"])
@@ -201,6 +202,12 @@ class Qwen35Config:
         self.ssm_groups = int(meta["qwen35.ssm.group_count"])
         self.ssm_dt_rank = int(meta["qwen35.ssm.time_step_rank"])
         self.full_attn_interval = int(meta["qwen35.full_attention_interval"])
+        # V-head layout when num_v_heads != num_k_heads (4B): llama.cpp converters store V heads in
+        # TILED order (ggml_repeat broadcast); HF/"grouped" order uses repeat_interleave. With equal
+        # head counts (2B) no repeat happens and the setting has no effect.
+        if v_order not in ("grouped", "tiled", "auto"):
+            raise ValueError(f"v_order must be grouped|tiled|auto, got {v_order!r}")
+        self.v_tiled = (v_order == "tiled") or (v_order == "auto" and self.ssm_dt_rank != self.ssm_groups)
 
     def is_recurrent(self, il: int) -> bool:
         return (il + 1) % self.full_attn_interval != 0
@@ -246,8 +253,12 @@ def compute_attn_core(
         k_c = k_c / k_c.norm(dim=-1, keepdim=True).clamp(min=cfg.rms_eps)
         if cfg.ssm_dt_rank != cfg.ssm_groups:
             rep = cfg.ssm_dt_rank // cfg.ssm_groups
-            q_c = q_c.repeat_interleave(rep, dim=2)
-            k_c = k_c.repeat_interleave(rep, dim=2)
+            if getattr(cfg, "v_tiled", False):
+                q_c = q_c.repeat(1, 1, rep, 1)
+                k_c = k_c.repeat(1, 1, rep, 1)
+            else:
+                q_c = q_c.repeat_interleave(rep, dim=2)
+                k_c = k_c.repeat_interleave(rep, dim=2)
 
         gdn_out = delta_net_chunked_torch(q_c, k_c, v_c, g, beta, chunk_size=64)
         normed = rms_norm(gdn_out, weights["ssm_norm.weight"], cfg.rms_eps)
@@ -325,9 +336,10 @@ def load_layer_weights(store: GGUFTensorStore, il: int, cfg: Qwen35Config, devic
     return {n: store.get_torch(prefix + n, device=device, dtype=torch.float32) for n in names}
 
 
-def eval_fp16_ppl(store: GGUFTensorStore, tokens_path: Path, n_chunks: int = 8, ctx: int = 512) -> float:
+def eval_fp16_ppl(store: GGUFTensorStore, tokens_path: Path, n_chunks: int = 8, ctx: int = 512,
+                  v_order: str = "grouped") -> float:
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    cfg = Qwen35Config(store.meta)
+    cfg = Qwen35Config(store.meta, v_order=v_order)
     toks = np.fromfile(tokens_path, dtype=np.int32)[: n_chunks * ctx].reshape(n_chunks, ctx)
 
     tok_emb = store.get_torch("token_embd.weight", device=torch.device("cpu"), dtype=torch.float16)
@@ -809,23 +821,47 @@ def build_calib_batch(
     return mat_main[chosen]
 
 
+def check_model_size(args: argparse.Namespace, store: GGUFTensorStore, cfg: Qwen35Config) -> None:
+    """Cross-check the F16 GGUF against the n3a1_config size table (`--model-size`).
+
+    Mismatches are fatal only when `--model-size` was passed explicitly; with the implicit default
+    (`2b`) they are warnings so the historical 2B behaviour is unchanged.
+    """
+    size = n3a1_config.get_size(args.model_size)
+    bad = n3a1_config.validate_gguf_meta(store.meta, size)
+    n_tensors = len(store.hdr["tensors"])
+    if n_tensors != size.expected_tensor_count:
+        bad.append(f"tensor count: gguf={n_tensors} table={size.expected_tensor_count} "
+                   "(an MTP/nextn block or vision tensors would show up here)")
+    if bad:
+        msg = f"[model-size={args.model_size}] GGUF/table mismatch: " + "; ".join(bad)
+        if args.model_size_explicit:
+            raise SystemExit(msg)
+        print("[warn] " + msg, flush=True)
+    else:
+        print(f"[model-size={args.model_size}] GGUF matches size table "
+              f"(layers={cfg.n_layers}, hidden={cfg.n_embd}, tensors={n_tensors}, v_tiled={cfg.v_tiled})", flush=True)
+
+
 def run_gptq_pipeline(args: argparse.Namespace) -> None:
     self_tests()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     store = GGUFTensorStore(args.input)
     try:
         if args.verify_fp16:
-            eval_fp16_ppl(store, args.val_tokens, n_chunks=args.val_chunks, ctx=args.ctx)
+            eval_fp16_ppl(store, args.val_tokens, n_chunks=args.val_chunks, ctx=args.ctx, v_order=args.gdn_v_order)
             return
 
         t0 = time.monotonic()
-        cfg = Qwen35Config(store.meta)
+        cfg = Qwen35Config(store.meta, v_order=args.gdn_v_order)
+        check_model_size(args, store, cfg)
         calib_toks = build_calib_batch(args.calib_tokens, args.calib_chunks, args.ctx, args.seed)
         total_tok = args.calib_chunks * args.ctx
 
         weight_names = sorted(t["name"] for t in store.hdr["tensors"] if is_foldable_weight(t["name"]))
         fold_set = set(weight_names) | {"token_embd.weight"}
         widths = sorted({int(t["dims"][0]) for t in store.hdr["tensors"] if t["name"] in fold_set})
+        n3a1_config.assert_hadamard_divisible(widths, args.block_size)
 
         rng = np.random.default_rng(args.seed)
         signs_np = {
@@ -1044,17 +1080,27 @@ def run_gptq_n3a_pipeline(args: argparse.Namespace) -> None:
 
     try:
         t0 = time.monotonic()
-        cfg = Qwen35Config(store.meta)
+        cfg = Qwen35Config(store.meta, v_order=args.gdn_v_order)
+        check_model_size(args, store, cfg)
         calib_toks = build_calib_batch(
             args.calib_tokens, args.calib_chunks, args.ctx, args.seed,
             chat_path=args.calib_chat, chat_frac=args.chat_frac,
         )
+        if args.calib_chat is not None:
+            try:
+                counts = n3a1_config.assert_special_tokens_in_calib(calib_toks)
+                print(f"[calib] special-token counts {counts}", flush=True)
+            except AssertionError as exc:
+                if args.model_size_explicit:
+                    raise
+                print(f"[warn] {exc}", flush=True)
         total_tok = args.calib_chunks * args.ctx
         b_seqs = min(args.batch_seqs, 2) if dev.type == "cuda" else args.batch_seqs
 
         weight_names = sorted(t["name"] for t in store.hdr["tensors"] if is_foldable_weight(t["name"]))
         fold_set = set(weight_names) | {"token_embd.weight"}
         widths = sorted({int(t["dims"][0]) for t in store.hdr["tensors"] if t["name"] in fold_set})
+        n3a1_config.assert_hadamard_divisible(widths, args.block_size)
 
         rng = np.random.default_rng(args.seed)
         signs_np = {
@@ -1479,9 +1525,13 @@ def write_gguf_from_dict(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="N3 / N3A Hadamard + Ternary GPTQ for Qwen3.5-2B PQ2_0")
-    parser.add_argument("-i", "--input", type=Path, default=SCRIPT_DIR / "models" / "Qwen3.5-2B-F16.gguf")
-    parser.add_argument("-o", "--output", type=Path, default=SCRIPT_DIR / "models" / "qwen3.5-2b-F16-N3-gptq.gguf")
+    parser = argparse.ArgumentParser(description="N3 / N3A Hadamard + Ternary GPTQ for Qwen3.5-2B/4B PQ2_0")
+    parser.add_argument("--model-size", choices=n3a1_config.SIZES, default=None,
+                        help="2b (default, unchanged behaviour) or 4b; picks default -i/-o paths and cross-checks the GGUF")
+    parser.add_argument("--gdn-v-order", choices=("auto", "grouped", "tiled"), default="auto",
+                        help="GDN V-head layout when num_v_heads != num_k_heads (auto: tiled, as written by llama.cpp converters)")
+    parser.add_argument("-i", "--input", type=Path, default=None)
+    parser.add_argument("-o", "--output", type=Path, default=None)
     parser.add_argument("--calib-tokens", type=Path, default=SCRIPT_DIR / ".build" / "tmp" / "calib_tokens.i32")
     parser.add_argument("--calib-chat", type=Path, default=None, help="Optional chat/think .i32 token stream")
     parser.add_argument("--chat-frac", type=float, default=0.40)
@@ -1501,6 +1551,14 @@ def main() -> int:
     parser.add_argument("--verify-fp16", action="store_true", help="Verify PyTorch Qwen3.5 FP16 PPL against llama-perplexity")
     parser.add_argument("--self-test", action="store_true", help="Run fast mathematical invariant checks and exit")
     args = parser.parse_args()
+    args.model_size_explicit = args.model_size is not None
+    args.model_size = args.model_size or "2b"
+    if args.input is None:
+        args.input = SCRIPT_DIR / "models" / (
+            "Qwen3.5-2B-F16.gguf" if args.model_size == "2b" else "Qwen3.5-4B-F16.gguf")
+    if args.output is None:
+        args.output = SCRIPT_DIR / "models" / (
+            "qwen3.5-2b-F16-N3-gptq.gguf" if args.model_size == "2b" else "qwen3.5-4b-F16-N3A1-gptq.gguf")
 
     if args.self_test:
         self_tests()

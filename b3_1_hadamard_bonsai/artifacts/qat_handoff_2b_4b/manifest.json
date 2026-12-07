@@ -1,0 +1,133 @@
+{
+ "package": "qat_handoff_2b_4b",
+ "schema": 1,
+ "parameters": {
+  "contract": {
+   "hadamard": "prism.hadamard v2",
+   "block_size": 512,
+   "group_size": 128,
+   "scales": "fp16",
+   "tied_output": true,
+   "f32_tensors": [
+    "ssm_alpha",
+    "ssm_beta"
+   ],
+   "special_tokens": [
+    248045,
+    248046,
+    248068,
+    248069
+   ]
+  },
+  "loss": {
+   "kl_weight": 0.85,
+   "ce_weight": 0.15,
+   "temperature": 2.0,
+   "direction": "KL(student||teacher)"
+  },
+  "optimizer": "torch AdamW (fused on CUDA), fp32 masters, per-group LR and clipping",
+  "sizes": {
+   "2b": {
+    "target_file_mib": "TARGET (to be verified) ~493.3",
+    "target_ppl": "TARGET (to be verified) ~53.12"
+   },
+   "4b": {
+    "target_file": "qwen3.5-4b-N3A1-gptq-PQ2_0.gguf",
+    "vram_gtx1050_gib": "UNPROVEN (target <= 1.90, to be measured)"
+   }
+  },
+  "leak_target_ppl": "TARGET (to be verified) < 0.15"
+ },
+ "files": [
+  {
+   "path": "A1_REPORT.md",
+   "bytes": 3467,
+   "sha256": "5e7010c2e95e6e010c0b1eed49991eeeda77d29a5e1a1b3ba94bd43bf6588fcb"
+  },
+  {
+   "path": "A2_REPORT.md",
+   "bytes": 2834,
+   "sha256": "f12928603fad011fe5cde9266f2620251753149cec9fb2141ae34647222a9ad2"
+  },
+  {
+   "path": "AUDIT_HANDOFF.md",
+   "bytes": 6680,
+   "sha256": "b02281dc8616ea2f3dfa279d04e6278536c80b218ad5e2745496b7b6ed673e0e"
+  },
+  {
+   "path": "klqat_data.py",
+   "bytes": 29239,
+   "sha256": "bdef4575d0a9a992a2db01491bb0040000144325ce4dfc6f7c073b9435033b29"
+  },
+  {
+   "path": "klqat_eval.py",
+   "bytes": 5609,
+   "sha256": "c5d395594bf6addd5ce9e1d32aceaba0515df51b8b7d8da52a0435b53ab15e74"
+  },
+  {
+   "path": "klqat_export.py",
+   "bytes": 10569,
+   "sha256": "43d1c7da6609215eaff043535b14b476be2bb5b2bf688aa7ea08c907d6dde5b4"
+  },
+  {
+   "path": "klqat_model.py",
+   "bytes": 31689,
+   "sha256": "bc69c9d20a0b46d9d500b25f15e935653f31008e7336aa66f327c53cbfc7dc87"
+  },
+  {
+   "path": "klqat_paths.py",
+   "bytes": 1125,
+   "sha256": "855111ba8992b88b1a75e0ebe3ac825c9e57fa7a0871c96b10456c91482f3a8b"
+  },
+  {
+   "path": "klqat_tiny.py",
+   "bytes": 5292,
+   "sha256": "52ddad9b7e8d0aaa031c3c6d612402d60e04ac8484c3c6fb7c4bffe4c2656455"
+  },
+  {
+   "path": "klqat_train.py",
+   "bytes": 40234,
+   "sha256": "69b8249212f9f3f211cb3b156694fdb3bcf0ddd08b4a9950e0496817d88a805b"
+  },
+  {
+   "path": "make_manifest.py",
+   "bytes": 3343,
+   "sha256": "2cf649de4d9193e13649fee40560ab9398bbd9efd9c3b7860e1fa5e0342abee8"
+  },
+  {
+   "path": "ORCHESTRATOR_PASS_A1.md",
+   "bytes": 2341,
+   "sha256": "f2e692e8180b4b1e8523cbed38a65ca213d93c33d72718eb9204891ed5f1d6f3"
+  },
+  {
+   "path": "qwen35_chat_template.jinja",
+   "bytes": 7755,
+   "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+  },
+  {
+   "path": "qwen35_special_tokens.json",
+   "bytes": 261,
+   "sha256": "1323e27f5f3e7f6ef72a61a8bf10ab9f8c06f3f55d773015afba00f7ebe50052"
+  },
+  {
+   "path": "RUN_ON_SCALEWAY.md",
+   "bytes": 6018,
+   "sha256": "d2edcc54d4862d628210beb8fce622842a50d6fa971096cb30a6eb6f20a4dedb"
+  },
+  {
+   "path": "verify_offline.py",
+   "bytes": 22482,
+   "sha256": "c4c4d9934dc2293fa99e7279c1ec87b3b544851753fa8ea2aa1c1e6b4155b257"
+  },
+  {
+   "path": "verify_offline_io.py",
+   "bytes": 19512,
+   "sha256": "288ae678a0eda282941ab55cb0ec3977add3a209f98dd9c9e32bde88fa23cb04"
+  },
+  {
+   "path": "verify_offline_report.json",
+   "bytes": 5525,
+   "sha256": "93831196e4fd50f0494da2478986c201720827f1168d52a7ebc3112867e1501b"
+  }
+ ]
+}

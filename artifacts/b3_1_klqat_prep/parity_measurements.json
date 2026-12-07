@@ -1,0 +1,78 @@
+{
+ "gpu": {
+  "name": "NVIDIA GeForce GTX 1050",
+  "vram_total": "2048 MiB",
+  "compute_cap": "6.1",
+  "driver": "581.57"
+ },
+ "prism_rev": "43f31f4",
+ "ppl_chunks": 8,
+ "ppl_ctx": 512,
+ "baseline_f16": {
+  "ppl": 13.4057,
+  "ppl_unc": 0.85328,
+  "ppl_base": null,
+  "kld_mean": null,
+  "kld_median": null,
+  "kld_p99": null,
+  "same_top_pct": null,
+  "ppl_peak_rss_mib": 4615.5,
+  "ppl_peak_vram_mib": 1720.0,
+  "ppl_delta_vram_mib": 866.0
+ },
+ "n3a1_f16": {
+  "ppl": 53.102916,
+  "ppl_unc": 4.104795,
+  "ppl_base": 13.390862,
+  "kld_mean": 1.377111,
+  "kld_median": 0.838814,
+  "kld_p99": 8.341693,
+  "same_top_pct": 47.206,
+  "ppl_peak_rss_mib": 4491.4,
+  "ppl_peak_vram_mib": 1720.0,
+  "ppl_delta_vram_mib": 1671.0
+ },
+ "pq2_file_mib": 493.3,
+ "n3a1_pq2_ppl": {
+  "ppl": 53.1229,
+  "ppl_unc": 4.106867,
+  "ppl_base": 13.390862,
+  "kld_mean": 1.377635,
+  "kld_median": 0.833188,
+  "kld_p99": 8.369796,
+  "same_top_pct": 47.059,
+  "ppl_peak_rss_mib": 1057.8,
+  "ppl_peak_vram_mib": 760.0,
+  "ppl_delta_vram_mib": 703.0
+ },
+ "duel": {
+  "code_py_quicksort": "[Start thinking]\n\nThe user is asking a concise Python function `binary_search` that returns the index or -1.\nThe user wants to return the index or -1.\n The user wants to return the index or -1.\n The user wants to return the index or -1.\n\n The user wants to return the index or -1.\n\n The user wants to return the index or -1.\n\n The user wants to return the index or -1.\n\n The user wants to return the index or -1.\n\n The user wants to return the index or -1.\n\n The user wants to return the index or -1.",
+  "code_py_lru": "[Start thinking]\n\nThe user is asking to write a Python class that:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the class structure**:\n1.  **Define the",
+  "code_sql_top3": "[Start thinking]\n\nThe user is asking a SQL query that returns the top 3 departments by average employee salary from the tables (employees, and departments).\n\n The query is a SQL query that returns the top 3 departments by average employee salary from the tables (employees, and departments).\n\n The query is a SQL query that returns the top 3 departments by average employee salary from the tables (employees, and departments).\n\n The query is a SQL query that returns the top 3 departments by average employee salary from the tables (employees, and departments).\n\n The query is a SQL query that return",
+  "code_cpp_raii": "[Start thinking]\n\nThe user is asking to create a C++ RAII wrapper around a file with a specific non-copyable semantics.\nThe user wants to create a C++ RAII wrapper that is a non-copyable class with a specific non-copyable class.\nThe user wants to create a C++ RAII wrapper that is a non-copyable class with a specific non-copyable class.\nThe user wants to create a C++ RAII wrapper that is a non-copyable class with a specific non-copyable class.\nThe user wants to create a C++ RAII wrapper that is a non-copyable class with a specific non-copy",
+  "json_gpu_spec": "[Start thinking]\n\nThe user is asking to return a JSON with the key `gpu`, `vram_gb`, `quant`, and the key `gpu` describing the NVIDIA GTX 1050 2GB running with the PQ2_0 model.",
+  "json_api_err": "[Start thinking]\n\nThe user is asking to return a JSON object with a specific HTTP 429 error response.\n The user is asking to return a JSON object with a specific HTTP 429 error response.\n The user is asking to return a JSON object with a specific HTTP 429 error response.\n The user is asking to return a JSON object with a specific HTTP 429 error response.\n The user is asking to return a JSON object with a specific HTTP 429 error response.\n The user is asking to return a JSON object with a specific HTTP 429 error response.\n The user",
+  "logic_trains": "[Start thinking]\n\nThe user is asking the following question.\nThe user is asking the question.\nThe user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.\n\n The user is asking the question.",
+  "logic_syllogism": "[Start thinking]\n\nThe user is asking to answer the question.\nThe user is asking to answer the question.\n The user is asking to answer the question.\n The user is asking to answer the question.\n The user is asking to answer the question.\n The user is asking to answer the question.\n\n The user is asking to answer the question.\n\n The user is asking to answer the question.\n\n The user is asking to answer the question.\n\n The user is asking to answer the question.\n\n The user is asking to answer the question.\n\n The user is asking to answer the question.\n\n The user is asking to answer the question",
+  "tech_hadamard": "[Start thinking]\n\nThe user is asking to explain the effect of the \"Sylvan-Walsh-Hadamard rotation\" in the context of the \"Sylvan-Walsh-Hadamard rotation\" in the context of the \"Sylvan-Walsh-Hadamard rotation\" in the context of the \"Sylvan-Walsh-Hadamard rotation\" in the context of the \"Sylvan-Walsh-Hadamard rotation\" in the context of the \"Sylvan-Walsh-Hadamard rotation\" in the context of the \"Sylvan-Walsh-Hadamard rotation\" in the context of",
+  "tech_kv_cache": "[Start thinking]\n\nThe user is asking to calculate the KV cache size in MiB for a 6 attention layers with 2 KV heads and 4096 tokens in FP16.\n\n The user wants to calculate the KV cache size in MiB.\n\n The user wants to calculate the KV cache size in MiB.\n\n The user wants to calculate the KV cache size in MiB.\n\n The user wants to calculate the KV cache size in MiB.\n\n The user wants to calculate the KV cache size in MiB.\n\n The user wants to calculate the KV cache size in MiB.\n\n The user wants to calculate the KV"
+ },
+ "n3a1_pq2_bench_contended": {
+  "pp512_tok_s": 284.87,
+  "pp512_std": 0.25,
+  "tg128_tok_s": 21.88,
+  "tg128_std": 0.01,
+  "peak_rss_mib": 569.4,
+  "peak_vram_mib": 1142.0,
+  "delta_vram_mib": 1091.0
+ },
+ "n3a1_pq2_bench": {
+  "pp512_tok_s": 283.09,
+  "pp512_std": 0.3,
+  "tg128_tok_s": 21.7,
+  "tg128_std": 0.01,
+  "peak_rss_mib": 569.3,
+  "peak_vram_mib": 1135.0,
+  "delta_vram_mib": 1080.0
+ }
+}

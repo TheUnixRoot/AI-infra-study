@@ -25,7 +25,7 @@ chmod +x /usr/local/bin/b2b-s3
 cat > /usr/local/bin/b2b-upload <<'EOF'
 #!/bin/bash
 cp /var/log/b2b-train.log /opt/train/out/run.log 2>/dev/null
-/usr/local/bin/b2b-s3 sync /opt/train/out/ "s3://${bucket}/out/${tanda}/" --exclude "*.tmp" --exclude "*.part"
+/usr/local/bin/b2b-s3 sync /opt/train/out/ "s3://${bucket}/out/${tanda}/" --exclude "*.tmp" --exclude "*.part" --exclude "*.pt"
 EOF
 chmod +x /usr/local/bin/b2b-upload
 

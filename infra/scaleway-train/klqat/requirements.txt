@@ -1,0 +1,8 @@
+# Dependencias del KL-QAT N3A-1 (Qwen3.5-2B) sobre pytorch/pytorch@sha256:1262abc8... (torch 2.14.1+cu126 y triton vienen en la imagen: NO se instalan aqui).
+# Mismas versiones que ya corrieron en una H100 de Scaleway (healing Qwen4, ver b3_4_qwen4_9b_surgery/train/requirements.txt) + gguf (lectura de los GGUF).
+# causal-conv1d NO se instala (sin nvcc; el conv va en PyTorch). flash-linear-attention es OBLIGATORIO (capas gated-DeltaNet de Qwen3.5).
+transformers==5.26.0
+safetensors==0.8.0
+numpy==2.5.3
+gguf==0.19.0
+flash-linear-attention==0.6.1

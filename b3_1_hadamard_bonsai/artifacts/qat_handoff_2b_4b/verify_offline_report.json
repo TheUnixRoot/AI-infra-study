@@ -1,0 +1,275 @@
+{
+ "results": [
+  {
+   "detail": {
+    "tensors_checked": {
+     "bf16/2b_like": 14,
+     "bf16/4b_like": 14,
+     "fp16/2b_like": 14,
+     "fp16/4b_like": 14
+    }
+   },
+   "seconds": 6.08,
+   "status": "PASS",
+   "test": "ste_bit_exact_to_pq2_0_levels"
+  },
+  {
+   "detail": {
+    "grid_fp16_exact": true,
+    "half_even": true
+   },
+   "seconds": 0.12,
+   "status": "PASS",
+   "test": "ste_matches_independent_numpy_definition"
+  },
+  {
+   "detail": {
+    "fwd_bwd": "pass",
+    "loss_finite": true
+   },
+   "seconds": 3.22,
+   "status": "PASS",
+   "test": "ste_backward_formula_and_scale_grad_nonzero_at_warm_start"
+  },
+  {
+   "detail": {
+    "block": 512,
+    "group": 128,
+    "quant_tensors": 14
+   },
+   "seconds": 0.92,
+   "status": "PASS",
+   "test": "pack_has_g128_exact_fp16_scales_and_levels"
+  },
+  {
+   "detail": {
+    "groups": {
+     "embd": 1,
+     "latent": 13,
+     "norms": 8,
+     "scales": 14,
+     "ssm": 2
+    }
+   },
+   "seconds": 0.21,
+   "status": "PASS",
+   "test": "param_groups_fp32_masters_and_tied_embedding"
+  },
+  {
+   "detail": {
+    "pre_clip_norms_scales": 651.1036987304688
+   },
+   "seconds": 0.31,
+   "status": "PASS",
+   "test": "per_group_lr_and_per_group_clipping"
+  },
+  {
+   "detail": {
+    "chunks": [
+     1,
+     8,
+     37,
+     100
+    ],
+    "max_atol": 1e-05,
+    "temperatures": [
+     1.0,
+     2.0
+    ]
+   },
+   "seconds": 0.39,
+   "status": "PASS",
+   "test": "chunked_kl_ce_equals_full_reference"
+  },
+  {
+   "detail": {
+    "2b_like": "skip",
+    "v_order": {
+     "4b_like_permuted_maxdiff": 1.0251998901367188e-05,
+     "4b_like_unpermuted_maxdiff": 12.470640182495117
+    }
+   },
+   "seconds": 3.25,
+   "status": "PASS",
+   "test": "v_head_layout_switch_tiled_vs_grouped"
+  },
+  {
+   "detail": {
+    "widths": [
+     512,
+     1024
+    ]
+   },
+   "seconds": 0.25,
+   "status": "PASS",
+   "test": "hadamard_fold_roundtrip_and_blocks"
+  },
+  {
+   "detail": {
+    "blocks": 2,
+    "hook_calls_ckpt": 2,
+    "hook_calls_no_ckpt": 2,
+    "max_grad_diff": 0.0
+   },
+   "seconds": 1.2,
+   "status": "PASS",
+   "test": "hooks_and_activation_checkpointing_recompute_safe"
+  },
+  {
+   "detail": {
+    "abort": "abort_step100",
+    "budget_eur": "budget_eur",
+    "budget_time": "budget_time",
+    "div_gn": "divergence",
+    "div_loss": "divergence",
+    "div_nan": "divergence",
+    "overfit": "overfit",
+    "plateau": "plateau",
+    "success": "success",
+    "worsen": "worsen"
+   },
+   "seconds": 0.03,
+   "status": "PASS",
+   "test": "stop_controller_all_branches"
+  },
+  {
+   "detail": {
+    "ids": [
+     248045,
+     248046,
+     248068,
+     248069
+    ]
+   },
+   "seconds": 0.13,
+   "status": "PASS",
+   "test": "special_tokens_asserted_everywhere"
+  },
+  {
+   "detail": {
+    "causal_conv1d": "absent ",
+    "fla_importable_here": false
+   },
+   "seconds": 0.0,
+   "status": "PASS",
+   "test": "env_hub_kernels_guard"
+  },
+  {
+   "detail": {
+    "gram32_boundary": "32 hit / 31 no hit",
+    "template_prefix_ok": true
+   },
+   "seconds": 0.11,
+   "status": "PASS",
+   "test": "data_chat_template_ngram_dedup_and_packing"
+  },
+  {
+   "detail": {
+    "frac_8gram": {
+     "chat": 0.0,
+     "reason": 0.0
+    },
+    "planted_docs_dropped_32gram": 1,
+    "train_rows": 80
+   },
+   "seconds": 5.88,
+   "status": "PASS",
+   "test": "data_build_end_to_end_with_fake_tokenizer_and_planted_leak"
+  },
+  {
+   "detail": {
+    "groups": 45056,
+    "levels_changed_vs_warm_start_tensors": 14,
+    "max_roundtrip_diff_numpy_port": 0.0,
+    "note": "numpy port of quantize_row_pq2_0_ref; the real llama-quantize + PPL leak is NOT EXECUTED",
+    "prism_keys": 10,
+    "ternary_tensors": 14
+   },
+   "seconds": 35.58,
+   "status": "PASS",
+   "test": "gguf_export_roundtrip_zero_leak_and_metadata"
+  },
+  {
+   "detail": {
+    "bit_identical_adam_state": true,
+    "bit_identical_pack": true,
+    "losses": [
+     4.886907577514648,
+     4.902268886566162,
+     4.746253490447998,
+     4.60577130317688
+    ],
+    "steps": 4,
+    "tandas": "2+2"
+   },
+   "seconds": 24.33,
+   "status": "PASS",
+   "test": "cli_resume_from_is_deterministic_micro_tandas"
+  },
+  {
+   "detail": {
+    "minute2_abort": "throughput 386 tok/s < floor 1000000000000.0",
+    "require_fla_without_fla": "exit 3"
+   },
+   "seconds": 1.19,
+   "status": "PASS",
+   "test": "cli_minute2_gate_and_fla_requirement_abort"
+  },
+  {
+   "detail": {
+    "checks": {
+     "env/None": "pass",
+     "fwd_bwd/2b_like": "pass",
+     "fwd_bwd/4b_like": "pass",
+     "gdn_parity/2b_like": "skip",
+     "learning_signal/2b_like": "pass",
+     "learning_signal/4b_like": "pass",
+     "ste_exact/2b_like": "pass",
+     "ste_exact/4b_like": "pass",
+     "v_order/2b_like": "skip",
+     "v_order/4b_like": "pass"
+    }
+   },
+   "seconds": 10.94,
+   "status": "PASS",
+   "test": "cli_gate0_on_tiny_models"
+  },
+  {
+   "detail": {
+    "heldout_kl_finite": true,
+    "note": "tiny random model: numbers are not meaningful, only that the pipeline runs",
+    "splits": [
+     "heldout",
+     "ood"
+    ]
+   },
+   "seconds": 4.03,
+   "status": "PASS",
+   "test": "eval_and_export_clis_on_trained_pack"
+  },
+  {
+   "detail": {
+    "gdn_2b_4b": [
+     18,
+     24
+    ],
+    "layers_2b_4b": [
+     24,
+     32
+    ]
+   },
+   "seconds": 0.02,
+   "status": "PASS",
+   "test": "estimate_cli_runs_for_2b_and_4b"
+  }
+ ],
+ "summary": {
+  "device": "cpu",
+  "failed": 0,
+  "passed": 21,
+  "scope": "tiny random-weight fixtures only; NOT a measurement of the real 2B/4B models",
+  "seconds": 98.2,
+  "torch": "2.14.1+cu126",
+  "total": 21
+ }
+}

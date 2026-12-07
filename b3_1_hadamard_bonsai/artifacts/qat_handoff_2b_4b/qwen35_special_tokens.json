@@ -1,0 +1,11 @@
+{
+ "source": "Qwen/Qwen3.5-2B tokenizer_config.json (added_tokens_decoder subset)",
+ "tokens": {
+  "248045": "<|im_start|>",
+  "248046": "<|im_end|>",
+  "248068": "<think>",
+  "248069": "</think>"
+ },
+ "eos_token": "<|im_end|>",
+ "pad_token": "<|endoftext|>"
+}

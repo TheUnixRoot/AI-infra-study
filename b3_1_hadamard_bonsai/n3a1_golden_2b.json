@@ -1,0 +1,25 @@
+{
+  "outputs": {
+    "asym_target": "f03c2d199f9d795a08705ea621594291cdbf44e50b64eec9f581434e115782a7",
+    "gdn_core_nk_eq_nv": "6a406056a03875cf4512253f1c3753351c0b34d6b6443563c1d98722222eedc8",
+    "gptq_n3a1": "17fcc13f0ea1d6a62cd99faa3612863c00def75479844b0e0beafed0953c5db8",
+    "gptq_n3a2": "0890385bef6b62d70fc7bfb411fe0fcb692ca098f0f1010b6be1fd52137c6f8c",
+    "hadamard_fold": "181437410691599e73bb2dbae0f8e87700dfdcf0db1d112ae2aeee7b2fff3545",
+    "snap_twn": "04ed0abe2c986f89181be4962e9b352872bf7260271fddc085a8fe6c02276b68"
+  },
+  "source": {
+    "apply_partial_neox_rope": "25a17af3eb6653c3f07503b070327b3cfa610309185720df9923f5afc4d684ce",
+    "delta_net_chunked_torch": "1d7f83843c7e7a27d0b7afd5fa83066b2689d66131ca5f6a195a620a34765795",
+    "gptq_ternary_weight": "d15c02e2ab064a64e240d79d26e8ff6b14c174284fded20c25827e7ad46b98ce",
+    "gptq_ternary_weight_n3a": "eb1287a33d05a0ef7eb2a62c2e0c5081749bf93e239020c7933f1094db5a1aa5",
+    "precompute_static_scales_n3a": "6ac02b27a6f24e0ebcb73cb765cdb4d6fb83c7a50850a5684c86f03087995654",
+    "prepare_hessian_cholesky": "69491ea02b00547c16c13ed334dcd142d868772bb96b158f03e70f3f423639d0",
+    "refine_global_scales_n3a": "ca59638df838edddb226e97a0797680636aa41cdb63ad9d9039bebe59192d898",
+    "rms_norm": "ead55109f4de02f446c4339986b4a5211be35d51922dfad9582d781f7f2870ce",
+    "snap_twn_block_torch": "a010c6ef50f131304aabbf7298e6c7287f089a4e078b2acf1c2a6e315d42fee8",
+    "solve_asymmetric_target": "2a0c4fe344f8bbe5e08cc60308de56798de4b6ee4269b45992936401f8066039",
+    "transform_x_to_had": "5c1173410246b79a18e4d394eab18cd97950ea90fe40c0cb50445745b0198ca0",
+    "write_gguf_from_dict": "2bdc5833f97457dd8154032910b3c0e7bec47dfcfdfd3d7141103783f81c3bf3"
+  },
+  "torch": "2.14.1"
+}

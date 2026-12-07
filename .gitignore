@@ -76,3 +76,14 @@ research_chatroom/room_state/spend.json
 research_chatroom/room_state/experiments.tsv
 research_chatroom/room_state/lessons.md
 
+
+# Workers API post-B3.4b (estado, temporales y caches en D:)
+b3_1_hadamard_bonsai/.tmp/
+b3_1_hadamard_bonsai/.worker_room/
+b3_6_prelude_prune_n3a1/.tmp/
+b3_6_prelude_prune_n3a1/.worker_room/
+b3_6_prelude_prune_n3a1/data/
+b3_6_prelude_prune_n3a1/models/
+
+# Bundle del KL-QAT N3A-1 (generado por infra/scaleway-train/make_bundle_klqat.py)
+infra/scaleway-train/bundle_klqat/

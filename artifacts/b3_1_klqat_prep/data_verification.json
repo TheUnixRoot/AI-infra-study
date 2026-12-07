@@ -1,0 +1,93 @@
+{
+ "rows": {
+  "train": 13658,
+  "heldout": 64,
+  "ood": 64
+ },
+ "seq_plus_1": 2049,
+ "train_tokens": 27985242,
+ "special_token_counts_train": {
+  "248045": 37876,
+  "248046": 36371,
+  "248068": 10284,
+  "248069": 9016
+ },
+ "max_id": 248069,
+ "min_id": 0,
+ "contamination_32gram_hits": {
+  "train_vs_heldout": 0,
+  "train_vs_ood": 0
+ },
+ "klqat_data_verify_disjoint_rc": 0,
+ "klqat_data_verify_disjoint_tail": "{\"train_rows\": 13658, \"rows_with_32gram_overlap\": 0}\n",
+ "info_not_blocking": {
+  "dedup_policy_8gram_ok": false,
+  "frac_8gram": {
+   "chat": 0.3393286745331653,
+   "reason": 0.005367686527106817
+  },
+  "dedup": {
+   "chat": {
+    "docs_kept": 8507,
+    "docs_seen": 17458,
+    "dropped_32gram": 3027,
+    "dropped_8gram": 5924,
+    "rows": 3416
+   },
+   "code": {
+    "docs_kept": 7188,
+    "docs_seen": 7756,
+    "dropped_32gram": 568,
+    "dropped_8gram": 0,
+    "rows": 3416
+   },
+   "ood_gsm8k": {
+    "docs_kept": 85,
+    "docs_seen": 85,
+    "dropped_32gram": 0,
+    "dropped_8gram": 0,
+    "rows": 0
+   },
+   "ood_wikitext": {
+    "docs_kept": 105,
+    "docs_seen": 105,
+    "dropped_32gram": 0,
+    "dropped_8gram": 0,
+    "rows": 0
+   },
+   "reason": {
+    "docs_kept": 1852,
+    "docs_seen": 1863,
+    "dropped_32gram": 1,
+    "dropped_8gram": 10,
+    "rows": 3416
+   },
+   "text": {
+    "docs_kept": 8024,
+    "docs_seen": 8029,
+    "dropped_32gram": 5,
+    "dropped_8gram": 0,
+    "rows": 3416
+   }
+  },
+  "domains_rows": {
+   "chat": 3416,
+   "code": 3416,
+   "ood_gsm8k": 0,
+   "ood_wikitext": 0,
+   "reason": 3416,
+   "text": 3416
+  },
+  "note": "La politica interna de 8-gramas (<= 2 % de documentos descartados) NO se cumple en chat (smoltalk: ~34 %, por prompts de sistema y plantillas repetidas): es una regla conservadora que sesga el chat hacia documentos menos repetitivos, NO contaminacion. La garantia de contaminacion es la de 32-gramas (0 aciertos, comprobada de forma independiente arriba)."
+ },
+ "checks": {
+  "special_ids_present_in_train": true,
+  "ids_in_vocab_range(0..248319)": true,
+  "train_tokens_about_28M(>=24M)": true,
+  "tokenizer_special_ids_match": true,
+  "zero_contamination_heldout": true,
+  "zero_contamination_ood": true,
+  "klqat_data_verify_disjoint": true
+ },
+ "pass": true
+}

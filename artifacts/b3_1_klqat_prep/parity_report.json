@@ -1,0 +1,88 @@
+{
+ "pass": true,
+ "checks": {
+  "file_mib": true,
+  "ppl": true,
+  "kld_mean": true,
+  "leak_f16_to_pq2_lt_0.15": true,
+  "empty_outputs_0_of_10": true,
+  "baseline_f16_ppl_base_reproduced": true,
+  "baseline_f16_direct_ppl_reproduced": true,
+  "special_tokens_in_gguf": true,
+  "prism_hadamard_metadata": true
+ },
+ "thresholds": {
+  "file_mib": [
+   493.3,
+   0.1
+  ],
+  "ppl": [
+   53.1229,
+   0.5
+  ],
+  "kld_mean": [
+   1.377626,
+   0.03
+  ],
+  "leak_max": 0.15,
+  "ppl_base": [
+   13.390906,
+   0.01
+  ]
+ },
+ "measured": {
+  "file_mib": 493.3,
+  "ppl": 53.1229,
+  "ppl_unc": 4.106867,
+  "kld_mean": 1.377635,
+  "same_top_pct": 47.059,
+  "tg128_tok_s": 21.7,
+  "ppl_f16_n3a1": 53.102916,
+  "leak_ppl_f16_to_pq2": 0.019984,
+  "empty_outputs": "0/10",
+  "duel_identical_to_archived": "10/10",
+  "baseline_f16_direct_ppl": 13.4057,
+  "baseline_f16_ppl_base_from_logits": 13.390862
+ },
+ "archived_baseline": {
+  "file_mib": 493.3,
+  "ppl": 53.1229,
+  "kld_mean": 1.377626,
+  "same_top_pct": 47.059,
+  "tg128_tok_s": 70.37,
+  "engine_rev": "43f31f4"
+ },
+ "special_tokens_in_gguf": {
+  "248045": "<|im_start|>",
+  "248046": "<|im_end|>",
+  "248068": "<think>",
+  "248069": "</think>"
+ },
+ "gguf_prism_metadata_keys": [
+  "prism.hadamard.axis",
+  "prism.hadamard.block_size",
+  "prism.hadamard.inverse_weight_names",
+  "prism.hadamard.sign_mode",
+  "prism.hadamard.sign_values",
+  "prism.hadamard.sign_widths",
+  "prism.hadamard.tied_output",
+  "prism.hadamard.transform",
+  "prism.hadamard.version",
+  "prism.hadamard.weight_names"
+ ],
+ "prism_rev": "43f31f4",
+ "gpu": {
+  "name": "NVIDIA GeForce GTX 1050",
+  "vram_total": "2048 MiB",
+  "compute_cap": "6.1",
+  "driver": "581.57"
+ },
+ "notes": [
+  "tg128/pp512 se midieron con 4 procesos de construccion de DATA/ compitiendo por CPU: NO comparables con lo archivado (70.37 tok/s); se remide en reposo."
+ ],
+ "inputs": {
+  "T.gguf": "titan0115/Qwen3.5-2B Qwen3.5-2B-F16.gguf",
+  "S_rot.gguf": "gptq_ternary.py --algo n3a1 (receta archivada, README b3_1 seccion 6)",
+  "T_gguf_sha256": "9494e489554a5efe5d0ec28113753ac82ef19da7901447ced7d6fc59c5591a35"
+ }
+}

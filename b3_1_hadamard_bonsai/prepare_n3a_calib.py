@@ -2,6 +2,9 @@
 """Prepare non-overlapping N3A chat+think calibration text (disjoint from PROMPT_DUEL & wiki val)."""
 from __future__ import annotations
 
+import argparse
+import hashlib
+import json
 import random
 import re
 from pathlib import Path
@@ -139,17 +142,34 @@ def build_playbook_chat() -> list[str]:
     return out
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Prepare N3A chat+think calibration text")
+    ap.add_argument("--model-size", choices=("2b", "4b"), default=None,
+                    help="2b (default): unchanged output name; 4b: writes calib_n3a_chat_4b.txt + manifest")
+    args = ap.parse_args(argv)
     rng = random.Random(2026)
     chats = [wrap_chat(u, th, a) for u, th, a in CHAT_TRACES] * 6
     chats.extend(build_repo_code_chat() * 3)
     chats.extend(build_playbook_chat() * 3)
     rng.shuffle(chats)
 
-    chat_out = SCRIPT_DIR / ".build" / "tmp" / "calib_n3a_chat.txt"
+    name = "calib_n3a_chat.txt" if args.model_size in (None, "2b") else f"calib_n3a_chat_{args.model_size}.txt"
+    chat_out = SCRIPT_DIR / ".build" / "tmp" / name
     chat_out.parent.mkdir(parents=True, exist_ok=True)
     chat_out.write_text("\n".join(chats), encoding="utf-8")
     print(f"[ok] Wrote {len(chats)} chat+think turns to {chat_out.name}")
+    if args.model_size is not None:
+        manifest = {
+            "model_size": args.model_size,
+            "turns": len(chats),
+            "seed": 2026,
+            "text_sha256": hashlib.sha256(chat_out.read_bytes()).hexdigest(),
+            "required_special_ids": {"248045": "<|im_start|>", "248046": "<|im_end|>",
+                                     "248068": "<think>", "248069": "</think>"},
+            "tokenise_with": "dump_tokens (llama_tokenize parse_special=true) on the F16 GGUF of the same size",
+        }
+        chat_out.with_suffix(".manifest.json").write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 

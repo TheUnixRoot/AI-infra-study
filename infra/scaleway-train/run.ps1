@@ -29,10 +29,32 @@ param(
   [switch]$Stage, [switch]$DryRun, [switch]$Yes, [switch]$All, [switch]$Force, [switch]$KeepBucket, [switch]$PurgeBucket, [switch]$ClearOut,
   [string]$ModelDir = "..\..\b3_4_qwen4_9b_surgery\out\Qwen4-9B-v2-BF16",
   [string]$DataDir = "..\..\b3_4_qwen4_9b_surgery\data_heal",
-  [double]$UpMbps = 0
+  [double]$UpMbps = 0,
+  # Trabajo que se stagea/descarga: heal = healing Qwen4 (por defecto, comportamiento historico) | klqat = KL-QAT N3A-1 de Qwen3.5-2B (b3_1).
+  [ValidateSet("heal", "klqat")][string]$Job = "heal"
 )
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
+if ($Job -eq "klqat") {
+  # Mismas reglas de bucket/computo, otras entradas y otro nombre de salida: out/<tanda>/klqat/{final.json,pack_*.safetensors,...}
+  $OutSub = "klqat"; $StatePattern = "pack_*.safetensors"; $StateRegex = 'pack_.*\.safetensors'
+  if (-not $PSBoundParameters.ContainsKey("ModelDir")) { $ModelDir = "..\..\b3_1_hadamard_bonsai\models\qwen35_2b_n3a1_stage" }
+  if (-not $PSBoundParameters.ContainsKey("DataDir")) { $DataDir = "..\..\b3_1_hadamard_bonsai\data\klqat_2b" }
+} else {
+  $OutSub = "heal"; $StatePattern = "heal_state_*.safetensors"; $StateRegex = 'heal_state_.*\.safetensors'
+}
+# Fichero exportado que descarga -Fetch y que exige -Destroy (final.json "export"): heal = nombre de fichero; klqat = 'best'|'last' -> pack_<x>.safetensors.
+function Get-ExportFile($f) {
+  if (-not $f.export) { return $null }
+  if ($Job -eq "klqat") { return "pack_$($f.export).safetensors" }
+  return [string]$f.export
+}
+# Regla del bucket: una tanda sonda (tanda0) conserva SIEMPRE input/ (proyecto + bucket) aunque termine bien, para no repetir la subida antes de la tanda 1.
+# Se declara en el tfvars con una linea de comentario `# keep_bucket = true` (no es una variable de terraform).
+function Test-KeepBucketDeclared {
+  $vf = "tandas\$Tanda.tfvars"
+  return [bool](Test-Path $vf) -and [bool](Select-String -Path $vf -Pattern '^\s*#\s*keep_bucket\s*=\s*true' -Quiet)
+}
 $BillingNote = "VERIFICA EN LA CONSOLA DE SCALEWAY, antes del primer -Up: (1) tarifa vigente del SKU, (2) que la facturacion es por minuto (b3_5 cobro 1,27 EUR por ~27 min de H100: coherente, no probado) y (3) cuota/stock (-Preflight)."
 if (-not ($DryRun -and ($Stage -or $Destroy)) -and -not $env:HEAL_TEST_DIR) {
   if (-not $env:SCW_SECRET_KEY -and $EnvFile -and (Test-Path $EnvFile)) {
@@ -112,17 +134,31 @@ if ($Stage) {
   $data = (Resolve-Path -LiteralPath $DataDir).Path
   $leaf = Split-Path $model -Leaf
   # --- comprobaciones locales (sin red ni credenciales)
-  $idxPath = Join-Path $model "model.safetensors.index.json"
-  if (-not (Test-Path $idxPath)) { throw "$model no parece un checkpoint HF (falta model.safetensors.index.json)" }
-  if (-not (Test-Path (Join-Path $model "v2_provenance.json"))) { throw "Falta v2_provenance.json: -Stage solo sube Qwen4-9B-v2-BF16 (la semilla del healing), no v1 ni otro directorio." }
-  $shards = @((Get-Content $idxPath -Raw | ConvertFrom-Json).weight_map.PSObject.Properties.Value | Sort-Object -Unique)
-  foreach ($s in $shards) { if (-not (Test-Path (Join-Path $model $s))) { throw "Falta el shard $s" } }
-  if (-not (Test-Path (Join-Path $model "config.json"))) { throw "Falta config.json en $model" }
-  foreach ($f in "train_ids.npy", "heldout_ids.npy", "heldout_meta.json", "reference.json", "train_meta.json") {
-    if (-not (Test-Path (Join-Path $data $f))) { throw "Falta $f en $data (python b3_4_qwen4_9b_surgery\scripts\heal_n1_data.py)" }
+  if ($Job -eq "klqat") {
+    # KL-QAT N3A-1 Qwen3.5-2B: T.gguf (profesor F16), S_rot.gguf (alumno N3A-1 F16), tokenizer.json, parity_report.json (paridad N3A-1 verificada) y DATA/ verificado.
+    foreach ($f in "T.gguf", "S_rot.gguf", "tokenizer.json", "parity_report.json") {
+      if (-not (Test-Path (Join-Path $model $f))) { throw "Falta $f en $model (paridad N3A-1: b3_1_hadamard_bonsai\parity_n3a1_2b.py)" }
+    }
+    $pr = Get-Content (Join-Path $model "parity_report.json") -Raw | ConvertFrom-Json
+    if (-not ($pr.pass -eq $true)) { throw "parity_report.json no marca pass=true: la paridad de N3A-1 no esta verificada, no se sube." }
+    foreach ($f in "train_ids.npy", "heldout_ids.npy", "ood_ids.npy", "data_manifest.json", "data_verification.json") {
+      if (-not (Test-Path (Join-Path $data $f))) { throw "Falta $f en $data (klqat_data.py build + verify-disjoint + parity_n3a1_2b.py data-check)" }
+    }
+    $dv = Get-Content (Join-Path $data "data_verification.json") -Raw | ConvertFrom-Json
+    if (-not ($dv.pass -eq $true)) { throw "El corpus no esta verificado (data_verification.json pass != true): no se sube." }
+  } else {
+    $idxPath = Join-Path $model "model.safetensors.index.json"
+    if (-not (Test-Path $idxPath)) { throw "$model no parece un checkpoint HF (falta model.safetensors.index.json)" }
+    if (-not (Test-Path (Join-Path $model "v2_provenance.json"))) { throw "Falta v2_provenance.json: -Stage solo sube Qwen4-9B-v2-BF16 (la semilla del healing), no v1 ni otro directorio." }
+    $shards = @((Get-Content $idxPath -Raw | ConvertFrom-Json).weight_map.PSObject.Properties.Value | Sort-Object -Unique)
+    foreach ($s in $shards) { if (-not (Test-Path (Join-Path $model $s))) { throw "Falta el shard $s" } }
+    if (-not (Test-Path (Join-Path $model "config.json"))) { throw "Falta config.json en $model" }
+    foreach ($f in "train_ids.npy", "heldout_ids.npy", "heldout_meta.json", "reference.json", "train_meta.json") {
+      if (-not (Test-Path (Join-Path $data $f))) { throw "Falta $f en $data (python b3_4_qwen4_9b_surgery\scripts\heal_n1_data.py)" }
+    }
+    $tm = Get-Content (Join-Path $data "train_meta.json") -Raw | ConvertFrom-Json
+    if (-not ($tm.verification -and $tm.verification.pass -eq $true)) { throw "El corpus no esta verificado (python scripts\heal_n1_data.py --verify): no se sube." }
   }
-  $tm = Get-Content (Join-Path $data "train_meta.json") -Raw | ConvertFrom-Json
-  if (-not ($tm.verification -and $tm.verification.pass -eq $true)) { throw "El corpus no esta verificado (python scripts\heal_n1_data.py --verify): no se sube." }
   $mfiles = @(Get-ChildItem $model -File -Recurse); $dfiles = @(Get-ChildItem $data -File -Recurse)
   $bytes = ($mfiles | Measure-Object Length -Sum).Sum + ($dfiles | Measure-Object Length -Sum).Sum
   "`nStage de la tanda '$Tanda'"
@@ -224,23 +260,23 @@ if ($Fetch) {
     aws s3 sync $src $dest --endpoint-url $ep --only-show-errors
   } else {
     # Todo menos los estados entrenados (cada .safetensors pesa ~1,4 GB): con la red local a ~5,8 MB/s no se bajan dos.
-    aws s3 sync $src $dest --endpoint-url $ep --exclude "*.safetensors" --only-show-errors
+    aws s3 sync $src $dest --endpoint-url $ep --exclude "*.safetensors" --exclude "*.pt" --only-show-errors
     # Solo el estado que se exporta (final.json -> "export"); sin final.json (tope duro, aborto) el mejor y, si no, el ultimo.
     $want = $null
-    if (Test-Path "$dest\heal\final.json") { $want = (Get-Content "$dest\heal\final.json" -Raw | ConvertFrom-Json).export }
+    if (Test-Path "$dest\$OutSub\final.json") { $want = Get-ExportFile (Get-Content "$dest\$OutSub\final.json" -Raw | ConvertFrom-Json) }
     $sizes = @{}
-    foreach ($ln in (aws s3 ls "${src}heal/" --endpoint-url $ep)) { if ($ln -match '^\S+\s+\S+\s+(\d+)\s+(\S+)$') { $sizes[$Matches[2]] = [int64]$Matches[1] } }
+    foreach ($ln in (aws s3 ls "${src}$OutSub/" --endpoint-url $ep)) { if ($ln -match '^\S+\s+\S+\s+(\d+)\s+(\S+)$') { $sizes[$Matches[2]] = [int64]$Matches[1] } }
     if (-not $want -or -not $sizes.ContainsKey($want)) {
-      $want = @("heal_state_best.safetensors", "heal_state_last.safetensors") | Where-Object { $sizes.ContainsKey($_) } | Select-Object -First 1
+      $want = @($StatePattern.Replace("*", "best"), $StatePattern.Replace("*", "last")) | Where-Object { $sizes.ContainsKey($_) } | Select-Object -First 1
     }
     if ($want) {
-      New-Item -ItemType Directory -Force -Path "$dest\heal" | Out-Null
+      New-Item -ItemType Directory -Force -Path "$dest\$OutSub" | Out-Null
       "Descargando el estado entrenable: $want ($([math]::Round($sizes[$want] / 1GB, 2)) GiB)"
-      aws s3 cp "${src}heal/$want" "$dest\heal\$want" --endpoint-url $ep --only-show-errors
-      if ($LASTEXITCODE -ne 0 -or (Get-Item "$dest\heal\$want").Length -ne $sizes[$want]) { throw "La descarga de $want no coincide con el tamano remoto: repite -Fetch (NO hagas -Destroy)." }
+      aws s3 cp "${src}$OutSub/$want" "$dest\$OutSub\$want" --endpoint-url $ep --only-show-errors
+      if ($LASTEXITCODE -ne 0 -or (Get-Item "$dest\$OutSub\$want").Length -ne $sizes[$want]) { throw "La descarga de $want no coincide con el tamano remoto: repite -Fetch (NO hagas -Destroy)." }
       "Estado verificado por tamano: $want"
     } else {
-      "AVISO: no hay ningun heal_state_*.safetensors en el bucket (Gate 0 abortado o fallo antes del primer checkpoint)."
+      "AVISO: no hay ningun $StatePattern en el bucket (Gate 0 abortado o fallo antes del primer checkpoint)."
     }
   }
   "Resultados en $PSScriptRoot\$dest (ignorado por git). exit_code del entrenamiento: $(if (Test-Path "$dest\exit_code.txt") { (Get-Content "$dest\exit_code.txt").Trim() } else { 'no escrito (tope duro o fallo)' })"
@@ -258,8 +294,9 @@ function Get-TrainOutcome([string]$root, [string]$rd) {
   $ec = Join-Path $root "exit_code.txt"
   if ((Test-Path $ec) -and ((Get-Content $ec -Raw).Trim() -ne "0")) { $r.reason = "exit_code del entrenamiento = $((Get-Content $ec -Raw).Trim())"; return $r }
   if ($f.rule -notin @("success", "completed")) { $r.reason = "el entrenamiento termino por '$($f.rule)': $($f.reason)"; return $r }
-  $sf = Join-Path $rd ([string]$f.export)
-  if (-not $f.export -or -not (Test-Path $sf) -or (Get-Item $sf).Length -eq 0) { $r.reason = "falta en local el estado exportado '$($f.export)': haz -Fetch"; return $r }
+  $ef = Get-ExportFile $f
+  $sf = if ($ef) { Join-Path $rd $ef } else { $null }
+  if (-not $ef -or -not (Test-Path $sf) -or (Get-Item $sf).Length -eq 0) { $r.reason = "falta en local el estado exportado '$ef': haz -Fetch"; return $r }
   $r.clean = $true
   return $r
 }
@@ -281,8 +318,8 @@ function Assert-NoCompute([string]$z, [string]$pid_) {
 
 if ($ClearOut) {
   $c = Aws-Env
-  $rd = ".\results\$($c.tanda)\heal"
-  $have = (Test-Path "$rd\final.json") -or (Test-Path "$rd\gate0.json") -or @(Get-ChildItem $rd -Filter "heal_state_*.safetensors" -ErrorAction SilentlyContinue).Count -gt 0
+  $rd = ".\results\$($c.tanda)\$OutSub"
+  $have = (Test-Path "$rd\final.json") -or (Test-Path "$rd\gate0.json") -or @(Get-ChildItem $rd -Filter $StatePattern -ErrorAction SilentlyContinue).Count -gt 0
   if (-not $have -and -not $Force) { throw "No hay resultados descargados en ${rd}: haz -Fetch (y mira lo que salio) antes de vaciar out/ del bucket, o usa -ClearOut -Force." }
   aws s3 rm "s3://$($c.bucket)/out/$($c.tanda)/" --recursive --endpoint-url "https://s3.$($c.region).scw.cloud" --only-show-errors
   "out/$($c.tanda)/ vaciado. input/ (modelo y corpus) intacto: ya puedes reintentar -Up sin mezclar resultados."
@@ -293,12 +330,13 @@ if ($Destroy) {
   if ($KeepBucket -and $PurgeBucket) { throw "-KeepBucket y -PurgeBucket son excluyentes." }
   $tn = Get-TandaName
   $root = ".\results\$tn"
-  $rd = "$root\heal"
+  $rd = "$root\$OutSub"
   $outcome = Get-TrainOutcome $root $rd
   $state = Get-StateList
   $compute = @($state | Where-Object { $_ -notmatch $StageOnlyResources })
-  $mode = if ($PurgeBucket) { "purge" } elseif ($KeepBucket) { "keep" } elseif ($outcome.clean) { "full" } else { "keep" }
-  $why = if ($PurgeBucket) { "-PurgeBucket explicito" } elseif ($KeepBucket) { "-KeepBucket explicito" } elseif ($outcome.clean) { "el entrenamiento termino bien (rule=$($outcome.rule)) y el estado exportado esta descargado" } else { $outcome.reason }
+  $keepDecl = Test-KeepBucketDeclared
+  $mode = if ($PurgeBucket) { "purge" } elseif ($KeepBucket -or $keepDecl) { "keep" } elseif ($outcome.clean) { "full" } else { "keep" }
+  $why = if ($PurgeBucket) { "-PurgeBucket explicito" } elseif ($KeepBucket) { "-KeepBucket explicito" } elseif ($keepDecl) { "la tanda declara '# keep_bucket = true' (tanda sonda: input/ se conserva siempre)" } elseif ($outcome.clean) { "el entrenamiento termino bien (rule=$($outcome.rule)) y el estado exportado esta descargado" } else { $outcome.reason }
   "Destroy de la tanda '$Tanda' ($tn):"
   "  SIEMPRE: $($compute.Count) recursos de computo/IAM/bundle del state + volumenes huerfanos por API + verificacion de 0 servidores/0 volumenes/0 IPs."
   "  BUCKET + proyecto: $(if ($mode -eq 'keep') { 'SE CONSERVAN' } else { 'SE DESTRUYEN' }) ($why)."
@@ -309,9 +347,9 @@ if ($Destroy) {
   $pid_ = if ($TestDir) { "proj-test" } else { (Get-Res "scaleway_account_project").values.id }
   $tfv = @("-var-file=tandas\$Tanda.tfvars", "-var", "zone=$z", "-var", "region=$($z.Substring(0, $z.LastIndexOf('-')))")
   # Seguro del gasto de -PurgeBucket: si el bucket guarda un estado entrenado que NO esta descargado, hace falta -Force.
-  if ($mode -eq "purge" -and -not $Force -and -not (@(Get-ChildItem $rd -Filter "heal_state_*.safetensors" -ErrorAction SilentlyContinue).Count -gt 0)) {
+  if ($mode -eq "purge" -and -not $Force -and -not (@(Get-ChildItem $rd -Filter $StatePattern -ErrorAction SilentlyContinue).Count -gt 0)) {
     $c = Aws-Env
-    $remote = @(aws s3 ls "s3://$($c.bucket)/out/$($c.tanda)/heal/" --endpoint-url "https://s3.$($c.region).scw.cloud" 2>$null | Where-Object { $_ -match 'heal_state_.*\.safetensors' })
+    $remote = @(aws s3 ls "s3://$($c.bucket)/out/$($c.tanda)/$OutSub/" --endpoint-url "https://s3.$($c.region).scw.cloud" 2>$null | Where-Object { $_ -match $StateRegex })
     if ($remote.Count -gt 0) { throw "El bucket guarda un estado entrenado SIN descargar ($($remote.Count) fichero/s): haz -Fetch primero, o usa -Destroy -PurgeBucket -Force si de verdad quieres perderlo." }
   }
   # 1) COMPUTO (siempre): instancia, volumen raiz, IP, grupo de seguridad, aplicacion/politica/clave IAM, bundle y objetos de entrada del state.
