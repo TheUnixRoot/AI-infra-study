@@ -1,0 +1,18 @@
+{
+ "counts": {
+  "ple_table": 151781376,
+  "ple_proj": 21028864,
+  "routers": 4014080,
+  "hc": 343023616,
+  "norms": 8960,
+  "lora": 192184320
+ },
+ "lr": {
+  "ple_table": 0.001,
+  "lora": 0.0002,
+  "ple_proj": 3e-05,
+  "routers": 2e-05,
+  "hc": 1e-05,
+  "norms": 1e-05
+ }
+}

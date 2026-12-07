@@ -1,0 +1,25 @@
+{
+ "model": "Qwen4-9B-v3-BF16 (v2 + healing Nivel 1, LoRA fusionado)",
+ "ppl_base8": 10.299,
+ "ppl_all16": 16.131,
+ "ratio_to_teacher_base8": 1.488,
+ "gate_ppl_base8_max": 17.305,
+ "gate_ppl": true,
+ "battery_correct": 10,
+ "battery_needed": 7,
+ "battery_loops": 0,
+ "loops_max": 2,
+ "gate_battery": true,
+ "gate_loops": true,
+ "q4km_gib": 5.232,
+ "norm_gate": "PASS",
+ "training": {
+  "rule": "success",
+  "steps": 200,
+  "tokens": 13100800,
+  "minutes": 84.16,
+  "tok_s": 2622
+ },
+ "spend_eur_scaleway_healing": 4.6,
+ "COHERENT": true
+}

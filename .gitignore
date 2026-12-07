@@ -60,6 +60,8 @@ b3_4_qwen4_9b_surgery/data_heal/
 b3_4_qwen4_9b_surgery/stats_v2/
 b3_4_qwen4_9b_surgery/.sonnet_room_v2/
 b3_4_qwen4_9b_surgery/artifacts/eval_H_*.npy
+b3_4_qwen4_9b_surgery/artifacts/v3_eval/eval_H_*.npy
+b3_4_qwen4_9b_surgery/artifacts/ood/_run/
 
 # PDF del temario: se generan desde docs/pdf/*.typ en el build (tools/typst_web.py), no se versionan
 docs/pdf/*.pdf

@@ -1,0 +1,58 @@
+{
+ "model": "Qwen4-9B-v3-BF16",
+ "compute_dtype": "float32",
+ "num_experts": 48,
+ "base8": 10.299,
+ "all16": 16.131,
+ "by_domain": {
+  "en": 37.322,
+  "es": 18.425,
+  "code": 7.522,
+  "think": 2.175,
+  "en_extra": 25.268
+ },
+ "en_all10": 27.318,
+ "per_chunk_ppl": [
+  69.15,
+  20.14,
+  10.3,
+  32.96,
+  12.32,
+  4.59,
+  2.11,
+  2.24,
+  30.74,
+  13.43,
+  24.07,
+  43.97,
+  9.81,
+  38.17,
+  31.51,
+  32.24
+ ],
+ "top1_next_token_acc_16": 0.4789,
+ "ratio_to_teacher": {
+  "base8": 1.488,
+  "all16": 2.166,
+  "en": 2.934,
+  "es": 1.59,
+  "code": 2.24,
+  "think": 0.469,
+  "en_extra": 3.154
+ },
+ "v2_reference": {
+  "base8": 20.769,
+  "all16": 34.151,
+  "en": 74.837,
+  "es": 32.702,
+  "code": 14.131,
+  "think": 5.38,
+  "en_extra": 56.154
+ },
+ "improve_vs_v2": {
+  "base8": 0.496,
+  "all16": 0.472
+ },
+ "gate_ppl_base8_max": 17.305,
+ "gate_ppl_pass": true
+}

@@ -276,7 +276,7 @@ Partiendo de `Qwen3.5-4B-BF16.gguf` (`8023,65 MiB`), el bucle autónomo Worker-A
 
 - **Veredicto:** eliminar el bucle externo `w = 0..3` y los acumuladores duplicados `v[R][C]` redujo el uso de registros en `ncols = 2..4` de `96/128/128` a **`64/95/96` (`0 spills`)**, disparando el throughput del kernel hasta **`+37,7 %`** (`1407 GFLOP/s` en `ncols = 4`) y acelerando el decode especulativo MTP real en **`+16,6 %` en `heldout`** (`53,94 → 62,87 tok/s` con tasa de aceptación estable `61,50 → 62,26 %`) y **`+15,9 %` en `dev`** (`58,50 → 67,82 tok/s`; `+29,3 %` frente al `52,46 tok/s` stock de PrismML), sin degradar `tg128` (`49,29 tok/s`) ni `pp512` (`299,42 tok/s`). En contraste, bajar `R` a `2` (`-18,9 %`) destruyó la reutilización de activaciones y forzar `__launch_bounds__(128, 8)` provocó `15.340 B` de spills (`-62,8 %`).
 
-## 13. Cirugía `Qwen4-9B` (`b3_4_qwen4_9b_surgery`): zero-training v1 → v2 y cierre de la línea (0 EUR)
+## 13. Cirugía `Qwen4-9B` (`b3_4_qwen4_9b_surgery`): zero-training v1 → v2 (cerrado, 0 €) y healing Nivel 1 → v3 (≈ 4,6 €)
 
 > Práctica, método y reproducción: [`b3_4_qwen4_9b_surgery/README.md`](b3_4_qwen4_9b_surgery/README.md) (§7) · Model card: [`MODEL_CARD_HF.md`](b3_4_qwen4_9b_surgery/MODEL_CARD_HF.md). Datos: [`decision_v2.json`](b3_4_qwen4_9b_surgery/artifacts/decision_v2.json), [`e2_v2.json`](b3_4_qwen4_9b_surgery/artifacts/e2_v2.json), [`final_verdict_v2.json`](b3_4_qwen4_9b_surgery/artifacts/final_verdict_v2.json), [`exp1_ple_variants.json`](b3_4_qwen4_9b_surgery/artifacts/exp1_ple_variants.json), [`exp1b_norm_variants.json`](b3_4_qwen4_9b_surgery/artifacts/exp1b_norm_variants.json). Gasto total de la cadena v2: **0,00 EUR** (CPU local; sin llamadas a Sonnet ni GPU en cloud).
 
@@ -313,7 +313,28 @@ Un barrido de los 128 shards del PLE del teacher (41 GB, ~2 h) acumuló por slot
 - **Matiz sobre la norma:** restaurarla recupera aproximadamente la mitad de la pérdida de las variantes de media (A: 22,61 → 21,65; D: 22,20 → 21,65), pero **no** las lleva por debajo del top-1 (siguen un 4 % por encima) y no ayuda a B (24,39 → 24,43). El encogimiento de norma no explica que las alternativas no superen al top-1.
 - **Conclusión:** entre los vectores de slot en forma cerrada, el top-1 ya roza el techo zero-training para una tabla que reparte cada slot entre ~26 filas. El 25 % restante hasta el PLE exacto necesita una tabla entrenada.
 
-### Estado y siguiente paso (sin gasto)
+### Healing Nivel 1: v3 (1× H100, ≈ 4,6 €)
 
-- **Línea zero-training cerrada.** `out/Qwen4-9B-v2-BF16` (16,79 GiB) queda intacto como semilla limpia; v1 también. v2 **no** se publica.
-- Diseño del healing Nivel 1 en 1× H100, **preparado y probado en CPU pero no ejecutado** (0 € gastados): [`infra/scaleway-train/HEALING_N1_DESIGN.md`](infra/scaleway-train/HEALING_N1_DESIGN.md) — 712 M parámetros entrenables, corpus de 23,9 M tokens ya construido y verificado, Gate 0 de humo (< 0,15 € de cómputo), Tanda 1 de ≈ 5,5 € (tope duro 8,36 €, tarifa 2,8665 €/h), criterios de parada y fusión local sobre v2 hacia un `Qwen4-9B-v3-BF16` nuevo. No hay ninguna medición que respalde una probabilidad de éxito.
+> Detalle, curva y reproducción: [`b3_4_qwen4_9b_surgery/README.md` §8](b3_4_qwen4_9b_surgery/README.md#8-v3-healing-nivel-1-done) · diseño: [`infra/scaleway-train/HEALING_N1_DESIGN.md`](infra/scaleway-train/HEALING_N1_DESIGN.md). Datos: [`final_verdict_v3.json`](b3_4_qwen4_9b_surgery/artifacts/final_verdict_v3.json), [`eval_v3_bf16.json`](b3_4_qwen4_9b_surgery/artifacts/eval_v3_bf16.json), [`eval_ood_v2_v3.json`](b3_4_qwen4_9b_surgery/artifacts/eval_ood_v2_v3.json), [`battery_v3_q4km.json`](b3_4_qwen4_9b_surgery/artifacts/battery_v3_q4km.json), [`instruct_sanity_v3_q4km.json`](b3_4_qwen4_9b_surgery/artifacts/instruct_sanity_v3_q4km.json).
+
+Sobre la semilla v2 se entrenaron **712 M parámetros (7,9 %)**: tabla PLE, proyecciones/normas PLE, routers, hyper-connections, normas y LoRA de rango 16 en atención, DeltaNet, expertos compartidos y los 48 expertos (fusionado en BF16). LR por grupos (tabla PLE `1e-3`, LoRA `2e-4`, resto `1e-5…3e-5`), pesos maestros fp32, CE por trozos; corpus de **23,9 M tokens** abiertos deduplicados contra el held-out (EN 35 / ES 20 / código 20 / `<think>` 20 / chat 5 %). Una H100 (`fr-par-2`), `2.620 tok/s` (≈ 6 % de MFU): **200 pasos = 13,1 M tokens en 84 min**; la regla de éxito paró el entrenamiento. El primer intento falló a los 154 s (≈ 0,15 €) por los kernels del Hub con `HF_HUB_OFFLINE=1`; arreglado con `USE_HUB_KERNELS=NO`.
+
+| Evaluación local fp32 (CPU) | Teacher | v1 | v2 | **v3** |
+| :-- | --: | --: | --: | --: |
+| PPL base8 | 6,92 | 35,45 | 20,77 | **10,30** (1,49×) |
+| PPL all16 | 7,45 | 63,12 | 34,15 | **16,13** (2,17×) |
+| EN · ES · código · `<think>` | 12,7 · 11,6 · 3,36 · 4,64 | 153,6 · 31,3 · 17,4 · 18,9 | 74,8 · 32,7 · 14,1 · 5,38 | 37,3 · 18,4 · 7,52 · **2,18** |
+| Q4_K_M, batería de 12: aciertos / bucles | — | 4/12 · 6 | 6/12 · 4 | **10/12 · 0** |
+| PPL fuera de distribución (24 chunks) | — | — | 32,97 | **14,58** (0,44×) |
+
+- **Veredicto: `COHERENT: true`** (PPL base8 ≤ 17,30, batería ≥ 7/12, bucles ≤ 2, puerta de normas 154/154). El checkpoint fusionado reproduce el modelo con LoRA activo (10,299 frente a 10,32 del proxy en GPU). Q4_K_M de v3: `5,232 GiB`. Fallos de la batería: `chem` (oro → «G») y `widgets` (100 min en vez de 5).
+- **Fuera de distribución** (WikiText-2 test con artículos distintos de los del held-out, Wikipedia ES general y stdlib de CPython; 0 ventanas de 32 tokens compartidas con `data_heal/`): v3/v2 = **0,39** EN · **0,40** ES · **0,55** código · **0,44** en conjunto. No hay referencia del teacher para este split.
+- **Sanidad instruct** (5 prompts fuera de la batería, voraz): **4/5 correctos**, todas las respuestas concisas y **ningún bloque `<think>`** en los 3 modos de razonamiento probados; falla «¿Quién escribió Don Quijote?» («William Quixote», alucinación).
+- **Reservas.** (1) `<think>` en **2,18 frente a 4,64 del teacher**: un modelo podado no debería superar al 35B; apunta a adaptación a OpenR1 y a su plantilla de chat (idéntica en todo el corpus y en los chunks held-out), no a mejor razonamiento. (2) Los 16 chunks de la puerta comparten *distribución de fuentes* con el corpus (sin pasajes copiados); el split OOD es la comprobación independiente y coincide en sentido y magnitud, aunque es pequeño (24 chunks). (3) EN sigue en 2,9–3,2× el teacher, la memoria factual es poco fiable y no se ejecutó ningún benchmark estándar.
+- **Coste y cierre:** ≈ **4,6 €** de H100 (92 min de instancia + 3 min del intento fallido; tarifa del catálogo × minutos medidos). Scaleway queda a cero: cómputo destruido con 0 servidores / 0 volúmenes / 0 IPs verificado por API, y bucket, proyecto e IAM purgados.
+
+### Estado y siguiente paso
+
+- **Línea zero-training cerrada** (v1, v2: no coherentes). `out/Qwen4-9B-v2-BF16` (16,79 GiB) queda **intacto y en solo lectura** (idéntico a su manifiesto SHA-256, `artifacts/v2_manifest.json`); v1 también.
+- **v3 es un checkpoint de investigación local, no se publica.** Conservados: `out/Qwen4-9B-v3-BF16`, `out/gguf/Qwen4-9B-v3-Q4_K_M.gguf` y el estado entrenado (`heal_state_last.safetensors`, 1,42 GB, SHA-256 `d2f1f613…`).
+- Siguiente práctica: `Qwen3.5-2B` (`N3A-1` KL-QAT).

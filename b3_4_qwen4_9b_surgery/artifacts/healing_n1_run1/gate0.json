@@ -1,0 +1,110 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "env",
+   "status": "pass",
+   "torch": "2.14.1+cu126",
+   "cuda": true,
+   "transformers": "5.26.0",
+   "fla": "0.6.1",
+   "grouped_mm_in_torch": true,
+   "USE_HUB_KERNELS": "NO",
+   "device": "NVIDIA H100 PCIe",
+   "total_gib": 79.18,
+   "capability": "sm_90"
+  },
+  {
+   "check": "equivalence_gpu_vs_cpu",
+   "status": "pass",
+   "tolerance": 0.05,
+   "measured": {
+    "base8": 20.872,
+    "all16": 34.219
+   },
+   "reference": {
+    "base8": 20.769,
+    "all16": 34.151
+   },
+   "bias": {
+    "base8": 1.005,
+    "all16": 1.002
+   },
+   "rel_err": {
+    "base8": 0.005,
+    "all16": 0.002
+   },
+   "per_chunk_max_rel_err": 0.0412
+  },
+  {
+   "check": "packing_leakage",
+   "status": "info",
+   "mean_cos": 0.91826,
+   "min_cos": 0.70247,
+   "note": "el entrenamiento empaqueta con EOS sin enmascarar entre documentos (practica estandar)"
+  },
+  {
+   "check": "forward_backward",
+   "status": "pass",
+   "loss": 2.7071,
+   "grad_norm_by_group": {
+    "ple_table": 0.04529,
+    "ple_proj": 1.04928,
+    "routers": 0.77556,
+    "hc": 1.59168,
+    "norms": 0.08484,
+    "lora": 0.46044
+   },
+   "nonfinite_grads": [],
+   "groups_without_grad": [],
+   "params_without_grad": 0
+  },
+  {
+   "check": "learning_signal",
+   "status": "pass",
+   "loss_first": 2.7071,
+   "loss_last": 2.3057,
+   "delta": -0.4014
+  },
+  {
+   "check": "throughput",
+   "status": "pass",
+   "tok_s": 2610,
+   "tok_s_synthetic": 2600,
+   "real_vs_synthetic": 0.996,
+   "floor": 2000.0,
+   "reduce_below": 2500.0,
+   "target": 8000.0,
+   "meets_target": false,
+   "gpu_util_pct": null,
+   "reduced_steps": false,
+   "data_bound": false
+  },
+  {
+   "check": "memory",
+   "status": "pass",
+   "peak_gib": 44.82,
+   "total_gib": 79.18,
+   "estimate_gib": 55.5,
+   "vs_estimate": -0.192
+  },
+  {
+   "check": "save_restore",
+   "status": "pass",
+   "tensors": 1120,
+   "bytes": 1424224240,
+   "mismatched": []
+  }
+ ],
+ "plan": {
+  "tok_s": 2610,
+  "steps": 295,
+  "rows_per_step": 32,
+  "micro_rows": 8,
+  "reduced": false,
+  "proxy_bias": {
+   "base8": 1.005,
+   "all16": 1.002
+  }
+ }
+}

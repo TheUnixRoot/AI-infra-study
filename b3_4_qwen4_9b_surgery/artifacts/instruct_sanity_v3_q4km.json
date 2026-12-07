@@ -1,0 +1,149 @@
+{
+ "model": "Qwen4-9B-v3-Q4_K_M.gguf",
+ "tag": "v3_q4km",
+ "A_correct": 4,
+ "A_concise": 5,
+ "A_think_tags": 0,
+ "B_correct": 4,
+ "B_unterminated_think": 0,
+ "B_think_opened": 0,
+ "results": [
+  {
+   "name": "en_fact",
+   "prompt": "Who wrote the novel Don Quixote? Answer in one short sentence.",
+   "A_reasoning_off": {
+    "output": "Don Quixote was written by William Quixote, a Spanish poet and writer.",
+    "rc": 0,
+    "seconds": 90.9,
+    "words": 12,
+    "concise": true,
+    "think_tag": false,
+    "fenced": false,
+    "correct": false
+   },
+   "B_reasoning_default": {
+    "output_head": "Don Quixote was written by William Quixote, a British writer and poet.",
+    "output_tail": "Don Quixote was written by William Quixote, a British writer and poet.",
+    "rc": 0,
+    "seconds": 12.7,
+    "words": 12,
+    "think_open": false,
+    "think_closed": false,
+    "unterminated_think": false,
+    "hit_cap_probably": false,
+    "fenced": false,
+    "correct": false
+   }
+  },
+  {
+   "name": "es_fact",
+   "prompt": "¿Cuántos planetas tiene el sistema solar? Responde en una frase corta.",
+   "A_reasoning_off": {
+    "output": "El sistema solar tiene 8 planetas.",
+    "rc": 0,
+    "seconds": 11.0,
+    "words": 6,
+    "concise": true,
+    "think_tag": false,
+    "fenced": false,
+    "correct": true
+   },
+   "B_reasoning_default": {
+    "output_head": "El sistema solar tiene 8 planetas.",
+    "output_tail": "El sistema solar tiene 8 planetas.",
+    "rc": 0,
+    "seconds": 10.1,
+    "words": 6,
+    "think_open": false,
+    "think_closed": false,
+    "unterminated_think": false,
+    "hit_cap_probably": false,
+    "fenced": false,
+    "correct": true
+   }
+  },
+  {
+   "name": "json_strict",
+   "prompt": "Return only a JSON object with keys \"city\" and \"country\" for the city of Rome. No other text.",
+   "A_reasoning_off": {
+    "output": "{\"city\": \"Rome\", \"country\": \"Italy\"}",
+    "rc": 0,
+    "seconds": 10.8,
+    "words": 4,
+    "concise": true,
+    "think_tag": false,
+    "fenced": false,
+    "correct": true,
+    "strict_no_fence": true
+   },
+   "B_reasoning_default": {
+    "output_head": "{\"city\": \"Rome\", \"country\": \"Italy\"}",
+    "output_tail": "{\"city\": \"Rome\", \"country\": \"Italy\"}",
+    "rc": 0,
+    "seconds": 11.0,
+    "words": 4,
+    "think_open": false,
+    "think_closed": false,
+    "unterminated_think": false,
+    "hit_cap_probably": false,
+    "fenced": false,
+    "correct": true,
+    "strict_no_fence": true
+   }
+  },
+  {
+   "name": "py_func",
+   "prompt": "Write a Python function is_even(n) that returns True if n is even. Reply with code only.",
+   "A_reasoning_off": {
+    "output": "def is_even(n):\r\n    if n % 2 == 0:\r\n        return True\r\n    else:\r\n        return False",
+    "rc": 0,
+    "seconds": 12.4,
+    "words": 13,
+    "concise": true,
+    "think_tag": false,
+    "fenced": false,
+    "correct": true
+   },
+   "B_reasoning_default": {
+    "output_head": "def is_even(n):\r\n    if n % 2 == 0:\r\n        return True\r\n    else:\r\n        return False",
+    "output_tail": "def is_even(n):\r\n    if n % 2 == 0:\r\n        return True\r\n    else:\r\n        return False",
+    "rc": 0,
+    "seconds": 12.8,
+    "words": 13,
+    "think_open": false,
+    "think_closed": false,
+    "unterminated_think": false,
+    "hit_cap_probably": false,
+    "fenced": false,
+    "correct": true
+   }
+  },
+  {
+   "name": "everyday",
+   "prompt": "I have two eggs and need four for a recipe. How many more eggs should I buy? Answer briefly.",
+   "A_reasoning_off": {
+    "output": "You need four eggs in total for the recipe. You already have two eggs, so you need to buy two more eggs.",
+    "rc": 0,
+    "seconds": 12.1,
+    "words": 22,
+    "concise": true,
+    "think_tag": false,
+    "fenced": false,
+    "correct": true
+   },
+   "B_reasoning_default": {
+    "output_head": "You need four eggs in total for the recipe. You already have two eggs, so you need to buy two more eggs.",
+    "output_tail": "You need four eggs in total for the recipe. You already have two eggs, so you need to buy two more eggs.",
+    "rc": 0,
+    "seconds": 12.2,
+    "words": 22,
+    "think_open": false,
+    "think_closed": false,
+    "unterminated_think": false,
+    "hit_cap_probably": false,
+    "fenced": false,
+    "correct": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "tok_s": 2610,
+ "steps": 295,
+ "rows_per_step": 32,
+ "micro_rows": 8,
+ "reduced": false,
+ "proxy_bias": {
+  "base8": 1.005,
+  "all16": 1.002
+ }
+}

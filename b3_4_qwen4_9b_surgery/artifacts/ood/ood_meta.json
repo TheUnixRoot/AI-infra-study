@@ -1,0 +1,159 @@
+{
+ "seq": 256,
+ "per_domain": 8,
+ "domains": [
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "en",
+  "es",
+  "es",
+  "es",
+  "es",
+  "es",
+  "es",
+  "es",
+  "es",
+  "code",
+  "code",
+  "code",
+  "code",
+  "code",
+  "code",
+  "code",
+  "code"
+ ],
+ "chunks": [
+  {
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article3",
+   "hits16": 0
+  },
+  {
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article48",
+   "hits16": 0
+  },
+  {
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article4",
+   "hits16": 0
+  },
+  {
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article36",
+   "hits16": 0
+  },
+  {
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article45",
+   "hits16": 0
+  },
+  {
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article33",
+   "hits16": 0
+  },
+  {
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article14",
+   "hits16": 0
+  },
+  {
+   "domain": "en",
+   "source": "wikitext-2-raw-v1/test#article56",
+   "hits16": 0
+  },
+  {
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Luis Santal\u00f3",
+   "hits16": 0
+  },
+  {
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Nico Perrone",
+   "hits16": 0
+  },
+  {
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Fractura \u00f3sea",
+   "hits16": 0
+  },
+  {
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Oskar (historietista)",
+   "hits16": 0
+  },
+  {
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Isla fantasma",
+   "hits16": 0
+  },
+  {
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Dasyprocta",
+   "hits16": 0
+  },
+  {
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Afro",
+   "hits16": 0
+  },
+  {
+   "domain": "es",
+   "source": "wikimedia/wikipedia[20231101.es]#Categor\u00edas de \u00e1reas protegidas de la UICN",
+   "hits16": 0
+  },
+  {
+   "domain": "code",
+   "source": "cpython-stdlib/queue.py",
+   "hits16": 0
+  },
+  {
+   "domain": "code",
+   "source": "cpython-stdlib/collections/__init__.py",
+   "hits16": 0
+  },
+  {
+   "domain": "code",
+   "source": "cpython-stdlib/fractions.py",
+   "hits16": 0
+  },
+  {
+   "domain": "code",
+   "source": "cpython-stdlib/statistics.py",
+   "hits16": 0
+  },
+  {
+   "domain": "code",
+   "source": "cpython-stdlib/json/decoder.py",
+   "hits16": 0
+  },
+  {
+   "domain": "code",
+   "source": "cpython-stdlib/shlex.py",
+   "hits16": 7
+  },
+  {
+   "domain": "code",
+   "source": "cpython-stdlib/json/encoder.py",
+   "hits16": 0
+  },
+  {
+   "domain": "code",
+   "source": "cpython-stdlib/contextlib.py",
+   "hits16": 0
+  }
+ ],
+ "python": "3.11.0",
+ "dedup": {
+  "vs": "data_heal/train_ids.npy (23.9 M tokens) + 16 held-out chunks",
+  "token_32gram_hits": 0,
+  "token_16gram_hits": 7
+ },
+ "sha256": "8287a113f543ff93a7dcc584238daec3c512fffeed777ee44d47494da93656f8"
+}

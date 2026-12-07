@@ -1,0 +1,27 @@
+{
+ "rule": "success",
+ "reason": "base8 10.32 <= 16.87 y all16 16.15 <= 18.10 en 2 evaluaciones completas",
+ "steps_done": 200,
+ "steps_planned": 295,
+ "tokens": 13100800,
+ "export": "heal_state_last.safetensors",
+ "best_base8_saved": 10.321,
+ "best_step": 200,
+ "final_eval_last_weights": {
+  "base8": 10.321,
+  "all16": 16.154,
+  "en": 37.478,
+  "es": 18.486,
+  "code": 7.507,
+  "think": 2.182,
+  "en_extra": 25.284,
+  "en_all10": 27.355
+ },
+ "elapsed_min": 84.16,
+ "est_train_eur": 4.02,
+ "tok_s_ema": 2622,
+ "gate": {
+  "base8_max": 17.305,
+  "all16_max": 18.617
+ }
+}

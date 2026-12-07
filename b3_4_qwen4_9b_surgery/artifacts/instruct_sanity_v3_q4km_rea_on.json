@@ -1,0 +1,62 @@
+{
+ "mode": "-rea on, cap 512 tokens",
+ "rows": [
+  {
+   "name": "en_fact",
+   "think_open": false,
+   "think_closed": false,
+   "words_total": 12,
+   "words_final": 12,
+   "correct": false,
+   "seconds": 10.8,
+   "head": "Don Quixote was written by William Quixote, a British writer and poet.",
+   "tail": "Don Quixote was written by William Quixote, a British writer and poet."
+  },
+  {
+   "name": "es_fact",
+   "think_open": false,
+   "think_closed": false,
+   "words_total": 6,
+   "words_final": 6,
+   "correct": true,
+   "seconds": 9.7,
+   "head": "El sistema solar tiene 8 planetas.",
+   "tail": "El sistema solar tiene 8 planetas."
+  },
+  {
+   "name": "json_strict",
+   "think_open": false,
+   "think_closed": false,
+   "words_total": 4,
+   "words_final": 4,
+   "correct": true,
+   "seconds": 10.6,
+   "head": "{\"city\": \"Rome\", \"country\": \"Italy\"}",
+   "tail": "{\"city\": \"Rome\", \"country\": \"Italy\"}"
+  },
+  {
+   "name": "py_func",
+   "think_open": false,
+   "think_closed": false,
+   "words_total": 13,
+   "words_final": 13,
+   "correct": true,
+   "seconds": 12.3,
+   "head": "def is_even(n):\r\n    if n % 2 == 0:\r\n        return True\r\n    else:\r\n        return False",
+   "tail": "def is_even(n):\r\n    if n % 2 == 0:\r\n        return True\r\n    else:\r\n        return False"
+  },
+  {
+   "name": "everyday",
+   "think_open": false,
+   "think_closed": false,
+   "words_total": 22,
+   "words_final": 22,
+   "correct": true,
+   "seconds": 12.0,
+   "head": "You need four eggs in total for the recipe. You already have two eggs, so you need to buy two more eggs.",
+   "tail": "You need four eggs in total for the recipe. You already have two eggs, so you need to buy two more eggs."
+  }
+ ],
+ "unterminated": 0,
+ "opened": 0
+}

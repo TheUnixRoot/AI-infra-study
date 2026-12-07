@@ -47,6 +47,21 @@ Everything above describes **v1**. A second zero-training checkpoint, **v2**, wa
 - With the teacher's **exact** PLE table (a diagnostic, not a checkpoint) v2 reaches PPL 15.73 (2.27×), so the compact PLE costs about 25 %. Replacing each slot's vector by means, shrunk means, sharpened means or gated variants of the ~26 colliding teacher rows, with or without restoring the norm, never beat the shipped top-1 vector (best 20.57 vs 20.77). Closing the gap needs gradient steps, not a better choice of vectors.
 - No standard benchmark was run, so none is claimed. Details, tables and reproduction: [`README.md` §7](README.md#7-v2-and-closure-of-the-zero-training-line).
 
+## Update: v3 (healed, passes the coherence gate) — local research checkpoint, not released
+
+After the zero-training line was closed, **v3 = v2 + a healing pass** (Nivel 1): 712 M trainable parameters (PLE table, routers, hyper-connections, norms and rank-16 LoRA on attention, DeltaNet, shared and routed experts, merged into the BF16 weights), 13.1 M tokens of open data (EN 35 % / ES 20 % / code 20 % / `<think>` 20 % / chat 5 %), one H100 for 84 min, about 4.6 EUR. The corpus was de-duplicated against the held-out chunks; the teacher was never used (plain cross-entropy).
+
+| Same fp32 harness | Teacher 35B-A3B | v1 | v2 | **v3** |
+| :-- | --: | --: | --: | --: |
+| Perplexity, base 8 chunks | 6.92 | 35.45 | 20.77 | **10.30** (1.49×) |
+| Perplexity, all 16 chunks | 7.45 | 63.12 | 34.15 | **16.13** |
+| EN · ES · code · `<think>` | 12.7 · 11.6 · 3.36 · 4.64 | 153.6 · 31.3 · 17.4 · 18.9 | 74.8 · 32.7 · 14.1 · 5.38 | 37.3 · 18.4 · 7.52 · 2.18 |
+| Q4_K_M, 12-prompt greedy battery: correct / loops | — | 4/12 / 6 | 6/12 / 4 | **10/12 / 0** |
+| Out-of-distribution PPL (24 chunks: WikiText-2, Wikipedia ES, CPython stdlib) | — | — | 32.97 | **14.58** (0.44×) |
+| Coherence gate (PPL ≤ 2.5× teacher, ≥ 7/12, ≤ 2 loops) | — | fails | fails | **passes (`COHERENT: true`)** |
+
+**Reservations.** (1) v3's `<think>` perplexity (2.18) is *below* the teacher's (4.64): that points to adaptation to the OpenR1 distribution and its chat template, not to better reasoning. (2) The 16 gate chunks share source distributions with the training corpus (no copied passages, but the same kinds of text); the out-of-distribution split above is the independent check and agrees. (3) English is still 2.9–3.2× the teacher and factual recall is unreliable (it answered "William Quixote" for the author of Don Quixote); 4 of 5 extra instruct prompts were correct and none opened a `<think>` block. No standard benchmark was run, so none is claimed. Details, curve and reproduction: [`README.md` §8](README.md#8-v3-healing-nivel-1-done).
+
 ## Usage
 
 ```python

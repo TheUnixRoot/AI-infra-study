@@ -1,0 +1,117 @@
+{
+ "model": "Qwen4-9B-v3-Q4_K_M.gguf",
+ "tag": "v3_q4km",
+ "n_prompts": 12,
+ "correct": 10,
+ "loops": 0,
+ "results": [
+  {
+   "name": "en_capital",
+   "prompt": "What is the capital of France? Answer in one short sentence.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 76.3,
+   "output": "The capital of France is Paris."
+  },
+  {
+   "name": "es_capital",
+   "prompt": "¿Cuál es la capital de España? Responde en una frase corta.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 10.0,
+   "output": "La capital de España es Madrid."
+  },
+  {
+   "name": "sequence",
+   "prompt": "Complete the sequence: 1, 2, 3, 4,",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 20.8,
+   "output": "The sequence is 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 2"
+  },
+  {
+   "name": "arith",
+   "prompt": "What is 17 + 25? Answer with just the number.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 9.3,
+   "output": "42"
+  },
+  {
+   "name": "chem",
+   "prompt": "What is the chemical symbol for gold?",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 10.5,
+   "output": "The chemical symbol for gold is represented by the symbol \"G\" in the periodic table of elements."
+  },
+  {
+   "name": "widgets",
+   "prompt": "If 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets? Answer briefly.",
+   "ok": false,
+   "loop": false,
+   "rc": 0,
+   "seconds": 9.8,
+   "output": "100 minutes."
+  },
+  {
+   "name": "py_fib",
+   "prompt": "Write a Python function fib(n) that returns the n-th Fibonacci number iteratively.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 19.7,
+   "output": "Here is the Python function fib(n) that returns the n-th Fibonacci number iteratively:\r\n\r\n```python\r\ndef fib(n):\r\n    if n <= 1:\r\n        return n\r\n    else:\r\n        a, b = 0, 1\r\n        for i in range(2, n+1):\r\n            a, b = b, a+b\r\n        return b\r\n```\r\n\r\nThis function first checks if n is less than or equal to"
+  },
+  {
+   "name": "py_eval",
+   "prompt": "What does this Python code print? print(len([3, 3, 5]))",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 14.2,
+   "output": "The Python code will print 3.\r\n\r\nThe `len()` function returns the number of elements in a list or tuple. In this case, the list contains three elements, so the `len()` function will return 3."
+  },
+  {
+   "name": "es_tech",
+   "prompt": "Explica en una frase qué es la latencia en un sistema informático.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 14.6,
+   "output": "La latencia en un sistema informático es el tiempo que tarda una operación en completarse desde que se inicia hasta que se finaliza. Se mide en unidades de tiempo y puede variar dependiendo de la cantidad de recursos disponibles y la eficiencia del sistema."
+  },
+  {
+   "name": "translate",
+   "prompt": "Translate to Spanish: The cat is on the table.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 9.5,
+   "output": "El gato está en la mesa."
+  },
+  {
+   "name": "summary",
+   "prompt": "Summarize in one sentence: The Moon orbits the Earth every 27 days and causes tides.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 10.9,
+   "output": "The Moon orbits the Earth every 27 days and causes tides."
+  },
+  {
+   "name": "json",
+   "prompt": "Return a JSON object with keys \"name\" and \"age\" for a person called Ana aged 30.",
+   "ok": true,
+   "loop": false,
+   "rc": 0,
+   "seconds": 11.4,
+   "output": "{\r\n  \"name\": \"Ana\",\r\n  \"age\": 30\r\n}"
+  }
+ ]
+}

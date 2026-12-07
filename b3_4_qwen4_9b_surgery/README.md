@@ -2,7 +2,7 @@
 
 Reproducible pipeline that turns the 35B-A3B MoE checkpoint into a standalone **9.0B-parameter BF16 text model**. It uses no gradient steps, no re-quantization, and no full 114 GB download. The model is built by streaming tensors over HTTP Range requests and slicing them.
 
-> **Honest status (final for the zero-training line, 2026-12-06):** the surgery is bit-exact and the checkpoints load and generate in llama.cpp, but **neither version is coherent**. **v1** chose the 48 experts per layer with the wrong statistic (summed softmax mass over all 256 experts, see [§3](#3-router-selection)). **v2** fixed the criterion and the calibration corpus and cut held-out PPL by 46 %, yet it is still **3.0× the teacher** and fails the coherence gate (`COHERENT: false`, [§7](#7-v2-and-closure-of-the-zero-training-line)). Nothing has been healed (no gradient step). This is a systems and engineering result, not a quality result. The next step, if approved, is a designed-but-not-run healing pass: [`HEALING_N1_DESIGN.md`](../infra/scaleway-train/HEALING_N1_DESIGN.md).
+> **Honest status (2026-12-07):** the surgery is bit-exact and every checkpoint loads and generates in llama.cpp. The **zero-training line is closed and negative** (v1 and v2 are not coherent: v2 is 3.0× the teacher, `COHERENT: false`, [§7](#7-v2-and-closure-of-the-zero-training-line)). A **healing pass (Nivel 1: 712 M trainable parameters, 13.1 M tokens, one H100, ≈ 4.6 EUR)** then produced **v3**, which passes the pre-registered coherence gate (`COHERENT: true`): held-out PPL base8 **10.30 = 1.49× the teacher**, Q4_K_M **10/12** on the battery with **0 loops**, and the improvement also holds on text from outside the training sources ([§8](#8-v3-healing-nivel-1-done)). Two methodological reservations apply and are stated in §8.6: the `<think>` PPL (2.18) is *below* the 35B teacher's (4.64), which points to adaptation to OpenR1 and its chat template, and the 16 gate chunks share source distributions with the training corpus. v3 is a local research checkpoint; it is not released.
 
 ## 1. What the surgery does
 
@@ -223,7 +223,7 @@ Findings (`artifacts/exp1_ple_variants.json`, `artifacts/exp1b_norm_variants.jso
 
 - **Closed:** the zero-training line (v1 → v2 → PLE slot vectors). v2 is the final zero-training result; `out/Qwen4-9B-v2-BF16` (16.79 GiB) stays intact as the clean seed for a possible healing pass. `out/Qwen4-9B-BF16` (v1) is also untouched.
 - **Reproducibility of v2:** `out/Qwen4-9B-v2-BF16` was written by `write_v2.py` from `.tmp/ple_compact_v2_bf16.bin` (0.28 GiB) and the selection files, **not** from `final.npz`. `.tmp/ple_stats_v2/final.npz` (1.45 GiB) and `plan2.npz` (0.64 GiB) were only needed to re-run Experiments 1/1b or `make_v2p.py`; they were **deleted** once the line was closed (the measured results stay in `artifacts/exp1_ple_variants.json` and `artifacts/exp1b_norm_variants.json`). Regenerating them costs one ~2 h, 41 GB streaming sweep (`extract_ple_stats_v2.py`). Kept for evaluating or rewriting v2: `.tmp/ple_compact_v2_bf16.bin` and `.tmp/ple_calib_minimap_v2.pt`.
-- **Designed and prepared, not run:** healing Nivel 1 on a rented H100, [`HEALING_N1_DESIGN.md`](../infra/scaleway-train/HEALING_N1_DESIGN.md) (0 EUR so far; no instance, no `terraform apply`, no upload). Everything that can be built and checked on CPU is in the repo and covered by [`tests/test_heal_n1.py`](../tests/test_heal_n1.py): the training package [`train/`](train/heal_lib.py) (custom LoRA incl. the fused experts, per-group LR, fp32 master weights, chunked CE, stop rules, Gate 0), the 24 M-token corpus builder [`scripts/heal_n1_data.py`](scripts/heal_n1_data.py), the merge onto v2 [`scripts/merge_heal_n1.py`](scripts/merge_heal_n1.py) (writes a **new** `Qwen4-9B-v3-BF16`, never v1/v2) and the `run.ps1 -Stage` upload step. Parameter and VRAM budget: [`scripts/healing_budget.py`](scripts/healing_budget.py), [`artifacts/healing_n1_budget.json`](artifacts/healing_n1_budget.json).
+- **Healing Nivel 1 was run afterwards: see [§8](#8-v3-healing-nivel-1-done).** v2 stays the clean seed: `out/Qwen4-9B-v2-BF16` is byte-identical to its SHA-256 manifest (`artifacts/v2_manifest.json`, taken before the v3 merge and re-checked after) and was set read-only.
 
 ### 7.5 Reproduce v2 (all local, CPU, 0 EUR)
 
@@ -236,5 +236,71 @@ scripts/write_v2.py        scripts/quantize_v2.py            # out/Qwen4-9B-v2-B
 scripts/battery_v2.py      scripts/v2_orchestrator.py        # 12-prompt battery; deterministic gates (no LLM verdicts)
 scripts/extract_ple_stats_v2.py  scripts/eval_ple_variants.py [--norm-set]   # Experiments 1 / 1b
 ```
+
+## 8. v3: healing Nivel 1 (done)
+
+Design and budget: [`HEALING_N1_DESIGN.md`](../infra/scaleway-train/HEALING_N1_DESIGN.md). Everything below is measured; the verdict is computed by code over JSON ([`artifacts/final_verdict_v3.json`](artifacts/final_verdict_v3.json)).
+
+### 8.1 What was trained
+
+- **Seed:** `out/Qwen4-9B-v2-BF16`. **Trainable: 712,041,216 parameters (7.9 %)**: the compact PLE table (151.8 M), the PLE projections/norms/conv, routers, hyper-connections, attention/DeltaNet/shared-expert norms, and rank-16 LoRA (α = 32) on attention, DeltaNet, shared experts and the 48 fused experts (own implementation; `W_eff = bf16(W + 2·B@A)`, identical to the merge). `embed`, `lm_head`, the QSA indexer and `A_log`/`dt_bias` stay frozen.
+- **Per-group learning rates (peak):** PLE table 1e-3 · LoRA 2e-4 · PLE projections 3e-5 · routers 2e-5 · hyper-connections 1e-5 · norms 1e-5, with per-group gradient clipping (1.0), fp32 master weights and fused AdamW. The conservative groups are the ones read by every PLE slot, including those unseen in 24 M tokens.
+- **Data (0 EUR of API):** 23.92 M tokens, EN 35 % / ES 20 % / code 20 % / `<think>` 20 % / chat 5 %, de-duplicated against the 16 held-out chunks (zero shared 8-grams for plain-text sources, ≤ 2 % for the two chat-templated sources, zero shared 32-token windows overall).
+- **Hardware and cost:** 1× H100 PCIe (`fr-par-2`), `pytorch/pytorch@sha256:1262abc8…` (torch 2.14.1+cu126) + `flash-linear-attention==0.6.1`, ≈ 2,620 tok/s (about 6 % MFU). 200 steps × 65,536 tokens = **13.1 M tokens in 84 min**; the stop rule `success` fired at step 200. Instance time 92 min plus a failed first attempt (3 min, see §8.7): **≈ 4.6 EUR** (catalog rate × measured minutes; the invoice is in the Scaleway console).
+
+### 8.2 Training curve (GPU proxy, bf16, 8 base chunks unless noted)
+
+| Step | base8 | all16 | EN | ES | code | `<think>` |
+| :-- | --: | --: | --: | --: | --: | --: |
+| 0 (v2, Gate 0 on the H100) | 20.87 | 34.22 | — | — | — | — |
+| 25 | 13.38 | — | 49.3 | 24.1 | 8.89 | 3.04 |
+| 50 | 11.45 | — | 41.0 | 21.0 | 8.02 | 2.49 |
+| 100 | 10.79 | 17.00 | 39.6 | 18.9 | 7.83 | 2.31 |
+| 200 | 10.32 | 16.15 | 37.5 | 18.5 | 7.51 | 2.18 |
+
+Gate 0 passed in full: GPU vs CPU-fp32 equivalence +0.5 % (base8 20.872 vs 20.769), peak memory 44.8 GiB, forward/backward finite with a gradient in every group.
+
+### 8.3 Final numbers (authoritative: local CPU fp32 layer-by-layer harness, merged BF16 checkpoint)
+
+| | Teacher 35B-A3B | v1 | v2 | **v3** |
+| :-- | --: | --: | --: | --: |
+| PPL base8 | 6.92 | 35.45 | 20.77 | **10.30** (1.49× teacher; gate ≤ 17.30) |
+| PPL all16 | 7.45 | 63.12 | 34.15 | **16.13** (2.17×) |
+| EN · ES · code · `<think>` (2 chunks each) | 12.7 · 11.6 · 3.36 · 4.64 | 153.6 · 31.3 · 17.4 · 18.9 | 74.8 · 32.7 · 14.1 · 5.38 | 37.3 · 18.4 · 7.52 · **2.18** |
+| EN extra (8 chunks) | 8.01 | 112.4 | 56.2 | 25.3 (3.15×) |
+| Q4_K_M battery (12 prompts): correct / loops | — | 4/12 · 6 | 6/12 · 4 | **10/12 · 0** (gate ≥ 7 · ≤ 2) |
+
+- The merged checkpoint reproduces the LoRA-active GPU model (local base8 10.299 / all16 16.131 vs proxy 10.32 / 16.15): merging into BF16 (`nearest` rounding) costs nothing measurable.
+- `out/gguf/Qwen4-9B-v3-Q4_K_M.gguf` is 5.232 GiB; the norm gate passes (154/154). The two battery failures are `chem` (gold → "G") and `widgets` (100 minutes instead of 5): factual/reasoning slips, not degeneration.
+- **`COHERENT: true`** (PPL gate, battery ≥ 7/12, loops ≤ 2, norm gate): [`final_verdict_v3.json`](artifacts/final_verdict_v3.json).
+
+### 8.4 Out-of-distribution check (24 chunks × 256 tokens, same harness for v2 and v3)
+
+Split built by [`scripts/build_ood_split.py`](scripts/build_ood_split.py): EN from WikiText-2 *test* (only articles **not** among the 10 of the original held-out, with WikiText artefacts cleaned), ES from Wikipedia (`wikimedia/wikipedia 20231101.es`, random general articles) and Python from the CPython 3.11 standard library; 8 chunks each. **Zero shared 32-token windows with `data_heal/train_ids.npy` and with the 16 held-out chunks** (7 shared 16-token windows, all in code idioms). No teacher number exists for this split (the 35B mirror was deleted), so the comparison is v3 vs v2. The sanity criterion was fixed before measuring: v3 geometric-mean PPL below v2's and no domain more than 5 % worse.
+
+| PPL | EN | ES | code | all 24 |
+| :-- | --: | --: | --: | --: |
+| v2 | 84.55 | 49.12 | 8.63 | 32.97 |
+| **v3** | **33.33** | **19.59** | **4.75** | **14.58** |
+| v3 / v2 | 0.39 | 0.40 | 0.55 | **0.44** |
+
+The gain outside the training sources (0.44×) is as large as on the original held-out (0.50× on base8, 0.47× on all16), so it is not only source-specific adaptation. Data: [`artifacts/eval_ood_v2_v3.json`](artifacts/eval_ood_v2_v3.json), [`artifacts/ood/`](artifacts/ood/ood_meta.json).
+
+### 8.5 Instruct sanity (5 prompts outside the battery, greedy, Q4_K_M)
+
+[`scripts/instruct_sanity.py`](scripts/instruct_sanity.py), each prompt in `-rea off`, in the default reasoning mode and (extra) in `-rea on` with a 512-token cap. **4/5 correct**, all answers concise (≤ 22 words), **no `<think>` block in any of the 3 modes** (0 opened, 0 unterminated), so the OpenR1 training did not turn plain chat prompts into endless monologues. Correct: ES planets (8), strict JSON (`{"city": "Rome", "country": "Italy"}`, no fence), `is_even` (valid Python), eggs (2). **Wrong: "Who wrote Don Quixote?" → "William Quixote"** (a factual hallucination; Cervantes expected). With `-rea on` the outputs are identical to the other modes, so reasoning may be handled outside the printed stream by this llama.cpp build: "no think monologue" is verified for these prompts, not for long reasoning tasks. Data: [`artifacts/instruct_sanity_v3_q4km.json`](artifacts/instruct_sanity_v3_q4km.json), [`…_rea_on.json`](artifacts/instruct_sanity_v3_q4km_rea_on.json).
+
+### 8.6 Reservations (read before trusting the numbers)
+
+1. **`<think>` PPL below the teacher's (2.18 vs 4.64, ratio 0.47).** A pruned model should not beat the 35B at modelling the same text. The most likely explanation is adaptation to the OpenR1 distribution and its chat template (the template header and reasoning boilerplate are identical in every training document and in the held-out `<think>` chunks, and the corpus is 20 % OpenR1). It is not evidence of better reasoning, and the gate's base8 ≤ 17.30 is met largely because of `<think>` and code.
+2. **The 16 gate chunks share source distributions with the training corpus.** They are de-duplicated (no copied passages) but come from the same kinds of source (Wikipedia-like text, OpenR1 traces, code). §8.4 is the independent check, and it agrees in direction and size; it is still a small split (24 chunks) with no teacher reference.
+3. **Residual weaknesses:** English is still 2.9–3.2× the teacher on held-out text, factual recall is shaky (Cervantes), and no standard benchmark was run, so none is claimed.
+
+### 8.7 State, reproduction and what was kept
+
+- **Attempt 1 failed in 154 s (≈ 0.15 EUR):** with the `kernels` package installed, `transformers` kernelizes on `model.train()` and tries to download Hub kernels, which `HF_HUB_OFFLINE=1` blocked. Fixed by `USE_HUB_KERNELS=NO` (the pip `fla` is still used) with a regression test.
+- **Kept:** `out/Qwen4-9B-v3-BF16` (16.79 GiB) and `out/gguf/Qwen4-9B-v3-Q4_K_M.gguf`; v1, v2 (BF16 and Q4_K_M) untouched; the trained state (`infra/scaleway-train/results/healn1/heal/heal_state_last.safetensors`, 1.42 GB, SHA-256 `d2f1f613…`) and the step-100 copy; run logs in [`artifacts/healing_n1_run1/`](artifacts/healing_n1_run1/final.json).
+- **Scaleway closed:** compute destroyed with 0 servers / 0 volumes / 0 IPs verified by API, then bucket, project and IAM purged; no leftover `aiinfra-*` project or application.
+- **Reproduce (CPU, 0 EUR):** `scripts/merge_heal_n1.py --state <heal_state_last.safetensors> --out out/Qwen4-9B-v3-BF16`, `scripts/eval_heal_v3.py`, `scripts/quantize_v2.py --src out/Qwen4-9B-v3-BF16 --tag v3`, `scripts/battery_v2.py`, `scripts/build_ood_split.py` + `scripts/eval_ood.py`, `scripts/instruct_sanity.py`. Training: [`train/`](train/heal_lib.py) + `infra/scaleway-train/run.ps1` (tests in [`tests/test_heal_n1.py`](../tests/test_heal_n1.py)).
 
 Model card: [`MODEL_CARD_HF.md`](MODEL_CARD_HF.md). Plan: [`qwen4-9B-plan.md`](qwen4-9B-plan.md).

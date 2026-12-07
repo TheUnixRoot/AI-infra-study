@@ -1,0 +1,23 @@
+{
+ "tag": "v3",
+ "src": "Qwen4-9B-v3-BF16",
+ "ok": true,
+ "q8_gib": 8.932,
+ "norm_gate": {
+  "status": "PASS",
+  "norms_checked": 154,
+  "norms_expected": 154,
+  "hard_fails": [],
+  "delta_plus1_range": [
+   0.9999998807907104,
+   1.0000001192092896
+  ],
+  "delta_zero_range": [
+   0.0,
+   0.0
+  ]
+ },
+ "q4_gib": 5.232,
+ "q4_file": "Qwen4-9B-v3-Q4_K_M.gguf",
+ "seconds": 2117
+}

@@ -1,0 +1,8 @@
+{"step": 25, "kind": "light", "base8": 13.38, "en": 49.275, "es": 24.102, "code": 8.892, "think": 3.035, "en_all10": 49.275, "loss_ema": 2.1717}
+{"step": 50, "kind": "light", "base8": 11.454, "en": 40.97, "es": 21.011, "code": 8.019, "think": 2.493, "en_all10": 40.97, "loss_ema": 1.89875}
+{"step": 75, "kind": "light", "base8": 10.992, "en": 40.386, "es": 19.762, "code": 7.861, "think": 2.327, "en_all10": 40.386, "loss_ema": 1.87456}
+{"step": 100, "kind": "full", "base8": 10.787, "all16": 17.001, "en": 39.626, "es": 18.898, "code": 7.828, "think": 2.309, "en_extra": 26.796, "en_all10": 28.977, "loss_ema": 1.81751}
+{"step": 125, "kind": "light", "base8": 10.655, "en": 38.921, "es": 19.164, "code": 7.691, "think": 2.247, "en_all10": 38.921, "loss_ema": 1.81574}
+{"step": 150, "kind": "light", "base8": 10.504, "en": 38.252, "es": 19.054, "code": 7.546, "think": 2.214, "en_all10": 38.252, "loss_ema": 1.86306}
+{"step": 175, "kind": "light", "base8": 10.396, "en": 37.74, "es": 18.64, "code": 7.52, "think": 2.208, "en_all10": 37.74, "loss_ema": 1.87141}
+{"step": 200, "kind": "full", "base8": 10.321, "all16": 16.154, "en": 37.478, "es": 18.486, "code": 7.507, "think": 2.182, "en_extra": 25.284, "en_all10": 27.355, "loss_ema": 1.83532}
