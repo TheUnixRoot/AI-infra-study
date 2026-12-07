@@ -82,6 +82,24 @@ def worst_case(tanda: str, cap: float, steps: list) -> dict:
     return {"max_minutes": mm, "worst_case_eur": round(worst, 4)}
 
 
+def stop_policy(tanda: str, steps: list) -> None:
+    """Leccion de la Tanda 1: una regla `success` por defecto corto la corrida en el paso 300/427. Toda corrida PHASE=train debe fijar de forma
+    EXPLICITA las reglas que pueden pararla antes de completar el schedule (success y abort_step)."""
+    t = (HERE / "tandas" / f"{tanda}.tfvars").read_text(encoding="utf-8")
+    m = re.search(r'^\s*train_command\s*=\s*"(.*)"', t, re.M)
+    cmd = m.group(1) if m else ""
+    if "PHASE=train" not in cmd:
+        steps.append({"step": "politica de parada", "ok": True, "note": "no es PHASE=train"})
+        print("[OK ] politica de parada: no aplica (no es PHASE=train)", flush=True)
+        return
+    need = [f for f in ("--success-kl-ratio", "--abort-step") if f not in cmd]
+    ok = not need
+    steps.append({"step": "politica de parada explicita", "ok": ok, "missing": need})
+    print(f"[{'OK ' if ok else 'FALLO'}] politica de parada explicita (success, abort_step)" + ("" if ok else f" -> falta {need}"), flush=True)
+    if not ok:
+        raise SystemExit("PREFLIGHT FALLIDO: la corrida puede pararse antes de completar el schedule por una regla por defecto. Fija " + ", ".join(need) + " en EXTRA_ARGS.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tanda", default="klqat2b_t0")
@@ -107,6 +125,7 @@ def main() -> int:
     for p in (HERE / "bundle_klqat").rglob("__pycache__"):
         import shutil
         shutil.rmtree(p, ignore_errors=True)
+    stop_policy(a.tanda, steps)
     wc = worst_case(a.tanda, a.cap_eur, steps)
     bm = (HERE / "bundle_klqat" / "bundle_manifest.json").read_bytes()
     out = {"tanda": a.tanda, "bundle_manifest_sha256": hashlib.sha256(bm).hexdigest(), "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "steps": steps, **wc,

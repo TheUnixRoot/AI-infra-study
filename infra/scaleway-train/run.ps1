@@ -270,7 +270,7 @@ if ($Fetch) {
     aws s3 sync $src $dest --endpoint-url $ep --only-show-errors
   } else {
     # Todo menos los estados entrenados (cada .safetensors pesa ~1,4 GB): con la red local a ~5,8 MB/s no se bajan dos.
-    aws s3 sync $src $dest --endpoint-url $ep --exclude "*.safetensors" --exclude "*.pt" --only-show-errors
+    aws s3 sync $src $dest --endpoint-url $ep --exclude "*.safetensors" --exclude "*.pt" --exclude "*.ptstate" --only-show-errors
     # Solo el estado que se exporta (final.json -> "export"); sin final.json (tope duro, aborto) el mejor y, si no, el ultimo.
     $want = $null
     if (Test-Path "$dest\$OutSub\final.json") { $want = Get-ExportFile (Get-Content "$dest\$OutSub\final.json" -Raw | ConvertFrom-Json) }

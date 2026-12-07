@@ -4,7 +4,7 @@
 # Entradas subidas por `run.ps1 -Job klqat -Stage`: /opt/train/in/model/qwen35_2b_n3a1_stage/{T.gguf,S_rot.gguf,tokenizer.json,parity_report.json} y /opt/train/in/data.
 #   PHASE=gate  -> Tanda 0: gate0 (con paridad fla-vs-torch en GPU) + sonda de entrenamiento de PROBE_STEPS pasos (mide tok/s y VRAM reales; no entrena de verdad).
 #   PHASE=train -> Tanda 1: UNA sola corrida (sin --resume-from) de STEPS pasos con el cosine completo; sin resume.pt periodico.
-# Variables (las fija train_command en el tfvars): PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS.
+# Variables (las fija train_command en el tfvars): PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS, KEEP_LATENT (1 = conservar el estado latente en el bucket).
 set -uo pipefail
 cd "$(dirname "$0")"
 PHASE="${PHASE:-gate}"
@@ -56,7 +56,13 @@ else
   python klqat_train.py train "${COMMON[@]}" --with-gate0 --eval-every 25 --full-eval-every 100 ${EXTRA_ARGS:-}
 fi
 RC=$?
-rm -f "$OUT/resume.pt"      # ~9 GB: no se sube (la corrida es de una sola pieza)
+if [ "${KEEP_LATENT:-0}" = "1" ] && [ -f "$OUT/resume.pt" ]; then
+  # Estado latente fp32 + escalas (sin Adam, --resume-lite, ~9 GB): se renombra para que NO case con el filtro "*.pt" de la subida y quede en el bucket.
+  # Permite una continuacion exacta de los latentes en otra tanda (el pack solo guarda niveles ternarios). -Fetch NO lo baja salvo -All.
+  mv "$OUT/resume.pt" "$OUT/latent_state_lite.ptstate"
+else
+  rm -f "$OUT/resume.pt"      # ~9 GB: no se sube
+fi
 echo "[run] klqat_train rc=${RC} | uptime=$(cut -d. -f1 /proc/uptime)s | $(date -u +%FT%TZ)"
 ls -la "$OUT" | head -30
 exit $RC

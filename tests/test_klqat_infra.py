@@ -267,5 +267,37 @@ class TestKlqatT1Calibration(unittest.TestCase):
             self.assertEqual(m["boot_min_to_inputs"], 6.0)
 
 
+class TestStopPolicyPreflight(unittest.TestCase):
+    """Leccion de la Tanda 1 (paro en el paso 300/427 por `success`): el preflight exige una politica de parada EXPLICITA en toda corrida PHASE=train."""
+
+    def setUp(self):
+        sys.path.insert(0, str(INFRA))
+        import preflight_paid_run as P
+        self.P = P
+
+    def test_tanda1_without_explicit_policy_is_rejected(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.P.stop_policy("klqat2b_t1", [])
+        self.assertIn("success-kl-ratio", str(cm.exception))
+
+    def test_tanda2_with_explicit_policy_passes_and_the_probe_does_not_apply(self):
+        steps = []
+        self.P.stop_policy("klqat2b_t2", steps)
+        self.P.stop_policy("klqat2b_t0", steps)                         # PHASE=gate: no aplica
+        self.assertTrue(all(s["ok"] for s in steps))
+        t2 = (INFRA / "tandas" / "klqat2b_t2.tfvars").read_text()
+        self.assertIn("--success-kl-ratio 0", t2)
+        self.assertIn("--abort-step 1000000", t2)
+        self.assertIn("STEPS=427", t2)
+        self.assertIn("KEEP_LATENT=1", t2)
+
+    def test_runner_keeps_the_latent_state_only_when_asked_and_fetch_does_not_download_it(self):
+        sh = (INFRA / "klqat" / "run_klqat.sh").read_text()
+        self.assertIn("latent_state_lite.ptstate", sh)
+        self.assertIn('KEEP_LATENT:-0', sh)
+        ps = (INFRA / "run.ps1").read_text()
+        self.assertIn('--exclude "*.ptstate"', ps)
+
+
 if __name__ == "__main__":
     unittest.main()

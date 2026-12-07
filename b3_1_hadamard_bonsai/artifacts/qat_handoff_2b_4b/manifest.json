@@ -126,8 +126,8 @@
   },
   {
    "path": "verify_offline_report.json",
-   "bytes": 5522,
-   "sha256": "ce0b4d71e0b8cc3d8e38ade5561842f03f785f0ee8a680de10f62b7243b71aee"
+   "bytes": 5518,
+   "sha256": "baa6d0c9a3b0e065b06f37f66ff6435b73fdc24d94afa179d3991e2910b5c26e"
   }
  ]
 }
