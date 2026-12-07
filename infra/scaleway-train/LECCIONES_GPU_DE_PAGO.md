@@ -59,16 +59,19 @@ Lecciones nuevas:
 
 ## Estado de entrenamiento: se guarda SIEMPRE (por defecto) y no se pierde por accidente
 
-Motivo: la Tanda 1 no guardó su estado interno y continuar costó repetir 300 pasos (~4 €). Desde ahora `run_klqat.sh` guarda el estado de entrenamiento en el bucket al terminar:
+Motivo: la Tanda 1 no guardó su estado interno y continuar costó repetir 300 pasos (~4 €). Desde ahora `run_klqat.sh` guarda el estado de entrenamiento en el bucket al terminar (**por defecto `full`, con Adam**; el usuario lo prefiere y acepta purgar el bucket entero cuando todo esté validado):
 
 | `KEEP_STATE` | Qué guarda | Tamaño (2B / 4B, estimado) | Continuación |
 | :-- | :-- | :-: | :-- |
-| `lite` (**por defecto**) | latentes fp32 + escalas, sin Adam | ≈ 8,9 / 18 GiB | con calentamiento corto (Adam se reinicia) |
-| `full` | además momentos de Adam | ≈ 26,7 / 54 GiB | exacta, bit a bit |
+| `lite` | latentes fp32 + escalas, sin Adam | ≈ 8,9 / 18 GiB | con calentamiento corto (Adam se reinicia) |
+| `full` (**por defecto desde 2026-12-07, decision del usuario**) | además momentos de Adam | ≈ 26,7 / 54 GiB | exacta, bit a bit |
 | `none` | nada (la sonda de la Tanda 0 usa este por defecto) | 0 | solo desde el pack (niveles ternarios), débil |
 
 - Queda como `out/<tanda>/klqat/state_<modo>_step<N>.ptstate` **dentro del bucket**: no se baja a casa (`-Fetch` lo excluye; `-Fetch -All` sí) y cuesta céntimos al mes (tarifa a verificar). Guardarlo tarda ~1-2 min en la instancia.
 - **Salvaguardas (probadas):** `-ClearOut` y `-Destroy -PurgeBucket` se niegan a borrarlo si no está promovido a `input/resume/` (o con `-Force`).
 - **Continuar en otra tanda:** `run.ps1 -Job klqat -PromoteState -Tanda <t>` copia el de mayor paso a `input/resume/resume.pt` *dentro del bucket* (sin transferencia local); después `USE_RESUME=1` en el `train_command` y el entrenador usa `--resume-from`. El preflight comprueba que `disk_gb` cabe el estado.
 - Los scripts fuente ya están actualizados; el bundle de una corrida en curso no se toca. La próxima corrida lo recoge al ejecutar `preflight_paid_run.py` (que reconstruye el bundle).
+- **Coste de `full`:** ≈ 27 GiB que escribir y subir al final (unos minutos de instancia, ≈ +0,3 €) y unos 27 GiB en el bucket hasta la purga. `disk_gb` ≥ 87 (el preflight lo exige).
+- **La Tanda 2 en curso** se lanzó con el bundle anterior (`KEEP_LATENT=1` = `lite`): dejará un `state_lite`/`latent_state_lite.ptstate`; el defecto `full` rige desde la siguiente corrida.
+- **Purga final:** cuando todo esté validado, `run.ps1 -Job klqat -Destroy -PurgeBucket -Force -Tanda <t>` borra bucket, proyecto y estado (el `-Force` es la confirmación explícita de perderlo).
 

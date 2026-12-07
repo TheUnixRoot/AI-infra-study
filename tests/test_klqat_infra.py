@@ -358,7 +358,7 @@ class TestStopPolicyPreflight(unittest.TestCase):
 
     def test_runner_saves_the_state_by_default_and_fetch_does_not_download_it(self):
         sh = (INFRA / "klqat" / "run_klqat.sh").read_text()
-        self.assertIn("KEEP_STATE:-lite", sh)                               # por defecto se guarda (lite)
+        self.assertIn("KEEP_STATE:-full", sh)                               # por defecto se guarda el estado FULL (con Adam)
         self.assertIn('state_${STATE}_step${N}.ptstate', sh)
         self.assertIn("lite|full|none", sh)
         self.assertIn("USE_RESUME", sh)
@@ -377,7 +377,7 @@ class TestStopPolicyPreflight(unittest.TestCase):
 
     def test_preflight_checks_disk_for_the_state(self):
         steps = []
-        self.P.disk_check("klqat2b_t2", steps)                              # disk_gb 150 >= 60 + 9
+        self.P.disk_check("klqat2b_t2", steps)                              # KEEP_LATENT=1 (lite): disk_gb 150 >= 60 + 9
         self.P.disk_check("klqat2b_t0", steps)                              # sonda: no aplica
         self.assertTrue(all(s["ok"] for s in steps))
 

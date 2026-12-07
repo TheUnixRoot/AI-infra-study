@@ -5,7 +5,7 @@
 #   PHASE=gate  -> Tanda 0: gate0 (con paridad fla-vs-torch en GPU) + sonda de entrenamiento de PROBE_STEPS pasos (mide tok/s y VRAM reales; no entrena de verdad).
 #   PHASE=train -> Tanda 1: UNA sola corrida (sin --resume-from) de STEPS pasos con el cosine completo; sin resume.pt periodico.
 # Variables (las fija train_command en el tfvars): PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS.
-#   KEEP_STATE=lite|full|none (defecto lite): estado de entrenamiento que se CONSERVA en el bucket (out/<tanda>/klqat/state_<modo>_step<N>.ptstate, sin descargarlo a casa).
+#   KEEP_STATE=lite|full|none (defecto FULL, decision del usuario 2026-12-07): estado de entrenamiento que se CONSERVA en el bucket (out/<tanda>/klqat/state_<modo>_step<N>.ptstate, sin descargarlo a casa).
 #       lite = latentes fp32 + escalas, sin Adam (~9 GiB en 2B); full = con Adam (~27 GiB en 2B, continuacion exacta); none = no guardar.
 #       (KEEP_LATENT=1 se sigue aceptando = lite; KEEP_LATENT=0 = none.) Promover para continuar: run.ps1 -PromoteState; luego USE_RESUME=1.
 #   USE_RESUME=1: si existe /opt/train/in/resume/resume.pt (input/resume/ del bucket) el entrenador continua con --resume-from.
@@ -54,7 +54,7 @@ python klqat_train.py estimate --size 2b > "$OUT/estimate_2b.json" 2>"$OUT/estim
 COMMON=(--teacher-gguf "$MODEL/T.gguf" --student-gguf "$MODEL/S_rot.gguf" --data "$DATA" --out "$OUT" --device cuda --dtype bf16 --gdn-backend fla
         --require-gpu --require-fla --rows "${ROWS:-32}" --micro-rows "${MICRO_ROWS:-4}" --steps "${STEPS:-400}" --max-minutes "$WINDOW"
         --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000)
-STATE="${KEEP_STATE:-lite}"; [ "$PHASE" = "gate" ] && STATE="${KEEP_STATE:-none}"      # la sonda de la Tanda 0 no guarda estado salvo que se pida
+STATE="${KEEP_STATE:-full}"; [ "$PHASE" = "gate" ] && STATE="${KEEP_STATE:-none}"      # la sonda de la Tanda 0 no guarda estado salvo que se pida
 [ "${KEEP_LATENT:-}" = "1" ] && STATE=lite; [ "${KEEP_LATENT:-}" = "0" ] && STATE=none
 case "$STATE" in lite|full|none) ;; *) echo "[run] FALLO: KEEP_STATE=$STATE no es lite|full|none"; exit 1;; esac
 [ "$STATE" != "full" ] && COMMON+=(--resume-lite)      # lite y none: sin estado del optimizador (lo que se guarde sale ~3x mas pequeno)

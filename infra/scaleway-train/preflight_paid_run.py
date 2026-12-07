@@ -109,7 +109,13 @@ def disk_check(tanda: str, steps: list) -> None:
     if "PHASE=train" not in cmd:
         steps.append({"step": "disco para el estado", "ok": True, "note": "no es PHASE=train"})
         return
-    need = 60 + (27 if "KEEP_STATE=full" in cmd else 9)      # imagen ~10 + GGUF 7,2 + DATA + packs 3,7 + holgura + estado
+    if "KEEP_STATE=none" in cmd or "KEEP_LATENT=0" in cmd:
+        state_gb = 0
+    elif "KEEP_STATE=lite" in cmd or "KEEP_LATENT=1" in cmd:
+        state_gb = 9
+    else:
+        state_gb = 27                                           # defecto: full (con Adam)
+    need = 60 + state_gb      # imagen ~10 + GGUF 7,2 + DATA + packs 3,7 + holgura + estado
     ok = disk >= need
     steps.append({"step": "disco para el estado", "ok": ok, "disk_gb": disk, "needed_gb": need})
     print(f"[{'OK ' if ok else 'FALLO'}] disco {disk} GB >= {need} GB necesarios (incluye el estado de entrenamiento)", flush=True)
