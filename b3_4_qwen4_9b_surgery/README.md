@@ -303,4 +303,8 @@ The gain outside the training sources (0.44×) is as large as on the original he
 - **Scaleway closed:** compute destroyed with 0 servers / 0 volumes / 0 IPs verified by API, then bucket, project and IAM purged; no leftover `aiinfra-*` project or application.
 - **Reproduce (CPU, 0 EUR):** `scripts/merge_heal_n1.py --state <heal_state_last.safetensors> --out out/Qwen4-9B-v3-BF16`, `scripts/eval_heal_v3.py`, `scripts/quantize_v2.py --src out/Qwen4-9B-v3-BF16 --tag v3`, `scripts/battery_v2.py`, `scripts/build_ood_split.py` + `scripts/eval_ood.py`, `scripts/instruct_sanity.py`. Training: [`train/`](train/heal_lib.py) + `infra/scaleway-train/run.ps1` (tests in [`tests/test_heal_n1.py`](../tests/test_heal_n1.py)).
 
+### 8.8 Publicación en Hugging Face (hecha)
+
+Un único repo, [`Theunixroot/Qwen4-9B-A3B`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B): `main` = v3 (BF16 + `Q4_K_M`, commit `b73c683`, tag `v3-healed`) y el tag [`v2-zero-train`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B/tree/v2-zero-train) = v2 (commit `6e96068`). Tarjetas en [`hf_cards/`](hf_cards/), script [`scripts/publish_hf.py`](scripts/publish_hf.py) (`--step 1|2`, `--verify`; el token solo se lee del entorno). Verificado por la API: SHA-256 LFS / blob id de cada fichero igual al local, 5 shards v3 sin residuos v2, GGUF solo en `main`. Subida: 6,1 min (paso 1) + 45,6 min (paso 2). El repo se creó con la grafía `Theunixroot` (el token no podía crear `TheUnixRoot`; las URLs no distinguen mayúsculas).
+
 Model card: [`MODEL_CARD_HF.md`](MODEL_CARD_HF.md). Plan: [`qwen4-9B-plan.md`](qwen4-9B-plan.md).
