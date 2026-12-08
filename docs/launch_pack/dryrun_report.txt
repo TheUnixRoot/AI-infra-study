@@ -1,0 +1,133 @@
+== modo: DRY-RUN (no se escribe nada en Hugging Face)
+
+== 1) comprobacion de cifras contra INFORME_RESULTADOS.md y los JSON archivados
+   33/33 cifras encontradas literalmente en el informe
+
+== 2) Collection
+   titulo : Edge & MoE Compression Lab — GTX 1050 & Low-Budget H100 (55 car.)
+   descr. : Compressing LLMs on a 2 GB GTX 1050 plus short H100 bursts: mixed PTQ, ternary KL-QAT, MoE expert pruning. Code and raw numbers on GitHub. (138 car.)
+   estado : no existe (se crearia)
+   item   : Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF  --  Mixed-precision 2-bit PTQ of Qwen3.5-4B that fits entirely in 2 GB of VRAM (plain and native-MTP files).
+   item   : Theunixroot/Qwen4-9B-A3B  --  Qwen4-35B-A3B pruned from 256 to 48 experts per layer and healed on one H100 (about 4.6 EUR). Pruned and fine-tuned, not a quantization.
+   item   : Theunixroot/Qwen3.5-2B-KLQAT-PQ2_0  --  Qwen3.5-2B as ternary PQ2_0 (493 MiB) via Hadamard rotation, GPTQ init and KL-QAT. Tags: ptq-n3a1 (untrained) and klqat-427 (trained).
+
+== 3) cabeceras de los README (diff unificado de lo que cambiaria en `main`)
+
+--- Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF: +19 / -0 lineas
+--- a/Qwen3.5-4B-Exp007-GTX1050-GGUF/README.md
++++ b/Qwen3.5-4B-Exp007-GTX1050-GGUF/README.md
+@@ -31,4 +31,23 @@
+ 
+ # Qwen3.5-4B Exp 007 (Hardware-in-the-Loop Mixed PTQ for 2 GB Pascal VRAM, Standard + Native MTP)
++
++<!-- showcase:start -->
++> **Part of the [Edge & MoE Compression Lab collection]({{HF_COLLECTION_URL}})** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
++
++**Measured on a GTX 1050 2 GB (Pascal `sm_61`), `-ngl 99 -c 2048 -fa on`, KV `f16`. Reference: BF16. `dev` split; same harness for the three rows.**
++
++| Model | File (MiB) | PPL dev | KLD dev | Same top-1 | `tg128` tok/s | Peak VRAM | Cost |
++| :-- | --: | --: | --: | --: | --: | --: | :-- |
++| Uniform `IQ2_XXS` + `Q3_K` embedding (baseline) | 1310.83 | — | 0.6493 | 65.52 % | 18.76 | 1752 MiB | — |
++| **Exp 007, mixed PTQ (this repo)** | 1447.70 | **15.7895** | **0.4382** (-32.5 %) | 69.64 % | 18.58 | 1860 MiB | 0 EUR GPU; 0.99 EUR of LLM API for the search loop |
++| `Ternary-Bonsai-2-4B` (PrismML, for reference) | **1215.59** | 20.0573 | 0.4697 | **70.16 %** | **32.10** | 1897 MiB | n/a |
++
++Lower perplexity and KLD than `Ternary-Bonsai-2-4B` on `dev`, but it is **larger and about 1.7x slower** at decode. The MTP file (1491.35 MiB) peaks at 1938-1946 MiB at `-c 2048` on this card.
++
++```bash
++llama-server -m Qwen3.5-4B-Exp007-IQ2_XXS-mix.gguf -ngl 99 -c 2048 -ctk f16 -ctv f16 -fa on --jinja --reasoning off
++```
++<!-- showcase:end -->
++
+ 
+ Hardware-constrained mixed-precision GGUF quantizations of **`Qwen/Qwen3.5-4B`** engineered and verified directly against a real **2 GB NVIDIA GeForce GTX 1050 (`sm_61`, Pascal GP107, 112 GB/s GDDR5)** under Windows WDDM + CUDA 12.6 (`llama.cpp` Docker), keeping **all layers on GPU (`-ngl 99`)** at **`-c 2048`** with **`f16` KV cache** inside a strict `< 2 GB` VRAM envelope.
+
+--- Theunixroot/Qwen4-9B-A3B: +23 / -0 lineas
+--- a/Qwen4-9B-A3B/README.md
++++ b/Qwen4-9B-A3B/README.md
+@@ -2,4 +2,5 @@
+ license: apache-2.0
+ base_model: Qwen/Qwen4-35B-A3B
++base_model_relation: finetune
+ library_name: transformers
+ pipeline_tag: text-generation
+@@ -24,4 +25,26 @@
+ 
+ # Qwen4-9B-A3B (v3, healed)
++
++<!-- showcase:start -->
++> **Part of the [Edge & MoE Compression Lab collection]({{HF_COLLECTION_URL}})** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
++
++**Same fp32 layer-by-layer harness for every column; 16 held-out chunks x 256 tokens (8 base + 8 extra EN). `Q4_K_M` battery: 12 greedy prompts.**
++
++| | Teacher `Qwen4-35B-A3B` | v2 (pruned, zero-training) | **v3 healed (this repo)** |
++| :-- | --: | --: | --: |
++| Experts per layer | 256 | 48 | 48 |
++| PPL, base 8 chunks | 6.92 | 20.77 (3.0x) | **10.30 (1.49x)** |
++| PPL, all 16 chunks | 7.45 | 34.15 | **16.13 (2.17x)** |
++| `Q4_K_M` battery: correct / loops | n/a | 6/12 / 4 | **10/12 / 0** |
++| Size | n/a | n/a | BF16 16.8 GiB · `Q4_K_M` 5.2 GiB |
++| Training cost | n/a | 0 | ≈ 4.6 EUR (1x H100, 84 min, 13.1 M tokens) |
++
++No standard benchmark (MMLU, GSM8K, HumanEval...) was run. English is the weakest domain (3.15x the teacher's PPL on the extra EN chunks). VRAM/RAM and `tok/s` were **not** measured. Needs a `llama.cpp` with the `qwen4exp` architecture (tested with ggml-org/llama.cpp `fda623a`).
++
++```bash
++./llama-cli -m Qwen4-9B-v3-Q4_K_M.gguf -rea off --temp 0 -n 128 -p "Return only a JSON object with keys city and country for Rome."
++```
++<!-- showcase:end -->
++
+ 
+ A compact **Mixture-of-Experts with 9.0B total parameters and ~3B active per token** (48 routed experts per layer, top-8 routing, 40 layers), derived from [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) by structural expert pruning followed by a short healing fine-tune. All credit for the base model goes to the Qwen team; the Apache 2.0 license of the base model is kept.
+
+--- Theunixroot/Qwen3.5-2B-KLQAT-PQ2_0: +20 / -0 lineas
+--- a/Qwen3.5-2B-KLQAT-PQ2_0/README.md
++++ b/Qwen3.5-2B-KLQAT-PQ2_0/README.md
+@@ -17,4 +17,24 @@
+ 
+ # Qwen3.5-2B · ternary `PQ2_0` (Hadamard-512 + GPTQ + KL-QAT)
++
++<!-- showcase:start -->
++> **Part of the [Edge & MoE Compression Lab collection]({{HF_COLLECTION_URL}})** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
++
++**Measured on WikiText-2 test, 32 chunks x 512 tokens, reference = F16 Qwen3.5-2B (PPL 10.65); GTX 1050 2 GB, GPU in P0. The three models are `PQ2_0`, 493.3 MiB.**
++
++| Model | PPL | KLD (mean) | Same top-1 | `tg128` tok/s | Training cost |
++| :-- | --: | --: | --: | --: | :-- |
++| Untrained ternary (tag `ptq-n3a1`) | 40.59 | 1.294 | 50.9 % | 59.9 | 0 |
++| **KL-QAT, 427 steps (`main`, tag `klqat-427`)** | **23.23** | **0.783** | **61.3 %** | 59.8 | ≈ 5.5 EUR (1x H100, 6,716 s, rate x time) |
++| `Ternary-Bonsai-2-2B` (PrismML, for reference) | 20.11 | 0.521 | 66.8 % | 59.7 | n/a |
++
++It does **not** reach `Ternary-Bonsai-2-2B`; the PPL error at 32 chunks is about +-0.8. Only WikiText-2 PPL/KLD and a 10-prompt smoke test were measured (no GSM8K/IFEval/MMLU).
++
++```bash
++# `PQ2_0` needs the PrismML llama.cpp fork (measured with commit 43f31f4) or our fork; see "How to run" below
++llama-cli -m Qwen3.5-2B-N3A1-KLQAT-PQ2_0.gguf -ngl 99 -fa on -c 2048 --temp 0 -n 128 -p "Explain a KV cache in two sentences."
++```
++<!-- showcase:end -->
++
+ 
+ **Revisions of this repository**
+
+== 4) hilos de Community (se abririan si no existe ya uno con el mismo titulo)
+
+[Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF] Report your tok/s, peak VRAM and GPU here  (nuevo)
+Hi! These GGUFs were tuned and measured on one GTX 1050 (2 GB, Pascal). I would like to know how they behave on other low-memory GPUs and on CPUs.
+
+If you try them, a short reply with this would be very useful: GPU/CPU, llama.cpp build or commit, the exact command (-c, -ngl, KV type), prefill and decode tok/s, peak VRAM/RAM, and one prompt where it fails.
+
+Negative results are as welcome as positive ones. Scripts and raw numbers: https://github.com/TheUnixRoot/AI-infra-study
+
+[Theunixroot/Qwen4-9B-A3B] Reports welcome: speed, memory and failure cases  (nuevo)
+Hi! This is a pruned (256 -> 48 experts) and healed Qwen4-35B-A3B. Quality was measured only with perplexity and small greedy batteries, and speed and memory were not measured at all.
+
+If you run it, please share: hardware, llama.cpp commit (it needs the qwen4exp architecture), command, tok/s, peak RAM/VRAM, and any prompt where it loops or answers wrongly. Those reports are the most useful thing I can get.
+
+Code and per-step logs: https://github.com/TheUnixRoot/AI-infra-study
+
+[Theunixroot/Qwen3.5-2B-KLQAT-PQ2_0] Report your tok/s, peak VRAM/RAM and GPU/CPU here  (nuevo)
+Hi! This is a ternary (PQ2_0) Qwen3.5-2B. It runs at about 60 tok/s on a GTX 1050 2 GB, but I have no numbers from other hardware.
+
+If you try it (it needs the PrismML llama.cpp fork or ours, see the card), a short reply with GPU/CPU, build, command, tok/s, peak VRAM/RAM and a prompt where it fails would help a lot. Comparisons with Ternary-Bonsai-2-2B on your hardware are especially welcome.
+
+Code, raw JSON and the full write-up: https://github.com/TheUnixRoot/AI-infra-study
+
+== DRY-RUN terminado: no se ha escrito nada en Hugging Face. Cards revisadas en docs\launch_pack\hf_cards

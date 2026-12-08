@@ -92,3 +92,12 @@ infra/scaleway-train/preflight_ok.json
 
 # health-check snapshots (se regeneran cada 2 h)
 research_chatroom/room_state/health/
+
+# caché y borradores descargados por tools/publish_hf_showcase.py
+docs/launch_pack/.tmp_hf/
+
+# borradores de difusion externa: SOLO locales (no se publican en el repositorio)
+docs/launch_pack/reddit_localllama.md
+docs/launch_pack/linkedin_post.md
+docs/launch_pack/x_thread.md
+docs/launch_pack/cold_outreach_templates.md

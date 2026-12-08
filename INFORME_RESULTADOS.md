@@ -363,6 +363,8 @@ Mediciones reales de la preparación (`artifacts/b3_1_klqat_prep/`, detalle en [
 Fuga F16 → `PQ2_0` 0,014 PPL; round-trip del exportador sin entrenar idéntico byte a byte al `PQ2_0` de la línea base. Coste ≈ 4,0 € (Tanda 1) + ≈ 0,8 € (Tanda 0). Con **32 chunks** (±0,8 de error; los 8 primeros chunks eran más difíciles): `N3A-1` PTQ 40,59 · **KL-QAT paso 300 23,23** · Bonsai 20,11 de PPL, y KLD 1,294 · 0,786 · 0,521: el hueco con Bonsai es real (+3,1 PPL, +15 %). No se ha corrido ningún benchmark estándar. Detalle y reservas en [`b3_1_hadamard_bonsai/README.md` §4.5](b3_1_hadamard_bonsai/README.md).
 
 
+**Referencia F16 del 2B a 32 chunks:** PPL **10,6489** (datos: [`artifacts/b3_1_klqat_prep/baseline_f16_c32.json`](artifacts/b3_1_klqat_prep/baseline_f16_c32.json)); es la referencia del KLD/SameTop de todas las filas de 32 chunks de esta sección. Con 32 chunks, `N3A-1` PTQ: PPL 40,59 · KLD 1,294 · SameTop **50,88 %** ([`eval_n3a1_ptq_c32.json`](artifacts/b3_1_klqat_prep/tanda1_h100/eval_n3a1_ptq_c32.json)).
+
 **Tanda 2 (427 pasos completos, ≈ 5,5 €, `rule: completed`, 6.716 s):** con 32 chunks de WikiText-2 el resultado es **PPL 23,2298 / KLD 0,783 / SameTop 61,26 %**, prácticamente igual al del paso 300 de la Tanda 1 (23,2306 / 0,786 / 61,10 %); los 127 pasos extra no mejoraron la métrica y el hueco con `Ternary-Bonsai-2-2B` (20,11 / 0,521 / 66,80 %) sigue abierto. Exportación de cero fuga (151 tensores, `max_abs_roundtrip_diff = 0`), `PQ2_0` de 493,3 MiB, 59,8 tok/s, duelo 0/10 vacías. Datos en `artifacts/b3_1_klqat_prep/tanda2_h100/`.
 
 ## 15. `Qwen3.5-4B N3A-1` (Fase A del programa offline, 0 €): PTQ frente a `Ternary-Bonsai-2-4B`
