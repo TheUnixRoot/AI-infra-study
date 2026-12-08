@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 
 os.environ["USE_HUB_KERNELS"] = "NO"          # lessons of the Qwen4-9B healing run: before torch/transformers
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")   # must precede `import torch` (less fragmentation near the 80 GB limit)
 os.environ.setdefault("PYTHONUTF8", "1")
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
@@ -78,11 +79,126 @@ def clip_group_norms(groups: dict, max_norm: float) -> dict[str, float]:
 DEFAULT_LR = {"scales": 1e-4, "latent": 5e-5, "embd": 5e-5, "norms": 1e-5, "ssm": 1e-5}   # starting values, NOT tuned
 
 
-def make_optimizer(groups: dict, lr: dict, device: torch.device, fused: bool | None = None) -> torch.optim.AdamW:
+OPTIMIZER_KINDS = ("adamw_torch_fused", "adamw8bit")
+ADAMW8BIT_MIN_SIZE = 4096            # bitsandbytes default `min_8bit_size`: smaller tensors keep fp32 moments
+_OOM_ERRORS = tuple(c for c in (getattr(torch, "OutOfMemoryError", None), getattr(torch.cuda, "OutOfMemoryError", None))
+                    if isinstance(c, type))
+
+
+class OptimizerUnavailable(RuntimeError):
+    """The requested optimizer backend (bitsandbytes) cannot be imported."""
+
+
+def make_optimizer(groups: dict, lr: dict, device: torch.device, fused: bool | None = None,
+                   kind: str = "adamw_torch_fused") -> torch.optim.Optimizer:
+    """kind 'adamw_torch_fused' (default, unchanged: torch.optim.AdamW, fused on CUDA) | 'adamw8bit' (bitsandbytes AdamW8bit:
+    block-wise 8-bit moments for tensors >= 4096 elements, fp32 moments for the smaller ones; `fused` is ignored)."""
+    if kind not in OPTIMIZER_KINDS:
+        raise ValueError(f"unknown optimizer kind {kind!r}; expected one of {OPTIMIZER_KINDS}")
     pgs = [{"params": [p for _, p in ps], "lr": lr[g], "base_lr": lr[g], "weight_decay": 0.0, "group": g}
            for g, ps in groups.items() if ps]
+    if kind == "adamw8bit":
+        try:                                   # lazy import: bitsandbytes is never imported unless this path is requested
+            from bitsandbytes.optim import AdamW8bit
+        except Exception as e:  # noqa: BLE001
+            raise OptimizerUnavailable("optimizer 'adamw8bit' needs bitsandbytes (pip install bitsandbytes==0.50.2), but it cannot "
+                                       f"be imported: {type(e).__name__}: {e}") from e
+        return AdamW8bit(pgs, betas=(0.9, 0.95), eps=1e-8, weight_decay=0.0, min_8bit_size=ADAMW8BIT_MIN_SIZE)
     fused = (device.type == "cuda") if fused is None else fused
     return torch.optim.AdamW(pgs, betas=(0.9, 0.95), eps=1e-8, fused=fused)
+
+
+# ------------------------------------------------------------------------------------------ memory telemetry / startup audit
+def _is_cuda(device) -> bool:
+    return str(device).startswith("cuda") and torch.cuda.is_available()
+
+
+def _reset_peak(device) -> None:
+    if _is_cuda(device):
+        torch.cuda.reset_peak_memory_stats(device)
+
+
+def _peak_gib(device) -> tuple[float | None, float | None]:
+    """(max allocated, max reserved) in GiB since the last reset; (None, None) off CUDA."""
+    if not _is_cuda(device):
+        return None, None
+    return torch.cuda.max_memory_allocated(device) / 2 ** 30, torch.cuda.max_memory_reserved(device) / 2 ** 30
+
+
+def optimizer_kind(opt) -> str:
+    if opt is None:
+        return "none"
+    if type(opt).__name__ == "AdamW8bit":
+        return "adamw8bit"
+    if isinstance(opt, torch.optim.AdamW):
+        return "adamw_torch_fused"
+    return type(opt).__name__
+
+
+def _opt_params(opt) -> list:
+    return [p for pg in opt.param_groups for p in pg["params"]]
+
+
+def _opt_has_state(opt) -> bool:
+    return any(len(s) > 0 for s in opt.state.values())
+
+
+def _param_sums(opt) -> list[float]:
+    """Cheap per-tensor checksum of the optimizer's parameters (no large temporaries)."""
+    return [float(p.detach().sum()) for p in _opt_params(opt)]
+
+
+def startup_audit(student, teacher, groups: dict, opt, kind: str | None = None) -> dict:
+    """Parameter counts, an ESTIMATED static-memory breakdown and hard consistency checks between the teacher, the student's
+    frozen/trainable parameters, `groups` and the optimizer. status == 'fail' must abort the run (EXIT_GATE)."""
+    kind = kind or optimizer_kind(opt)
+    GiB = 2 ** 30
+    s_params, t_params = list(student.parameters()), list(teacher.parameters())
+    trainable = [p for p in s_params if p.requires_grad]
+    frozen = [p for p in s_params if not p.requires_grad]
+    opt_params = _opt_params(opt)
+    opt_ids = {id(p) for p in opt_params}
+    group_ids = {id(p) for ps in groups.values() for _, p in ps}
+    teacher_ids = {id(p) for p in t_params}
+    frozen_ids = {id(p) for p in frozen}
+    failures: list[str] = []
+    n = sum(1 for p in t_params if p.requires_grad)
+    if n:
+        failures.append(f"{n} teacher parameter tensor(s) have requires_grad=True (the teacher must be frozen)")
+    n = len(opt_ids & teacher_ids)
+    if n:
+        failures.append(f"{n} teacher parameter tensor(s) are present in the optimizer")
+    n = len(opt_ids & frozen_ids)
+    if n:
+        failures.append(f"{n} frozen (non-trainable) student parameter tensor(s) are present in the optimizer")
+    n = sum(1 for p in opt_params if not p.requires_grad)
+    if n:
+        failures.append(f"{n} parameter tensor(s) in the optimizer have requires_grad=False")
+    if opt_ids != group_ids:
+        failures.append(f"optimizer params != params in groups ({len(opt_ids - group_ids)} tensor(s) only in the optimizer, "
+                        f"{len(group_ids - opt_ids)} only in groups)")
+
+    def _bytes(ps) -> int:
+        return sum(p.numel() * p.element_size() for p in ps)
+
+    n_opt = sum(p.numel() for p in opt_params)
+    if kind == "adamw8bit":
+        big = sum(p.numel() for p in opt_params if p.numel() >= ADAMW8BIT_MIN_SIZE)
+        opt_bytes = 2 * big + 8 * (n_opt - big)
+        opt_note = f"~2 B/param (two uint8 moments) for tensors >= {ADAMW8BIT_MIN_SIZE} elements, 8 B/param for the smaller ones"
+    else:
+        opt_bytes = 8 * n_opt
+        opt_note = "8 B/param (fp32 m and v)"
+    est = {"teacher_weights": _bytes(t_params) / GiB, "student_master_weights": _bytes(s_params) / GiB,
+           "gradients": _bytes(trainable) / GiB, "optimizer_state": opt_bytes / GiB}
+    est["total_static"] = sum(est.values())
+    return {"check": "startup_audit", "status": "pass" if not failures else "fail", "failures": failures,
+            "optimizer": kind, "optimizer_class": type(opt).__name__,
+            "trainable_params": sum(p.numel() for p in trainable), "frozen_params": sum(p.numel() for p in frozen),
+            "teacher_params": sum(p.numel() for p in t_params), "optimizer_params": n_opt,
+            "teacher_dtypes": sorted({str(p.dtype) for p in t_params}), "est_gib": est, "optimizer_state_assumption": opt_note,
+            "note": "ESTIMATE of static tensors only (no activations, checkpoint boundaries, logit chunks, embedding transients or "
+                    "CUDA context); the measured peaks are in gate_minute2.json and train_log.jsonl"}
 
 
 # ------------------------------------------------------------------------------------------ data rows
@@ -248,6 +364,7 @@ def micro_fwd_bwd(student: M.HybridLM, teacher: M.HybridLM, ids: torch.Tensor, a
 def train_step(student, teacher, groups, opt, rows: np.ndarray, step: int, total: int, a, device) -> dict:
     student.train()
     M.set_checkpointing(student, a.grad_ckpt)
+    _reset_peak(device)                                    # per-step peak telemetry (CUDA only)
     n = rows.shape[0]
     loss = kl = ce = 0.0
     ntok = 0
@@ -262,7 +379,9 @@ def train_step(student, teacher, groups, opt, rows: np.ndarray, step: int, total
         pg["lr"] = pg["base_lr"] * lrf
     opt.step()
     opt.zero_grad(set_to_none=True)
-    return {"loss": loss, "kl": kl, "ce": ce, "tokens": ntok, "lr_factor": lrf, "gn": gn}
+    peak_alloc, peak_reserved = _peak_gib(device)
+    return {"loss": loss, "kl": kl, "ce": ce, "tokens": ntok, "lr_factor": lrf, "gn": gn,
+            "max_mem_alloc_gib": peak_alloc, "max_mem_reserved_gib": peak_reserved}
 
 
 def save_pack(path: Path, student: M.HybridLM, meta: dict) -> None:
@@ -461,9 +580,13 @@ def gate0_tiny(work: Path, device: str, require_fla: bool, a) -> list[dict]:
     return [r for r in recs if r is not None]
 
 
-def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path) -> dict:
+def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path, opt=None, groups=None) -> dict:
     """Abort gate: one real-shape fwd+bwd must succeed (finite) and measured throughput must reach `--tok-s-floor`, all within
-    `--gate-seconds` of starting the gate. A watchdog thread kills the process (exit 3) if a step hangs."""
+    `--gate-seconds` of starting the gate. A watchdog thread kills the process (exit 3) if a step hangs.
+    With `opt` (and no optimizer state yet) the gate runs step 1 (fwd+bwd) -> opt.step() with lr forced to 0 -> step 2 (fwd+bwd) with
+    the optimizer state RESIDENT, then discards that state (weights unchanged, the real run starts from zero moments). If `opt`
+    already has state (resume) it only runs the fwd+bwd passes. An OOM becomes status 'fail' (never a crash). The record is also
+    written to `out_path`."""
     t0 = time.time()
 
     def _kill():
@@ -473,20 +596,45 @@ def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path
     timer = threading.Timer(a.gate_seconds + 30, _kill)
     timer.daemon = True
     timer.start()
-    rec: dict = {"check": "minute2", "floor_tok_s": a.tok_s_floor, "status": "pass"}
+    rec: dict = {"check": "minute2", "floor_tok_s": a.tok_s_floor, "status": "pass", "optimizer": optimizer_kind(opt),
+                 "optimizer_state_resident": False, "peak_allocated_gib": None, "peak_reserved_gib": None}
+    phase, stepped, saved_lr, sums0 = "step1", False, None, None
     try:
         student.train()
         M.set_checkpointing(student, a.grad_ckpt)
         ids = torch.from_numpy(ids_np[:a.micro_rows]).long().to(device)
         sync = torch.cuda.synchronize if str(device).startswith("cuda") else (lambda: None)
+        do_step = opt is not None and not _opt_has_state(opt)      # fresh optimizer: the gate materialises its state with lr = 0
+        if do_step:
+            sums0 = _param_sums(opt)
+        _reset_peak(device)                                        # the measured section starts here
         loss, *_ = micro_fwd_bwd(student, teacher, ids, a)         # warm-up (triton autotune / allocator)
         sync()
         if not math.isfinite(loss):
             raise RuntimeError("non-finite loss in the first forward/backward")
+        if do_step:
+            phase = "optimizer_step"
+            if groups is not None:                                 # same transients as a real step (per-group clipping)
+                finite = all(math.isfinite(v) for v in clip_group_norms(groups, a.clip).values())
+            else:
+                finite = all(bool(torch.isfinite(p.grad).all()) for p in _opt_params(opt) if p.grad is not None)
+            if not finite:
+                raise RuntimeError("non-finite gradient in step 1 (optimizer.step() skipped, weights untouched)")
+            saved_lr = [pg["lr"] for pg in opt.param_groups]
+            for pg in opt.param_groups:
+                pg["lr"] = 0.0
+            stepped = True
+            opt.step()                                             # lr = 0: weights unchanged, m/v state materialised
+            sync()
+            for pg, v in zip(opt.param_groups, saved_lr):
+                pg["lr"] = v
+            saved_lr = None
         for p in student.parameters():
             p.grad = None
+        phase = "step2"
+        rec["optimizer_state_resident"] = bool(opt is not None and _opt_has_state(opt))
         t1, tok = time.time(), 0
-        for _ in range(a.gate_micro_steps):
+        for _ in range(a.gate_micro_steps if opt is None else max(1, a.gate_micro_steps)):
             _, _, _, nt = micro_fwd_bwd(student, teacher, ids, a)
             tok += nt
             for p in student.parameters():
@@ -498,12 +646,42 @@ def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path
             rec.update(status="fail", reason=f"throughput {rec['tok_s']:.0f} tok/s < floor {a.tok_s_floor}")
         elif rec["elapsed_s"] > a.gate_seconds:
             rec.update(status="fail", reason=f"gate took {rec['elapsed_s']:.0f}s > {a.gate_seconds}s")
-        if str(device).startswith("cuda"):
-            rec["peak_vram_gib"] = torch.cuda.max_memory_allocated() / 2 ** 30
+        # peaks (peak_allocated_gib / peak_reserved_gib / peak_vram_gib) are recorded in the `finally` block, also on failure
     except Exception as e:  # noqa: BLE001
-        rec.update(status="fail", reason=f"{type(e).__name__}: {e}"[:300])
+        msg = f"{type(e).__name__}: {e}"[:300]
+        if isinstance(e, _OOM_ERRORS) or (isinstance(e, RuntimeError) and "out of memory" in str(e).lower()):
+            resident = bool(opt is not None and _opt_has_state(opt))
+            if phase == "step2" and resident:
+                reason = "OOM at step 2 with optimizer state"
+            elif phase == "optimizer_step":
+                reason = "OOM at optimizer.step() while materialising the optimizer state"
+            else:
+                reason = f"OOM at {phase} (optimizer state resident: {resident})"
+            rec.update(status="fail", reason=reason, oom=True, oom_phase=phase, error=msg, optimizer_state_resident=resident)
+        else:
+            rec.update(status="fail", reason=msg)
     finally:
-        timer.cancel()
+        try:
+            rec["peak_allocated_gib"], rec["peak_reserved_gib"] = _peak_gib(device)
+            if rec["peak_allocated_gib"] is not None:
+                rec["peak_vram_gib"] = rec["peak_allocated_gib"]
+            if saved_lr is not None:
+                for pg, v in zip(opt.param_groups, saved_lr):
+                    pg["lr"] = v
+            for p in student.parameters():
+                p.grad = None
+            if stepped:
+                opt.state.clear()                                  # the real run starts with zero moments and step count 0
+                rec["optimizer_state_discarded"] = True
+                sums1 = _param_sums(opt)
+                rec["weights_checksum_unchanged"] = sums1 == sums0
+                if not all(math.isfinite(v) for v in sums1):
+                    rec.update(status="fail", reason="a trainable tensor became non-finite after the lr=0 optimizer.step()")
+            out_path.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8", newline="\n")
+        except Exception as e2:  # noqa: BLE001
+            rec.update(status="fail", reason=f"gate cleanup failed: {type(e2).__name__}: {e2}"[:300])
+        finally:
+            timer.cancel()
     return rec
 
 
@@ -608,6 +786,10 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--success-kl-ratio", type=float, default=0.5)
     t.add_argument("--success-ood-ppl", type=float, default=None)
     t.add_argument("--fused", type=int, default=-1, help="-1 auto (fused on CUDA), 0/1 force")
+    t.add_argument("--optimizer", default="adamw_torch_fused", choices=list(OPTIMIZER_KINDS),
+                   help="adamw_torch_fused = torch AdamW with fp32 moments (8 B/param); adamw8bit = bitsandbytes AdamW8bit (~2 B/param)")
+    t.add_argument("--probe", action="store_true",
+                   help="throughput/VRAM probe: skip the step-0 evaluation, the periodic checkpoints and the final resume.pt/pack_* saves")
     g = sub.add_parser("gate0")
     g.add_argument("--out", type=Path, required=True)
     g.add_argument("--device", default="cpu")
@@ -664,14 +846,25 @@ def cmd_train(a) -> int:
     assert student.cfg.n_layers == teacher.cfg.n_layers and student.vocab == teacher.vocab
     groups = M.param_groups(student, a.train_ssm_misc, a.embd_mode)
     lr = {g: getattr(a, f"lr_{g}") for g in M.GROUPS}
-    opt = make_optimizer(groups, lr, device, None if a.fused < 0 else bool(a.fused))
+    try:
+        opt = make_optimizer(groups, lr, device, None if a.fused < 0 else bool(a.fused), kind=a.optimizer)
+    except OptimizerUnavailable as e:
+        say("optimizer unavailable:", e)
+        return EXIT_BAD_INPUT
+    audit = startup_audit(student, teacher, groups, opt, a.optimizer)
+    (a.out / "audit.json").write_text(json.dumps(audit, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    say("startup audit:", json.dumps(audit, sort_keys=True))
     scfg = StopCfg(abort_step=a.abort_step, success_kl_ratio=a.success_kl_ratio, success_ood_ppl=a.success_ood_ppl,
                    max_seconds=(a.max_minutes * 60 if a.max_minutes > 0 else 1e12), rate_eur_h=a.rate_eur_h, max_eur=a.max_eur)
     ctl = StopController(scfg)
     plan = {k: (v.name if isinstance(v, Path) else v) for k, v in vars(a).items()}
-    plan.update(init_stats=init_stats, n_layers=student.cfg.n_layers, v_tiled=bool(student.cfg.v_tiled), backend=backend,
+    plan.update(audit=audit, optimizer_class=type(opt).__name__, init_stats=init_stats, n_layers=student.cfg.n_layers, v_tiled=bool(student.cfg.v_tiled), backend=backend,
                 trainable={g: sum(p.numel() for _, p in ps) for g, ps in groups.items()})
     (a.out / "plan.json").write_text(json.dumps(plan, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8", newline="\n")
+
+    if audit["status"] != "pass":
+        say("startup audit FAILED (abort, exit 3):", audit["failures"])
+        return EXIT_GATE
 
     train = PackedRows(a.data / "train_ids.npy", a.seed)
     held = torch.from_numpy(np.load(a.data / "heldout_ids.npy").astype(np.int64))
@@ -684,14 +877,14 @@ def cmd_train(a) -> int:
         info = load_resume(a.resume_from, student, opt, ctl)
         step0, loss_ema = info["step"], info["extra"].get("loss_ema")
         say(f"resumed at step {step0} (optimizer state: {info['has_opt']})")
-    m2 = minute2_gate(student, teacher, train.step_rows(step0, a.micro_rows), a, device, a.out / "gate_minute2.json")
+    m2 = minute2_gate(student, teacher, train.step_rows(step0, a.micro_rows), a, device, a.out / "gate_minute2.json", opt, groups)
     (a.out / "gate_minute2.json").write_text(json.dumps(m2, indent=1) + "\n", encoding="utf-8", newline="\n")
     say("minute-2 gate:", m2)
     if m2["status"] != "pass":
         return EXIT_GATE
     for p in student.parameters():
         p.grad = None
-    # the gate consumed no optimiser step; weights are untouched (grads were discarded)
+    # the gate's optimiser step (if any) ran with lr = 0 and its state was discarded: weights untouched, moments start from zero
 
     def do_eval(step: int, kind: str) -> dict:
         light = eval_split(student, teacher, held[:a.light_rows], a.eval_batch)["all"]
@@ -703,7 +896,7 @@ def cmd_train(a) -> int:
         jlog(a.out / "evals.jsonl", {"step": step, "kind": kind, **ev})
         return ev
 
-    if step0 == 0:
+    if step0 == 0 and not a.probe:
         ev0 = do_eval(0, "full")
         ctl.on_eval(0, ev0, "full", None)
         ctl.full_hist.append((0, ev0["ood_ppl"], float("inf")))
@@ -716,30 +909,33 @@ def cmd_train(a) -> int:
         last_step = step + 1
         loss_ema = r["loss"] if loss_ema is None else 0.9 * loss_ema + 0.1 * r["loss"]
         jlog(a.out / "train_log.jsonl", {"step": step + 1, "loss": r["loss"], "kl": r["kl"], "ce": r["ce"], "lr_factor": r["lr_factor"],
-                                          "tok_s": r["tokens"] / max(1e-9, time.time() - te), "gn": r["gn"]})
+                                          "tok_s": r["tokens"] / max(1e-9, time.time() - te), "gn": r["gn"],
+                                          "max_mem_alloc_gib": r.get("max_mem_alloc_gib"),
+                                          "max_mem_reserved_gib": r.get("max_mem_reserved_gib")})
         decision = ctl.on_step(step + 1, r["loss"], r["gn"]) or ctl.on_time(time.time() - t_start)
         if decision is None and (step + 1) % a.eval_every == 0:
             kind = "full" if (step + 1) % a.full_eval_every == 0 else "light"
             ev = do_eval(step + 1, kind)
             decision = ctl.on_eval(step + 1, ev, kind, loss_ema)
-            if kind == "full" and ctl.best[1] == step + 1:
+            if kind == "full" and ctl.best[1] == step + 1 and not a.probe:
                 save_pack(a.out / "pack_best.safetensors", student, {"step": step + 1, "kl": ev["kl"], "grid": grid})
         if decision is not None:
             break
-        if (step + 1) % a.ckpt_every == 0:
+        if not a.probe and (step + 1) % a.ckpt_every == 0:
             save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, step + 1, {"loss_ema": loss_ema})
         if a.max_steps_this_run and (step + 1 - step0) >= a.max_steps_this_run and step + 1 < a.steps:
             decision = Decision("tanda_end", f"micro-tanda of {a.max_steps_this_run} steps done; continue with --resume-from", "last")
             break
     if decision is None:
         decision = Decision("completed", f"{a.steps} steps done", "last")
-    save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, last_step, {"loss_ema": loss_ema})
-    if decision.rule not in ("tanda_end", "divergence"):       # never export diverged weights
+    if not a.probe:                                            # a probe writes no multi-GiB state
+        save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, last_step, {"loss_ema": loss_ema})
+    if not a.probe and decision.rule not in ("tanda_end", "divergence"):       # never export diverged weights
         if decision.export == "last" or not (a.out / "pack_best.safetensors").exists():
             save_pack(a.out / "pack_last.safetensors", student, {"step": last_step, "grid": grid})
     final = {"rule": decision.rule, "reason": decision.reason, "export": decision.export, "step": last_step,
              "exit_code": EXIT_OK, "seconds": round(time.time() - t_start, 1), "best": list(ctl.best), "init_kl": ctl.init_kl,
-             "done": decision.rule != "tanda_end"}
+             "done": decision.rule != "tanda_end", "probe": bool(a.probe), "optimizer": a.optimizer}
     (a.out / "final.json").write_text(json.dumps(final, indent=1) + "\n", encoding="utf-8", newline="\n")
     say("final:", final)
     return EXIT_OK

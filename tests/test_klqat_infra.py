@@ -409,7 +409,8 @@ class TestKlqat4bTanda0(unittest.TestCase):
         self.assertIn('[ "$SIZE" = 4b ] && echo scales', sh)                  # el 4B no cabe con el embedding entrenable
         self.assertIn("MICRO_SWEEP", sh)
         self.assertIn('rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt', sh)   # las sondas no dejan packs de 3,9 GiB en el bucket
-        self.assertIn("se continua con la siguiente", sh)                     # un OOM de una sonda no aborta las demas
+        self.assertIn("klqat_run_sweep", sh)                                  # fail-fast: ascendente y se detiene en el primer fallo
+        self.assertIn("NO se prueban tamanos mayores", sh)                    # (antes "se continua con la siguiente": la Tanda 0 siguio con 8 y 16 tras el OOM de 4)
 
     def test_stage_uploads_with_chunks_that_respect_the_1000_part_limit(self):
         ps = (INFRA / "run.ps1").read_text(encoding="utf-8")

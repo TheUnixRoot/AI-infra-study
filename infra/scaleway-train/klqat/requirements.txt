@@ -6,3 +6,6 @@ safetensors==0.8.0
 numpy==2.5.3
 gguf==0.19.0
 flash-linear-attention==0.6.1
+# bitsandbytes: rueda precompilada py3-none-manylinux_2_24_x86_64 con libbitsandbytes_cuda126.so (torch>=2.4, Python>=3.10, sin compilar).
+# Solo se importa con --optimizer adamw8bit (AdamW8bit, defecto del 4B).
+bitsandbytes==0.50.2

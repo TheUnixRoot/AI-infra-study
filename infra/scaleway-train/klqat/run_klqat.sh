@@ -5,21 +5,74 @@
 #   PHASE=gate  -> Tanda 0: gate0 (con paridad fla-vs-torch en GPU) + sonda de entrenamiento de PROBE_STEPS pasos (mide tok/s y VRAM reales; no entrena de verdad).
 #   PHASE=train -> Tanda 1: UNA sola corrida (sin --resume-from) de STEPS pasos con el cosine completo; sin resume.pt periodico.
 # Variables (las fija train_command en el tfvars): SIZE (2b por defecto; 4b usa --embd-mode scales salvo EMBD_MODE), PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS.
-#   MICRO_SWEEP="4 8 16" (solo PHASE=gate): tras el gate0, una sonda de PROBE_STEPS pasos por cada micro_rows (cada una en $OUT/sweep_mr<N>/, un fallo por OOM no aborta el resto; se borran packs y resume.pt de cada sonda).
+#   MICRO_SWEEP="4 8 16" (solo PHASE=gate): tras el gate0, una sonda de PROBE_STEPS pasos por cada micro_rows (cada una en $OUT/sweep_mr<N>/; se borran packs y resume.pt de cada sonda; cada sonda usa --probe: sin eval de paso 0 ni estado).
+#       El barrido corre en orden ASCENDENTE y SE DETIENE en el primer fallo (si micro_rows N da OOM, nunca se prueba un tamano mayor). Un fallo de sonda es un DATO:
+#       la tanda termina con rc 0 y el resultado queda en $OUT/sweep_summary.json ({micro_rows, rc} por sonda + tamanos omitidos).
+#       Con adamw8bit (4B) la sonda recomendada es MICRO_SWEEP='2 4 8'. Alternativa documentada: MICRO_SWEEP='1 2' SOLO si micro_rows 2 falla el gate del minuto 2.
+#   OPTIMIZER=adamw_torch_fused|adamw8bit (defecto: adamw8bit en 4b, adamw_torch_fused en 2b). adamw8bit = bitsandbytes AdamW8bit (estado ~2 B/param en vez de 8 B/param);
+#       la Tanda 0 del 4B murio por OOM en el paso 2 al materializarse el estado fp32 de AdamW. El gate del minuto 2 ahora mantiene ese estado residente (paso 1 -> step lr=0 -> paso 2).
 #   KEEP_STATE=lite|full|none (defecto FULL, decision del usuario 2026-12-07): estado de entrenamiento que se CONSERVA en el bucket (out/<tanda>/klqat/state_<modo>_step<N>.ptstate, sin descargarlo a casa).
 #       lite = latentes fp32 + escalas, sin Adam (~9 GiB en 2B); full = con Adam (~27 GiB en 2B, continuacion exacta); none = no guardar.
 #       (KEEP_LATENT=1 se sigue aceptando = lite; KEEP_LATENT=0 = none.) Promover para continuar: run.ps1 -PromoteState; luego USE_RESUME=1.
 #   USE_RESUME=1: si existe /opt/train/in/resume/resume.pt (input/resume/ del bucket) el entrenador continua con --resume-from.
+
+# ---- helpers del barrido de micro_rows. Van ANTES de cualquier efecto lateral: los tests hacen `KLQAT_SOURCE_ONLY=1 source run_klqat.sh` y los llaman.
+klqat_sweep_order() {
+  # klqat_sweep_order "<lista separada por espacios>": imprime los tamanos en orden numerico ASCENDENTE, sin duplicados, uno por linea.
+  # Devuelve 2 si la lista esta vacia o si algun token no es un entero positivo.
+  local IFS=$' \t\n' tok
+  local -a toks=() norm=()
+  read -r -d '' -a toks <<< "${1:-}" || true
+  if [ "${#toks[@]}" -eq 0 ]; then echo "[run] FALLO: lista de micro_rows vacia" >&2; return 2; fi
+  for tok in "${toks[@]}"; do
+    case "$tok" in
+      ''|*[!0-9]*) echo "[run] FALLO: micro_rows '$tok' no es un entero positivo" >&2; return 2;;
+    esac
+    if [ "$((10#$tok))" -le 0 ]; then echo "[run] FALLO: micro_rows '$tok' no es un entero positivo" >&2; return 2; fi
+    norm+=("$((10#$tok))")
+  done
+  printf '%s\n' "${norm[@]}" | sort -n -u
+}
+
+klqat_run_sweep() {
+  # klqat_run_sweep "<lista>" <callback>: llama `<callback> <micro_rows>` en orden ascendente y SE DETIENE tras el primer rc != 0 (nunca prueba un tamano mayor
+  # despues de que uno menor haya fallado). Devuelve 0 si todas pasaron, 1 si alguna sonda fallo, 2 si la lista o el callback no son validos.
+  # Deja KLQAT_SWEEP_RESULTS ("mr:rc mr:rc ..."), KLQAT_SWEEP_FAILED (tamano que fallo o vacio) y KLQAT_SWEEP_SKIPPED (tamanos no ejecutados).
+  local list="${1:-}" cb="${2:-}" order mr rc
+  KLQAT_SWEEP_RESULTS=""; KLQAT_SWEEP_FAILED=""; KLQAT_SWEEP_SKIPPED=""
+  if [ -z "$cb" ]; then echo "[run] FALLO: klqat_run_sweep necesita un callback" >&2; return 2; fi
+  order="$(klqat_sweep_order "$list")" || return 2
+  for mr in $order; do
+    if [ -n "$KLQAT_SWEEP_FAILED" ]; then KLQAT_SWEEP_SKIPPED="${KLQAT_SWEEP_SKIPPED:+$KLQAT_SWEEP_SKIPPED }$mr"; continue; fi
+    echo "[run] sweep: micro_rows=$mr"
+    "$cb" "$mr"; rc=$?
+    KLQAT_SWEEP_RESULTS="${KLQAT_SWEEP_RESULTS:+$KLQAT_SWEEP_RESULTS }$mr:$rc"
+    if [ "$rc" -ne 0 ]; then KLQAT_SWEEP_FAILED="$mr"; fi
+  done
+  if [ -n "$KLQAT_SWEEP_FAILED" ]; then
+    echo "[run] sweep: FALLO en micro_rows=$KLQAT_SWEEP_FAILED | resultados (mr:rc)=$KLQAT_SWEEP_RESULTS | omitidos, no se prueban tamanos mayores=${KLQAT_SWEEP_SKIPPED:-ninguno}"
+    return 1
+  fi
+  echo "[run] sweep: OK | resultados (mr:rc)=$KLQAT_SWEEP_RESULTS | omitidos=ninguno"
+  return 0
+}
+
+if [ "${KLQAT_SOURCE_ONLY:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
+
 set -uo pipefail
 cd "$(dirname "$0")"
 PHASE="${PHASE:-gate}"
 OUT="${OUT_DIR:-/opt/train/out}/klqat"
 mkdir -p "$OUT" /opt/train/work
 export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HOME=/opt/train/hf TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 USE_HUB_KERNELS=NO
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore PIP_DISABLE_PIP_VERSION_CHECK=1
 IN=/opt/train/in
 SIZE="${SIZE:-2b}"
 case "$SIZE" in 2b|4b) ;; *) echo "[run] FALLO: SIZE=$SIZE no es 2b|4b"; exit 1;; esac
+OPTIMIZER="${OPTIMIZER:-$([ "$SIZE" = 4b ] && echo adamw8bit || echo adamw_torch_fused)}"
+case "$OPTIMIZER" in adamw_torch_fused|adamw8bit) ;; *) echo "[run] FALLO: OPTIMIZER=$OPTIMIZER no es adamw_torch_fused|adamw8bit"; exit 1;; esac
+echo "[run] optimizer: $OPTIMIZER (SIZE=$SIZE)"
 MODEL=/opt/train/in/model/qwen35_${SIZE}_n3a1_stage
 DATA=/opt/train/in/data
 echo "[run] inicio PHASE=${PHASE} | uptime=$(cut -d. -f1 /proc/uptime)s | MAX_MINUTES=${MAX_MINUTES:-?} | $(date -u +%FT%TZ)"
@@ -43,7 +96,7 @@ assert torch.cuda.is_available()
 print("torch", torch.__version__, "cuda", torch.version.cuda, torch.cuda.get_device_name(0))
 PY
 pip install -q -r requirements.txt || { echo "[run] pip fallo, reintento"; sleep 5; pip install -q -r requirements.txt; } || { echo "[run] FALLO pip"; exit 1; }
-python -m pip freeze | grep -iE "^(torch|transformers|safetensors|numpy|gguf|flash-linear|fla-core|triton|einops|huggingface|tokenizers)" > "$OUT/env_freeze.txt"
+python -m pip freeze | grep -iE "^(torch|transformers|safetensors|numpy|gguf|flash-linear|fla-core|triton|einops|huggingface|tokenizers|bitsandbytes)" > "$OUT/env_freeze.txt"
 cat "$OUT/env_freeze.txt"
 python -c "import fla, gguf; print('fla', getattr(fla, '__version__', '?'), '| gguf ok')" || { echo "[run] FALLO: fla/gguf no importan"; exit 1; }
 echo "[run] entorno listo | uptime=$(cut -d. -f1 /proc/uptime)s"
@@ -57,7 +110,7 @@ python klqat_train.py estimate --size "$SIZE" --embd-mode "$EMBD_MODE" --micro-r
 
 COMMON=(--teacher-gguf "$MODEL/T.gguf" --student-gguf "$MODEL/S_rot.gguf" --data "$DATA" --out "$OUT" --device cuda --dtype bf16 --gdn-backend fla
         --require-gpu --require-fla --embd-mode "$EMBD_MODE" --rows "${ROWS:-32}" --micro-rows "${MICRO_ROWS:-4}" --steps "${STEPS:-400}" --max-minutes "$WINDOW"
-        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000)
+        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000 --optimizer "$OPTIMIZER")
 STATE="${KEEP_STATE:-full}"; [ "$PHASE" = "gate" ] && STATE="${KEEP_STATE:-none}"      # la sonda de la Tanda 0 no guarda estado salvo que se pida
 [ "${KEEP_LATENT:-}" = "1" ] && STATE=lite; [ "${KEEP_LATENT:-}" = "0" ] && STATE=none
 case "$STATE" in lite|full|none) ;; *) echo "[run] FALLO: KEEP_STATE=$STATE no es lite|full|none"; exit 1;; esac
@@ -70,16 +123,39 @@ fi
 if [ "$PHASE" = "gate" ]; then
   python klqat_train.py gate0 --out "$OUT" --device cuda --gdn-backend fla --require-fla || { RC=$?; echo "[run] gate0 rc=$RC"; exit $RC; }
   if [ -n "${MICRO_SWEEP:-}" ]; then
-    for MR in $MICRO_SWEEP; do
+    klqat_probe_one() {
+      # callback de klqat_run_sweep: UNA sonda (--probe) con micro_rows=$1 en $OUT/sweep_mr$1; devuelve el rc del entrenador.
+      local MR="$1" SW PRC
       SW="$OUT/sweep_mr$MR"; mkdir -p "$SW"
       echo "[run] sonda micro_rows=$MR | uptime=$(cut -d. -f1 /proc/uptime)s"
-      python klqat_train.py train "${COMMON[@]}" --out "$SW" --micro-rows "$MR" --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}         || echo "[run] sonda micro_rows=$MR terminó con rc=$? (OOM u otro fallo; se continua con la siguiente)"
+      python klqat_train.py train "${COMMON[@]}" --out "$SW" --micro-rows "$MR" --probe --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
+      PRC=$?
+      if [ "$PRC" -ne 0 ]; then echo "[run] sonda micro_rows=$MR termino con rc=$PRC (OOM u otro fallo; NO se prueban tamanos mayores)"; fi
       rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt
       nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader | sed "s/^/[run] nvidia-smi tras sonda $MR: /"
-    done
+      return "$PRC"
+    }
+    klqat_run_sweep "$MICRO_SWEEP" klqat_probe_one; SWEEP_RC=$?
+    if [ "$SWEEP_RC" -eq 2 ]; then echo "[run] FALLO: MICRO_SWEEP='$MICRO_SWEEP' no es valido"; exit 1; fi
+    SWEEP_ORDER="$(klqat_sweep_order "$MICRO_SWEEP" 2>/dev/null | tr '\n' ' ')"
+    SWEEP_ORDER="$SWEEP_ORDER" SWEEP_RESULTS="$KLQAT_SWEEP_RESULTS" SWEEP_FAILED="$KLQAT_SWEEP_FAILED" SWEEP_SKIPPED="$KLQAT_SWEEP_SKIPPED" python - "$OUT/sweep_summary.json" <<'PY' || echo "[run] AVISO: no se pudo escribir sweep_summary.json"
+import json, os, sys
+env = os.environ
+results = []
+for item in env.get("SWEEP_RESULTS", "").split():
+    mr, rc = item.split(":")
+    results.append({"micro_rows": int(mr), "rc": int(rc)})
+failed = env.get("SWEEP_FAILED", "").strip()
+summary = {"order": [int(x) for x in env.get("SWEEP_ORDER", "").split()], "results": results,
+           "failed": int(failed) if failed else None, "skipped": [int(x) for x in env.get("SWEEP_SKIPPED", "").split()]}
+with open(sys.argv[1], "w", encoding="utf-8") as fh:
+    json.dump(summary, fh, indent=1)
+print("[run] sweep_summary:", json.dumps(summary))
+PY
+    echo "[run] sweep rc=$SWEEP_RC (un fallo de sonda es un DATO: la tanda termina con rc 0) | resumen en $OUT/sweep_summary.json"
     RC=0
   else
-    python klqat_train.py train "${COMMON[@]}" --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
+    python klqat_train.py train "${COMMON[@]}" --probe --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
   fi
 else
   python klqat_train.py train "${COMMON[@]}" --with-gate0 --eval-every 25 --full-eval-every 100 ${EXTRA_ARGS:-}

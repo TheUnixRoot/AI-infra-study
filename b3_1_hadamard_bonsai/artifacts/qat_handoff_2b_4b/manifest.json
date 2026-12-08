@@ -86,8 +86,8 @@
   },
   {
    "path": "klqat_train.py",
-   "bytes": 40743,
-   "sha256": "1bed28f0cbad9de286b65cf761722875ee7f740ac6bcd63c501a9df862d19c76"
+   "bytes": 52451,
+   "sha256": "a3114e15c925e70f2973c45dbd89f867145fa263bdd88c63d94f3503ff99aa76"
   },
   {
    "path": "make_manifest.py",
@@ -126,8 +126,8 @@
   },
   {
    "path": "verify_offline_report.json",
-   "bytes": 5525,
-   "sha256": "b89843391acdcafb05244c7e59de0714eff1d3a5d91ad9d8610f8516c5b21e72"
+   "bytes": 5521,
+   "sha256": "eac05a75019bef59e5c5ca81d155c1af373a4807f9cb8902efc7303726a2b4b8"
   }
  ]
 }
