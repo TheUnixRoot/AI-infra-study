@@ -32,6 +32,7 @@ The manager wrote the scripts and ran them; you are a second pair of eyes and yo
 Check: correctness and shapes/dimensions, divisibility constraints, special-token handling, simulated or invented numbers, silent shortcuts, paths on C:, secrets,
 unbounded RAM/VRAM/disk use, missing error handling, and whether the output actually supports what the manager claims. If something cannot be verified from what you see,
 say "cannot verify" instead of guessing. Do not invent problems to look useful.
+Be CONCISE: at most 8 issues (most important first), each field under 60 words; your visible answer must fit in about 2500 tokens.
 Reply with ONLY one JSON object (no markdown fences):
 {"verdict": "APPROVE" | "CONCERNS" | "REJECT", "issues": [{"severity": "blocker|major|minor", "evidence": "...", "why": "...", "fix": "..."}],
  "verified": ["short list of what you did verify from the evidence"], "cannot_verify": ["..."], "summary": "..."}
@@ -94,15 +95,15 @@ def main() -> int:
         return 4
     client = build_anthropic_client()
     t0 = time.time()
-    max_tokens, cost, text, resp = 6000, 0.0, "", None
+    max_tokens, cost, text, resp = 10000, 0.0, "", None
     for attempt in (1, 2):                      # 2o intento solo si la respuesta salio vacia o cortada por max_tokens (el coste de ambos se contabiliza)
         resp = client.messages.create(model=a.model, max_tokens=max_tokens, system=SYSTEM, messages=[{"role": "user", "content": prompt}])
         cost += led.record_usage(resp.usage)
         text = extract_text_blocks(resp.content)
         if parse(text) is not None or led.should_hard_kill() or remaining(led) < est_eur * 2:
             break                                   # el reintento tampoco puede saltarse el tope
-        max_tokens = 12000
-    verdict = parse(text) or {"verdict": "UNPARSEABLE", "raw": text[:1500], "stop_reason": getattr(resp, "stop_reason", None),
+        max_tokens = 24000
+    verdict = parse(text) or {"verdict": "UNPARSEABLE", "raw": text[:1500], "raw_full": text, "stop_reason": getattr(resp, "stop_reason", None),
                               "content_types": [getattr(b, "type", "?") for b in (resp.content or [])]}
     rec = {"phase": a.phase, "goal": a.goal, "model": a.model, "files": a.files, "outputs": a.outputs, "cost_eur": round(cost, 4), "seconds": round(time.time() - t0, 1),
            "session_spent_eur": round(led.total_eur, 4), "session_cap_eur": led.max_eur, "created": dt.datetime.now().isoformat(timespec="seconds"), "result": verdict}

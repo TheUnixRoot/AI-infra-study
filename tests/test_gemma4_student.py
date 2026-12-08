@@ -227,6 +227,27 @@ class TestGemma4Student(unittest.TestCase):
             b = st_back.logits(st_back.hidden_states(self.tokens))
         self.assertLess(float((a - b).abs().max()), 1e-3)
 
+    def test_export_refuses_a_different_rotation_basis(self):
+        """El pack lleva la huella de los signos del entrenamiento: con otra semilla el exportador aborta (no escribe un modelo en la base equivocada)."""
+        from apply_hadamard_gemma4 import apply_hadamard_gguf
+        from gemma4_export import export_rotated_gguf, load_pack, pack_effective, save_student_pack
+        from gemma4_student import read_signs
+        from gguf_io import is_gemma4_decoder_linear
+        rot = self.tmp / "tiny_rot9.gguf"
+        apply_hadamard_gguf(self.path, rot, "hadamard", None, 9, False)
+        rref = Gemma4Ref(rot)
+        st = Gemma4Student(self.path, {n: rref.w(n).numpy() for n in rref.tinfo if is_gemma4_decoder_linear(n)}, read_signs(rot), quant=True)
+        pk = self.tmp / "pack9.safetensors"
+        save_student_pack(st, pk)
+        pack, meta = load_pack(pk)
+        self.assertEqual(meta["signs_sha256"], st.signs_sha)
+        eff = pack_effective(pack, sorted(st.latents))
+        with self.assertRaises(SystemExit):                                                   # semilla 8 != 9
+            export_rotated_gguf(eff, self.path, self.tmp / "bad.gguf", 8, None, self.tmp / "ex2", expected_signs_sha=meta["signs_sha256"], expected_block=int(meta["block"]))
+        self.assertFalse((self.tmp / "bad.gguf").exists())                                   # y no deja un fichero en la base equivocada
+        export_rotated_gguf(eff, self.path, self.tmp / "good.gguf", 9, None, self.tmp / "ex3", expected_signs_sha=meta["signs_sha256"], expected_block=int(meta["block"]))
+        self.assertTrue((self.tmp / "good.gguf").exists())
+
     def test_chunked_loss_matches_the_unchunked_reference(self):
         torch.manual_seed(0)
         hs, ht = torch.randn(50, 64), torch.randn(50, 64)

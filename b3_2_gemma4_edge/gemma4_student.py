@@ -55,6 +55,15 @@ def read_signs(path: Path) -> dict[int, np.ndarray]:
     return out
 
 
+def signs_sha256(signs: dict[int, np.ndarray]) -> str:
+    """Huella de los signos Hadamard (por ancho, ordenados): el pack la lleva y el exportador comprueba que reproduce EXACTAMENTE esa base."""
+    import hashlib
+    h = hashlib.sha256()
+    for w in sorted(signs):
+        h.update(str(int(w)).encode() + np.asarray(signs[w], dtype=np.int8).tobytes())
+    return h.hexdigest()
+
+
 class Gemma4Student(Gemma4Ref):
     """Gemma4Ref con pesos entrenables en la base rotada. `quant=False` usa el latente tal cual (solo para la prueba de paridad)."""
 
@@ -66,6 +75,7 @@ class Gemma4Student(Gemma4Ref):
         super().__init__(path, device)
         self.group, self.grid, self.block, self.quant = group, grid, block, quant
         self.fold = FoldSpec(signs, block)
+        self.signs_sha = signs_sha256(signs)
         names = sorted(n for n in self.tinfo if is_gemma4_decoder_linear(n))
         missing = [n for n in names if n not in rot_tensors]
         if missing:
