@@ -2,11 +2,13 @@
 
 CPU, tiny 4b-like model (v_heads != k_heads), no network. Fixtures go under b3_1_hadamard_bonsai/.tmp.
 """
+import json
 import math
 import re
 import shutil
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -270,6 +272,135 @@ class TestMakeOptimizer(TinyBase):
         _student, _teacher, groups = self.fresh()
         with self.assertRaises(ValueError):
             K.make_optimizer(groups, self.lr, torch.device("cpu"), False, kind="sgd_magic")
+
+
+class _Rows:
+    """Minimal stand-in for K.PackedRows (no files, no mmap)."""
+
+    def __init__(self, vocab):
+        self.vocab = vocab
+
+    def step_rows(self, step, rows):
+        return tiny_ids(self.vocab, rows, 65, 100 + step)
+
+
+class TestRunSafety(TinyBase):
+    def _run(self, name, exc, at_call):
+        out = WORK / name
+        out.mkdir(parents=True, exist_ok=True)
+        for f in ("final.json", "train_log.jsonl", "pack_last.safetensors"):
+            if (out / f).exists():
+                (out / f).unlink()
+        (out / "resume.pt").write_bytes(b"sentinel-resume")
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        a = _args(1)
+        a.out, a.steps, a.rows = out, 5, 2
+        ctl = K.StopController(K.StopCfg(max_seconds=1e12))
+        orig = K.train_step
+        calls = {"n": 0}
+
+        def boom(*args, **kwargs):
+            calls["n"] += 1
+            if calls["n"] == at_call:
+                raise exc
+            return orig(*args, **kwargs)
+
+        def do_eval(step, kind):
+            return {"kl": 1.0, "ppl": 2.0, "ood_ppl": 3.0}
+
+        with mock.patch.object(K, "train_step", boom):
+            res = K.guarded_train(a, student, teacher, groups, opt, ctl, _Rows(self.dims.vocab), do_eval,
+                                  torch.device("cpu"), "fp16", 0, None, time.time())
+        return out, res
+
+    def test_exit_runtime_constant(self):
+        self.assertEqual(K.EXIT_RUNTIME, 4)
+        self.assertEqual((K.EXIT_OK, K.EXIT_BAD_INPUT, K.EXIT_GATE), (0, 2, 3))
+
+    def test_oom_at_third_step(self):
+        out, (decision, state, rc) = self._run("exc_oom", torch.OutOfMemoryError("CUDA out of memory (simulated)"), 3)
+        self.assertEqual(rc, K.EXIT_RUNTIME)
+        self.assertEqual(rc, 4)
+        self.assertIsNone(decision)
+        self.assertEqual(state["last_step"], 2)
+        final = json.loads((out / "final.json").read_text(encoding="utf-8"))
+        self.assertEqual(final["rule"], "exception")
+        self.assertIs(final["oom"], True)
+        self.assertEqual(final["step"], 2)
+        self.assertEqual(final["exit_code"], 4)
+        self.assertIs(final["done"], False)
+        self.assertIn("OutOfMemoryError", final["reason"])
+        self.assertIsNone(final["resume_step"])
+        self.assertEqual((out / "resume.pt").read_bytes(), b"sentinel-resume")
+
+    def test_plain_exception_at_first_step(self):
+        out, (_decision, _state, rc) = self._run("exc_plain", ValueError("boom " + "x" * 1000), 1)
+        self.assertEqual(rc, 4)
+        final = json.loads((out / "final.json").read_text(encoding="utf-8"))
+        self.assertEqual(final["rule"], "exception")
+        self.assertIs(final["oom"], False)
+        self.assertEqual(final["step"], 0)
+        self.assertIs(final["pack_last_saved"], False)
+        self.assertLessEqual(len(final["reason"]), len("ValueError: ") + 300)
+        self.assertFalse((out / "pack_last.safetensors").exists())
+        self.assertEqual((out / "resume.pt").read_bytes(), b"sentinel-resume")
+
+    def test_keyboard_interrupt_not_swallowed(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self._run("exc_kbd", KeyboardInterrupt(), 1)
+
+    def test_resume_optimizer_kind(self):
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        a = _args(2)
+        K.train_step(student, teacher, groups, opt, tiny_ids(self.dims.vocab, 4, 65, 3), 0, 10, a, torch.device("cpu"))
+        ctl = K.StopController(K.StopCfg())
+        p = WORK / "resume_kind.pt"
+        with mock.patch.object(K, "optimizer_kind", return_value="adamw8bit"):
+            K.save_resume(p, student, opt, ctl, 1, {"loss_ema": 1.0})
+        with self.assertRaises(ValueError):
+            K.load_resume(p, student, opt, K.StopController(K.StopCfg()))
+        info = K.load_resume(p, student, None, K.StopController(K.StopCfg()))        # opt None: never raises
+        self.assertEqual(info["step"], 1)
+        K.save_resume(p, student, opt, ctl, 1, {"loss_ema": 1.0})                   # same kind: loads
+        info = K.load_resume(p, student, opt, K.StopController(K.StopCfg()))
+        self.assertEqual(info["extra"]["optimizer_kind"], "adamw_torch_fused")
+        self.assertEqual(info["extra"]["loss_ema"], 1.0)
+        self.assertIs(info["has_opt"], True)
+        legacy = WORK / "resume_legacy.pt"                                          # file without the key: old behaviour
+        torch.save({"schema": 1, "model": student.state_dict(), "opt": opt.state_dict(), "step": 1, "stop": ctl.state(),
+                    "extra": {"loss_ema": 1.0}}, legacy)
+        with mock.patch.object(K, "optimizer_kind", return_value="adamw8bit"):
+            info = K.load_resume(legacy, student, opt, K.StopController(K.StopCfg()))
+        self.assertIs(info["has_opt"], True)
+        lite = WORK / "resume_lite.pt"                                              # lite state: no optimizer, never raises
+        K.save_resume(lite, student, None, ctl, 1, {"loss_ema": 1.0})
+        with mock.patch.object(K, "optimizer_kind", return_value="adamw8bit"):
+            info = K.load_resume(lite, student, opt, K.StopController(K.StopCfg()))
+        self.assertIs(info["has_opt"], False)
+
+    def test_runner_ckpt_and_rc4(self):
+        text = RUN_SH.read_text(encoding="utf-8")
+        self.assertIn('--ckpt-every "$CKPT_EVERY"', text)
+        self.assertNotIn("--ckpt-every 1000000", text)
+        self.assertIn('if [ "$PHASE" != "gate" ] && [ "$SIZE" = "4b" ]; then CKPT_EVERY="${CKPT_EVERY:-100}"; '
+                      'else CKPT_EVERY="${CKPT_EVERY:-1000000}"; fi', text)
+        self.assertIn("no es un entero positivo", text)
+        self.assertLess(text.index('CKPT_EVERY="${CKPT_EVERY:-100}"'), text.index('--ckpt-every "$CKPT_EVERY"'))
+        self.assertIn("[run] el entrenador termino con rc=4 (excepcion/OOM): ver final.json", text)
+        self.assertLess(text.index("el entrenador termino con rc=4"), text.index('mv "$OUT/resume.pt"'))
+        self.assertIn("exit $RC", text)
+        bash = shutil.which("bash")
+        if not bash:
+            return
+        try:
+            p = subprocess.run([bash, "-n", RUN_SH.as_posix()], capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return
+        if p.returncode != 0 and "No such file" in p.stderr:
+            return
+        self.assertEqual(p.returncode, 0, p.stderr)
 
 
 class TestSweepHelpers(unittest.TestCase):

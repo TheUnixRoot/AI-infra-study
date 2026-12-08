@@ -3,7 +3,7 @@
 # El tope duro y el borrado del servidor los hace cloud-init (watchdog a MAX_MINUTES + trap de salida); este script no debe colgarse.
 # Entradas subidas por `run.ps1 -Job klqat -Stage`: /opt/train/in/model/qwen35_${SIZE}_n3a1_stage/{T.gguf,S_rot.gguf,tokenizer.json,parity_report.json} y /opt/train/in/data.
 #   PHASE=gate  -> Tanda 0: gate0 (con paridad fla-vs-torch en GPU) + sonda de entrenamiento de PROBE_STEPS pasos (mide tok/s y VRAM reales; no entrena de verdad).
-#   PHASE=train -> Tanda 1: UNA sola corrida (sin --resume-from) de STEPS pasos con el cosine completo; sin resume.pt periodico.
+#   PHASE=train -> Tanda 1: UNA sola corrida (sin --resume-from) de STEPS pasos con el cosine completo; resume.pt periodico cada CKPT_EVERY pasos.
 # Variables (las fija train_command en el tfvars): SIZE (2b por defecto; 4b usa --embd-mode scales salvo EMBD_MODE), PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS.
 #   MICRO_SWEEP="4 8 16" (solo PHASE=gate): tras el gate0, una sonda de PROBE_STEPS pasos por cada micro_rows (cada una en $OUT/sweep_mr<N>/; se borran packs y resume.pt de cada sonda; cada sonda usa --probe: sin eval de paso 0 ni estado).
 #       El barrido corre en orden ASCENDENTE y SE DETIENE en el primer fallo (si micro_rows N da OOM, nunca se prueba un tamano mayor). Un fallo de sonda es un DATO:
@@ -140,11 +140,19 @@ WINDOW=$(( ${MAX_MINUTES:-60} - ELAPSED_MIN - 8 ))   # 8 min de margen para expo
 [ "$WINDOW" -lt 5 ] && { echo "[run] FALLO: solo quedan ${WINDOW} min de ventana"; exit 1; }
 echo "[run] ventana de entrenamiento: ${WINDOW} min"
 EMBD_MODE="${EMBD_MODE:-$([ "$SIZE" = 4b ] && echo scales || echo full)}"
+# CKPT_EVERY: resume.pt periodico (atomico) cada N pasos. Defecto: 100 en PHASE=train con SIZE=4b; 1000000 (= nunca) en PHASE=gate o SIZE=2b.
+if [ "$PHASE" != "gate" ] && [ "$SIZE" = "4b" ]; then CKPT_EVERY="${CKPT_EVERY:-100}"; else CKPT_EVERY="${CKPT_EVERY:-1000000}"; fi
+case "$CKPT_EVERY" in
+  ''|*[!0-9]*) echo "[run] FALLO: CKPT_EVERY='$CKPT_EVERY' no es un entero positivo"; exit 1;;
+esac
+[ "$((10#$CKPT_EVERY))" -gt 0 ] || { echo "[run] FALLO: CKPT_EVERY='$CKPT_EVERY' no es un entero positivo"; exit 1; }
+CKPT_EVERY="$((10#$CKPT_EVERY))"
+echo "[run] ckpt-every: $CKPT_EVERY"
 python klqat_train.py estimate --size "$SIZE" --embd-mode "$EMBD_MODE" --micro-rows "${MICRO_ROWS:-4}" > "$OUT/estimate_${SIZE}.json" 2>"$OUT/estimate_${SIZE}.err" || true
 
 COMMON=(--teacher-gguf "$MODEL/T.gguf" --student-gguf "$MODEL/S_rot.gguf" --data "$DATA" --out "$OUT" --device cuda --dtype bf16 --gdn-backend fla
         --require-gpu --require-fla --embd-mode "$EMBD_MODE" --rows "${ROWS:-32}" --micro-rows "${MICRO_ROWS:-4}" --steps "${STEPS:-400}" --max-minutes "$WINDOW"
-        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000 --optimizer "$OPTIMIZER" --eval-batch "${MICRO_ROWS:-4}")
+        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every "$CKPT_EVERY" --optimizer "$OPTIMIZER" --eval-batch "${MICRO_ROWS:-4}")
 STATE="${KEEP_STATE:-full}"; [ "$PHASE" = "gate" ] && STATE="${KEEP_STATE:-none}"      # la sonda de la Tanda 0 no guarda estado salvo que se pida
 [ "${KEEP_LATENT:-}" = "1" ] && STATE=lite; [ "${KEEP_LATENT:-}" = "0" ] && STATE=none
 case "$STATE" in lite|full|none) ;; *) echo "[run] FALLO: KEEP_STATE=$STATE no es lite|full|none"; exit 1;; esac
@@ -212,10 +220,13 @@ else
   python klqat_train.py train "${COMMON[@]}" --with-gate0 --eval-every 25 --full-eval-every 100 ${EXTRA_ARGS:-}
 fi
 RC=$?
+if [ "$RC" -eq 4 ]; then
+  echo "[run] el entrenador termino con rc=4 (excepcion/OOM): ver final.json"      # resume.pt (ultimo checkpoint periodico), si existe, se conserva abajo
+fi
 if [ "$STATE" != "none" ] && [ -f "$OUT/resume.pt" ]; then
   # Estado de entrenamiento (el pack final solo guarda niveles ternarios + escalas). Se renombra para que NO case con el filtro "*.pt" de la subida y quede en el
   # bucket; -Fetch NO lo baja (salvo -All). Para continuar: run.ps1 -PromoteState y USE_RESUME=1. -ClearOut y -PurgeBucket se niegan a borrarlo sin -Force.
-  N=$(python -c "import json,sys; print(json.load(open('$OUT/final.json'))['step'])" 2>/dev/null || echo unknown)
+  N=$(python -c "import json,sys; d=json.load(open('$OUT/final.json')); r=d.get('resume_step'); print(d['step'] if r is None else r)" 2>/dev/null || echo unknown)
   mv "$OUT/resume.pt" "$OUT/state_${STATE}_step${N}.ptstate"
   echo "[run] estado guardado: state_${STATE}_step${N}.ptstate ($(du -h "$OUT/state_${STATE}_step${N}.ptstate" | cut -f1))"
 else

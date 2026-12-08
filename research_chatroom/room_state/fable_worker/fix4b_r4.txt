@@ -1,0 +1,437 @@
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+Exit codes: 0 finished (any stop rule, see final.json), 3 Gate 0 / minute-2 gate abort, 2 bad inputs.
+@@@ NEW
+Exit codes: 0 finished (any stop rule, see final.json), 3 Gate 0 / minute-2 gate abort, 2 bad inputs,
+4 exception/OOM inside the training loop (final.json rule "exception").
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+import time  # noqa: E402
+@@@ NEW
+import time  # noqa: E402
+import traceback  # noqa: E402
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+EXIT_OK, EXIT_BAD_INPUT, EXIT_GATE = 0, 2, 3
+@@@ NEW
+EXIT_OK, EXIT_BAD_INPUT, EXIT_GATE = 0, 2, 3
+EXIT_RUNTIME = 4                     # exception / OOM inside the training loop (final.json rule "exception")
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+class OptimizerUnavailable(RuntimeError):
+@@@ NEW
+_STEP_PHASE = {"in_opt_step": False}  # True only while train_step is inside opt.step() (weights possibly half-updated)
+
+
+def _is_oom(e: BaseException) -> bool:
+    return isinstance(e, _OOM_ERRORS) or (isinstance(e, RuntimeError) and "out of memory" in str(e).lower())
+
+
+class OptimizerUnavailable(RuntimeError):
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+        pg["lr"] = pg["base_lr"] * lrf
+    opt.step()
+@@@ NEW
+        pg["lr"] = pg["base_lr"] * lrf
+    _STEP_PHASE["in_opt_step"] = True
+    opt.step()
+    _STEP_PHASE["in_opt_step"] = False
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    tmp = path.with_suffix(".tmp")
+    torch.save({"schema": 1, "model": student.state_dict(), "opt": opt.state_dict() if opt is not None else None,
+@@@ NEW
+    tmp = path.with_suffix(".tmp")
+    extra = {**(extra or {}), "optimizer_kind": optimizer_kind(opt)}
+    torch.save({"schema": 1, "model": student.state_dict(), "opt": opt.state_dict() if opt is not None else None,
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    assert sd["schema"] == 1
+    student.load_state_dict(sd["model"])
+    if sd["opt"] is not None:
+        opt.load_state_dict(sd["opt"])
+@@@ NEW
+    assert sd["schema"] == 1
+    load_opt = sd["opt"] is not None and opt is not None
+    saved_kind = (sd.get("extra") or {}).get("optimizer_kind")
+    if load_opt and saved_kind is not None and saved_kind != optimizer_kind(opt):   # checked BEFORE touching the student
+        raise ValueError(f"resume file {path} holds optimizer state of kind {saved_kind!r} but the current optimizer is "
+                         f"{optimizer_kind(opt)!r}; use the same --optimizer or a lite state (no optimizer state)")
+    student.load_state_dict(sd["model"])
+    if load_opt:
+        opt.load_state_dict(sd["opt"])
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+def cmd_train(a) -> int:
+    t_start = time.time()
+@@@ NEW
+def _train_loop(a, student, teacher, groups, opt, ctl, train, do_eval, device, grid, step0, t_start, state) -> Decision | None:
+    """The step-0 evaluation + the training loop of cmd_train (unchanged logic). `state` is updated in place after every
+    completed step so that the caller knows where an exception happened."""
+    loss_ema = state["loss_ema"]
+    if step0 == 0 and not a.probe:
+        ev0 = do_eval(0, "full")
+        ctl.on_eval(0, ev0, "full", None)
+        ctl.full_hist.append((0, ev0["ood_ppl"], float("inf")))
+        say(f"step 0: held-out KL(t||s)={ev0['kl']:.4f} ppl={ev0['ppl']:.3f} ood_ppl={ev0['ood_ppl']:.3f}")
+    decision: Decision | None = None
+    for step in range(step0, a.steps):
+        te = time.time()
+        _STEP_PHASE["in_opt_step"] = False
+        r = train_step(student, teacher, groups, opt, train.step_rows(step, a.rows), step, a.steps, a, device)
+        state["last_step"] = step + 1
+        state["steps_done"] += 1
+        loss_ema = r["loss"] if loss_ema is None else 0.9 * loss_ema + 0.1 * r["loss"]
+        state["loss_ema"] = loss_ema
+        jlog(a.out / "train_log.jsonl", {"step": step + 1, "loss": r["loss"], "kl": r["kl"], "ce": r["ce"], "lr_factor": r["lr_factor"],
+                                          "tok_s": r["tokens"] / max(1e-9, time.time() - te), "gn": r["gn"],
+                                          "max_mem_alloc_gib": r.get("max_mem_alloc_gib"),
+                                          "max_mem_reserved_gib": r.get("max_mem_reserved_gib")})
+        decision = ctl.on_step(step + 1, r["loss"], r["gn"]) or ctl.on_time(time.time() - t_start)
+        if decision is None and (step + 1) % a.eval_every == 0:
+            kind = "full" if (step + 1) % a.full_eval_every == 0 else "light"
+            ev = do_eval(step + 1, kind)
+            decision = ctl.on_eval(step + 1, ev, kind, loss_ema)
+            if kind == "full" and ctl.best[1] == step + 1 and not a.probe:
+                save_pack(a.out / "pack_best.safetensors", student, {"step": step + 1, "kl": ev["kl"], "grid": grid})
+        if decision is not None:
+            break
+        if not a.probe and (step + 1) % a.ckpt_every == 0:
+            save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, step + 1, {"loss_ema": loss_ema})
+            state["ckpt_step"] = step + 1
+            say(f"checkpoint: resume.pt saved at step {step + 1} ({(a.out / 'resume.pt').stat().st_size / 2 ** 30:.2f} GiB)")
+        if a.max_steps_this_run and (step + 1 - step0) >= a.max_steps_this_run and step + 1 < a.steps:
+            decision = Decision("tanda_end", f"micro-tanda of {a.max_steps_this_run} steps done; continue with --resume-from", "last")
+            break
+    return decision
+
+
+def guarded_train(a, student, teacher, groups, opt, ctl, train, do_eval, device, grid, step0, loss_ema, t_start):
+    """Run `_train_loop`; ANY Exception (incl. OOM) becomes final.json {rule: 'exception', exit_code: 4} plus a best-effort
+    pack_last (only if >= 1 step completed, opt.step() was not interrupted and the weights are finite). resume.pt is never
+    written here. KeyboardInterrupt / SystemExit propagate. Returns (decision, state, None) or (None, state, EXIT_RUNTIME)."""
+    state = {"last_step": step0, "loss_ema": loss_ema, "steps_done": 0, "ckpt_step": None}
+    _STEP_PHASE["in_opt_step"] = False
+    err = None
+    try:
+        return _train_loop(a, student, teacher, groups, opt, ctl, train, do_eval, device, grid, step0, t_start, state), state, None
+    except Exception as e:  # noqa: BLE001
+        err = {"reason": f"{type(e).__name__}: {str(e)[:300]}", "oom": bool(_is_oom(e)), "tb": traceback.format_exc()}
+    # outside the `except` block: the exception (and the frames/tensors its traceback kept alive) can now be collected
+    say(f"EXCEPTION after completed step {state['last_step']} (oom={err['oom']}): {err['reason']}")
+    print(err["tb"], flush=True)
+    step_clean = state["steps_done"] > 0 and not _STEP_PHASE["in_opt_step"]
+    pack_saved = False
+    if not a.probe and step_clean:
+        try:
+            for p in student.parameters():
+                p.grad = None
+            gc.collect()
+            if _is_cuda(device):
+                torch.cuda.empty_cache()
+            with torch.no_grad():
+                finite = all(bool(torch.isfinite(p.detach()).all()) for ps in groups.values() for _, p in ps)
+            if finite:
+                save_pack(a.out / "pack_last.safetensors", student,
+                          {"step": state["last_step"], "grid": grid, "after_exception": 1})
+                pack_saved = True
+                say(f"best-effort pack_last.safetensors saved (weights of step {state['last_step']})")
+            else:
+                say("pack_last NOT saved: non-finite weights")
+        except Exception as e2:  # noqa: BLE001
+            say("best-effort pack_last failed:", f"{type(e2).__name__}: {e2}"[:300])
+    final = {"rule": "exception", "reason": err["reason"], "export": "last" if pack_saved else "none", "step": state["last_step"],
+             "exit_code": EXIT_RUNTIME, "seconds": round(time.time() - t_start, 1), "best": list(ctl.best), "init_kl": ctl.init_kl,
+             "done": False, "oom": err["oom"], "probe": bool(a.probe), "optimizer": getattr(a, "optimizer", None),
+             "pack_last_saved": pack_saved, "resume_step": state["ckpt_step"]}
+    try:
+        (a.out / "final.json").write_text(json.dumps(final, indent=1) + "\n", encoding="utf-8", newline="\n")
+    except Exception as e3:  # noqa: BLE001
+        say("could not write final.json:", f"{type(e3).__name__}: {e3}"[:300])
+    say("final:", final)
+    return None, state, EXIT_RUNTIME
+
+
+def cmd_train(a) -> int:
+    t_start = time.time()
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+        info = load_resume(a.resume_from, student, opt, ctl)
+@@@ NEW
+        try:
+            info = load_resume(a.resume_from, student, opt, ctl)
+        except ValueError as e:
+            say("cannot resume:", e)
+            return EXIT_BAD_INPUT
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    if step0 == 0 and not a.probe:
+        ev0 = do_eval(0, "full")
+        ctl.on_eval(0, ev0, "full", None)
+        ctl.full_hist.append((0, ev0["ood_ppl"], float("inf")))
+        say(f"step 0: held-out KL(t||s)={ev0['kl']:.4f} ppl={ev0['ppl']:.3f} ood_ppl={ev0['ood_ppl']:.3f}")
+    decision: Decision | None = None
+    last_step = step0
+    for step in range(step0, a.steps):
+        te = time.time()
+        r = train_step(student, teacher, groups, opt, train.step_rows(step, a.rows), step, a.steps, a, device)
+        last_step = step + 1
+        loss_ema = r["loss"] if loss_ema is None else 0.9 * loss_ema + 0.1 * r["loss"]
+        jlog(a.out / "train_log.jsonl", {"step": step + 1, "loss": r["loss"], "kl": r["kl"], "ce": r["ce"], "lr_factor": r["lr_factor"],
+                                          "tok_s": r["tokens"] / max(1e-9, time.time() - te), "gn": r["gn"],
+                                          "max_mem_alloc_gib": r.get("max_mem_alloc_gib"),
+                                          "max_mem_reserved_gib": r.get("max_mem_reserved_gib")})
+        decision = ctl.on_step(step + 1, r["loss"], r["gn"]) or ctl.on_time(time.time() - t_start)
+        if decision is None and (step + 1) % a.eval_every == 0:
+            kind = "full" if (step + 1) % a.full_eval_every == 0 else "light"
+            ev = do_eval(step + 1, kind)
+            decision = ctl.on_eval(step + 1, ev, kind, loss_ema)
+            if kind == "full" and ctl.best[1] == step + 1 and not a.probe:
+                save_pack(a.out / "pack_best.safetensors", student, {"step": step + 1, "kl": ev["kl"], "grid": grid})
+        if decision is not None:
+            break
+        if not a.probe and (step + 1) % a.ckpt_every == 0:
+            save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, step + 1, {"loss_ema": loss_ema})
+        if a.max_steps_this_run and (step + 1 - step0) >= a.max_steps_this_run and step + 1 < a.steps:
+            decision = Decision("tanda_end", f"micro-tanda of {a.max_steps_this_run} steps done; continue with --resume-from", "last")
+            break
+    if decision is None:
+@@@ NEW
+    decision, tstate, exc_rc = guarded_train(a, student, teacher, groups, opt, ctl, train, do_eval, device, grid, step0, loss_ema, t_start)
+    if exc_rc is not None:                                     # final.json (rule "exception") already written; resume.pt untouched
+        return exc_rc
+    last_step, loss_ema = tstate["last_step"], tstate["loss_ema"]
+    if decision is None:
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+sin resume.pt periodico
+@@@ NEW
+resume.pt periodico cada CKPT_EVERY pasos
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+EMBD_MODE="${EMBD_MODE:-$([ "$SIZE" = 4b ] && echo scales || echo full)}"
+@@@ NEW
+EMBD_MODE="${EMBD_MODE:-$([ "$SIZE" = 4b ] && echo scales || echo full)}"
+# CKPT_EVERY: resume.pt periodico (atomico) cada N pasos. Defecto: 100 en PHASE=train con SIZE=4b; 1000000 (= nunca) en PHASE=gate o SIZE=2b.
+if [ "$PHASE" != "gate" ] && [ "$SIZE" = "4b" ]; then CKPT_EVERY="${CKPT_EVERY:-100}"; else CKPT_EVERY="${CKPT_EVERY:-1000000}"; fi
+case "$CKPT_EVERY" in
+  ''|*[!0-9]*) echo "[run] FALLO: CKPT_EVERY='$CKPT_EVERY' no es un entero positivo"; exit 1;;
+esac
+[ "$((10#$CKPT_EVERY))" -gt 0 ] || { echo "[run] FALLO: CKPT_EVERY='$CKPT_EVERY' no es un entero positivo"; exit 1; }
+CKPT_EVERY="$((10#$CKPT_EVERY))"
+echo "[run] ckpt-every: $CKPT_EVERY"
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+--ckpt-every 1000000 --optimizer
+@@@ NEW
+--ckpt-every "$CKPT_EVERY" --optimizer
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+if [ "$STATE" != "none" ] && [ -f "$OUT/resume.pt" ]; then
+@@@ NEW
+if [ "$RC" -eq 4 ]; then
+  echo "[run] el entrenador termino con rc=4 (excepcion/OOM): ver final.json"      # resume.pt (ultimo checkpoint periodico), si existe, se conserva abajo
+fi
+if [ "$STATE" != "none" ] && [ -f "$OUT/resume.pt" ]; then
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+print(json.load(open('$OUT/final.json'))['step'])
+@@@ NEW
+d=json.load(open('$OUT/final.json')); r=d.get('resume_step'); print(d['step'] if r is None else r)
+@@@ END
+
+@@@ EDIT tests/test_klqat_4b_fix.py
+@@@ OLD
+import math
+import re
+@@@ NEW
+import json
+import math
+import re
+@@@ END
+
+@@@ EDIT tests/test_klqat_4b_fix.py
+@@@ OLD
+import sys
+import unittest
+@@@ NEW
+import sys
+import time
+import unittest
+@@@ END
+
+@@@ EDIT tests/test_klqat_4b_fix.py
+@@@ OLD
+class TestSweepHelpers(unittest.TestCase):
+@@@ NEW
+class _Rows:
+    """Minimal stand-in for K.PackedRows (no files, no mmap)."""
+
+    def __init__(self, vocab):
+        self.vocab = vocab
+
+    def step_rows(self, step, rows):
+        return tiny_ids(self.vocab, rows, 65, 100 + step)
+
+
+class TestRunSafety(TinyBase):
+    def _run(self, name, exc, at_call):
+        out = WORK / name
+        out.mkdir(parents=True, exist_ok=True)
+        for f in ("final.json", "train_log.jsonl", "pack_last.safetensors"):
+            if (out / f).exists():
+                (out / f).unlink()
+        (out / "resume.pt").write_bytes(b"sentinel-resume")
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        a = _args(1)
+        a.out, a.steps, a.rows = out, 5, 2
+        ctl = K.StopController(K.StopCfg(max_seconds=1e12))
+        orig = K.train_step
+        calls = {"n": 0}
+
+        def boom(*args, **kwargs):
+            calls["n"] += 1
+            if calls["n"] == at_call:
+                raise exc
+            return orig(*args, **kwargs)
+
+        def do_eval(step, kind):
+            return {"kl": 1.0, "ppl": 2.0, "ood_ppl": 3.0}
+
+        with mock.patch.object(K, "train_step", boom):
+            res = K.guarded_train(a, student, teacher, groups, opt, ctl, _Rows(self.dims.vocab), do_eval,
+                                  torch.device("cpu"), "fp16", 0, None, time.time())
+        return out, res
+
+    def test_exit_runtime_constant(self):
+        self.assertEqual(K.EXIT_RUNTIME, 4)
+        self.assertEqual((K.EXIT_OK, K.EXIT_BAD_INPUT, K.EXIT_GATE), (0, 2, 3))
+
+    def test_oom_at_third_step(self):
+        out, (decision, state, rc) = self._run("exc_oom", torch.OutOfMemoryError("CUDA out of memory (simulated)"), 3)
+        self.assertEqual(rc, K.EXIT_RUNTIME)
+        self.assertEqual(rc, 4)
+        self.assertIsNone(decision)
+        self.assertEqual(state["last_step"], 2)
+        final = json.loads((out / "final.json").read_text(encoding="utf-8"))
+        self.assertEqual(final["rule"], "exception")
+        self.assertIs(final["oom"], True)
+        self.assertEqual(final["step"], 2)
+        self.assertEqual(final["exit_code"], 4)
+        self.assertIs(final["done"], False)
+        self.assertIn("OutOfMemoryError", final["reason"])
+        self.assertIsNone(final["resume_step"])
+        self.assertEqual((out / "resume.pt").read_bytes(), b"sentinel-resume")
+
+    def test_plain_exception_at_first_step(self):
+        out, (_decision, _state, rc) = self._run("exc_plain", ValueError("boom " + "x" * 1000), 1)
+        self.assertEqual(rc, 4)
+        final = json.loads((out / "final.json").read_text(encoding="utf-8"))
+        self.assertEqual(final["rule"], "exception")
+        self.assertIs(final["oom"], False)
+        self.assertEqual(final["step"], 0)
+        self.assertIs(final["pack_last_saved"], False)
+        self.assertLessEqual(len(final["reason"]), len("ValueError: ") + 300)
+        self.assertFalse((out / "pack_last.safetensors").exists())
+        self.assertEqual((out / "resume.pt").read_bytes(), b"sentinel-resume")
+
+    def test_keyboard_interrupt_not_swallowed(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self._run("exc_kbd", KeyboardInterrupt(), 1)
+
+    def test_resume_optimizer_kind(self):
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        a = _args(2)
+        K.train_step(student, teacher, groups, opt, tiny_ids(self.dims.vocab, 4, 65, 3), 0, 10, a, torch.device("cpu"))
+        ctl = K.StopController(K.StopCfg())
+        p = WORK / "resume_kind.pt"
+        with mock.patch.object(K, "optimizer_kind", return_value="adamw8bit"):
+            K.save_resume(p, student, opt, ctl, 1, {"loss_ema": 1.0})
+        with self.assertRaises(ValueError):
+            K.load_resume(p, student, opt, K.StopController(K.StopCfg()))
+        info = K.load_resume(p, student, None, K.StopController(K.StopCfg()))        # opt None: never raises
+        self.assertEqual(info["step"], 1)
+        K.save_resume(p, student, opt, ctl, 1, {"loss_ema": 1.0})                   # same kind: loads
+        info = K.load_resume(p, student, opt, K.StopController(K.StopCfg()))
+        self.assertEqual(info["extra"]["optimizer_kind"], "adamw_torch_fused")
+        self.assertEqual(info["extra"]["loss_ema"], 1.0)
+        self.assertIs(info["has_opt"], True)
+        legacy = WORK / "resume_legacy.pt"                                          # file without the key: old behaviour
+        torch.save({"schema": 1, "model": student.state_dict(), "opt": opt.state_dict(), "step": 1, "stop": ctl.state(),
+                    "extra": {"loss_ema": 1.0}}, legacy)
+        with mock.patch.object(K, "optimizer_kind", return_value="adamw8bit"):
+            info = K.load_resume(legacy, student, opt, K.StopController(K.StopCfg()))
+        self.assertIs(info["has_opt"], True)
+        lite = WORK / "resume_lite.pt"                                              # lite state: no optimizer, never raises
+        K.save_resume(lite, student, None, ctl, 1, {"loss_ema": 1.0})
+        with mock.patch.object(K, "optimizer_kind", return_value="adamw8bit"):
+            info = K.load_resume(lite, student, opt, K.StopController(K.StopCfg()))
+        self.assertIs(info["has_opt"], False)
+
+    def test_runner_ckpt_and_rc4(self):
+        text = RUN_SH.read_text(encoding="utf-8")
+        self.assertIn('--ckpt-every "$CKPT_EVERY"', text)
+        self.assertNotIn("--ckpt-every 1000000", text)
+        self.assertIn('if [ "$PHASE" != "gate" ] && [ "$SIZE" = "4b" ]; then CKPT_EVERY="${CKPT_EVERY:-100}"; '
+                      'else CKPT_EVERY="${CKPT_EVERY:-1000000}"; fi', text)
+        self.assertIn("no es un entero positivo", text)
+        self.assertLess(text.index('CKPT_EVERY="${CKPT_EVERY:-100}"'), text.index('--ckpt-every "$CKPT_EVERY"'))
+        self.assertIn("[run] el entrenador termino con rc=4 (excepcion/OOM): ver final.json", text)
+        self.assertLess(text.index("el entrenador termino con rc=4"), text.index('mv "$OUT/resume.pt"'))
+        self.assertIn("exit $RC", text)
+        bash = shutil.which("bash")
+        if not bash:
+            return
+        try:
+            p = subprocess.run([bash, "-n", RUN_SH.as_posix()], capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return
+        if p.returncode != 0 and "No such file" in p.stderr:
+            return
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+
+class TestSweepHelpers(unittest.TestCase):
+@@@ END
+
+@@@ NOTES
+- Nothing was run. The large OLD block in `cmd_train` was copied by hand, so check the 42-space continuation lines apply.
+- The loop and step-0 eval moved verbatim into `_train_loop`; `guarded_train` wraps it and is what test (a) calls. The final `save_resume`/`save_pack` after the loop are not guarded.
+- `pack_last` after an exception needs at least one step completed in this run and no interruption inside `opt.step()` (new `_STEP_PHASE` flag in `train_step`). It is skipped under `--probe`.
+- Beyond spec: the exception `final.json` adds `pack_last_saved` and `resume_step`, and the runner names the state file from `resume_step`, since `step` can be later than the kept checkpoint.
+- `load_resume` checks the optimizer kind before touching the student. It tolerates `opt=None` (previously an AttributeError). `--resume-lite` with a full state file still loads the optimizer state, as today.
+- A probe that OOMs mid-step now returns rc 4 instead of 1; the sweep still treats it as data, since only rc 2 is infra.
+- `CKPT_EVERY` defaults to 100 for any non-gate PHASE with SIZE=4b, including KEEP_STATE=none, where the periodic saves are wasted I/O. Each save needs about twice the state size on disk (tmp + replace).
+- The rc=4 line prints after `RC=$?`, outside the train branch, so `$?` is not disturbed.
+@@@ END
