@@ -1,0 +1,40 @@
+{
+ "gguf": "gemma-4-E2B-it-qat.F16.gguf",
+ "micro_rows": 2,
+ "seq": 2048,
+ "decoder_linear_params": 1835532288,
+ "decoder_linear_tensors": 205,
+ "vram_gib": {
+  "student_latents_grads_adam_scales": 27.56524658203125,
+  "teacher_resident_fp32": 8.492765557020903,
+  "student_nonlatent_resident_fp32": 1.6548749320209026,
+  "ckpt_boundaries": 0.8203125,
+  "layer_working_set_max": 2.359375,
+  "layer_weights_transient_max": 0.515625,
+  "ce_chunk_logits": 3.0,
+  "cuda_context_and_slack": 2.0,
+  "total_before_fragmentation": 46.408199571073055,
+  "total_with_15pct_fragmentation": 53.36942950673401
+ },
+ "time_assumptions": {
+  "flops_per_token": 22381854720.0,
+  "peak_tflops_tf32_dense": 378.0,
+  "tokens": 26000000.0,
+  "note": "10N FLOPs/token (8N estudiante con recomputacion + 2N profesor); atencion ignorada; MFU = SUPUESTOS, no mediciones"
+ },
+ "time": {
+  "mfu_0.15": {
+   "tok_s": 2533.302119476897,
+   "hours_for_tokens": 2.8509123198118758
+  },
+  "mfu_0.25": {
+   "tok_s": 4222.1701991281625,
+   "hours_for_tokens": 1.7105473918871252
+  },
+  "mfu_0.35": {
+   "tok_s": 5911.038278779427,
+   "hours_for_tokens": 1.221819565633661
+  }
+ },
+ "status": "ESTIMACION (se verifica con el pico medido en gate_minute2.json / train_log.jsonl)"
+}
