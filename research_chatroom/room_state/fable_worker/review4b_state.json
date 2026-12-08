@@ -1,0 +1,19 @@
+{
+ "spent_eur": 0.8074819047619047,
+ "calls": [
+  {
+   "round": 1,
+   "stop_reason": "end_turn",
+   "cost_eur": 0.8075,
+   "seconds": 136.9,
+   "input_tokens": 39197,
+   "output_tokens": 13357,
+   "effort": "medium",
+   "model": "claude-fable-5-2",
+   "visible_tokens_est": 2458,
+   "reasoning_share_est": 0.82,
+   "task_spent_eur": 0.8075,
+   "session_spent_eur": 20.784
+  }
+ ]
+}

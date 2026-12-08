@@ -57,6 +57,12 @@ klqat_run_sweep() {
   return 0
 }
 
+klqat_probe_rc_is_infra() {
+  # klqat_probe_rc_is_infra <rc>: 0 (verdadero) solo si rc == 2 (error de configuracion/import/entradas del entrenador: NO es un resultado de memoria).
+  # rc 1 (OOM no capturado durante un paso) y rc 3 (fallo de gate) son DATOS del barrido.
+  [ "${1:-}" = "2" ]
+}
+
 if [ "${KLQAT_SOURCE_ONLY:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
 
 set -uo pipefail
@@ -98,6 +104,34 @@ PY
 pip install -q -r requirements.txt || { echo "[run] pip fallo, reintento"; sleep 5; pip install -q -r requirements.txt; } || { echo "[run] FALLO pip"; exit 1; }
 python -m pip freeze | grep -iE "^(torch|transformers|safetensors|numpy|gguf|flash-linear|fla-core|triton|einops|huggingface|tokenizers|bitsandbytes)" > "$OUT/env_freeze.txt"
 cat "$OUT/env_freeze.txt"
+python - <<'PY' || { echo "[run] FALLO: torch distinto de 2.14.1+cu126 o sin CUDA tras pip install (el resolver cambio torch)"; exit 1; }
+import torch
+assert torch.__version__ == "2.14.1+cu126", torch.__version__
+assert torch.cuda.is_available()
+print("torch tras pip", torch.__version__, "cuda", torch.version.cuda)
+PY
+if [ "$OPTIMIZER" = "adamw8bit" ]; then
+  grep -qxF "bitsandbytes==0.50.2" "$OUT/env_freeze.txt" || { echo "[run] FALLO: OPTIMIZER=adamw8bit pero env_freeze.txt no contiene bitsandbytes==0.50.2"; exit 1; }
+  python - <<'PY' || exit 1
+import sys
+try:
+    import torch
+    import bitsandbytes
+    from bitsandbytes.optim import AdamW8bit
+    p = torch.nn.Parameter(torch.randn(8192, device="cuda", dtype=torch.float32))
+    before = p.detach().clone()
+    p.grad = torch.randn_like(p)
+    opt = AdamW8bit([p], lr=1e-3, betas=(0.9, 0.95), eps=1e-8, weight_decay=0.0, min_8bit_size=4096)
+    opt.step()
+    torch.cuda.synchronize()
+    assert bool(torch.isfinite(p.detach()).all()), "parametro no finito tras un paso de AdamW8bit"
+    assert not torch.equal(p.detach(), before), "el parametro no cambio tras un paso de AdamW8bit"
+    print("[run] bitsandbytes AdamW8bit OK:", getattr(bitsandbytes, "__version__", "?"))
+except Exception as e:  # noqa: BLE001
+    print("[run] FALLO: bitsandbytes AdamW8bit no funciona en este contenedor:", type(e).__name__, e)
+    sys.exit(1)
+PY
+fi
 python -c "import fla, gguf; print('fla', getattr(fla, '__version__', '?'), '| gguf ok')" || { echo "[run] FALLO: fla/gguf no importan"; exit 1; }
 echo "[run] entorno listo | uptime=$(cut -d. -f1 /proc/uptime)s"
 
@@ -110,7 +144,7 @@ python klqat_train.py estimate --size "$SIZE" --embd-mode "$EMBD_MODE" --micro-r
 
 COMMON=(--teacher-gguf "$MODEL/T.gguf" --student-gguf "$MODEL/S_rot.gguf" --data "$DATA" --out "$OUT" --device cuda --dtype bf16 --gdn-backend fla
         --require-gpu --require-fla --embd-mode "$EMBD_MODE" --rows "${ROWS:-32}" --micro-rows "${MICRO_ROWS:-4}" --steps "${STEPS:-400}" --max-minutes "$WINDOW"
-        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000 --optimizer "$OPTIMIZER")
+        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000 --optimizer "$OPTIMIZER" --eval-batch "${MICRO_ROWS:-4}")
 STATE="${KEEP_STATE:-full}"; [ "$PHASE" = "gate" ] && STATE="${KEEP_STATE:-none}"      # la sonda de la Tanda 0 no guarda estado salvo que se pida
 [ "${KEEP_LATENT:-}" = "1" ] && STATE=lite; [ "${KEEP_LATENT:-}" = "0" ] && STATE=none
 case "$STATE" in lite|full|none) ;; *) echo "[run] FALLO: KEEP_STATE=$STATE no es lite|full|none"; exit 1;; esac
@@ -128,9 +162,10 @@ if [ "$PHASE" = "gate" ]; then
       local MR="$1" SW PRC
       SW="$OUT/sweep_mr$MR"; mkdir -p "$SW"
       echo "[run] sonda micro_rows=$MR | uptime=$(cut -d. -f1 /proc/uptime)s"
-      python klqat_train.py train "${COMMON[@]}" --out "$SW" --micro-rows "$MR" --probe --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
+      python klqat_train.py train "${COMMON[@]}" --out "$SW" --micro-rows "$MR" --eval-batch "$MR" --probe --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
       PRC=$?
-      if [ "$PRC" -ne 0 ]; then echo "[run] sonda micro_rows=$MR termino con rc=$PRC (OOM u otro fallo; NO se prueban tamanos mayores)"; fi
+      if klqat_probe_rc_is_infra "$PRC"; then echo "[run] sonda micro_rows=$MR termino con rc=$PRC (error de configuracion/import/entradas: NO es un resultado de memoria)";
+      elif [ "$PRC" -ne 0 ]; then echo "[run] sonda micro_rows=$MR termino con rc=$PRC (OOM o fallo de gate; NO se prueban tamanos mayores)"; fi
       rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt
       nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader | sed "s/^/[run] nvidia-smi tras sonda $MR: /"
       return "$PRC"
@@ -144,7 +179,16 @@ env = os.environ
 results = []
 for item in env.get("SWEEP_RESULTS", "").split():
     mr, rc = item.split(":")
-    results.append({"micro_rows": int(mr), "rc": int(rc)})
+    entry = {"micro_rows": int(mr), "rc": int(rc), "gate_status": None, "gate_reason": None, "oom": None}
+    gpath = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "sweep_mr%d" % int(mr), "gate_minute2.json")
+    if os.path.exists(gpath):
+        try:
+            with open(gpath, encoding="utf-8") as gfh:
+                g = json.load(gfh)
+            entry.update(gate_status=g.get("status"), gate_reason=g.get("reason"), oom=bool(g.get("oom", False)))
+        except Exception:  # noqa: BLE001
+            pass
+    results.append(entry)
 failed = env.get("SWEEP_FAILED", "").strip()
 summary = {"order": [int(x) for x in env.get("SWEEP_ORDER", "").split()], "results": results,
            "failed": int(failed) if failed else None, "skipped": [int(x) for x in env.get("SWEEP_SKIPPED", "").split()]}
@@ -152,6 +196,13 @@ with open(sys.argv[1], "w", encoding="utf-8") as fh:
     json.dump(summary, fh, indent=1)
 print("[run] sweep_summary:", json.dumps(summary))
 PY
+    if [ -n "$KLQAT_SWEEP_FAILED" ]; then
+      SWEEP_FAILED_RC="${KLQAT_SWEEP_RESULTS##*:}"      # el barrido se detiene en el primer fallo: el ultimo resultado es el de la sonda fallida
+      if klqat_probe_rc_is_infra "$SWEEP_FAILED_RC"; then
+        echo "[run] FALLO DE INFRAESTRUCTURA (rc=$SWEEP_FAILED_RC) en micro_rows=$KLQAT_SWEEP_FAILED: NO es un resultado de memoria"
+        exit 2
+      fi
+    fi
     echo "[run] sweep rc=$SWEEP_RC (un fallo de sonda es un DATO: la tanda termina con rc 0) | resumen en $OUT/sweep_summary.json"
     RC=0
   else

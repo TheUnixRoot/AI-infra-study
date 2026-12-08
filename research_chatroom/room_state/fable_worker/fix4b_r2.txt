@@ -1,0 +1,395 @@
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000)
+@@@ NEW
+        --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000 --optimizer "$OPTIMIZER")
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+    for MR in $MICRO_SWEEP; do
+      SW="$OUT/sweep_mr$MR"; mkdir -p "$SW"
+      echo "[run] sonda micro_rows=$MR | uptime=$(cut -d. -f1 /proc/uptime)s"
+      python klqat_train.py train "${COMMON[@]}" --out "$SW" --micro-rows "$MR" --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}         || echo "[run] sonda micro_rows=$MR terminó con rc=$? (OOM u otro fallo; se continua con la siguiente)"
+      rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt
+      nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader | sed "s/^/[run] nvidia-smi tras sonda $MR: /"
+    done
+    RC=0
+  else
+    python klqat_train.py train "${COMMON[@]}" --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
+  fi
+@@@ NEW
+    klqat_probe_one() {
+      # callback de klqat_run_sweep: UNA sonda (--probe) con micro_rows=$1 en $OUT/sweep_mr$1; devuelve el rc del entrenador.
+      local MR="$1" SW PRC
+      SW="$OUT/sweep_mr$MR"; mkdir -p "$SW"
+      echo "[run] sonda micro_rows=$MR | uptime=$(cut -d. -f1 /proc/uptime)s"
+      python klqat_train.py train "${COMMON[@]}" --out "$SW" --micro-rows "$MR" --probe --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
+      PRC=$?
+      if [ "$PRC" -ne 0 ]; then echo "[run] sonda micro_rows=$MR termino con rc=$PRC (OOM u otro fallo; NO se prueban tamanos mayores)"; fi
+      rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt
+      nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader | sed "s/^/[run] nvidia-smi tras sonda $MR: /"
+      return "$PRC"
+    }
+    klqat_run_sweep "$MICRO_SWEEP" klqat_probe_one; SWEEP_RC=$?
+    if [ "$SWEEP_RC" -eq 2 ]; then echo "[run] FALLO: MICRO_SWEEP='$MICRO_SWEEP' no es valido"; exit 1; fi
+    SWEEP_ORDER="$(klqat_sweep_order "$MICRO_SWEEP" 2>/dev/null | tr '\n' ' ')"
+    SWEEP_ORDER="$SWEEP_ORDER" SWEEP_RESULTS="$KLQAT_SWEEP_RESULTS" SWEEP_FAILED="$KLQAT_SWEEP_FAILED" SWEEP_SKIPPED="$KLQAT_SWEEP_SKIPPED" python - "$OUT/sweep_summary.json" <<'PY' || echo "[run] AVISO: no se pudo escribir sweep_summary.json"
+import json, os, sys
+env = os.environ
+results = []
+for item in env.get("SWEEP_RESULTS", "").split():
+    mr, rc = item.split(":")
+    results.append({"micro_rows": int(mr), "rc": int(rc)})
+failed = env.get("SWEEP_FAILED", "").strip()
+summary = {"order": [int(x) for x in env.get("SWEEP_ORDER", "").split()], "results": results,
+           "failed": int(failed) if failed else None, "skipped": [int(x) for x in env.get("SWEEP_SKIPPED", "").split()]}
+with open(sys.argv[1], "w", encoding="utf-8") as fh:
+    json.dump(summary, fh, indent=1)
+print("[run] sweep_summary:", json.dumps(summary))
+PY
+    echo "[run] sweep rc=$SWEEP_RC (un fallo de sonda es un DATO: la tanda termina con rc 0) | resumen en $OUT/sweep_summary.json"
+    RC=0
+  else
+    python klqat_train.py train "${COMMON[@]}" --probe --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
+  fi
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/requirements.txt
+@@@ OLD
+flash-linear-attention==0.6.1
+@@@ NEW
+flash-linear-attention==0.6.1
+# bitsandbytes: rueda precompilada py3-none-manylinux_2_24_x86_64 con libbitsandbytes_cuda126.so (torch>=2.4, Python>=3.10, sin compilar).
+# Solo se importa con --optimizer adamw8bit (AdamW8bit, defecto del 4B).
+bitsandbytes==0.50.2
+@@@ END
+
+@@@ CREATE infra/scaleway-train/tandas/klqat4b_t0b.tfvars
+# KL-QAT N3A-1 de Qwen3.5-4B, TANDA 0b (sonda, continuacion del OOM de la Tanda 0): gate0 + sondas cortas (micro_rows 2, 4, 8, ascendente, se detiene en el primer fallo) con adamw8bit. NO entrena de verdad.
+# model_size = 4b
+# ^ (comentario, no es una variable de terraform: run.ps1 -Stage lo lee para elegir models\qwen35_4b_n3a1_stage)
+# keep_bucket = true
+# ^ (idem: run.ps1 -Destroy lo lee) conserva proyecto + bucket + input/ (T.gguf, S_rot.gguf del 4B, DATA) para la Tanda 1 del 4B. El computo se destruye SIEMPRE y se verifica por API.
+# La Tanda 0 murio por OOM en el paso 2 (estado fp32 de AdamW). Aqui: OPTIMIZER=adamw8bit (defecto de run_klqat.sh en 4b), auditoria de arranque, gate del minuto 2 con el estado del optimizador residente.
+# Orden (todo a mano, con OK explicito en cada paso que gasta; el bucket y las entradas ya estan subidos por la Tanda 0, hay que resubir el bundle):
+#   run.ps1 -Job klqat -Stage -DryRun -Tanda klqat4b_t0b    # sin credenciales: comprueba entradas
+#   run.ps1 -Job klqat -Stage -Tanda klqat4b_t0b            # SIN GPU
+#   run.ps1 -Job klqat -Plan  -Tanda klqat4b_t0b
+#   run.ps1 -Job klqat -Up    -Tanda klqat4b_t0b            # enciende la H100 (tras preflight_paid_run.py --tanda klqat4b_t0b)
+#   run.ps1 -Job klqat -Fetch -Tanda klqat4b_t0b ; run.ps1 -Job klqat -Destroy -KeepBucket -Tanda klqat4b_t0b
+# Tarifa: 0.047775 EUR/min (H100-1-80G). Peor caso = 0.047775 x (30 + 10) = 1.911 EUR <= max_eur.
+# Resultado: out/klqat/sweep_summary.json ({micro_rows, rc} por sonda + omitidos). Un fallo de sonda es un DATO (la tanda termina con rc 0).
+# `tanda` es IGUAL en t0, t0b y t1 del 4B: comparten proyecto + bucket.
+tanda                       = "klqat4b"
+instance_type               = "H100-1-80G"
+eur_per_hour                = { "L4-1-24G" = 0.7875, "L40S-1-48G" = 1.4699, "H100-1-80G" = 2.8665 }
+billing_granularity_minutes = 1
+max_minutes                 = 30 # tope duro de tiempo (watchdog de la instancia)
+boot_overhead_minutes       = 10
+max_eur                     = 2.0
+disk_gb                     = 100 # imagen ~10 GB + T.gguf 8,4 + S_rot.gguf 8,4 + DATA + sondas (los packs de cada sonda se borran)
+bundle_dir                  = "./bundle_klqat"
+train_command               = "SIZE=4b PHASE=gate STEPS=400 ROWS=32 MICRO_ROWS=2 PROBE_STEPS=5 MICRO_SWEEP='2 4 8' TRAIN_MAX_EUR=2.0 EXTRA_ARGS='--tok-s-floor 100 --gate-seconds 600' bash run_klqat.sh"
+@@@ END
+
+@@@ CREATE tests/test_klqat_4b_fix.py
+"""Qwen3.5-4B KL-QAT fix: optimizer kinds, startup audit, minute-2 gate, accumulation invariance, sweep helpers, tanda 0b.
+
+CPU, tiny 4b-like model (v_heads != k_heads), no network. Fixtures go under b3_1_hadamard_bonsai/.tmp.
+"""
+import math
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+REPO = Path(__file__).resolve().parents[1]
+PKG = REPO / "b3_1_hadamard_bonsai" / "artifacts" / "qat_handoff_2b_4b"
+WORK = REPO / "b3_1_hadamard_bonsai" / ".tmp" / "test_klqat_4b_fix"
+RUN_SH = REPO / "infra" / "scaleway-train" / "klqat" / "run_klqat.sh"
+TFVARS = REPO / "infra" / "scaleway-train" / "tandas" / "klqat4b_t0b.tfvars"
+if str(PKG) not in sys.path:
+    sys.path.insert(0, str(PKG))
+
+import torch  # noqa: E402
+
+import klqat_model as M  # noqa: E402
+import klqat_train as K  # noqa: E402
+from klqat_tiny import TinyDims, make_tiny_gguf, make_tiny_rotated_template, tiny_ids  # noqa: E402
+
+LOSS_KEYS = ("loss", "loss_total", "total")
+KL_KEYS = ("kl", "kl_loss", "loss_kl", "kl_div")
+
+
+def _pick(res, keys):
+    for k in keys:
+        if k in res:
+            return float(res[k])
+    raise AssertionError(f"none of {keys} in train_step result keys {sorted(res)}")
+
+
+def _args(micro_rows=1, device="cpu"):
+    return K.build_parser().parse_args([
+        "train", "--teacher-gguf", "a", "--student-gguf", "b", "--data", "c", "--out", "d", "--device", device, "--dtype", "fp32",
+        "--micro-rows", str(micro_rows), "--tok-s-floor", "1", "--gate-seconds", "600", "--gate-micro-steps", "1",
+        "--ce-chunk", "16", "--grid", "fp16"])
+
+
+class TinyBase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        WORK.mkdir(parents=True, exist_ok=True)
+        cls.dims = TinyDims(k_heads=2, v_heads=4)
+        cls.orig = make_tiny_gguf(WORK / "t.gguf", cls.dims, 0)
+        cls.rot = make_tiny_rotated_template(cls.orig, WORK / "t_rot.gguf")
+        M.set_gdn_backend("torch")
+        cls.lr = dict(K.DEFAULT_LR)
+
+    def fresh(self, device="cpu"):
+        student, _ = M.load_student(self.rot, "auto", "fp16", torch.float32, device)
+        teacher = M.load_teacher(self.orig, "auto", torch.float32, device)
+        groups = M.param_groups(student)
+        return student, teacher, groups
+
+    def opt_for(self, groups, device="cpu", kind=None):
+        if kind is None:
+            return K.make_optimizer(groups, self.lr, torch.device(device), False)
+        return K.make_optimizer(groups, self.lr, torch.device(device), False, kind=kind)
+
+
+class TestTwoSteps(TinyBase):
+    def _two_steps(self, device, kind):
+        student, teacher, groups = self.fresh(device)
+        opt = self.opt_for(groups, device, kind)
+        a = _args(2, device)
+        rows = tiny_ids(self.dims.vocab, 4, 65, 3)
+        dev = torch.device(device)
+        for step in (1, 2):
+            res = K.train_step(student, teacher, groups, opt, rows, step, 10, a, dev)
+            self.assertTrue(math.isfinite(_pick(res, LOSS_KEYS)), res)
+            for _g, ps in groups.items():
+                for n, p in ps:
+                    self.assertTrue(bool(torch.isfinite(p.detach()).all()), n)
+                    if p.grad is not None:
+                        self.assertTrue(bool(torch.isfinite(p.grad).all()), n)
+            if step == 1:
+                self.assertGreater(len(opt.state), 0, "opt.step() did not materialise optimizer state after step 1")
+
+    def test_default_adamw_cpu(self):
+        self._two_steps("cpu", None)
+
+    def test_adamw8bit_cuda(self):
+        if not torch.cuda.is_available():
+            self.skipTest("CUDA not available: adamw8bit two-step test skipped")
+        try:
+            import bitsandbytes  # noqa: F401
+        except Exception as e:  # noqa: BLE001
+            self.skipTest(f"bitsandbytes not importable: {e!r}")
+        self._two_steps("cuda", "adamw8bit")
+
+
+class TestAccumulationInvariance(TinyBase):
+    def test_micro_rows_1_2_4(self):
+        rows = tiny_ids(self.dims.vocab, 4, 65, 5)
+        got = {}
+        for mr in (1, 2, 4):
+            student, teacher, groups = self.fresh()
+            opt = self.opt_for(groups)
+            a = _args(mr)
+            a.micro_rows = mr
+            res = K.train_step(student, teacher, groups, opt, rows, 1, 10, a, torch.device("cpu"))
+            got[mr] = (_pick(res, LOSS_KEYS), _pick(res, KL_KEYS))
+        for mr in (2, 4):
+            self.assertAlmostEqual(got[1][0], got[mr][0], places=3, msg=f"loss {got}")
+            self.assertAlmostEqual(got[1][1], got[mr][1], places=3, msg=f"kl {got}")
+
+
+class TestStartupAudit(TinyBase):
+    def test_pass(self):
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        audit = K.startup_audit(student, teacher, groups, opt, "adamw_torch_fused")
+        self.assertEqual(audit["status"], "pass", audit["failures"])
+        self.assertEqual(audit["failures"], [])
+        self.assertGreater(audit["trainable_params"], 0)
+        self.assertGreater(audit["teacher_params"], 0)
+        for k in ("teacher_weights", "student_master_weights", "gradients", "optimizer_state", "total_static"):
+            self.assertIn(k, audit["est_gib"])
+
+    def test_teacher_param_in_optimizer_fails(self):
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        tp = next(iter(teacher.parameters()))
+        opt.add_param_group({"params": [tp], "lr": 0.0, "base_lr": 0.0, "weight_decay": 0.0, "group": "injected_teacher"})
+        audit = K.startup_audit(student, teacher, groups, opt, "adamw_torch_fused")
+        self.assertEqual(audit["status"], "fail")
+        self.assertTrue(audit["failures"])
+
+    def test_frozen_student_param_in_optimizer_fails(self):
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        _name, p = next(iter(next(iter(groups.values()))))
+        p.requires_grad_(False)
+        audit = K.startup_audit(student, teacher, groups, opt, "adamw_torch_fused")
+        self.assertEqual(audit["status"], "fail")
+        self.assertTrue(audit["failures"])
+
+
+class TestMinute2Gate(TinyBase):
+    def test_gate_keeps_weights_and_discards_state(self):
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        ids = tiny_ids(self.dims.vocab, 2, 65, 1)
+        before = {n: p.detach().clone() for _g, ps in groups.items() for n, p in ps}
+        rec = K.minute2_gate(student, teacher, ids, _args(1), torch.device("cpu"), WORK / "m2.json", opt, groups)
+        after = {n: p.detach() for _g, ps in groups.items() for n, p in ps}
+        self.assertTrue(all(torch.equal(before[n], after[n]) for n in before))
+        self.assertEqual(len(opt.state), 0)
+        self.assertIs(rec["optimizer_state_resident"], True)
+        self.assertIs(rec["optimizer_state_discarded"], True)
+        self.assertIs(rec["weights_checksum_unchanged"], True)
+
+    def test_simulated_oom_on_second_call_fails(self):
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        ids = tiny_ids(self.dims.vocab, 2, 65, 1)
+        orig = K.micro_fwd_bwd
+        calls = {"n": 0}
+
+        def boom(*args, **kwargs):
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise torch.OutOfMemoryError("CUDA out of memory (simulated)")
+            return orig(*args, **kwargs)
+
+        K.micro_fwd_bwd = boom
+        try:
+            rec = K.minute2_gate(student, teacher, ids, _args(1), torch.device("cpu"), WORK / "m2_oom.json", opt, groups)
+        finally:
+            K.micro_fwd_bwd = orig
+        self.assertEqual(rec["status"], "fail")
+        self.assertIs(rec["oom"], True)
+
+
+class TestMakeOptimizer(TinyBase):
+    def test_default_is_torch_adamw_with_group_keys(self):
+        _student, _teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        self.assertIsInstance(opt, torch.optim.AdamW)
+        self.assertGreater(len(opt.param_groups), 0)
+        for pg in opt.param_groups:
+            for k in ("params", "lr", "base_lr", "weight_decay", "group"):
+                self.assertIn(k, pg)
+
+    def test_adamw8bit_unavailable(self):
+        _student, _teacher, groups = self.fresh()
+        self.assertTrue(issubclass(K.OptimizerUnavailable, RuntimeError))
+        with mock.patch.dict(sys.modules, {"bitsandbytes": None, "bitsandbytes.optim": None}):
+            with self.assertRaises(K.OptimizerUnavailable):
+                K.make_optimizer(groups, self.lr, torch.device("cpu"), False, kind="adamw8bit")
+
+    def test_unknown_kind(self):
+        _student, _teacher, groups = self.fresh()
+        with self.assertRaises(ValueError):
+            K.make_optimizer(groups, self.lr, torch.device("cpu"), False, kind="sgd_magic")
+
+
+class TestSweepHelpers(unittest.TestCase):
+    def _bash(self, script):
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("bash not available")
+        full = 'KLQAT_SOURCE_ONLY=1 source "$1" || exit 97; type klqat_run_sweep >/dev/null 2>&1 || exit 98; ' + script
+        try:
+            p = subprocess.run([bash, "-c", full, "_", RUN_SH.as_posix()], capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            self.skipTest(f"bash could not run: {e!r}")
+        if p.returncode in (97, 98):
+            self.skipTest(f"this bash cannot source {RUN_SH.as_posix()} (rc={p.returncode}): {p.stderr[:200]}")
+        return p
+
+    def test_order_ascending_dedup(self):
+        p = self._bash('klqat_sweep_order "16 4 8 4"')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout.split(), ["4", "8", "16"])
+
+    def test_stops_after_first_failure(self):
+        p = self._bash('cb() { echo "CALL=$1"; [ "$1" != 4 ]; }; klqat_run_sweep "16 4 8 4" cb; echo "RC=$?"; '
+                       'echo "SKIPPED=$KLQAT_SWEEP_SKIPPED"; echo "FAILED=$KLQAT_SWEEP_FAILED"; echo "RESULTS=$KLQAT_SWEEP_RESULTS"')
+        lines = p.stdout.splitlines()
+        self.assertEqual([ln for ln in lines if ln.startswith("CALL=")], ["CALL=4"], p.stdout)
+        rc = [ln for ln in lines if ln.startswith("RC=")]
+        self.assertEqual(len(rc), 1, p.stdout)
+        self.assertNotEqual(rc[0], "RC=0")
+        self.assertIn("SKIPPED=8 16", lines)
+        self.assertIn("FAILED=4", lines)
+        self.assertIn("RESULTS=4:1", lines)
+
+    def test_all_pass(self):
+        p = self._bash('cb() { echo "CALL=$1"; return 0; }; klqat_run_sweep "8 2 4" cb; echo "RC=$?"; echo "SKIPPED=[$KLQAT_SWEEP_SKIPPED]"')
+        lines = p.stdout.splitlines()
+        self.assertEqual([ln for ln in lines if ln.startswith("CALL=")], ["CALL=2", "CALL=4", "CALL=8"], p.stdout)
+        self.assertIn("RC=0", lines)
+        self.assertIn("SKIPPED=[]", lines)
+
+    def test_invalid_lists_rejected(self):
+        for bad in ("4 x", "0"):
+            p = self._bash(f'klqat_sweep_order "{bad}"; echo "RC=$?"')
+            self.assertNotIn("RC=0", p.stdout.splitlines(), (bad, p.stdout))
+            p = self._bash(f'cb() {{ echo "CALL=$1"; }}; klqat_run_sweep "{bad}" cb; echo "RC=$?"')
+            self.assertNotIn("RC=0", p.stdout.splitlines(), (bad, p.stdout))
+            self.assertNotIn("CALL=", p.stdout, (bad, p.stdout))
+
+
+class TestRunnerAndTanda(unittest.TestCase):
+    def test_runner_passes_optimizer_and_probe(self):
+        text = RUN_SH.read_text(encoding="utf-8")
+        self.assertIn('--optimizer "$OPTIMIZER"', text)
+        self.assertIn('klqat_run_sweep "$MICRO_SWEEP" klqat_probe_one', text)
+        self.assertIn("sweep_summary.json", text)
+        self.assertIn('rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt', text)
+        self.assertNotIn("for MR in $MICRO_SWEEP", text)
+        self.assertGreaterEqual(text.count("--probe "), 2)
+
+    def test_tfvars_t0b(self):
+        text = TFVARS.read_text(encoding="utf-8")
+
+        def num(name):
+            m = re.search(rf"^{name}\s*=\s*([0-9.]+)", text, re.M)
+            self.assertIsNotNone(m, name)
+            return float(m.group(1))
+
+        worst = 2.8665 / 60.0 * (num("max_minutes") + num("boot_overhead_minutes"))
+        self.assertLessEqual(worst, num("max_eur"))
+        self.assertEqual(num("max_minutes"), 30)
+        self.assertEqual(num("max_eur"), 2.0)
+        self.assertIn("MICRO_SWEEP='2 4 8'", text)
+        self.assertIn("MICRO_ROWS=2 ", text)
+        self.assertIn("# model_size = 4b", text)
+        self.assertIn("# keep_bucket = true", text)
+        self.assertIn('tanda                       = "klqat4b"', text)
+        self.assertIn('bundle_dir                  = "./bundle_klqat"', text)
+
+    def test_requirements_pin(self):
+        req = (REPO / "infra" / "scaleway-train" / "klqat" / "requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("bitsandbytes==0.50.2", req)
+
+
+if __name__ == "__main__":
+    unittest.main()
+@@@ END
+
+@@@ NOTES
+Nothing here was run. Things I could not verify, since `klqat_train.py` was not provided:
+- `train_step` contract. I assumed `rows` is a numpy int64 array `[rows, L]`, that it returns a dict, and that it calls `opt.step()` itself (the test asserts `opt.state` is non-empty after step 1). The loss/KL keys are looked up among `loss|loss_total|total` and `kl|kl_loss|loss_kl|kl_div`; adjust `LOSS_KEYS`/`KL_KEYS` if the names differ.
+- Audit injection tests. They assume the teacher exposes `.parameters()`. The "frozen" case sets `requires_grad_(False)` on a parameter that is already in the optimizer.
+- Missing bitsandbytes is simulated with `sys.modules["bitsandbytes"] = None`, which makes the import raise `ImportError`. This works only if `make_optimizer` converts `ImportError` into `OptimizerUnavailable`.
+- Large OLD block in `run_klqat.sh`. It contains the line with 9 spaces before `|| echo` and the accented `terminó`; if the whitespace or encoding differs on disk, the edit will not match.
+- Behaviour choice: an invalid `MICRO_SWEEP` (sweep rc 2) makes the runner `exit 1` as a configuration error. A failed probe still ends with `RC=0` and is recorded in `sweep_summary.json`.
+- Bash tests skip when bash cannot source the path (e.g. WSL bash given a `D:/` path). CRLF line endings in `run_klqat.sh` would break sourcing.
+- `bitsandbytes==0.50.2` wheel contents and the tfvars `run.ps1` command comments are taken from the spec and the t0 file, not checked.
+@@@ END

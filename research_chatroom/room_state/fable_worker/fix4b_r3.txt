@@ -1,0 +1,315 @@
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+import argparse  # noqa: E402
+@@@ NEW
+import argparse  # noqa: E402
+import gc  # noqa: E402
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    return [float(p.detach().sum()) for p in _opt_params(opt)]
+@@@ NEW
+    return [float(p.detach().sum()) for p in _opt_params(opt)]
+
+
+def _param_abs_sums(opt) -> list[float]:
+    """Per-tensor sum of absolute values (one transient of the size of the largest tensor, freed immediately)."""
+    with torch.no_grad():
+        return [float(p.detach().abs().sum()) for p in _opt_params(opt)]
+
+
+def rebuild_optimizer_after_gate(opt, m2: dict, groups: dict, lr: dict, device, a):
+    """After the minute-2 gate: if the gate stepped (lr = 0) and discarded the optimizer state, return a NEW optimizer built
+    exactly like the original one (backend internals outside `opt.state` cannot be verified); otherwise (resume path with
+    loaded state, or a gate that never stepped) return `opt` unchanged. The caller must rebind: opt = rebuild_...(opt, ...)."""
+    if not m2.get("optimizer_state_discarded"):
+        return opt
+    del opt
+    gc.collect()
+    if _is_cuda(device):
+        torch.cuda.empty_cache()
+    return make_optimizer(groups, lr, device, None if a.fused < 0 else bool(a.fused), kind=a.optimizer)
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    phase, stepped, saved_lr, sums0 = "step1", False, None, None
+@@@ NEW
+    phase, stepped, saved_lr, sums0 = "step1", False, None, None
+    abs0 = None
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+            sums0 = _param_sums(opt)
+@@@ NEW
+            sums0 = _param_sums(opt)
+            abs0 = _param_abs_sums(opt)
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+                rec["weights_checksum_unchanged"] = sums1 == sums0
+@@@ NEW
+                abs1 = _param_abs_sums(opt)
+                rec["weights_checksum_unchanged"] = sums1 == sums0
+                rec["weights_abs_checksum_unchanged"] = abs1 == abs0
+                if not (rec["weights_checksum_unchanged"] and rec["weights_abs_checksum_unchanged"]):
+                    rec.update(status="fail", reason="weights changed by the lr=0 optimizer.step()")
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    if m2["status"] != "pass":
+        return EXIT_GATE
+    for p in student.parameters():
+        p.grad = None
+@@@ NEW
+    if m2["status"] != "pass":
+        return EXIT_GATE
+    opt = rebuild_optimizer_after_gate(opt, m2, groups, lr, device, a)     # fresh optimizer if the gate stepped (lr = 0)
+    for p in student.parameters():
+        p.grad = None
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+if [ "${KLQAT_SOURCE_ONLY:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
+@@@ NEW
+klqat_probe_rc_is_infra() {
+  # klqat_probe_rc_is_infra <rc>: 0 (verdadero) solo si rc == 2 (error de configuracion/import/entradas del entrenador: NO es un resultado de memoria).
+  # rc 1 (OOM no capturado durante un paso) y rc 3 (fallo de gate) son DATOS del barrido.
+  [ "${1:-}" = "2" ]
+}
+
+if [ "${KLQAT_SOURCE_ONLY:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+cat "$OUT/env_freeze.txt"
+@@@ NEW
+cat "$OUT/env_freeze.txt"
+python - <<'PY' || { echo "[run] FALLO: torch distinto de 2.14.1+cu126 o sin CUDA tras pip install (el resolver cambio torch)"; exit 1; }
+import torch
+assert torch.__version__ == "2.14.1+cu126", torch.__version__
+assert torch.cuda.is_available()
+print("torch tras pip", torch.__version__, "cuda", torch.version.cuda)
+PY
+if [ "$OPTIMIZER" = "adamw8bit" ]; then
+  grep -qxF "bitsandbytes==0.50.2" "$OUT/env_freeze.txt" || { echo "[run] FALLO: OPTIMIZER=adamw8bit pero env_freeze.txt no contiene bitsandbytes==0.50.2"; exit 1; }
+  python - <<'PY' || exit 1
+import sys
+try:
+    import torch
+    import bitsandbytes
+    from bitsandbytes.optim import AdamW8bit
+    p = torch.nn.Parameter(torch.randn(8192, device="cuda", dtype=torch.float32))
+    before = p.detach().clone()
+    p.grad = torch.randn_like(p)
+    opt = AdamW8bit([p], lr=1e-3, betas=(0.9, 0.95), eps=1e-8, weight_decay=0.0, min_8bit_size=4096)
+    opt.step()
+    torch.cuda.synchronize()
+    assert bool(torch.isfinite(p.detach()).all()), "parametro no finito tras un paso de AdamW8bit"
+    assert not torch.equal(p.detach(), before), "el parametro no cambio tras un paso de AdamW8bit"
+    print("[run] bitsandbytes AdamW8bit OK:", getattr(bitsandbytes, "__version__", "?"))
+except Exception as e:  # noqa: BLE001
+    print("[run] FALLO: bitsandbytes AdamW8bit no funciona en este contenedor:", type(e).__name__, e)
+    sys.exit(1)
+PY
+fi
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+--ckpt-every 1000000 --optimizer "$OPTIMIZER")
+@@@ NEW
+--ckpt-every 1000000 --optimizer "$OPTIMIZER" --eval-batch "${MICRO_ROWS:-4}")
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+--out "$SW" --micro-rows "$MR" --probe
+@@@ NEW
+--out "$SW" --micro-rows "$MR" --eval-batch "$MR" --probe
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+      if [ "$PRC" -ne 0 ]; then echo "[run] sonda micro_rows=$MR termino con rc=$PRC (OOM u otro fallo; NO se prueban tamanos mayores)"; fi
+@@@ NEW
+      if klqat_probe_rc_is_infra "$PRC"; then echo "[run] sonda micro_rows=$MR termino con rc=$PRC (error de configuracion/import/entradas: NO es un resultado de memoria)";
+      elif [ "$PRC" -ne 0 ]; then echo "[run] sonda micro_rows=$MR termino con rc=$PRC (OOM o fallo de gate; NO se prueban tamanos mayores)"; fi
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+    results.append({"micro_rows": int(mr), "rc": int(rc)})
+@@@ NEW
+    entry = {"micro_rows": int(mr), "rc": int(rc), "gate_status": None, "gate_reason": None, "oom": None}
+    gpath = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "sweep_mr%d" % int(mr), "gate_minute2.json")
+    if os.path.exists(gpath):
+        try:
+            with open(gpath, encoding="utf-8") as gfh:
+                g = json.load(gfh)
+            entry.update(gate_status=g.get("status"), gate_reason=g.get("reason"), oom=bool(g.get("oom", False)))
+        except Exception:  # noqa: BLE001
+            pass
+    results.append(entry)
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+    echo "[run] sweep rc=$SWEEP_RC (un fallo de sonda es un DATO: la tanda termina con rc 0) | resumen en $OUT/sweep_summary.json"
+@@@ NEW
+    if [ -n "$KLQAT_SWEEP_FAILED" ]; then
+      SWEEP_FAILED_RC="${KLQAT_SWEEP_RESULTS##*:}"      # el barrido se detiene en el primer fallo: el ultimo resultado es el de la sonda fallida
+      if klqat_probe_rc_is_infra "$SWEEP_FAILED_RC"; then
+        echo "[run] FALLO DE INFRAESTRUCTURA (rc=$SWEEP_FAILED_RC) en micro_rows=$KLQAT_SWEEP_FAILED: NO es un resultado de memoria"
+        exit 2
+      fi
+    fi
+    echo "[run] sweep rc=$SWEEP_RC (un fallo de sonda es un DATO: la tanda termina con rc 0) | resumen en $OUT/sweep_summary.json"
+@@@ END
+
+@@@ EDIT tests/test_klqat_4b_fix.py
+@@@ OLD
+        self.assertIs(rec["weights_checksum_unchanged"], True)
+@@@ NEW
+        self.assertIs(rec["weights_checksum_unchanged"], True)
+        self.assertIs(rec["weights_abs_checksum_unchanged"], True)
+@@@ END
+
+@@@ EDIT tests/test_klqat_4b_fix.py
+@@@ OLD
+class TestMakeOptimizer(TinyBase):
+@@@ NEW
+class TestGateFixes(TinyBase):
+    def test_rebuild_identity(self):
+        _student, _teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        a = _args(1)
+        dev = torch.device("cpu")
+        self.assertIs(K.rebuild_optimizer_after_gate(opt, {}, groups, self.lr, dev, a), opt)
+        self.assertIs(K.rebuild_optimizer_after_gate(opt, {"optimizer_state_discarded": False}, groups, self.lr, dev, a), opt)
+        new = K.rebuild_optimizer_after_gate(opt, {"optimizer_state_discarded": True}, groups, self.lr, dev, a)
+        self.assertIsNot(new, opt)
+        self.assertIsInstance(new, torch.optim.AdamW)
+        self.assertEqual(len(new.state), 0)
+
+    def _rebuild_equiv(self, device, kind):
+        dev = torch.device(device)
+        a = _args(2, device)
+        a.optimizer = kind
+        rows = tiny_ids(self.dims.vocab, 4, 65, 3)
+        ids = tiny_ids(self.dims.vocab, 2, 65, 1)
+        s1, t1, g1 = self.fresh(device)
+        opt1 = self.opt_for(g1, device, kind)
+        rec = K.minute2_gate(s1, t1, ids, a, dev, WORK / "m2_rebuild.json", opt1, g1)
+        self.assertEqual(rec["status"], "pass", rec)
+        self.assertIs(rec["optimizer_state_discarded"], True)
+        opt1b = K.rebuild_optimizer_after_gate(opt1, rec, g1, self.lr, dev, a)
+        self.assertIsNot(opt1b, opt1)
+        K.train_step(s1, t1, g1, opt1b, rows, 0, 10, a, dev)
+        s2, t2, g2 = self.fresh(device)
+        opt2 = self.opt_for(g2, device, kind)
+        K.train_step(s2, t2, g2, opt2, rows, 0, 10, a, dev)
+        w1 = {n: p.detach() for _g, ps in g1.items() for n, p in ps}
+        w2 = {n: p.detach() for _g, ps in g2.items() for n, p in ps}
+        self.assertEqual(sorted(w1), sorted(w2))
+        self.assertGreater(len(w1), 0)
+        for n in w1:
+            self.assertTrue(torch.equal(w1[n], w2[n]), n)
+
+    def test_rebuild_then_step_matches_fresh_adamw_cpu(self):
+        self._rebuild_equiv("cpu", "adamw_torch_fused")
+
+    def test_rebuild_then_step_matches_fresh_adamw8bit_cuda(self):
+        if not torch.cuda.is_available():
+            self.skipTest("CUDA not available: adamw8bit rebuild test skipped")
+        try:
+            import bitsandbytes  # noqa: F401
+        except Exception as e:  # noqa: BLE001
+            self.skipTest(f"bitsandbytes not importable: {e!r}")
+        self._rebuild_equiv("cuda", "adamw8bit")
+
+    def test_gate_fails_when_step_changes_weights(self):
+        student, teacher, groups = self.fresh()
+        opt = self.opt_for(groups)
+        ids = tiny_ids(self.dims.vocab, 2, 65, 1)
+        _name, p = next(iter(next(iter(groups.values()))))
+        orig_step = opt.step
+
+        def bad_step(*args, **kwargs):
+            r = orig_step(*args, **kwargs)
+            with torch.no_grad():
+                p.data.view(-1)[0] += 1.0
+            return r
+
+        opt.step = bad_step
+        rec = K.minute2_gate(student, teacher, ids, _args(1), torch.device("cpu"), WORK / "m2_changed.json", opt, groups)
+        self.assertEqual(rec["status"], "fail", rec)
+        self.assertEqual(rec["reason"], "weights changed by the lr=0 optimizer.step()")
+        self.assertIs(rec["weights_checksum_unchanged"], False)
+
+
+class TestMakeOptimizer(TinyBase):
+@@@ END
+
+@@@ EDIT tests/test_klqat_4b_fix.py
+@@@ OLD
+class TestRunnerAndTanda(unittest.TestCase):
+@@@ NEW
+    def test_probe_rc_is_infra(self):
+        p = self._bash('for rc in 2 0 1 3 137; do if klqat_probe_rc_is_infra "$rc"; then echo "INFRA=$rc"; else echo "DATA=$rc"; fi; done')
+        self.assertEqual(p.stdout.split(), ["INFRA=2", "DATA=0", "DATA=1", "DATA=3", "DATA=137"], p.stdout + p.stderr)
+
+
+class TestRunnerAndTanda(unittest.TestCase):
+@@@ END
+
+@@@ EDIT tests/test_klqat_4b_fix.py
+@@@ OLD
+    def test_tfvars_t0b(self):
+@@@ NEW
+    def test_runner_round3_checks(self):
+        text = RUN_SH.read_text(encoding="utf-8")
+        self.assertIn('grep -qxF "bitsandbytes==0.50.2" "$OUT/env_freeze.txt"', text)
+        self.assertIn("bitsandbytes AdamW8bit no funciona en este contenedor", text)
+        self.assertIn("AdamW8bit([p], lr=1e-3", text)
+        self.assertEqual(text.count('assert torch.__version__ == "2.14.1+cu126"'), 2)
+        self.assertLess(text.index("pip install -q -r requirements.txt"), text.rindex('assert torch.__version__ == "2.14.1+cu126"'))
+        self.assertIn('--eval-batch "${MICRO_ROWS:-4}"', text)
+        self.assertIn('--eval-batch "$MR"', text)
+        self.assertIn("FALLO DE INFRAESTRUCTURA", text)
+        self.assertIn("klqat_probe_rc_is_infra()", text)
+        self.assertLess(text.index("klqat_probe_rc_is_infra()"), text.index("KLQAT_SOURCE_ONLY:-0"))
+        for k in ("gate_status", "gate_reason", "oom"):
+            self.assertIn(k, text)
+
+    def test_runner_bash_syntax(self):
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("bash not available")
+        try:
+            p = subprocess.run([bash, "-n", RUN_SH.as_posix()], capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            self.skipTest(f"bash could not run: {e!r}")
+        if p.returncode != 0 and "No such file" in p.stderr:
+            self.skipTest(f"this bash cannot read {RUN_SH.as_posix()}: {p.stderr[:200]}")
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_tfvars_t0b(self):
+@@@ END
+
+@@@ NOTES
+- Nothing was run (no tools). F1–F6 and tests (a)–(d) are implemented as specified; no `gemma4_*` file touched.
+- F1: the caller still holds the old optimizer while the new one is built, so it is only freed on rebind (its state is already cleared).
+- F2: `abs().sum()` allocates one transient the size of the largest trainable tensor; both checksums run outside the measured peak window.
+- F4: the `AdamW8bit` kwargs are the ones `make_optimizer` already uses; I could not verify the bitsandbytes 0.50.2 signature. The FALLO line and exception are printed from Python, and bash then does `exit 1`.
+- F5: the failed rc is taken as the last entry of `KLQAT_SWEEP_RESULTS` (the sweep stops at the first failure). `exit 2` skips the final state/`ls` block, which is harmless in the gate phase.
+- F5: `oom` is `false` (not null) when `gate_minute2.json` exists without an `oom` key. I also split the per-probe log line into infra vs OOM/gate wording (not requested).
+- The CUDA `adamw8bit` bit-identity test assumes deterministic CUDA kernels on the tiny model; it may be flaky if they are not.
+- The `bash -n` test skips only when bash is missing or cannot read the path; a CRLF checkout would fail it.
+@@@ END

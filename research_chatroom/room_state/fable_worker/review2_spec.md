@@ -1,0 +1,9 @@
+# TASK: second independent review — are the round-3 corrections correct, and is the patch READY for a short paid probe? (Qwen3.5-4B, tanda 0b: gate0 + probes micro_rows '2 4 8', ascending, stop at first failure, ~2 EUR worst case, adamw8bit)
+
+You previously reviewed the patch (findings: rebuild the optimizer after the gate, enforce the weights checksum, re-assert torch after pip, bitsandbytes boot smoke test, rc 2 treated as infrastructure failure instead of OOM, eval batch). The worker applied corrections; `round3_diff.patch` is that diff. The three files are the current state.
+Evidence: `evidence_bnb.txt` (earlier measurements) and `evidence_preflight_4b_t0b_final.txt` (full offline preflight PASSED on the final code). Tests: 58 pass, including CUDA tests with AdamW8bit on a local GPU; Gemma regression running.
+
+Answer with the JSON format of your reviewer instructions. Points:
+R1 — Is each of the 6 corrections (F1 rebuild after gate, F2 checksum enforced, F3 post-pip torch assert + freeze check, F4 AdamW8bit smoke test BEFORE model load, F5 rc==2 -> infra failure with `exit 2` and summary fields, F6 eval batch) implemented correctly and without regressions? Cite lines. Pay attention to bash details (set -u, quoting, the `KLQAT_SWEEP_RESULTS##*:` rc extraction, heredocs inside `if`, behaviour when the smoke test fails or when SIZE=2b / OPTIMIZER=adamw_torch_fused).
+R2 — For THIS probe only (no training run): anything left that would waste the paid minutes or mislead the result? Classify as BLOCKER (must fix before paying), or ACCEPTABLE-RISK (state the symptom we would see in the logs). Items intentionally NOT in scope for this probe: OOM wrapping in the training loop, resume optimizer-kind check, finite --ckpt-every (training run only).
+R3 — Verdict: READY or NOT_READY for the probe, with the minimum list of blockers if NOT_READY.

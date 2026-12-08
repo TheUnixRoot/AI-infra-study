@@ -33,6 +33,12 @@ back concrete corrections. You have NO tools: you only see the files pasted in t
 Be precise and conservative: change only what the specification requires, keep existing behaviour of every code path not mentioned (other models import this code),
 never invent APIs (if you are not sure of a library signature, say so in NOTES and use the most defensive option), and keep NOTES short (max ~25 lines)."""
 
+REVIEW_SYSTEM = """You are an independent, skeptical code reviewer for ML-systems engineering work. You have NO tools: you only see the files and notes pasted in the user message.
+Every finding must cite evidence (file and line / exact text). If something cannot be verified from what you see, say "cannot verify" instead of guessing; do not invent problems.
+Reason briefly and answer directly: your visible answer must be a single JSON object (no markdown fences):
+{"points": [{"id": "...", "verdict": "OK|RISK|BUG|CANNOT_VERIFY", "evidence": "...", "fix": "..."}], "extra_findings": [{"severity": "blocker|major|minor", "evidence": "...", "fix": "..."}], "summary": "..."}
+Each text field under 80 words."""
+
 FORMAT = """OUTPUT FORMAT (nothing outside these blocks except short prose in NOTES). Lines that start with '@@@ ' are markers; content must never start a line with '@@@ '.
 
 @@@ EDIT <repo-relative path>
@@ -70,9 +76,11 @@ def main() -> int:
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--followup", type=Path, default=None, help="correcciones del profesor (ronda >= 2)")
     ap.add_argument("--cap-eur", type=float, default=3.0)
-    ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
-    ap.add_argument("--max-tokens", type=int, default=48000)
+    ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
+    ap.add_argument("--max-tokens", type=int, default=32000)
     ap.add_argument("--dry-run", action="store_true", help="solo estima el coste del peor caso y sale")
+    ap.add_argument("--review", action="store_true", help="modo REVISOR: system prompt de auditor y respuesta JSON (sin bloques de edicion)")
+    ap.add_argument("--fresh", action="store_true", help="ronda >= 2 como tarea NUEVA (sin reenviar la respuesta anterior): mismo estado de gasto, prompt compacto")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     state_path = OUT / f"{a.name}_state.json"
@@ -80,7 +88,7 @@ def main() -> int:
     spec = a.spec.read_text(encoding="utf-8")
     user = f"{spec}\n\n{FORMAT}\n\nCURRENT FILES (the state you must edit; line numbers are not part of the text):\n\n{read_files(a.files)}"
     messages = [{"role": "user", "content": user}]
-    if a.round > 1:
+    if a.round > 1 and not a.fresh:
         prev = OUT / f"{a.name}_r{a.round - 1}.txt"
         if not prev.exists() or a.followup is None:
             print("ronda >= 2 requiere la respuesta anterior y --followup")
@@ -104,7 +112,7 @@ def main() -> int:
         return 3
     client = build_anthropic_client()
     t0 = time.time()
-    with client.messages.stream(model=MODEL, max_tokens=a.max_tokens, system=SYSTEM, messages=messages, output_config={"effort": a.effort}) as stream:
+    with client.messages.stream(model=MODEL, max_tokens=a.max_tokens, system=(REVIEW_SYSTEM if a.review else SYSTEM), messages=messages, output_config={"effort": a.effort}) as stream:
         resp = stream.get_final_message()
     led.pricing = dict(PRICING)
     cost = led.record_usage(resp.usage)
@@ -113,12 +121,17 @@ def main() -> int:
     call = {"round": a.round, "stop_reason": resp.stop_reason, "cost_eur": round(cost, 4), "seconds": round(time.time() - t0, 1), "input_tokens": u.input_tokens,
             "output_tokens": u.output_tokens, "effort": a.effort, "model": getattr(resp, "model", MODEL)}
     state["calls"].append(call)
-    state_path.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
     text = extract_text_blocks(resp.content)
     (OUT / f"{a.name}_r{a.round}.txt").write_text(text + "\n", encoding="utf-8", newline="\n")
+    visible_est = int(len(text) / 3.2)                       # tokens visibles estimados; el resto de la salida es razonamiento (facturado como salida)
+    call["visible_tokens_est"] = visible_est
+    call["reasoning_share_est"] = round(max(0.0, 1 - visible_est / max(1, u.output_tokens)), 2)
     call["task_spent_eur"] = round(state["spent_eur"], 4)
     call["session_spent_eur"] = round(led.total_eur, 3)
+    state_path.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(call))
+    if call["reasoning_share_est"] > 0.7 and not a.review:
+        print(f"AVISO: ~{call['reasoning_share_est']:.0%} de la salida fue razonamiento: baja --effort, divide la tarea en trozos o pide brevedad explicita.")
     if resp.stop_reason == "refusal":
         print("El modelo SE NEGO (refusal): abortado, sin fallback de modelo.")
         return 4

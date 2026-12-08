@@ -20,6 +20,7 @@ os.environ.setdefault("PYTHONUTF8", "1")
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 import argparse  # noqa: E402
+import gc  # noqa: E402
 import json  # noqa: E402
 import math  # noqa: E402
 import sys  # noqa: E402
@@ -146,6 +147,25 @@ def _opt_has_state(opt) -> bool:
 def _param_sums(opt) -> list[float]:
     """Cheap per-tensor checksum of the optimizer's parameters (no large temporaries)."""
     return [float(p.detach().sum()) for p in _opt_params(opt)]
+
+
+def _param_abs_sums(opt) -> list[float]:
+    """Per-tensor sum of absolute values (one transient of the size of the largest tensor, freed immediately)."""
+    with torch.no_grad():
+        return [float(p.detach().abs().sum()) for p in _opt_params(opt)]
+
+
+def rebuild_optimizer_after_gate(opt, m2: dict, groups: dict, lr: dict, device, a):
+    """After the minute-2 gate: if the gate stepped (lr = 0) and discarded the optimizer state, return a NEW optimizer built
+    exactly like the original one (backend internals outside `opt.state` cannot be verified); otherwise (resume path with
+    loaded state, or a gate that never stepped) return `opt` unchanged. The caller must rebind: opt = rebuild_...(opt, ...)."""
+    if not m2.get("optimizer_state_discarded"):
+        return opt
+    del opt
+    gc.collect()
+    if _is_cuda(device):
+        torch.cuda.empty_cache()
+    return make_optimizer(groups, lr, device, None if a.fused < 0 else bool(a.fused), kind=a.optimizer)
 
 
 def startup_audit(student, teacher, groups: dict, opt, kind: str | None = None) -> dict:
@@ -599,6 +619,7 @@ def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path
     rec: dict = {"check": "minute2", "floor_tok_s": a.tok_s_floor, "status": "pass", "optimizer": optimizer_kind(opt),
                  "optimizer_state_resident": False, "peak_allocated_gib": None, "peak_reserved_gib": None}
     phase, stepped, saved_lr, sums0 = "step1", False, None, None
+    abs0 = None
     try:
         student.train()
         M.set_checkpointing(student, a.grad_ckpt)
@@ -607,6 +628,7 @@ def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path
         do_step = opt is not None and not _opt_has_state(opt)      # fresh optimizer: the gate materialises its state with lr = 0
         if do_step:
             sums0 = _param_sums(opt)
+            abs0 = _param_abs_sums(opt)
         _reset_peak(device)                                        # the measured section starts here
         loss, *_ = micro_fwd_bwd(student, teacher, ids, a)         # warm-up (triton autotune / allocator)
         sync()
@@ -674,7 +696,11 @@ def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path
                 opt.state.clear()                                  # the real run starts with zero moments and step count 0
                 rec["optimizer_state_discarded"] = True
                 sums1 = _param_sums(opt)
+                abs1 = _param_abs_sums(opt)
                 rec["weights_checksum_unchanged"] = sums1 == sums0
+                rec["weights_abs_checksum_unchanged"] = abs1 == abs0
+                if not (rec["weights_checksum_unchanged"] and rec["weights_abs_checksum_unchanged"]):
+                    rec.update(status="fail", reason="weights changed by the lr=0 optimizer.step()")
                 if not all(math.isfinite(v) for v in sums1):
                     rec.update(status="fail", reason="a trainable tensor became non-finite after the lr=0 optimizer.step()")
             out_path.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -882,6 +908,7 @@ def cmd_train(a) -> int:
     say("minute-2 gate:", m2)
     if m2["status"] != "pass":
         return EXIT_GATE
+    opt = rebuild_optimizer_after_gate(opt, m2, groups, lr, device, a)     # fresh optimizer if the gate stepped (lr = 0)
     for p in student.parameters():
         p.grad = None
     # the gate's optimiser step (if any) ran with lr = 0 and its state was discarded: weights untouched, moments start from zero

@@ -1,0 +1,39 @@
+{
+ "spent_eur": 3.97728,
+ "calls": [
+  {
+   "round": 1,
+   "stop_reason": "max_tokens",
+   "cost_eur": 2.497,
+   "seconds": 501.7,
+   "input_tokens": 47736,
+   "output_tokens": 56000,
+   "effort": "medium",
+   "model": "claude-fable-5-2"
+  },
+  {
+   "round": 2,
+   "stop_reason": "end_turn",
+   "cost_eur": 0.664,
+   "seconds": 114.3,
+   "input_tokens": 16295,
+   "output_tokens": 14172,
+   "effort": "low",
+   "model": "claude-fable-5-2"
+  },
+  {
+   "round": 3,
+   "stop_reason": "end_turn",
+   "cost_eur": 0.8162,
+   "seconds": 109.8,
+   "input_tokens": 38787,
+   "output_tokens": 13668,
+   "effort": "low",
+   "model": "claude-fable-5-2",
+   "visible_tokens_est": 4407,
+   "reasoning_share_est": 0.68,
+   "task_spent_eur": 3.9773,
+   "session_spent_eur": 21.6
+  }
+ ]
+}

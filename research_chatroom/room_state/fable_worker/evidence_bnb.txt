@@ -1,0 +1,6 @@
+EVIDENCE collected by the manager (not by you):
+1) Local GPU (GTX 1050, torch 2.14.1+cu126, Windows wheel bitsandbytes==0.50.2): with lr forced to 0, one optimizer.step() leaves the weights bit-identical for BOTH optimizers; the optimizer state measured 8.00 B/param (torch AdamW fp32) vs 2.03 B/param (AdamW8bit); after `opt.state.clear()` a new step re-initialises the state and advances normally (weights finite).
+2) The Linux wheel was NOT executed. Offline metadata only: bitsandbytes-0.50.2-py3-none-manylinux_2_24_x86_64.whl contains libbitsandbytes_cuda121/124/126/128.so (no compilation), Requires-Dist: torch>=2.4, Requires-Python>=3.10. Container: pytorch/pytorch 2.14.1-cuda12.6-cudnn9-runtime, Python 3.12, Ubuntu 24.04, H100 sm_90, torch 2.14.1+cu126.
+3) tests/test_klqat_4b_fix.py: 18 tests, all pass (CPU; the CUDA two-step test with adamw8bit also passes on the local GPU). Existing Gemma regression: 34 tests OK. Infra tests: 33 OK.
+4) Full offline preflight for the 4B (tanda klqat4b_t0b) PASSED, bundle rebuilt (sha 4711bf036acb): see evidence_preflight_4b_t0b.txt.
+5) Real-run flow in PHASE=train: `cmd_train(--with-gate0)` -> `gate0_tiny` (separate tiny models/optimizers) -> builds ONE real optimizer -> `minute2_gate(..., opt, groups)` in the SAME process (no subprocess) -> training loop.

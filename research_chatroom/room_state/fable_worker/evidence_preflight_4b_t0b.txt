@@ -1,0 +1,13 @@
+[OK ] py_compile del paquete (0s)
+[OK ] verify_offline.py (tests CPU) (73s)
+[OK ] CUDA local disponible
+[OK ] emulacion Triton rechaza CPU y acepta CUDA (4s)
+[OK ] Gate 0 en CUDA local, backend torch (12s)
+[OK ] Gate 0 en CUDA local, backend fla_stub (12s)
+[OK ] manifiesto del paquete (0s)
+[OK ] manifiesto del paquete --check (0s)
+[OK ] bundle reconstruido (4s)
+[OK ] bundle --check (0s)
+[OK ] politica de parada: no aplica (no es PHASE=train)
+[OK ] peor caso 1.9110 EUR (max_eur tfvars 2.0, tope 2.0)
+PREFLIGHT OK -> preflight_ok.json (bundle 4711bf036acb)

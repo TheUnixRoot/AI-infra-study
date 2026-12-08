@@ -1,0 +1,484 @@
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+os.environ.setdefault("PYTHONUTF8", "1")
+@@@ NEW
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")   # must precede `import torch` (less fragmentation near the 80 GB limit)
+os.environ.setdefault("PYTHONUTF8", "1")
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+def make_optimizer(groups: dict, lr: dict, device: torch.device, fused: bool | None = None) -> torch.optim.AdamW:
+@@@ NEW
+OPTIMIZER_KINDS = ("adamw_torch_fused", "adamw8bit")
+ADAMW8BIT_MIN_SIZE = 4096            # bitsandbytes default `min_8bit_size`: smaller tensors keep fp32 moments
+_OOM_ERRORS = tuple(c for c in (getattr(torch, "OutOfMemoryError", None), getattr(torch.cuda, "OutOfMemoryError", None))
+                    if isinstance(c, type))
+
+
+class OptimizerUnavailable(RuntimeError):
+    """The requested optimizer backend (bitsandbytes) cannot be imported."""
+
+
+def make_optimizer(groups: dict, lr: dict, device: torch.device, fused: bool | None = None,
+                   kind: str = "adamw_torch_fused") -> torch.optim.Optimizer:
+    """kind 'adamw_torch_fused' (default, unchanged: torch.optim.AdamW, fused on CUDA) | 'adamw8bit' (bitsandbytes AdamW8bit:
+    block-wise 8-bit moments for tensors >= 4096 elements, fp32 moments for the smaller ones; `fused` is ignored)."""
+    if kind not in OPTIMIZER_KINDS:
+        raise ValueError(f"unknown optimizer kind {kind!r}; expected one of {OPTIMIZER_KINDS}")
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    fused = (device.type == "cuda") if fused is None else fused
+    return torch.optim.AdamW(pgs, betas=(0.9, 0.95), eps=1e-8, fused=fused)
+@@@ NEW
+    if kind == "adamw8bit":
+        try:                                   # lazy import: bitsandbytes is never imported unless this path is requested
+            from bitsandbytes.optim import AdamW8bit
+        except Exception as e:  # noqa: BLE001
+            raise OptimizerUnavailable("optimizer 'adamw8bit' needs bitsandbytes (pip install bitsandbytes==0.50.2), but it cannot "
+                                       f"be imported: {type(e).__name__}: {e}") from e
+        return AdamW8bit(pgs, betas=(0.9, 0.95), eps=1e-8, weight_decay=0.0, min_8bit_size=ADAMW8BIT_MIN_SIZE)
+    fused = (device.type == "cuda") if fused is None else fused
+    return torch.optim.AdamW(pgs, betas=(0.9, 0.95), eps=1e-8, fused=fused)
+
+
+# ------------------------------------------------------------------------------------------ memory telemetry / startup audit
+def _is_cuda(device) -> bool:
+    return str(device).startswith("cuda") and torch.cuda.is_available()
+
+
+def _reset_peak(device) -> None:
+    if _is_cuda(device):
+        torch.cuda.reset_peak_memory_stats(device)
+
+
+def _peak_gib(device) -> tuple[float | None, float | None]:
+    """(max allocated, max reserved) in GiB since the last reset; (None, None) off CUDA."""
+    if not _is_cuda(device):
+        return None, None
+    return torch.cuda.max_memory_allocated(device) / 2 ** 30, torch.cuda.max_memory_reserved(device) / 2 ** 30
+
+
+def optimizer_kind(opt) -> str:
+    if opt is None:
+        return "none"
+    if type(opt).__name__ == "AdamW8bit":
+        return "adamw8bit"
+    if isinstance(opt, torch.optim.AdamW):
+        return "adamw_torch_fused"
+    return type(opt).__name__
+
+
+def _opt_params(opt) -> list:
+    return [p for pg in opt.param_groups for p in pg["params"]]
+
+
+def _opt_has_state(opt) -> bool:
+    return any(len(s) > 0 for s in opt.state.values())
+
+
+def _param_sums(opt) -> list[float]:
+    """Cheap per-tensor checksum of the optimizer's parameters (no large temporaries)."""
+    return [float(p.detach().sum()) for p in _opt_params(opt)]
+
+
+def startup_audit(student, teacher, groups: dict, opt, kind: str | None = None) -> dict:
+    """Parameter counts, an ESTIMATED static-memory breakdown and hard consistency checks between the teacher, the student's
+    frozen/trainable parameters, `groups` and the optimizer. status == 'fail' must abort the run (EXIT_GATE)."""
+    kind = kind or optimizer_kind(opt)
+    GiB = 2 ** 30
+    s_params, t_params = list(student.parameters()), list(teacher.parameters())
+    trainable = [p for p in s_params if p.requires_grad]
+    frozen = [p for p in s_params if not p.requires_grad]
+    opt_params = _opt_params(opt)
+    opt_ids = {id(p) for p in opt_params}
+    group_ids = {id(p) for ps in groups.values() for _, p in ps}
+    teacher_ids = {id(p) for p in t_params}
+    frozen_ids = {id(p) for p in frozen}
+    failures: list[str] = []
+    n = sum(1 for p in t_params if p.requires_grad)
+    if n:
+        failures.append(f"{n} teacher parameter tensor(s) have requires_grad=True (the teacher must be frozen)")
+    n = len(opt_ids & teacher_ids)
+    if n:
+        failures.append(f"{n} teacher parameter tensor(s) are present in the optimizer")
+    n = len(opt_ids & frozen_ids)
+    if n:
+        failures.append(f"{n} frozen (non-trainable) student parameter tensor(s) are present in the optimizer")
+    n = sum(1 for p in opt_params if not p.requires_grad)
+    if n:
+        failures.append(f"{n} parameter tensor(s) in the optimizer have requires_grad=False")
+    if opt_ids != group_ids:
+        failures.append(f"optimizer params != params in groups ({len(opt_ids - group_ids)} tensor(s) only in the optimizer, "
+                        f"{len(group_ids - opt_ids)} only in groups)")
+
+    def _bytes(ps) -> int:
+        return sum(p.numel() * p.element_size() for p in ps)
+
+    n_opt = sum(p.numel() for p in opt_params)
+    if kind == "adamw8bit":
+        big = sum(p.numel() for p in opt_params if p.numel() >= ADAMW8BIT_MIN_SIZE)
+        opt_bytes = 2 * big + 8 * (n_opt - big)
+        opt_note = f"~2 B/param (two uint8 moments) for tensors >= {ADAMW8BIT_MIN_SIZE} elements, 8 B/param for the smaller ones"
+    else:
+        opt_bytes = 8 * n_opt
+        opt_note = "8 B/param (fp32 m and v)"
+    est = {"teacher_weights": _bytes(t_params) / GiB, "student_master_weights": _bytes(s_params) / GiB,
+           "gradients": _bytes(trainable) / GiB, "optimizer_state": opt_bytes / GiB}
+    est["total_static"] = sum(est.values())
+    return {"check": "startup_audit", "status": "pass" if not failures else "fail", "failures": failures,
+            "optimizer": kind, "optimizer_class": type(opt).__name__,
+            "trainable_params": sum(p.numel() for p in trainable), "frozen_params": sum(p.numel() for p in frozen),
+            "teacher_params": sum(p.numel() for p in t_params), "optimizer_params": n_opt,
+            "teacher_dtypes": sorted({str(p.dtype) for p in t_params}), "est_gib": est, "optimizer_state_assumption": opt_note,
+            "note": "ESTIMATE of static tensors only (no activations, checkpoint boundaries, logit chunks, embedding transients or "
+                    "CUDA context); the measured peaks are in gate_minute2.json and train_log.jsonl"}
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    n = rows.shape[0]
+@@@ NEW
+    _reset_peak(device)                                    # per-step peak telemetry (CUDA only)
+    n = rows.shape[0]
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    return {"loss": loss, "kl": kl, "ce": ce, "tokens": ntok, "lr_factor": lrf, "gn": gn}
+@@@ NEW
+    peak_alloc, peak_reserved = _peak_gib(device)
+    return {"loss": loss, "kl": kl, "ce": ce, "tokens": ntok, "lr_factor": lrf, "gn": gn,
+            "max_mem_alloc_gib": peak_alloc, "max_mem_reserved_gib": peak_reserved}
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path) -> dict:
+@@@ NEW
+def minute2_gate(student, teacher, ids_np: np.ndarray, a, device, out_path: Path, opt=None, groups=None) -> dict:
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+ A watchdog thread kills the process (exit 3) if a step hangs."""
+@@@ NEW
+ A watchdog thread kills the process (exit 3) if a step hangs.
+    With `opt` (and no optimizer state yet) the gate runs step 1 (fwd+bwd) -> opt.step() with lr forced to 0 -> step 2 (fwd+bwd) with
+    the optimizer state RESIDENT, then discards that state (weights unchanged, the real run starts from zero moments). If `opt`
+    already has state (resume) it only runs the fwd+bwd passes. An OOM becomes status 'fail' (never a crash). The record is also
+    written to `out_path`."""
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    rec: dict = {"check": "minute2", "floor_tok_s": a.tok_s_floor, "status": "pass"}
+@@@ NEW
+    rec: dict = {"check": "minute2", "floor_tok_s": a.tok_s_floor, "status": "pass", "optimizer": optimizer_kind(opt),
+                 "optimizer_state_resident": False, "peak_allocated_gib": None, "peak_reserved_gib": None}
+    phase, stepped, saved_lr, sums0 = "step1", False, None, None
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+        sync = torch.cuda.synchronize if str(device).startswith("cuda") else (lambda: None)
+@@@ NEW
+        sync = torch.cuda.synchronize if str(device).startswith("cuda") else (lambda: None)
+        do_step = opt is not None and not _opt_has_state(opt)      # fresh optimizer: the gate materialises its state with lr = 0
+        if do_step:
+            sums0 = _param_sums(opt)
+        _reset_peak(device)                                        # the measured section starts here
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+            raise RuntimeError("non-finite loss in the first forward/backward")
+@@@ NEW
+            raise RuntimeError("non-finite loss in the first forward/backward")
+        if do_step:
+            phase = "optimizer_step"
+            if groups is not None:                                 # same transients as a real step (per-group clipping)
+                finite = all(math.isfinite(v) for v in clip_group_norms(groups, a.clip).values())
+            else:
+                finite = all(bool(torch.isfinite(p.grad).all()) for p in _opt_params(opt) if p.grad is not None)
+            if not finite:
+                raise RuntimeError("non-finite gradient in step 1 (optimizer.step() skipped, weights untouched)")
+            saved_lr = [pg["lr"] for pg in opt.param_groups]
+            for pg in opt.param_groups:
+                pg["lr"] = 0.0
+            stepped = True
+            opt.step()                                             # lr = 0: weights unchanged, m/v state materialised
+            sync()
+            for pg, v in zip(opt.param_groups, saved_lr):
+                pg["lr"] = v
+            saved_lr = None
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+        t1, tok = time.time(), 0
+@@@ NEW
+        phase = "step2"
+        rec["optimizer_state_resident"] = bool(opt is not None and _opt_has_state(opt))
+        t1, tok = time.time(), 0
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+        for _ in range(a.gate_micro_steps):
+@@@ NEW
+        for _ in range(a.gate_micro_steps if opt is None else max(1, a.gate_micro_steps)):
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+        if str(device).startswith("cuda"):
+            rec["peak_vram_gib"] = torch.cuda.max_memory_allocated() / 2 ** 30
+@@@ NEW
+        # peaks (peak_allocated_gib / peak_reserved_gib / peak_vram_gib) are recorded in the `finally` block, also on failure
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+        rec.update(status="fail", reason=f"{type(e).__name__}: {e}"[:300])
+    finally:
+        timer.cancel()
+    return rec
+@@@ NEW
+        msg = f"{type(e).__name__}: {e}"[:300]
+        if isinstance(e, _OOM_ERRORS) or (isinstance(e, RuntimeError) and "out of memory" in str(e).lower()):
+            resident = bool(opt is not None and _opt_has_state(opt))
+            if phase == "step2" and resident:
+                reason = "OOM at step 2 with optimizer state"
+            elif phase == "optimizer_step":
+                reason = "OOM at optimizer.step() while materialising the optimizer state"
+            else:
+                reason = f"OOM at {phase} (optimizer state resident: {resident})"
+            rec.update(status="fail", reason=reason, oom=True, oom_phase=phase, error=msg, optimizer_state_resident=resident)
+        else:
+            rec.update(status="fail", reason=msg)
+    finally:
+        try:
+            rec["peak_allocated_gib"], rec["peak_reserved_gib"] = _peak_gib(device)
+            if rec["peak_allocated_gib"] is not None:
+                rec["peak_vram_gib"] = rec["peak_allocated_gib"]
+            if saved_lr is not None:
+                for pg, v in zip(opt.param_groups, saved_lr):
+                    pg["lr"] = v
+            for p in student.parameters():
+                p.grad = None
+            if stepped:
+                opt.state.clear()                                  # the real run starts with zero moments and step count 0
+                rec["optimizer_state_discarded"] = True
+                sums1 = _param_sums(opt)
+                rec["weights_checksum_unchanged"] = sums1 == sums0
+                if not all(math.isfinite(v) for v in sums1):
+                    rec.update(status="fail", reason="a trainable tensor became non-finite after the lr=0 optimizer.step()")
+            out_path.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8", newline="\n")
+        except Exception as e2:  # noqa: BLE001
+            rec.update(status="fail", reason=f"gate cleanup failed: {type(e2).__name__}: {e2}"[:300])
+        finally:
+            timer.cancel()
+    return rec
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    t.add_argument("--fused", type=int, default=-1, help="-1 auto (fused on CUDA), 0/1 force")
+@@@ NEW
+    t.add_argument("--fused", type=int, default=-1, help="-1 auto (fused on CUDA), 0/1 force")
+    t.add_argument("--optimizer", default="adamw_torch_fused", choices=list(OPTIMIZER_KINDS),
+                   help="adamw_torch_fused = torch AdamW with fp32 moments (8 B/param); adamw8bit = bitsandbytes AdamW8bit (~2 B/param)")
+    t.add_argument("--probe", action="store_true",
+                   help="throughput/VRAM probe: skip the step-0 evaluation, the periodic checkpoints and the final resume.pt/pack_* saves")
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    opt = make_optimizer(groups, lr, device, None if a.fused < 0 else bool(a.fused))
+@@@ NEW
+    try:
+        opt = make_optimizer(groups, lr, device, None if a.fused < 0 else bool(a.fused), kind=a.optimizer)
+    except OptimizerUnavailable as e:
+        say("optimizer unavailable:", e)
+        return EXIT_BAD_INPUT
+    audit = startup_audit(student, teacher, groups, opt, a.optimizer)
+    (a.out / "audit.json").write_text(json.dumps(audit, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    say("startup audit:", json.dumps(audit, sort_keys=True))
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    plan.update(init_stats=init_stats,
+@@@ NEW
+    plan.update(audit=audit, optimizer_class=type(opt).__name__, init_stats=init_stats,
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    train = PackedRows(a.data / "train_ids.npy", a.seed)
+@@@ NEW
+    if audit["status"] != "pass":
+        say("startup audit FAILED (abort, exit 3):", audit["failures"])
+        return EXIT_GATE
+
+    train = PackedRows(a.data / "train_ids.npy", a.seed)
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    m2 = minute2_gate(student, teacher, train.step_rows(step0, a.micro_rows), a, device, a.out / "gate_minute2.json")
+@@@ NEW
+    m2 = minute2_gate(student, teacher, train.step_rows(step0, a.micro_rows), a, device, a.out / "gate_minute2.json", opt, groups)
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    # the gate consumed no optimiser step; weights are untouched (grads were discarded)
+@@@ NEW
+    # the gate's optimiser step (if any) ran with lr = 0 and its state was discarded: weights untouched, moments start from zero
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    if step0 == 0:
+@@@ NEW
+    if step0 == 0 and not a.probe:
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+"gn": r["gn"]})
+@@@ NEW
+"gn": r["gn"],
+                                          "max_mem_alloc_gib": r.get("max_mem_alloc_gib"),
+                                          "max_mem_reserved_gib": r.get("max_mem_reserved_gib")})
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+            if kind == "full" and ctl.best[1] == step + 1:
+@@@ NEW
+            if kind == "full" and ctl.best[1] == step + 1 and not a.probe:
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+        if (step + 1) % a.ckpt_every == 0:
+@@@ NEW
+        if not a.probe and (step + 1) % a.ckpt_every == 0:
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, last_step, {"loss_ema": loss_ema})
+@@@ NEW
+    if not a.probe:                                            # a probe writes no multi-GiB state
+        save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, last_step, {"loss_ema": loss_ema})
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+    if decision.rule not in ("tanda_end", "divergence"):
+@@@ NEW
+    if not a.probe and decision.rule not in ("tanda_end", "divergence"):
+@@@ END
+
+@@@ EDIT b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/klqat_train.py
+@@@ OLD
+             "done": decision.rule != "tanda_end"}
+@@@ NEW
+             "done": decision.rule != "tanda_end", "probe": bool(a.probe), "optimizer": a.optimizer}
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+, un fallo por OOM no aborta el resto; se borran packs y resume.pt de cada sonda).
+@@@ NEW
+; se borran packs y resume.pt de cada sonda; cada sonda usa --probe: sin eval de paso 0 ni estado).
+#       El barrido corre en orden ASCENDENTE y SE DETIENE en el primer fallo (si micro_rows N da OOM, nunca se prueba un tamano mayor). Un fallo de sonda es un DATO:
+#       la tanda termina con rc 0 y el resultado queda en $OUT/sweep_summary.json ({micro_rows, rc} por sonda + tamanos omitidos).
+#       Con adamw8bit (4B) la sonda recomendada es MICRO_SWEEP='2 4 8'. Alternativa documentada: MICRO_SWEEP='1 2' SOLO si micro_rows 2 falla el gate del minuto 2.
+#   OPTIMIZER=adamw_torch_fused|adamw8bit (defecto: adamw8bit en 4b, adamw_torch_fused en 2b). adamw8bit = bitsandbytes AdamW8bit (estado ~2 B/param en vez de 8 B/param);
+#       la Tanda 0 del 4B murio por OOM en el paso 2 al materializarse el estado fp32 de AdamW. El gate del minuto 2 ahora mantiene ese estado residente (paso 1 -> step lr=0 -> paso 2).
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+set -uo pipefail
+@@@ NEW
+
+# ---- helpers del barrido de micro_rows. Van ANTES de cualquier efecto lateral: los tests hacen `KLQAT_SOURCE_ONLY=1 source run_klqat.sh` y los llaman.
+klqat_sweep_order() {
+  # klqat_sweep_order "<lista separada por espacios>": imprime los tamanos en orden numerico ASCENDENTE, sin duplicados, uno por linea.
+  # Devuelve 2 si la lista esta vacia o si algun token no es un entero positivo.
+  local IFS=$' \t\n' tok
+  local -a toks=() norm=()
+  read -r -d '' -a toks <<< "${1:-}" || true
+  if [ "${#toks[@]}" -eq 0 ]; then echo "[run] FALLO: lista de micro_rows vacia" >&2; return 2; fi
+  for tok in "${toks[@]}"; do
+    case "$tok" in
+      ''|*[!0-9]*) echo "[run] FALLO: micro_rows '$tok' no es un entero positivo" >&2; return 2;;
+    esac
+    if [ "$((10#$tok))" -le 0 ]; then echo "[run] FALLO: micro_rows '$tok' no es un entero positivo" >&2; return 2; fi
+    norm+=("$((10#$tok))")
+  done
+  printf '%s\n' "${norm[@]}" | sort -n -u
+}
+
+klqat_run_sweep() {
+  # klqat_run_sweep "<lista>" <callback>: llama `<callback> <micro_rows>` en orden ascendente y SE DETIENE tras el primer rc != 0 (nunca prueba un tamano mayor
+  # despues de que uno menor haya fallado). Devuelve 0 si todas pasaron, 1 si alguna sonda fallo, 2 si la lista o el callback no son validos.
+  # Deja KLQAT_SWEEP_RESULTS ("mr:rc mr:rc ..."), KLQAT_SWEEP_FAILED (tamano que fallo o vacio) y KLQAT_SWEEP_SKIPPED (tamanos no ejecutados).
+  local list="${1:-}" cb="${2:-}" order mr rc
+  KLQAT_SWEEP_RESULTS=""; KLQAT_SWEEP_FAILED=""; KLQAT_SWEEP_SKIPPED=""
+  if [ -z "$cb" ]; then echo "[run] FALLO: klqat_run_sweep necesita un callback" >&2; return 2; fi
+  order="$(klqat_sweep_order "$list")" || return 2
+  for mr in $order; do
+    if [ -n "$KLQAT_SWEEP_FAILED" ]; then KLQAT_SWEEP_SKIPPED="${KLQAT_SWEEP_SKIPPED:+$KLQAT_SWEEP_SKIPPED }$mr"; continue; fi
+    echo "[run] sweep: micro_rows=$mr"
+    "$cb" "$mr"; rc=$?
+    KLQAT_SWEEP_RESULTS="${KLQAT_SWEEP_RESULTS:+$KLQAT_SWEEP_RESULTS }$mr:$rc"
+    if [ "$rc" -ne 0 ]; then KLQAT_SWEEP_FAILED="$mr"; fi
+  done
+  if [ -n "$KLQAT_SWEEP_FAILED" ]; then
+    echo "[run] sweep: FALLO en micro_rows=$KLQAT_SWEEP_FAILED | resultados (mr:rc)=$KLQAT_SWEEP_RESULTS | omitidos, no se prueban tamanos mayores=${KLQAT_SWEEP_SKIPPED:-ninguno}"
+    return 1
+  fi
+  echo "[run] sweep: OK | resultados (mr:rc)=$KLQAT_SWEEP_RESULTS | omitidos=ninguno"
+  return 0
+}
+
+if [ "${KLQAT_SOURCE_ONLY:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
+
+set -uo pipefail
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+export PIP_BREAK_SYSTEM_PACKAGES=1
+@@@ NEW
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export PIP_BREAK_SYSTEM_PACKAGES=1
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+MODEL=/opt/train/in/model/qwen35_${SIZE}_n3a1_stage
+@@@ NEW
+OPTIMIZER="${OPTIMIZER:-$([ "$SIZE" = 4b ] && echo adamw8bit || echo adamw_torch_fused)}"
+case "$OPTIMIZER" in adamw_torch_fused|adamw8bit) ;; *) echo "[run] FALLO: OPTIMIZER=$OPTIMIZER no es adamw_torch_fused|adamw8bit"; exit 1;; esac
+echo "[run] optimizer: $OPTIMIZER (SIZE=$SIZE)"
+MODEL=/opt/train/in/model/qwen35_${SIZE}_n3a1_stage
+@@@ END
+
+@@@ EDIT infra/scaleway-train/klqat/run_klqat.sh
+@@@ OLD
+huggingface|tokenizers)"
+@@@ NEW
+huggingface|tokenizers|bitsandbytes)"
+@@@ END
+
+@@@
