@@ -303,3 +303,35 @@ class TestGemma4Student(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless((ROOT / "b3_2_gemma4_edge" / ".tmp" / "gemma_tok" / "tokenizer.json").exists(), "sin el tokenizer.json de google/gemma-4-E2B-it")
+class TestGemma4DataProfile(unittest.TestCase):
+    """El perfil de Gemma de klqat_data: especiales, plantilla oficial, BOS, separador. No toca el paquete de Qwen (se comprueba en el test de la 2B/4B)."""
+
+    def test_profile_renders_tokenizes_and_packs_with_gemma_ids(self):
+        import klqat_data as D
+        import gemma4_data as G
+        self.addCleanup(G.reset_profile)                                               # no contaminar a otros tests del mismo proceso
+        G.apply_profile()
+        G.apply_profile()                                                              # idempotente
+        tok = D.HFTokenizer(ROOT / "b3_2_gemma4_edge" / ".tmp" / "gemma_tok" / "tokenizer.json")
+        self.assertEqual(D.assert_special_tokens(tok)["eot_id"], 1)
+        txt = D.ChatRenderer().render([{"role": "user", "content": "hola"}, {"role": "assistant", "content": "adios"}])
+        self.assertTrue(txt.startswith("<bos><|turn>user\n") and txt.endswith("<turn|>\n"))
+        ids = tok.encode_batch([txt])[0]
+        self.assertEqual((ids[0], ids.count(105), ids.count(106)), (2, 2, 2))
+        self.assertEqual(tok.encode_batch(["<bos>def f(): pass"])[0][0], 2)             # documentos de texto/codigo llevan BOS
+        self.assertEqual(D.pack_rows.__defaults__, (1,))                                # separador de documentos = <eos>
+        self.assertIn("<|turn>", D.SPECIAL_STRINGS)
+        self.assertNotIn("<|im_start|>", D.SPECIAL_STRINGS)
+
+    def test_reset_restores_the_qwen_constants(self):
+        import klqat_data as D
+        import gemma4_data as G
+        before = (D.EOT_ID, D.SPECIAL_STRINGS, D.pack_rows.__defaults__, D.load_template.__defaults__)
+        G.apply_profile()
+        self.assertEqual(D.EOT_ID, 1)
+        G.reset_profile()
+        self.assertEqual((D.EOT_ID, D.SPECIAL_STRINGS, D.pack_rows.__defaults__, D.load_template.__defaults__), before)
+        self.assertEqual(D.EOT_ID, 248044)
