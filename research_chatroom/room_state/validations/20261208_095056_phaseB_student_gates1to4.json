@@ -1,0 +1,26 @@
+{
+  "phase": "phaseB_student_gates1to4",
+  "goal": "Review the differentiable ternary KL-QAT student for Gemma 4 (built on a validated reference forward by overriding w() to return unfold(STE(latent)) ) and its zero-leak exporter, with tests on a synthetic tiny GGUF. Find real bugs or unsound assumptions before it is used on the real E2B model and on a paid H100.",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "b3_2_gemma4_edge/gemma4_student.py",
+    "b3_2_gemma4_edge/gemma4_export.py",
+    "tests/test_gemma4_student.py",
+    "b3_2_gemma4_edge/gemma4_ref.py"
+  ],
+  "outputs": [],
+  "cost_eur": 0.2523,
+  "seconds": 145.5,
+  "session_spent_eur": 16.5473,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-08T09:50:56",
+  "result": {
+    "verdict": "UNPARSEABLE",
+    "raw": "{\"verdict\":\"CONCERNS\",\"issues\":[{\"severity\":\"major\",\"evidence\":\"gemma4_export.py main(): `--block-size` default None and `--seed` default 42 are passed straight to `apply_hadamard_gguf(..., block, seed, ...)`. Student side: `BLOCK = 512` and the signs come from `read_signs` of the warm-start GGUF. The pack holds no signs or block, and nothing compares the exported signs with the ones used in training. The test only checks `read_signs(out)` against `signs` for tiny seed 7 with block None, which happens to work there.\",\"why\":\"If the seed differs, or if block=None means 'largest power of 2 dividing the width' (6144 -> 2048, 12288 -> 4096), the exported rotated GGUF lives in a different basis than the trained latents. The model is then silently corrupted. The leak check cannot see this, since it only checks PQ2_0 round-trip in whatever basis is given. I cannot see what None resolves to in apply_hadamard.\",\"fix\":\"Store signs and block (or the warm-start GGUF path) alongside the pack. In the exporter, force `block=512` and take the signs from the warm-start GGUF instead of regenerating them from a seed. After export, assert `read_signs(out)` equals the training signs and that block_size equals 512. Add a test with block None on width 1024 that asserts a 512-block structure.\"},{\"severity\":\"major\",\"evidence\":\"gemma4_export.py:55-60: `diff = abs(roundtrip - w)`; `g = diff.reshape(...).max(-1)`; `bad += (g > 0).sum()`; `zero_leak = bad == 0`.\",\"why\":\"If `pq2_0_reference_roundtrip` retu",
+    "stop_reason": "max_tokens",
+    "content_types": [
+      "thinking",
+      "text"
+    ]
+  }
+}

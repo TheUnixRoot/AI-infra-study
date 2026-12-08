@@ -23,8 +23,16 @@
       "next": "none offline; KL-QAT 4B needs user OK (paid H100, ~12 EUR at equal MFU)"
     },
     "B": {
-      "status": "design_validated",
-      "notes": "b3_2_gemma4_edge/KLQAT_DESIGN.md; API validator CONCERNS -> 3 majors fixed (no_grad forward, Q6_K protected tensors, gate 3 vs warm start). No code yet; needs E2B F16 (8.6 GiB) + GPTQ warm start (~4.8 h) after the 4B."
+      "status": "code_in_progress",
+      "done": "gemma4_student.py + gemma4_export.py; gates 1-4 pass on a synthetic tiny GGUF (parity incl. SWA/softcap, gradients through shared KV, STE==PQ2_0, end-to-end rotation->export->reread, exporter hardening). API validator r2 CONCERNS -> 4 majors verified and fixed.",
+      "pending": [
+        "E2B F16 download (8.64 GiB, in progress)",
+        "warm start: build_calib + apply_hadamard + gptq_gemma4 (~5 h, GTX 1050 + CPU)",
+        "validate student on the REAL E2B (parity vs gemma4_ref, Q6_K protected round-trip, real widths 6144/12288)",
+        "DATA with the Gemma tokenizer (262k) + chat template",
+        "trainer gemma4_klqat_train.py (StopController, resume, gate0) + preflight + VRAM measurement on H100 Tanda 0 analogue"
+      ],
+      "paid_gpu": "none for B yet"
     },
     "C": {
       "status": "queued",

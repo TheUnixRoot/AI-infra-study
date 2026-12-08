@@ -21,7 +21,8 @@ import torch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from gemma4_student import GROUP, Gemma4Student, read_signs, signs_sha256  # noqa: E402
+from gemma4_student import GROUP, Gemma4Student, read_block, read_signs, signs_sha256  # noqa: E402
+from gguf_io import is_gemma4_decoder_linear, read_gguf_header  # noqa: E402
 from klqat_export import pq2_0_reference_roundtrip  # noqa: E402
 
 
@@ -69,12 +70,29 @@ def leak_check(eff: dict[str, np.ndarray]) -> dict:
         assert np.array_equal(w.astype(np.float32), w32), f"{n}: los pesos efectivos no son exactos en fp16 (la escala no esta en la rejilla fp16)"
         diff = np.abs(pq2_0_reference_roundtrip(w) - w.astype(np.float32))
         g = diff.reshape(w.shape[0], -1, GROUP).max(-1)
-        bad += int((g > 0).sum())
+        leak = ~(g == 0)                                   # NaN (0/0) cuenta como fuga: nunca `g > 0`
+        bad += int(leak.sum())
         groups += int(g.size)
-        max_abs = max(max_abs, float(diff.max()))
-        if (g > 0).any():
+        max_abs = max(max_abs, float(np.nanmax(diff)) if np.isfinite(diff).any() else float("inf"))
+        if leak.any():
             bad_names.append(n)
     return {"tensors": len(eff), "groups": groups, "groups_with_leak": bad, "max_abs_roundtrip_diff": max_abs, "bad_tensors": bad_names[:8], "zero_leak": bad == 0}
+
+
+def check_pack_matches_original(pack: dict[str, np.ndarray], meta: dict[str, str], original: Path) -> list[str]:
+    """El pack debe cubrir EXACTAMENTE los lineales del decoder del GGUF original, con sus formas, y declarar el mismo grupo/rejilla/formato."""
+    hdr = read_gguf_header(Path(original))
+    want = {t["name"]: tuple(reversed([int(x) for x in t["dims"]])) for t in hdr["tensors"] if is_gemma4_decoder_linear(t["name"])}
+    got = sorted(k[:-2] for k in pack if k.endswith(".q"))
+    if set(got) != set(want) or set(k[:-2] for k in pack if k.endswith(".d")) != set(want):
+        miss, extra = sorted(set(want) - set(got)), sorted(set(got) - set(want))
+        raise SystemExit(f"EXPORT ABORTADO: el pack no cubre los {len(want)} lineales del original (faltan {len(miss)}: {miss[:3]}; sobran {len(extra)}: {extra[:3]})")
+    for n, shp in want.items():
+        if tuple(pack[n + ".q"].shape) != shp or tuple(pack[n + ".d"].shape) != (shp[0], shp[1] // GROUP):
+            raise SystemExit(f"EXPORT ABORTADO: forma del pack para {n}: {pack[n + '.q'].shape} != {shp}")
+    if meta.get("format") != "gemma4-klqat-pack-v1" or meta.get("group") != str(GROUP) or meta.get("grid") != "fp16":
+        raise SystemExit(f"EXPORT ABORTADO: metadatos del pack inesperados: {meta}")
+    return got
 
 
 def export_rotated_gguf(eff: dict[str, np.ndarray], original: Path, out: Path, seed: int, block: int | None, tmpdir: Path,
@@ -91,13 +109,10 @@ def export_rotated_gguf(eff: dict[str, np.ndarray], original: Path, out: Path, s
     for p in paths.values():
         p.unlink(missing_ok=True)
     if expected_signs_sha is not None:       # la base del GGUF escrito DEBE ser la del entrenamiento: si no, los pesos quedarian en otra base y el modelo seria basura
-        got = signs_sha256(read_signs(Path(out)))
+        got = signs_sha256(read_signs(Path(out)), read_block(Path(out)))      # bloque y signos leidos del GGUF ESCRITO, no de lo que se pidio
         if got != expected_signs_sha:
             Path(out).unlink(missing_ok=True)
-            raise SystemExit(f"EXPORT ABORTADO: los signos del GGUF escrito (seed={seed}) no son los del entrenamiento ({got[:12]} != {expected_signs_sha[:12]}). Usa la misma --seed/--block-size con la que se roto el warm start.")
-    if expected_block is not None and int(info.get("block_size", expected_block)) != int(expected_block):
-        Path(out).unlink(missing_ok=True)
-        raise SystemExit(f"EXPORT ABORTADO: bloque Hadamard {info.get('block_size')} != {expected_block} del entrenamiento")
+            raise SystemExit(f"EXPORT ABORTADO: la base rotada del GGUF escrito (seed={seed}, bloque) no es la del entrenamiento ({got[:12]} != {expected_signs_sha[:12]}). Usa la misma --seed/--block-size con la que se roto el warm start.")
     return info
 
 
@@ -113,14 +128,14 @@ def main() -> int:
     pack, meta = load_pack(a.pack)
     if "signs_sha256" not in meta:
         raise SystemExit("EXPORT ABORTADO: el pack no lleva metadatos de la base rotada (signs_sha256/block): no se puede garantizar que coincida con el entrenamiento")
-    names = sorted(k[:-2] for k in pack if k.endswith(".q"))
+    names = check_pack_matches_original(pack, meta, a.original)
     eff = pack_effective(pack, names)
     chk = leak_check(eff)
     if not chk["zero_leak"]:
         print(json.dumps(chk, indent=1))
         raise SystemExit("EXPORT ABORTADO: el pack tiene grupos que PQ2_0 no reproduce")
     info = export_rotated_gguf(eff, a.original, a.out, a.seed, a.block_size, a.out.parent / ".gemma4_export_tmp",
-                               expected_signs_sha=meta["signs_sha256"], expected_block=int(meta["block"]))
+                               expected_signs_sha=meta["signs_sha256"])
     rep = {"leak_self_check": chk, "hadamard": {k: info.get(k) for k in ("mode", "block_size", "version", "sign_mode", "rotated_tensors")}, "out": a.out.name,
            "next": "python b3_2_gemma4_edge/pq2_guard.py quantize -i <out> -o <PQ2_0.gguf>  (205 PQ2_0 + protegidos en Q6_K, auditado)"}
     if a.report:

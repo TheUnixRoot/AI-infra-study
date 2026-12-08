@@ -55,10 +55,18 @@ def read_signs(path: Path) -> dict[int, np.ndarray]:
     return out
 
 
-def signs_sha256(signs: dict[int, np.ndarray]) -> str:
-    """Huella de los signos Hadamard (por ancho, ordenados): el pack la lleva y el exportador comprueba que reproduce EXACTAMENTE esa base."""
+def read_block(path: Path) -> int:
+    """Tamano de bloque Hadamard de un GGUF rotado (`prism.hadamard.block_size`); falla si falta (nunca se asume)."""
+    kv = kv_as_dict(read_gguf_header(Path(path)))
+    if "prism.hadamard.block_size" not in kv:
+        raise KeyError(f"{path}: sin prism.hadamard.block_size")
+    return int(kv["prism.hadamard.block_size"])
+
+
+def signs_sha256(signs: dict[int, np.ndarray], block: int) -> str:
+    """Huella de la BASE rotada: bloque + signos por ancho (ordenados). El pack la lleva y el exportador comprueba que reproduce EXACTAMENTE esa base."""
     import hashlib
-    h = hashlib.sha256()
+    h = hashlib.sha256(b"block=" + str(int(block)).encode())
     for w in sorted(signs):
         h.update(str(int(w)).encode() + np.asarray(signs[w], dtype=np.int8).tobytes())
     return h.hexdigest()
@@ -70,12 +78,14 @@ class Gemma4Student(Gemma4Ref):
     def __init__(self, path: Path, rot_tensors: dict[str, np.ndarray], signs: dict[int, np.ndarray], device: str = "cpu", group: int = GROUP,
                  grid: str = "fp16", block: int = BLOCK, quant: bool = True, latent_dtype: torch.dtype = torch.float32,
                  protected: dict[str, torch.Tensor] | None = None):
+        if latent_dtype != torch.float32:
+            raise NotImplementedError("latentes y escalas en fp32: con bf16 las escalas se redondean fuera de la rejilla fp16 del warm start (el estado de Adam puede ir en otro tipo)")
         self.latents: dict[str, nn.Parameter] = {}          # antes de super().__init__: Gemma4Ref.__init__ ya llama a self.w()
         self.scales: dict[str, nn.Parameter] = {}
         super().__init__(path, device)
         self.group, self.grid, self.block, self.quant = group, grid, block, quant
         self.fold = FoldSpec(signs, block)
-        self.signs_sha = signs_sha256(signs)
+        self.signs_sha = signs_sha256(signs, block)
         names = sorted(n for n in self.tinfo if is_gemma4_decoder_linear(n))
         missing = [n for n in names if n not in rot_tensors]
         if missing:

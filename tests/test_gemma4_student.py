@@ -243,10 +243,47 @@ class TestGemma4Student(unittest.TestCase):
         self.assertEqual(meta["signs_sha256"], st.signs_sha)
         eff = pack_effective(pack, sorted(st.latents))
         with self.assertRaises(SystemExit):                                                   # semilla 8 != 9
-            export_rotated_gguf(eff, self.path, self.tmp / "bad.gguf", 8, None, self.tmp / "ex2", expected_signs_sha=meta["signs_sha256"], expected_block=int(meta["block"]))
+            export_rotated_gguf(eff, self.path, self.tmp / "bad.gguf", 8, None, self.tmp / "ex2", expected_signs_sha=meta["signs_sha256"])
         self.assertFalse((self.tmp / "bad.gguf").exists())                                   # y no deja un fichero en la base equivocada
-        export_rotated_gguf(eff, self.path, self.tmp / "good.gguf", 9, None, self.tmp / "ex3", expected_signs_sha=meta["signs_sha256"], expected_block=int(meta["block"]))
+        export_rotated_gguf(eff, self.path, self.tmp / "good.gguf", 9, None, self.tmp / "ex3", expected_signs_sha=meta["signs_sha256"])
         self.assertTrue((self.tmp / "good.gguf").exists())
+
+    def test_exporter_hardening_partial_pack_nan_bf16_and_block(self):
+        from apply_hadamard_gemma4 import apply_hadamard_gguf
+        from gemma4_export import check_pack_matches_original, leak_check, load_pack, save_student_pack
+        from gemma4_student import read_signs, signs_sha256
+        from gguf_io import is_gemma4_decoder_linear
+        rot = self.tmp / "tiny_rot11.gguf"
+        apply_hadamard_gguf(self.path, rot, "hadamard", None, 11, False)
+        rref = Gemma4Ref(rot)
+        rt = {n: rref.w(n).numpy() for n in rref.tinfo if is_gemma4_decoder_linear(n)}
+        signs = read_signs(rot)
+        st = Gemma4Student(self.path, rt, signs, quant=True)
+        pk = self.tmp / "pack11.safetensors"
+        save_student_pack(st, pk)
+        pack, meta = load_pack(pk)
+        self.assertEqual(len(check_pack_matches_original(pack, meta, self.path)), 37)
+        partial = {k: v for k, v in pack.items() if not k.startswith("blk.5.ffn_down")}           # pack parcial: debe abortar, no exportar a medias
+        with self.assertRaises(SystemExit):
+            check_pack_matches_original(partial, meta, self.path)
+        with self.assertRaises(SystemExit):
+            check_pack_matches_original(pack, {**meta, "grid": "bf16"}, self.path)
+        with self.assertRaises(NotImplementedError):                                                # latentes bf16: prohibidos (escalas fuera de la rejilla fp16)
+            Gemma4Student(self.path, rt, signs, quant=True, latent_dtype=torch.bfloat16)
+        self.assertNotEqual(signs_sha256(signs, 512), signs_sha256(signs, 256))                     # mismos signos, otro bloque: otra base
+        ok = np.zeros((2, 256), dtype=np.float32)                                                   # grupo a cero + escala subnormal: ni fuga ni NaN
+        ok[1, :128] = np.where(np.arange(128) % 2 == 0, 2.0 ** -20, 0.0)
+        r = leak_check({"zero_and_subnormal": ok})
+        self.assertEqual(r["groups_with_leak"], 0)
+        self.assertTrue(np.isfinite(r["max_abs_roundtrip_diff"]))
+        leaky = np.zeros((1, 128), dtype=np.float32)
+        leaky[0, :64] = 1.0
+        leaky[0, 64:96] = 0.5                                                                       # exacto en fp16 pero NO ternario (1.0 / 0.5 / 0): PQ2_0 lo cambiaria
+        self.assertGreater(leak_check({"leaky": leaky})["groups_with_leak"], 0)
+        off_grid = np.zeros((1, 128), dtype=np.float32)
+        off_grid[0, :64] = 0.37                                                                     # no representable en fp16: el exportador se niega a darlo por bueno
+        with self.assertRaises(AssertionError):
+            leak_check({"off_grid": off_grid})
 
     def test_chunked_loss_matches_the_unchunked_reference(self):
         torch.manual_seed(0)

@@ -1,0 +1,85 @@
+{
+  "phase": "phaseB_student_gates1to4_r2",
+  "goal": "Review the differentiable ternary KL-QAT student for Gemma 4 (built on a validated reference forward by overriding w() to return unfold(STE(latent)) ) and its zero-leak exporter, with tests on a synthetic tiny GGUF. Find real bugs or unsound assumptions before it is used on the real E2B model and on a paid H100. The pack now carries a signs fingerprint and the exporter aborts on a different basis.",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "b3_2_gemma4_edge/gemma4_student.py",
+    "b3_2_gemma4_edge/gemma4_export.py",
+    "tests/test_gemma4_student.py",
+    "b3_2_gemma4_edge/gemma4_ref.py"
+  ],
+  "outputs": [],
+  "cost_eur": 0.1264,
+  "seconds": 68.6,
+  "session_spent_eur": 16.6737,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-08T09:53:05",
+  "result": {
+    "verdict": "CONCERNS",
+    "issues": [
+      {
+        "severity": "major",
+        "evidence": "gemma4_export.py:116 `names = sorted(k[:-2] for k in pack if k.endswith('.q'))`; leak_check and export only cover these names. No check against the 205 decoder linears of `--original`, and no shape check.",
+        "why": "A truncated or partial pack exports without error. The tensors it omits stay as non-ternary rotated F16, and PQ2_0 later quantizes them with loss. The 'zero leak' claim then covers only part of the model.",
+        "fix": "In main(), compute the expected set with is_gemma4_decoder_linear over the original's tinfo. Abort unless names equals that set, and compare shapes to the GGUF dims. Also check meta group/grid/format, which are currently ignored (GROUP is hardcoded)."
+      },
+      {
+        "severity": "major",
+        "evidence": "gemma4_export.py:72-75: `g = diff.reshape(...).max(-1)`, `bad += int((g > 0).sum())`, `(g > 0).any()`. The d=0 behaviour of pq2_0_reference_roundtrip is not shown.",
+        "why": "If the numpy port returns NaN for an all-zero group (0/0), `NaN > 0` is False and the group counts as no leak. That is exactly the d=0 case the rubric asks about, and the leak check would pass silently.",
+        "fix": "Count leaks as `~(g == 0)`, or `~np.isfinite(diff)` or `diff != 0`. Add a test with all-zero and subnormal-d groups."
+      },
+      {
+        "severity": "major",
+        "evidence": "student_pack (export.py:33-34): `d.cpu().numpy()`. gemma4_student.py:70 accepts `latent_dtype` and casts latents and scales to it (lines 88-89). No test uses bf16.",
+        "why": "With latent_dtype=bf16, `.numpy()` on a bf16 tensor raises TypeError. TernarySTE output would be bf16, so `x @ w.T` against fp32 activations in Gemma4Ref.linear would also fail with a dtype mismatch. A paid-H100 bf16 run would fail at the first step or at export.",
+        "fix": "Either forbid bf16 latents or keep fp32 masters. In levels() and student_pack, call `.float()` before numpy. Cast effective_rot to the activation dtype. Add a bf16 smoke test."
+      },
+      {
+        "severity": "major",
+        "evidence": "export.py:98 `int(info.get('block_size', expected_block)) != expected_block`. The signs hash (student.py:58-64) covers only the signs, not the block. meta['block'] comes from st.block.",
+        "why": "If `info` has no block_size key, the block check passes vacuously. The same signs with another block size give the same hash but a different rotation basis. The safeguard is incomplete for the failure it targets.",
+        "fix": "Read the actual block from the written GGUF KV, or hash (block, signs) together. Fail if the key is missing. Add a test with a different block size."
+      },
+      {
+        "severity": "major",
+        "evidence": "Gate 1 (tests:120-128) uses `from_original`, which folds with `fold_weight_np` and unfolds with `unfold_rows`; FoldSpec is not shown. Gate 4 compares only against `apply_hadamard_gguf`, with a loose tolerance (cos>0.999, mean|Δ|<0.02) on random weights.",
+        "why": "unfold(W_rot)==W (rubric 1) is checked against the project's own fold and apply_hadamard conventions, not against llama.cpp's runtime activation rotation. A transposed or swapped sign-order convention could pass on tiny random logits. Only widths 512 and 1024 are exercised, not 1536, 2048, 4096, 6144 or 12288.",
+        "fix": "Add an exact test (rotated weights unfolded == original in fp32, tolerance 1e-5). Cover real widths and sign dictionaries. Run a real-model cosine/top-1 check against llama.cpp on a few tokens."
+      },
+      {
+        "severity": "major",
+        "evidence": "hidden_states (student.py:127-128) calls self.layer for 35 layers with no checkpoint. w() (lines 115-119) rebuilds STE and unfold on every call, and the full unfolded fp32 weight is saved for backward. Nothing was measured on the real model.",
+        "why": "Memory is not bounded: fp32 latents, scales, grads and Adam state, plus a second fp32 copy of every effective weight, plus 35 layers of activations with explicit [B,h,T,T] attention scores. H100 feasibility is unverified. Logits chunks of 512×262144 fp32 add several GB. Also, `from_original` keeps the whole rotated dict next to the latents.",
+        "fix": "Measure peak VRAM and step time on the real E2B with the target B and T. Consider per-layer checkpointing (kv_store handling needs care), fused or SDPA attention, and bf16 compute with fp32 masters."
+      },
+      {
+        "severity": "minor",
+        "evidence": "The zero-leak proof uses the numpy port `pq2_0_reference_roundtrip` (export.py:8, 70). The tests never run the real llama-quantize, `pq2_guard.py`, or a Q6_K protected round-trip.",
+        "why": "If the port deviates from the C code (rounding thresholds, d computation, subnormal d), the leak check is vacuous. The Q6_K `protected` override path (student.py:90-91) is untested.",
+        "fix": "Before the paid run, run the real pq2_guard quantize on the exported file and compare tensor-by-tensor with the F16 rotated file. Include a protected Q6_K round-trip."
+      },
+      {
+        "severity": "minor",
+        "evidence": "The pasted material contains no test run output. Constants such as FP16_MIN_NORMAL and `math` are unused. The synthetic model has V=512 and widths 512/1024, with 6 layers and no tied-head chunking at 262144.",
+        "why": "The tests passing, and the 1e-3 tolerances holding, cannot be verified from this evidence. The real vocab, 12288 FFN width and the real k_eq_v/shared layouts are not exercised.",
+        "fix": "Paste the test run output. Add a scaled smoke test with real widths and real-vocab chunking, or run one real forward/backward step on E2B."
+      }
+    ],
+    "verified": [
+      "Latents/scales are defined before super().__init__, so the override works when Gemma4Ref.__init__ calls w('rope_freqs.weight'); the student w() is a latents-first dispatch.",
+      "embed and head paths go through self.w, so token_embd, PLE, tied output and protected overrides are routed via super().w. Rows gather works for tokens [B,T].",
+      "The gate-2 test design (DetachingKV, donors blk.2.attn_k/v, blk.3.attn_k, k_eq_v with no blk.3.attn_v) really probes gradient through shared KV.",
+      "The loss is chunked with a checkpoint path that gate 2 does exercise (grad_ckpt default True, hs requires grad), and the T² scaling and softcap order are consistent.",
+      "leak_check's fp16-exactness assert is sound for q*d with |q|≤1 and fp16 d, and catches inf/NaN in eff.",
+      "The exporter aborts and deletes the output on a signs hash mismatch, and a test covers seed 8 vs 9."
+    ],
+    "cannot_verify": [
+      "That tests were run and passed (no output pasted).",
+      "The internals of TernarySTE, ternary_levels, FoldSpec, fold_weight_np, pq2_0_reference_roundtrip, apply_hadamard_gguf (replace_rot, info keys), and the d=0 handling in the numpy port.",
+      "Whether the PQ2_0 C implementation matches the numpy port.",
+      "Real-model memory and time on the H100, and the llama.cpp rotation convention."
+    ],
+    "summary": "The design is coherent and the synthetic tests cover shared KV, gradients and the sign fingerprint. However, the exporter does not guarantee full coverage of the 205 linears, and the leak check can silently pass on NaN results. The block check is vacuous if the key is missing. bf16 latents will crash. The rotation convention is validated only against project-internal code, and real-scale memory is unmeasured. Fix these before the paid run."
+  }
+}
