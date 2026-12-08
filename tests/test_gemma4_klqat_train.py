@@ -248,6 +248,31 @@ class TestGemma4KlqatTrainer(unittest.TestCase):
         self.assertEqual(sd["step"], 2)                                        # el periodico del paso 2, no los pesos del paso 3
         self.assertFalse((out / "pack_last.safetensors").exists())
 
+    def test_streaming_fp16_export_is_byte_identical_to_the_classic_export(self):
+        import hashlib
+        from gemma4_export import export_rotated_gguf, export_rotated_gguf_streaming, leak_check, pack_effective, student_pack
+        st = self.student()
+        pack = student_pack(st)
+        names = sorted(st.latents)
+        eff = pack_effective(pack, names)
+        classic = self.tmp / "classic.gguf"
+        export_rotated_gguf(eff, self.orig, classic, 7, None, self.tmp / "ex_c", expected_signs_sha=self.sha)
+        streamed = self.tmp / "streamed.gguf"
+        info, chk = export_rotated_gguf_streaming(pack, names, self.orig, streamed, 7, None, self.tmp / "ex_s", expected_signs_sha=self.sha)
+        sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+        self.assertEqual(sha(classic), sha(streamed))                          # mismo GGUF bit a bit con la mitad de temporales
+        self.assertEqual(chk["tensors"], len(names))
+        self.assertTrue(chk["zero_leak"])
+        self.assertEqual(chk["groups"], leak_check(eff)["groups"])
+        self.assertEqual(list((self.tmp / "ex_s").glob("*.npy")), [])           # y no deja temporales
+
+    def test_streaming_export_refuses_another_rotation_basis(self):
+        from gemma4_export import export_rotated_gguf_streaming, student_pack
+        st = self.student()
+        with self.assertRaises(SystemExit):
+            export_rotated_gguf_streaming(student_pack(st), sorted(st.latents), self.orig, self.tmp / "bad_s.gguf", 8, None, self.tmp / "ex_bad", expected_signs_sha=self.sha)
+        self.assertFalse((self.tmp / "bad_s.gguf").exists())
+
     def test_autocast_bf16_is_close_to_fp32_on_the_tiny_model(self):
         st = self.student()
         teacher = Gemma4Ref(self.orig)

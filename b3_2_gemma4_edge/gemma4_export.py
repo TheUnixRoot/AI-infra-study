@@ -119,6 +119,47 @@ def export_rotated_gguf(eff: dict[str, np.ndarray], original: Path, out: Path, s
     return info
 
 
+def export_rotated_gguf_streaming(pack: dict[str, np.ndarray], names: list[str], original: Path, out: Path, seed: int, block: int | None, tmpdir: Path,
+                                  expected_signs_sha: str | None = None) -> tuple[dict, dict]:
+    """Igual que `pack_effective` + `leak_check` + `export_rotated_gguf`, pero UN tensor cada vez y con los temporales en FP16.
+
+    Motivo: en el portatil (RAM 16 GiB, 10-16 GiB libres en disco) el camino clasico necesita ~7,4 GiB de RAM (los 205 efectivos en fp32) y ~7,4 GiB de .npy fp32 a la vez
+    ademas del F16 de salida (8,6 GiB). Los efectivos son q*d con d en la rejilla fp16, es decir EXACTOS en fp16, asi que el .npy se guarda en fp16 (3,7 GiB) tras comprobarlo
+    tensor a tensor; `apply_hadamard_gguf` hace `np.load(...).astype(np.float32)`, de modo que el GGUF resultante es bit a bit el mismo. La comprobacion de cero fugas
+    (el port numpy de `quantize_row_pq2_0_ref` sobre TODOS los grupos) se hace tambien tensor a tensor. Devuelve (info de apply_hadamard, resumen de fugas)."""
+    from apply_hadamard_gemma4 import apply_hadamard_gguf
+    tmpdir.mkdir(parents=True, exist_ok=True)
+    paths: dict[str, Path] = {}
+    tot = {"tensors": 0, "groups": 0, "groups_with_leak": 0, "max_abs_roundtrip_diff": 0.0, "bad_tensors": [], "zero_leak": True}
+    for n in names:
+        eff = pack_effective(pack, [n])[n]                              # fp32 [out, in], un solo tensor (<= ~75 MiB)
+        chk = leak_check({n: eff})                                      # asserta tambien que es exacto en fp16
+        tot["tensors"] += 1
+        tot["groups"] += chk["groups"]
+        tot["groups_with_leak"] += chk["groups_with_leak"]
+        tot["max_abs_roundtrip_diff"] = max(tot["max_abs_roundtrip_diff"], chk["max_abs_roundtrip_diff"])
+        if not chk["zero_leak"]:
+            tot["bad_tensors"].append(n)
+            tot["zero_leak"] = False
+        w16 = eff.astype(np.float16)
+        if not np.array_equal(w16.astype(np.float32), eff):
+            raise SystemExit(f"EXPORT ABORTADO: {n}: el efectivo no es exacto en fp16 (la escala no esta en la rejilla fp16)")
+        q = tmpdir / (n.replace(".", "_") + ".npy")
+        np.save(q, w16)
+        paths[n] = q
+    if not tot["zero_leak"]:
+        raise SystemExit(f"EXPORT ABORTADO: el pack tiene grupos que PQ2_0 no reproduce: {tot}")
+    info = apply_hadamard_gguf(Path(original), Path(out), "hadamard", block, seed, False, None, replace_rot=paths)
+    for q in paths.values():
+        q.unlink(missing_ok=True)
+    if expected_signs_sha is not None:
+        got = signs_sha256(read_signs(Path(out)), read_block(Path(out)))
+        if got != expected_signs_sha:
+            Path(out).unlink(missing_ok=True)
+            raise SystemExit(f"EXPORT ABORTADO: la base rotada del GGUF escrito (seed={seed}, bloque) no es la del entrenamiento ({got[:12]} != {expected_signs_sha[:12]}).")
+    return info, tot
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--pack", type=Path, required=True, help="pack_*.safetensors del entrenamiento (name.q / name.d)")
@@ -132,13 +173,8 @@ def main() -> int:
     if "signs_sha256" not in meta:
         raise SystemExit("EXPORT ABORTADO: el pack no lleva metadatos de la base rotada (signs_sha256/block): no se puede garantizar que coincida con el entrenamiento")
     names = check_pack_matches_original(pack, meta, a.original)
-    eff = pack_effective(pack, names)
-    chk = leak_check(eff)
-    if not chk["zero_leak"]:
-        print(json.dumps(chk, indent=1))
-        raise SystemExit("EXPORT ABORTADO: el pack tiene grupos que PQ2_0 no reproduce")
-    info = export_rotated_gguf(eff, a.original, a.out, a.seed, a.block_size, a.out.parent / ".gemma4_export_tmp",
-                               expected_signs_sha=meta["signs_sha256"])
+    info, chk = export_rotated_gguf_streaming(pack, names, a.original, a.out, a.seed, a.block_size, a.out.parent / ".gemma4_export_tmp",
+                                              expected_signs_sha=meta["signs_sha256"])
     rep = {"leak_self_check": chk, "hadamard": {k: info.get(k) for k in ("mode", "block_size", "version", "sign_mode", "rotated_tensors")}, "out": a.out.name,
            "next": "python b3_2_gemma4_edge/pq2_guard.py quantize -i <out> -o <PQ2_0.gguf>  (205 PQ2_0 + protegidos en Q6_K, auditado)"}
     if a.report:
