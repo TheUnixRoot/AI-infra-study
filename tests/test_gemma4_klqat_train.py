@@ -3,6 +3,7 @@ guardas de entrada), NO cifras de calidad: los pesos son aleatorios y no se entr
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -19,10 +20,11 @@ import gemma4_klqat_train as T  # noqa: E402
 from gemma4_export import check_pack_matches_original, export_rotated_gguf, load_pack, pack_effective, student_pack  # noqa: E402
 from gemma4_ref import Gemma4Ref  # noqa: E402
 from gemma4_student import Gemma4Student, hidden_states_fn, read_signs  # noqa: E402
-from gemma4_tiny import V, make_tiny_gguf  # noqa: E402
+from gemma4_tiny import V, make_tiny_workspace  # noqa: E402
 from gguf_io import is_gemma4_decoder_linear  # noqa: E402
 
 LEN = 41            # 40 entradas > ventana SWA (16)
+DEVICE = os.environ.get("GEMMA_TEST_DEVICE", "cpu")      # cpu por defecto; el preflight puede ejecutar los mismos tests en CUDA local
 
 
 def tmp_root() -> Path:
@@ -34,33 +36,16 @@ class TestGemma4KlqatTrainer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(dir=str(tmp_root())))
-        cls.orig = cls.tmp / "orig.gguf"
-        make_tiny_gguf(cls.orig)
-        from apply_hadamard_gemma4 import apply_hadamard_gguf
-        rot = cls.tmp / "rot.gguf"
-        apply_hadamard_gguf(cls.orig, rot, "hadamard", None, 7, False)
-        cls.signs = read_signs(rot)
-        rref = Gemma4Ref(rot)
-        rt = {n: rref.w(n).numpy() for n in rref.tinfo if is_gemma4_decoder_linear(n)}
-        st0 = Gemma4Student(cls.orig, rt, cls.signs, quant=True)
-        cls.sha = st0.signs_sha
-        eff = pack_effective(student_pack(st0), sorted(st0.latents))
-        cls.warm = cls.tmp / "warm.gguf"                                    # warm start con niveles EXACTOS (como lo deja la GPTQ)
-        export_rotated_gguf(eff, cls.orig, cls.warm, 7, None, cls.tmp / "ex", expected_signs_sha=cls.sha)
-        rng = np.random.default_rng(5)
-        cls.data = cls.tmp / "data"
-        cls.data.mkdir()
-        np.save(cls.data / "train_ids.npy", rng.integers(0, V, (16, LEN)).astype(np.int32))
-        np.save(cls.data / "heldout_ids.npy", rng.integers(0, V, (4, LEN)).astype(np.int32))
-        np.save(cls.data / "ood_ids.npy", rng.integers(0, V, (4, LEN)).astype(np.int32))
-        cls.ids = torch.from_numpy(rng.integers(0, V, (2, LEN))).long()
+        ws = make_tiny_workspace(cls.tmp)
+        cls.orig, cls.warm, cls.data, cls.signs, cls.sha = ws["orig"], ws["warm"], ws["data"], ws["signs"], ws["signs_sha"]
+        cls.ids = torch.from_numpy(ws["ids"]).long()
 
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def args(self, *extra, out: Path):
-        return ["train", "--teacher-gguf", str(self.orig), "--student-gguf", str(self.warm), "--data", str(self.data), "--out", str(out), "--device", "cpu",
+        return ["train", "--teacher-gguf", str(self.orig), "--student-gguf", str(self.warm), "--data", str(self.data), "--out", str(out), "--device", DEVICE,
                 "--steps", "4", "--rows", "2", "--micro-rows", "1", "--eval-every", "2", "--full-eval-every", "2", "--ckpt-every", "2", "--warmup", "1",
                 "--tok-s-floor", "1", "--gate-seconds", "600", "--ce-chunk", "16", "--eval-batch", "2", "--light-rows", "2", "--ood-score-from", "8",
                 "--success-kl-ratio", "0.0", *extra]
@@ -122,6 +107,7 @@ class TestGemma4KlqatTrainer(unittest.TestCase):
         self.assertAlmostEqual(r["kl_t_s"], 0.0, places=6)
         self.assertGreater(r["ppl"], 1.0)
 
+    @unittest.skipIf(DEVICE != "cpu", "la igualdad bit a bit de 2+2 vs 4 pasos solo se afirma en CPU (en CUDA hay reducciones no deterministas)")
     def test_end_to_end_and_resume_is_bit_exact(self):
         a_out, b_out = self.tmp / "run_a", self.tmp / "run_b"
         self.assertEqual(T.main(self.args(out=a_out)), 0)
@@ -231,6 +217,17 @@ class TestGemma4KlqatTrainer(unittest.TestCase):
         for n, p in st.scales.items():
             self.assertTrue(torch.equal(p, sc_before[n]), n)
         self.assertTrue(all(p.grad is None for p in st.parameters()))
+
+    def test_probe_mode_measures_without_evaluating_step0_or_saving_state(self):
+        out = self.tmp / "run_probe"
+        self.assertEqual(T.main(self.args("--probe", "--max-steps-this-run", "2", "--eval-every", "1000000", "--full-eval-every", "1000000", "--ckpt-every", "1000000", out=out)), 0)
+        fin = json.loads((out / "final.json").read_text(encoding="utf-8"))
+        self.assertEqual((fin["rule"], fin["step"]), ("tanda_end", 2))
+        self.assertFalse((out / "resume.pt").exists())                          # una sonda no deja 7 GiB de estado en el disco de la VM
+        self.assertFalse((out / "pack_last.safetensors").exists())
+        self.assertFalse((out / "evals.jsonl").exists())                        # y no gasta minutos en la evaluacion completa del paso 0
+        self.assertEqual(len((out / "train_log.jsonl").read_text(encoding="utf-8").splitlines()), 2)
+        self.assertTrue((out / "gate_minute2.json").exists())
 
     def test_divergence_keeps_the_last_good_resume_and_exports_nothing(self):
         out = self.tmp / "run_div"

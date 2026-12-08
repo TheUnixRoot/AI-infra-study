@@ -1,0 +1,18 @@
+{
+  "family": "qwen35",
+  "description": "KL-QAT N3A-1 de Qwen3.5-2B/4B (capas gated-DeltaNet, fla obligatorio). Valores por defecto del job klqat: el comportamiento historico no cambia.",
+  "default_size": "2b",
+  "model_stage_dir": "../../b3_1_hadamard_bonsai/models/qwen35_{size}_n3a1_stage",
+  "data_dir": "../../b3_1_hadamard_bonsai/data/klqat_2b",
+  "model_files": ["T.gguf", "S_rot.gguf", "tokenizer.json", "parity_report.json"],
+  "model_pass": {"file": "parity_report.json", "field": "pass", "equals": true,
+                 "hint": "paridad N3A-1: b3_1_hadamard_bonsai/parity_n3a1_2b.py / parity_n3a1_4b.py"},
+  "data_files": ["train_ids.npy", "heldout_ids.npy", "ood_ids.npy", "data_manifest.json", "data_verification.json"],
+  "data_pass": {"file": "data_verification.json", "field": "pass", "equals": true,
+                "hint": "klqat_data.py build + verify-disjoint + parity_n3a1_2b.py data-check"},
+  "bundle_dir": "bundle_klqat",
+  "bundle_builder": "make_bundle_klqat.py",
+  "preflight_file": "preflight_ok.json",
+  "preflight_cmd": "python preflight_paid_run.py --tanda {tanda}",
+  "runner": "klqat/run_klqat.sh"
+}

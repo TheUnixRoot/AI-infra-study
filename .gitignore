@@ -90,6 +90,10 @@ infra/scaleway-train/bundle_klqat/
 
 infra/scaleway-train/preflight_ok.json
 
+# Bundle y preflight de la familia gemma4 (generados por make_bundle_gemma4.py / preflight_paid_gemma4.py)
+infra/scaleway-train/bundle_gemma4/
+infra/scaleway-train/preflight_ok_gemma4.json
+
 # health-check snapshots (se regeneran cada 2 h)
 research_chatroom/room_state/health/
 

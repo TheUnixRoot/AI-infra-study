@@ -1,0 +1,19 @@
+{
+  "family": "gemma4",
+  "description": "KL-QAT N3A-1.5 de Gemma 4 E2B (SWA + KV compartido + PLE + softcap; sin fla ni Triton). Entrenador: b3_2_gemma4_edge/gemma4_klqat_train.py.",
+  "default_size": "e2b",
+  "terraform_workspace": "klqatgemma4",
+  "model_stage_dir": "../../b3_2_gemma4_edge/models/gemma4_{size}_klqat_stage",
+  "data_dir": "../../b3_2_gemma4_edge/data/klqat_gemma4",
+  "model_files": ["T.gguf", "S_rot.gguf", "stage_report.json"],
+  "model_pass": {"file": "stage_report.json", "field": "pass", "equals": true,
+                 "hint": "python b3_2_gemma4_edge/stage_gemma4.py (comprueba topologia, signos, 205 lineales y la idempotencia del warm start)"},
+  "data_files": ["train_ids.npy", "heldout_ids.npy", "ood_ids.npy", "data_manifest.json", "data_verification.json"],
+  "data_pass": {"file": "data_verification.json", "field": "rows_with_32gram_overlap", "equals": 0,
+                "hint": "python b3_2_gemma4_edge/gemma4_data.py verify-disjoint --data <DATA> > <DATA>/data_verification.json (0 solapes de 32 gramas)"},
+  "bundle_dir": "bundle_gemma4",
+  "bundle_builder": "make_bundle_gemma4.py",
+  "preflight_file": "preflight_ok_gemma4.json",
+  "preflight_cmd": "python preflight_paid_gemma4.py --tanda {tanda}",
+  "runner": "klqat/run_gemma4.sh"
+}

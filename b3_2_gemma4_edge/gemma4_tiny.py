@@ -73,3 +73,33 @@ def make_tiny_gguf(path: Path, seed: int = 0) -> None:
     w.write_kv_data_to_file()
     w.write_tensors_to_file()
     w.close()
+
+
+def make_tiny_workspace(root: Path, seed: int = 7, rows: int = 16, length: int = 41) -> dict:
+    """Espacio de trabajo sintetico COMPLETO para ejercitar el entrenador de extremo a extremo: GGUF original, warm start rotado con niveles EXACTOS (como lo deja
+    la GPTQ) y DATA (train/heldout/ood). Lo usan los tests y `preflight_smoke.py` (esta ultima en CUDA local, antes de pagar una H100)."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from apply_hadamard_gemma4 import apply_hadamard_gguf
+    from gemma4_export import export_rotated_gguf, pack_effective, student_pack
+    from gemma4_ref import Gemma4Ref
+    from gemma4_student import Gemma4Student, read_signs
+    from gguf_io import is_gemma4_decoder_linear
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    orig, rot, warm = root / "orig.gguf", root / "rot.gguf", root / "warm.gguf"
+    make_tiny_gguf(orig)
+    apply_hadamard_gguf(orig, rot, "hadamard", None, seed, False)
+    signs = read_signs(rot)
+    rref = Gemma4Ref(rot)
+    rt = {n: rref.w(n).numpy() for n in rref.tinfo if is_gemma4_decoder_linear(n)}
+    st0 = Gemma4Student(orig, rt, signs, quant=True)
+    eff = pack_effective(student_pack(st0), sorted(st0.latents))
+    export_rotated_gguf(eff, orig, warm, seed, None, root / "ex", expected_signs_sha=st0.signs_sha)
+    rng = np.random.default_rng(5)
+    data = root / "data"
+    data.mkdir(exist_ok=True)
+    np.save(data / "train_ids.npy", rng.integers(0, V, (rows, length)).astype(np.int32))
+    np.save(data / "heldout_ids.npy", rng.integers(0, V, (4, length)).astype(np.int32))
+    np.save(data / "ood_ids.npy", rng.integers(0, V, (4, length)).astype(np.int32))
+    return {"orig": orig, "rot": rot, "warm": warm, "data": data, "signs": signs, "signs_sha": st0.signs_sha, "ids": rng.integers(0, V, (2, length))}

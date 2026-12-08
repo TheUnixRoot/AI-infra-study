@@ -26,7 +26,7 @@ def _powershell():
 class TestKlqatStage(unittest.TestCase):
     def ps(self, command, timeout=120):
         return subprocess.run([_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command],
-                              capture_output=True, text=True, timeout=timeout, cwd=INFRA)
+                              capture_output=True, text=True, errors="replace", timeout=timeout, cwd=INFRA)
 
     def make_inputs(self, td: Path):
         model, data = td / "qwen35_2b_n3a1_stage", td / "klqat_2b"
@@ -118,7 +118,7 @@ class TestKlqatDestroy(unittest.TestCase):
                    PATH=str(ROOT / "tests" / "fake_aws") + os.pathsep + os.environ["PATH"])
         env.pop("SCW_SECRET_KEY", None)
         r = subprocess.run([_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "run.ps1", "-Job", "klqat", "-Destroy", "-Tanda", self.TANDA],
-                           capture_output=True, text=True, cwd=INFRA, env=env, timeout=120)
+                           capture_output=True, text=True, errors="replace", cwd=INFRA, env=env, timeout=120)
         calls = (self.tmp / "calls.log").read_text().splitlines() if (self.tmp / "calls.log").exists() else []
         tf = [c for c in calls if c.startswith("terraform destroy")]
         return r.returncode, r.stdout + r.stderr, [c for c in tf if "-target=" in c], [c for c in tf if "-target=" not in c]
@@ -163,7 +163,7 @@ class TestKlqatDestroy(unittest.TestCase):
 @unittest.skipUnless(_powershell() and shutil.which("terraform"), "sin PowerShell o terraform")
 class TestKlqatTerraform(unittest.TestCase):
     def tf(self, tfvars, expr):
-        c = subprocess.run(["terraform", "console", f"-var-file=tandas/{tfvars}.tfvars"], input=expr + "\n", capture_output=True, text=True, cwd=INFRA, timeout=120)
+        c = subprocess.run(["terraform", "console", f"-var-file=tandas/{tfvars}.tfvars"], input=expr + "\n", capture_output=True, text=True, errors="replace", cwd=INFRA, timeout=120)
         return float(c.stdout.strip().splitlines()[-1])
 
     def test_worst_case_cost_and_both_tandas_share_the_bucket(self):
@@ -184,7 +184,7 @@ class TestKlqatTerraform(unittest.TestCase):
 
 class TestKlqatBundle(unittest.TestCase):
     def test_bundle_is_consistent_and_has_no_leaks(self):
-        r = subprocess.run([sys.executable, str(INFRA / "make_bundle_klqat.py"), "--check"], capture_output=True, text=True, timeout=120)
+        r = subprocess.run([sys.executable, str(INFRA / "make_bundle_klqat.py"), "--check"], capture_output=True, text=True, errors="replace", timeout=120)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         run_sh = (INFRA / "klqat" / "run_klqat.sh").read_text()
         self.assertIn("USE_HUB_KERNELS=NO", run_sh)
@@ -217,7 +217,7 @@ class TestPreflightGuard(unittest.TestCase):
         env = dict(os.environ, HEAL_TEST_DIR=tempfile.gettempdir())      # costura de prueba: sin credenciales; el guard salta ANTES de terraform
         env.pop("SCW_SECRET_KEY", None)
         r = subprocess.run([_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "run.ps1", "-Job", "klqat", "-Up", "-Tanda", "klqat2b_t0"],
-                           capture_output=True, text=True, cwd=INFRA, env=env, timeout=120)
+                           capture_output=True, text=True, errors="replace", cwd=INFRA, env=env, timeout=120)
         return r.returncode, r.stdout + r.stderr
 
     def test_refuses_without_preflight(self):
@@ -303,7 +303,7 @@ class TestKlqatTrainingState(unittest.TestCase):
                    PATH=str(ROOT / "tests" / "fake_aws") + os.pathsep + os.environ["PATH"])
         env.pop("SCW_SECRET_KEY", None)
         r = subprocess.run([_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "run.ps1", "-Job", "klqat", *flags, "-Tanda", self.TANDA],
-                           capture_output=True, text=True, cwd=INFRA, env=env, timeout=120)
+                           capture_output=True, text=True, errors="replace", cwd=INFRA, env=env, timeout=120)
         return r.returncode, r.stdout + r.stderr
 
     def test_clearout_and_purge_refuse_while_the_state_is_not_promoted(self):
@@ -374,7 +374,7 @@ class TestStopPolicyPreflight(unittest.TestCase):
         bash = shutil.which("bash")
         if not bash:
             self.skipTest("sin bash")
-        r = subprocess.run([bash, "-n", str(INFRA / "klqat" / "run_klqat.sh")], capture_output=True, text=True)
+        r = subprocess.run([bash, "-n", str(INFRA / "klqat" / "run_klqat.sh")], capture_output=True, text=True, errors="replace")
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_preflight_checks_disk_for_the_state(self):
@@ -421,10 +421,99 @@ class TestKlqat4bTanda0(unittest.TestCase):
     def test_stage_picks_the_model_dir_from_the_tfvars_comment(self):
         ps = (INFRA / "run.ps1").read_text(encoding="utf-8")
         self.assertIn("model_size", ps)
-        self.assertIn("qwen35_${msz}_n3a1_stage", ps)
+        prof = json.loads((INFRA / "families" / "qwen35.json").read_text(encoding="utf-8"))
+        self.assertIn("qwen35_{size}_n3a1_stage", prof["model_stage_dir"])    # el modelo sale del perfil (antes estaba escrito a mano en run.ps1)
         tf = (INFRA / "main.tf").read_text(encoding="utf-8") + (INFRA / "variables.tf").read_text(encoding="utf-8")
         self.assertNotIn("out_name", tf)                                      # terraform sin tocar para el 4B
 
+
+class TestFamilyProfiles(unittest.TestCase):
+    """Modularizacion por familia de modelo: run.ps1 lee families/<familia>.json; qwen35 reproduce el comportamiento historico y gemma4 tiene el suyo."""
+
+    def prof(self, name):
+        return json.loads((INFRA / "families" / f"{name}.json").read_text(encoding="utf-8"))
+
+    def test_qwen35_profile_is_the_historic_behaviour(self):
+        p = self.prof("qwen35")
+        self.assertEqual(p["data_dir"], "../../b3_1_hadamard_bonsai/data/klqat_2b")
+        self.assertEqual(p["model_files"], ["T.gguf", "S_rot.gguf", "tokenizer.json", "parity_report.json"])
+        self.assertEqual((p["model_pass"]["file"], p["model_pass"]["field"], p["model_pass"]["equals"]), ("parity_report.json", "pass", True))
+        self.assertEqual((p["data_pass"]["file"], p["data_pass"]["field"], p["data_pass"]["equals"]), ("data_verification.json", "pass", True))
+        self.assertEqual((p["bundle_dir"], p["preflight_file"], p["default_size"]), ("bundle_klqat", "preflight_ok.json", "2b"))
+        self.assertNotIn("terraform_workspace", p)                           # el 4B/2B siguen en el workspace `default`: su state no se mueve
+
+    def test_gemma4_profile_has_its_own_inputs_bundle_preflight_and_workspace(self):
+        p = self.prof("gemma4")
+        self.assertEqual(p["terraform_workspace"], "klqatgemma4")
+        self.assertEqual((p["bundle_dir"], p["preflight_file"]), ("bundle_gemma4", "preflight_ok_gemma4.json"))   # no pisa el preflight ni el bundle del 4B
+        self.assertEqual(p["data_pass"]["field"], "rows_with_32gram_overlap")
+        self.assertEqual(p["data_pass"]["equals"], 0)
+        self.assertEqual(p["model_pass"]["file"], "stage_report.json")
+        for k in ("model_stage_dir", "data_dir", "runner", "bundle_builder", "preflight_cmd"):
+            self.assertIn(k, p)
+        self.assertTrue((INFRA / p["bundle_builder"]).exists() and (INFRA / p["runner"]).exists())
+
+    def test_run_ps1_is_driven_by_the_profile_and_guards_the_state(self):
+        ps = (INFRA / "run.ps1").read_text(encoding="utf-8")
+        for needle in ("model_family", r"families\$Family.json", "$Prof.model_files", "$Prof.preflight_file", "$Prof.bundle_dir", "Assert-SameTandaInState",
+                       "TF_WORKSPACE", "terraform_workspace", "Get-StatePath"):
+            self.assertIn(needle, ps, needle)
+        self.assertNotIn("terraform workspace select", ps)                    # `select` persiste en .terraform/environment y desviaria otras familias
+        self.assertNotIn("terraform workspace new", ps)
+
+    def test_run_ps1_parses_and_the_guard_does_not_call_terraform(self):
+        ps = (INFRA / "run.ps1").read_text(encoding="utf-8")
+        guard = ps[ps.index("function Assert-SameTandaInState"):ps.index("if ($Preflight) {")]
+        for cmd in ("& terraform", "terraform show", "Get-Res", "Invoke-Tf"):
+            self.assertNotIn(cmd, guard)                                      # lee el JSON del state: rapido y sin red
+
+
+class TestKlqatGemma4Tanda0(unittest.TestCase):
+    """Tanda 0 de Gemma 4 E2B: tanda NUEVA con workspace propio; el 4B (state `default`) no se toca."""
+
+    def test_tfvars_is_a_new_bounded_tanda(self):
+        t = (INFRA / "tandas" / "klqat_gemma4_t0.tfvars").read_text(encoding="utf-8")
+        self.assertIn('tanda                       = "klqatgemma4"', t)       # distinta de klqat4b
+        self.assertIn("# model_family = gemma4", t)
+        self.assertIn("# model_size = e2b", t)
+        self.assertIn("# keep_bucket = true", t)
+        self.assertIn('bundle_dir                  = "./bundle_gemma4"', t)
+        self.assertNotIn("out_name", t)
+        g = lambda k: float(re.search(rf"^\s*{k}\s*=\s*([\d.]+)", t, re.M).group(1))
+        worst = 0.047775 * math.ceil(g("max_minutes") + g("boot_overhead_minutes"))
+        self.assertLessEqual(worst, g("max_eur") + 1e-9)
+        self.assertLessEqual(g("max_eur"), 2.7)
+        self.assertIn("PHASE=gate", t)                                        # sonda, no entrenamiento
+        sweep = re.search(r"MICRO_SWEEP='([\d ]+)'", t).group(1).split()
+        self.assertNotIn("16", sweep)                                         # la estimacion analitica de micro_rows 16 pasa de 80 GiB
+        self.assertIn("--tok-s-floor 100", t)
+        self.assertIn("--gate-seconds", t)
+
+    def test_runner_is_gemma_specific_and_does_not_need_fla(self):
+        sh = (INFRA / "klqat" / "run_gemma4.sh").read_text(encoding="utf-8")
+        self.assertIn("gemma4_${SIZE}_klqat_stage", sh)
+        self.assertIn("--probe", sh)                                          # las sondas no guardan estado ni evaluan el paso 0
+        self.assertIn("MICRO_SWEEP", sh)
+        self.assertIn("se continua con la siguiente", sh)                     # un OOM de una sonda no aborta las demas
+        for banned in ("import fla", "flash-linear", "--require-fla", "--gdn-backend", "--v-order", "--embd-mode"):
+            self.assertNotIn(banned, sh)                                      # opciones del entrenador de Qwen que el de Gemma no tiene
+        req = (INFRA / "klqat" / "requirements_gemma4.txt").read_text(encoding="utf-8")
+        self.assertNotIn("flash-linear-attention", req.replace("SIN transformers ni flash-linear-attention", ""))
+        self.assertNotIn("transformers==", req)
+        bash = shutil.which("bash")
+        if bash:
+            r = subprocess.run([bash, "-n", str(INFRA / "klqat" / "run_gemma4.sh")], capture_output=True, text=True, errors="replace")
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_bundle_is_separate_from_the_4b_one_and_imports_without_fla(self):
+        r = subprocess.run([sys.executable, str(INFRA / "make_bundle_gemma4.py"), "--check"], capture_output=True, text=True, errors="replace", timeout=120)
+        if not (INFRA / "bundle_gemma4" / "bundle_manifest.json").exists():
+            self.skipTest("bundle_gemma4 no construido (python make_bundle_gemma4.py)")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        files = {p.name for p in (INFRA / "bundle_gemma4").iterdir()}
+        for f in ("gemma4_klqat_train.py", "run_gemma4.sh", "requirements_gemma4.txt", "klqat_train.py", "bundle_manifest.json"):
+            self.assertIn(f, files)
+        self.assertNotIn("run_klqat.sh", files)                               # no mezcla el runner de Qwen
 
 if __name__ == "__main__":
     unittest.main()

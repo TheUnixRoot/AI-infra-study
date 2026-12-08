@@ -559,6 +559,7 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--success-kl-ratio", type=float, default=0.5)
     t.add_argument("--success-ood-ppl", type=float, default=None)
     t.add_argument("--fused", type=int, default=-1, help="-1 auto (fused en CUDA), 0/1 forzar")
+    t.add_argument("--probe", action="store_true", help="SONDA de rendimiento (Tanda 0): sin evaluacion completa del paso 0 y sin guardar resume.pt/pack al final (solo final.json y el log); mide tok/s y VRAM, no entrena de verdad")
     g = sub.add_parser("gate0")
     g.add_argument("--out", type=Path, required=True)
     g.add_argument("--device", default="cpu")
@@ -665,7 +666,7 @@ def cmd_train(a) -> int:
         jlog(a.out / "evals.jsonl", {"step": step, "kind": kind, **ev})
         return ev
 
-    if step0 == 0:
+    if step0 == 0 and not a.probe:
         ev0 = do_eval(0, "full")
         ctl.on_eval(0, ev0, "full", None)
         ctl.full_hist.append((0, ev0["ood_ppl"], float("inf")))
@@ -688,16 +689,16 @@ def cmd_train(a) -> int:
                 save_pack(a.out / "pack_best.safetensors", student, {"step": step + 1, "kl": ev["kl"]})
         if decision is not None:
             break
-        if (step + 1) % a.ckpt_every == 0:
+        if (step + 1) % a.ckpt_every == 0 and not a.probe:
             save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, step + 1, {"loss_ema": loss_ema, "fp": fp})
         if a.max_steps_this_run and (step + 1 - step0) >= a.max_steps_this_run and step + 1 < a.steps:
             decision = Decision("tanda_end", f"microtanda de {a.max_steps_this_run} pasos hecha; seguir con --resume-from", "last")
             break
     if decision is None:
         decision = Decision("completed", f"{a.steps} pasos hechos", "last")
-    if decision.rule != "divergence":                                    # con pesos divergidos se conserva el ultimo resume.pt BUENO (el periodico)
+    if decision.rule != "divergence" and not a.probe:                    # con pesos divergidos se conserva el ultimo resume.pt BUENO (el periodico); una sonda no guarda nada
         save_resume(a.out / "resume.pt", student, None if a.resume_lite else opt, ctl, last_step, {"loss_ema": loss_ema, "fp": fp})
-    if decision.rule not in ("tanda_end", "divergence"):               # nunca se exportan pesos divergidos
+    if decision.rule not in ("tanda_end", "divergence") and not a.probe:   # nunca se exportan pesos divergidos
         if decision.export == "last" or not (a.out / "pack_best.safetensors").exists():
             save_pack(a.out / "pack_last.safetensors", student, {"step": last_step})
     final = {"rule": decision.rule, "reason": decision.reason, "export": decision.export, "step": last_step, "exit_code": EXIT_OK,

@@ -96,3 +96,15 @@ Lo que solo existía en el bucket del 2B y se descartó a propósito: `latent_st
 ## Scaleway Object Storage: máximo 1000 partes por subida multiparte (2026-12-08)
 
 `-Stage` del 4B falló con `InvalidArgument ... Part number must be an integer between 1 and 1000` en los dos GGUF de 8,4 GiB: con los 8 MiB por defecto de `aws s3`, 8,4 GiB son 1.076 partes. El fallo llega **al subir la parte 1001** (tras ~8 GiB por fichero), no al empezar: se perdió ≈ 1 h de subida. En el 2B (3,5 GiB, 448 partes) nunca se vio. **Regla:** `chunksize ≥ tamaño/1000`. `run.ps1 -Stage` fija ahora `multipart_chunksize = 64MB` en un fichero de configuración propio (`AWS_CONFIG_FILE`, no se toca `~/.aws/config`; admite hasta ~62 GiB por fichero) y se niega a subir algo mayor. Ya hay un test de contrato.
+
+## Dos familias de modelo, dos states: perfiles y workspaces de terraform (2026-12-08)
+
+El state de terraform es uno por directorio y `tanda` da nombre al proyecto y al bucket (`aiinfra-<tanda>-<hex>`). Preparar la Tanda 0 de Gemma con otra `tanda` mientras el bucket del 4B (15,8 GiB subidos en ~1 h) vivia en ese state habria **reemplazado el bucket del 4B**. Solucion sin tocar ningun `.tf`: cada familia tiene un perfil (`families/<familia>.json`, comentario `# model_family = ...` del tfvars) y, si lo pide, su propio **workspace** (`terraform_workspace`; Gemma: `klqatgemma4`; Qwen: `default`, sin cambios).
+
+Reglas que salieron de ello:
+- El workspace se fija SIEMPRE con `TF_WORKSPACE` (lo hace `run.ps1` para todas las ordenes, tambien `default` para Qwen). Nunca `terraform workspace select`: persiste en `.terraform/environment` y desviaria las ordenes de la otra familia. `terraform init` con `TF_WORKSPACE` crea el workspace si no existe.
+- `Assert-SameTandaInState` se niega a `-Stage/-Plan/-Up` si el bucket del state activo es de OTRA tanda. Lee el JSON del state (no llama a terraform: con el state real, `terraform show` tardaba mas que el timeout de los tests).
+- Un state por workspace: `terraform.tfstate.d/<ws>/terraform.tfstate` (ignorado por git). Verificar tras cualquier cambio de workspace que el state `default` conserva sus recursos.
+- Cada familia tiene su bundle (`bundle_<familia>/`) y su preflight (`preflight_ok_<familia>.json`): preparar una no invalida la barrera de `-Up` de la otra. `run.ps1` ademas comprueba que el `bundle_dir` del tfvars sea el de la familia.
+- Los tests que lanzan PowerShell deben decodificar con `errors="replace"`: PowerShell escribe sus errores en la codificacion OEM («Carácter») y con `PYTHONUTF8=1` Python no puede decodificarlos (stderr queda en `None`).
+- Un `.cache` de construccion dentro del directorio de DATA se subiria al bucket: mantenerlo fuera (`data/klqat_gemma4_cache`).

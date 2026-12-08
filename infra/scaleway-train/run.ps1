@@ -40,12 +40,22 @@ Set-Location $PSScriptRoot
 if ($Job -eq "klqat") {
   # Mismas reglas de bucket/computo, otras entradas y otro nombre de salida: out/<tanda>/klqat/{final.json,pack_*.safetensors,...}
   $OutSub = "klqat"; $StatePattern = "pack_*.safetensors"; $StateRegex = 'pack_.*\.safetensors'
-  # Tamano del modelo: comentario `# model_size = 4b` del tfvars de la tanda (defecto 2b). Selecciona models\qwen35_<size>_n3a1_stage; el corpus es el mismo (tokenizador 248k).
-  $msz = "2b"
+  # FAMILIA de modelo (perfil en families\<familia>.json): comentario `# model_family = gemma4` del tfvars (defecto qwen35 = comportamiento historico).
+  # El perfil dice DONDE estan el modelo y el corpus, QUE ficheros y comprobaciones exige -Stage, y QUE bundle/preflight/runner usa la familia.
+  # Tamano del modelo: comentario `# model_size = 4b` del tfvars (defecto del perfil: 2b en qwen35, e2b en gemma4); sustituye {size} en model_stage_dir.
+  $Family = "qwen35"
   $tf = "tandas\$Tanda.tfvars"
-  if (Test-Path $tf) { $mm = Select-String -Path $tf -Pattern '^\s*#\s*model_size\s*=\s*(2b|4b)\b' | Select-Object -First 1; if ($mm) { $msz = $mm.Matches[0].Groups[1].Value } }
-  if (-not $PSBoundParameters.ContainsKey("ModelDir")) { $ModelDir = "..\..\b3_1_hadamard_bonsai\models\qwen35_${msz}_n3a1_stage" }
-  if (-not $PSBoundParameters.ContainsKey("DataDir")) { $DataDir = "..\..\b3_1_hadamard_bonsai\data\klqat_2b" }
+  if (Test-Path $tf) { $mf = Select-String -Path $tf -Pattern '^\s*#\s*model_family\s*=\s*([a-z0-9_]+)' | Select-Object -First 1; if ($mf) { $Family = $mf.Matches[0].Groups[1].Value } }
+  $ProfilePath = "families\$Family.json"
+  if (-not (Test-Path $ProfilePath)) { throw "Familia '$Family' sin perfil ($ProfilePath). Disponibles: $((Get-ChildItem families -Filter *.json).BaseName -join ', ')" }
+  $Prof = Get-Content $ProfilePath -Raw | ConvertFrom-Json
+  # Workspace de terraform de la familia (state propio). Sin campo = `default` (el del 4B/2B, comportamiento historico). SIEMPRE via TF_WORKSPACE, para TODAS las ordenes.
+  $env:TF_WORKSPACE = $(if ($Prof.terraform_workspace) { [string]$Prof.terraform_workspace } else { "default" })
+  $msz = $Prof.default_size
+  if (Test-Path $tf) { $mm = Select-String -Path $tf -Pattern '^\s*#\s*model_size\s*=\s*([a-z0-9]+)' | Select-Object -First 1; if ($mm) { $msz = $mm.Matches[0].Groups[1].Value } }
+  # Las rutas del perfil llevan '/' (JSON sin escapes); Resolve-Path las acepta tal cual en Windows, pero se normalizan a '\' para los mensajes.
+  if (-not $PSBoundParameters.ContainsKey("ModelDir")) { $ModelDir = ($Prof.model_stage_dir -replace '\{size\}', $msz).Replace('/', [string][char]92) }
+  if (-not $PSBoundParameters.ContainsKey("DataDir")) { $DataDir = $Prof.data_dir.Replace('/', [string][char]92) }
 } else {
   $OutSub = "heal"; $StatePattern = "heal_state_*.safetensors"; $StateRegex = 'heal_state_.*\.safetensors'
 }
@@ -96,7 +106,7 @@ function Invoke-Tf([string[]]$TfArgs) {
 function Get-StateList {
   if ($TestDir) { $f = Join-Path $TestDir "state.txt"; if (Test-Path $f) { return @(Get-Content $f | Where-Object { $_ }) } else { return @() } }
   # Sin state (nada aplicado) `terraform state list` escribe un error en stderr: con $ErrorActionPreference = "Stop" eso aborta en PS 5.1.
-  if (-not (Test-Path (Join-Path $PSScriptRoot "terraform.tfstate"))) { return @() }
+  if (-not (Test-Path (Get-StatePath))) { return @() }
   $o = terraform state list 2>$null
   if ($LASTEXITCODE -ne 0) { return @() }
   return @($o | Where-Object { $_ })
@@ -121,6 +131,31 @@ function Aws-Env {
   return @{ bucket = $b.values.name; region = $b.values.region; tanda = $name }
 }
 
+# STATE y WORKSPACE. Cada familia puede tener su propio workspace de terraform (perfil families\<familia>.json, campo terraform_workspace): state separado, mismos .tf. Asi el
+# bucket del 4B (workspace `default`) y el de Gemma (`klqatgemma4`) conviven sin pisarse. Se fija SIEMPRE por la variable TF_WORKSPACE (nunca `workspace select`, que persiste
+# en .terraform/environment y desviaria las siguientes ordenes de otra familia).
+function Get-StatePath {
+  $ws = $env:TF_WORKSPACE
+  if ($ws -and $ws -ne "default") { return (Join-Path (Join-Path (Join-Path $PSScriptRoot "terraform.tfstate.d") $ws) "terraform.tfstate") }
+  return (Join-Path $PSScriptRoot "terraform.tfstate")
+}
+# GUARDA: dentro de UN state, `tanda` da nombre al proyecto y al bucket (aiinfra-<tanda>-<hex>); aplicar otra tanda con un bucket vivo en ese state lo REEMPLAZA (se borra el
+# bucket y su input/). Se niega a -Stage/-Plan/-Up si el bucket del state es de otra tanda: -Destroy primero. Lee el JSON del state directamente (sin llamar a terraform: rapido).
+function Assert-SameTandaInState([switch]$WarnOnly) {
+  if ($TestDir) { return }
+  $sp = Get-StatePath
+  if (-not (Test-Path $sp)) { return }
+  $st = Get-Content $sp -Raw | ConvertFrom-Json
+  $b = @($st.resources | Where-Object { $_.type -eq "scaleway_object_bucket" }) | Select-Object -First 1
+  if (-not $b) { return }
+  $name = [string]$b.instances[0].attributes.name
+  $cur = Get-TandaName
+  if ($name -notmatch ("^aiinfra-" + [regex]::Escape($cur) + "-[0-9a-f]+$")) {
+    if ($WarnOnly) { "AVISO: el state de terraform (workspace '$(if ($env:TF_WORKSPACE) { $env:TF_WORKSPACE } else { 'default' })') tiene el bucket '$name' (otra tanda que '$cur'): un -Stage/-Up real de '$cur' se NEGARIA hasta destruir esa tanda."; return }
+    throw "El state de terraform tiene el bucket '$name', de OTRA tanda que '$cur'. Aplicar '$cur' lo REEMPLAZARIA (borraria su input/). Haz -Destroy -KeepBucket/-PurgeBucket de la tanda viva primero, o usa un workspace propio (campo terraform_workspace del perfil de familia)."
+  }
+}
+
 if ($Preflight) {
   # -EnvFile solo si hay valor: un argumento vacio hace que el powershell hijo falle con "Falta un argumento para el parametro 'EnvFile'".
   $pfArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "$PSScriptRoot\preflight.ps1")
@@ -134,23 +169,24 @@ if ($Stage) {
   # no hay instancia, ni IAM, ni bundle, asi que no hay GPU facturando. El bucket y su contenido tienen coste de almacenamiento
   # (orden de centimos al mes; verifica la tarifa) hasta el -Destroy, que lo borra todo (force_destroy).
   $vf = "tandas\$Tanda.tfvars"
+  Assert-SameTandaInState -WarnOnly:$DryRun
   if (-not (Test-Path $vf)) { throw "No existe $vf (disponibles: $((Get-ChildItem tandas -Filter *.tfvars).BaseName -join ', '))" }
   $model = (Resolve-Path -LiteralPath $ModelDir).Path
   $data = (Resolve-Path -LiteralPath $DataDir).Path
   $leaf = Split-Path $model -Leaf
   # --- comprobaciones locales (sin red ni credenciales)
   if ($Job -eq "klqat") {
-    # KL-QAT N3A-1 Qwen3.5-2B: T.gguf (profesor F16), S_rot.gguf (alumno N3A-1 F16), tokenizer.json, parity_report.json (paridad N3A-1 verificada) y DATA/ verificado.
-    foreach ($f in "T.gguf", "S_rot.gguf", "tokenizer.json", "parity_report.json") {
-      if (-not (Test-Path (Join-Path $model $f))) { throw "Falta $f en $model (paridad N3A-1: b3_1_hadamard_bonsai\parity_n3a1_2b.py)" }
+    # KL-QAT (familia del perfil): ficheros y comprobaciones de paso/fallo definidos en families\$Family.json.
+    foreach ($f in $Prof.model_files) {
+      if (-not (Test-Path (Join-Path $model $f))) { throw "Falta $f en $model ($($Prof.model_pass.hint))" }
     }
-    $pr = Get-Content (Join-Path $model "parity_report.json") -Raw | ConvertFrom-Json
-    if (-not ($pr.pass -eq $true)) { throw "parity_report.json no marca pass=true: la paridad de N3A-1 no esta verificada, no se sube." }
-    foreach ($f in "train_ids.npy", "heldout_ids.npy", "ood_ids.npy", "data_manifest.json", "data_verification.json") {
-      if (-not (Test-Path (Join-Path $data $f))) { throw "Falta $f en $data (klqat_data.py build + verify-disjoint + parity_n3a1_2b.py data-check)" }
+    $mp = Get-Content (Join-Path $model $Prof.model_pass.file) -Raw | ConvertFrom-Json
+    if (-not ($mp.($Prof.model_pass.field) -eq $Prof.model_pass.equals)) { throw "$($Prof.model_pass.file): '$($Prof.model_pass.field)' != $($Prof.model_pass.equals): el modelo no esta verificado (familia $Family), no se sube. $($Prof.model_pass.hint)" }
+    foreach ($f in $Prof.data_files) {
+      if (-not (Test-Path (Join-Path $data $f))) { throw "Falta $f en $data ($($Prof.data_pass.hint))" }
     }
-    $dv = Get-Content (Join-Path $data "data_verification.json") -Raw | ConvertFrom-Json
-    if (-not ($dv.pass -eq $true)) { throw "El corpus no esta verificado (data_verification.json pass != true): no se sube." }
+    $dv = Get-Content (Join-Path $data $Prof.data_pass.file) -Raw | ConvertFrom-Json
+    if (-not ($dv.($Prof.data_pass.field) -eq $Prof.data_pass.equals)) { throw "El corpus no esta verificado ($($Prof.data_pass.file): '$($Prof.data_pass.field)' != $($Prof.data_pass.equals), familia $Family): no se sube. $($Prof.data_pass.hint)" }
   } else {
     $idxPath = Join-Path $model "model.safetensors.index.json"
     if (-not (Test-Path $idxPath)) { throw "$model no parece un checkpoint HF (falta model.safetensors.index.json)" }
@@ -232,16 +268,19 @@ if ($Stage) {
 
 if ($Plan -or $Up) {
   $vf = "tandas\$Tanda.tfvars"
+  Assert-SameTandaInState
   if (-not (Test-Path $vf)) { throw "No existe $vf (disponibles: $((Get-ChildItem tandas -Filter *.tfvars).BaseName -join ', '))" }
   if ($Up -and $Job -eq "klqat") {
     # BARRERA (incidentes del 2026-12-07, ver LECCIONES_GPU_DE_PAGO.md): no se enciende una GPU de pago sin el preflight gratuito en verde para ESTE bundle.
-    $pf = Join-Path $PSScriptRoot "preflight_ok.json"
-    $bm = Join-Path $PSScriptRoot "bundle_klqat\bundle_manifest.json"
-    if (-not (Test-Path $pf)) { throw "Falta preflight_ok.json: ejecuta 'python preflight_paid_run.py --tanda $Tanda' (gratis, CUDA local) antes de -Up y lee LECCIONES_GPU_DE_PAGO.md." }
-    if (-not (Test-Path $bm)) { throw "Falta bundle_klqat\bundle_manifest.json: ejecuta 'python make_bundle_klqat.py'." }
+    $pf = Join-Path $PSScriptRoot $Prof.preflight_file
+    $bm = Join-Path (Join-Path $PSScriptRoot $Prof.bundle_dir) "bundle_manifest.json"
+    $bd = Select-String -Path $vf -Pattern '^\s*bundle_dir\s*=\s*"([^"]+)"' | Select-Object -First 1
+    if ($bd -and (($bd.Matches[0].Groups[1].Value -replace '^\./', '') -ne $Prof.bundle_dir)) { throw "El tfvars usa bundle_dir '$($bd.Matches[0].Groups[1].Value)' pero la familia $Family exige '$($Prof.bundle_dir)': se subiria el bundle equivocado." }
+    if (-not (Test-Path $pf)) { throw "Falta $($Prof.preflight_file): ejecuta '$($Prof.preflight_cmd -replace '\{tanda\}', $Tanda)' (gratis, CUDA local) antes de -Up y lee LECCIONES_GPU_DE_PAGO.md." }
+    if (-not (Test-Path $bm)) { throw "Falta $($Prof.bundle_dir)/bundle_manifest.json: ejecuta 'python $($Prof.bundle_builder)'." }
     $pfo = Get-Content $pf -Raw | ConvertFrom-Json
     if ($pfo.tanda -ne $Tanda) { throw "preflight_ok.json es de la tanda '$($pfo.tanda)', no de '$Tanda': repite el preflight para esta tanda." }
-    if ($pfo.bundle_manifest_sha256 -ne (Get-FileHash $bm -Algorithm SHA256).Hash.ToLower()) { throw "El bundle cambio despues del preflight (hash distinto): repite preflight_paid_run.py." }
+    if ($pfo.bundle_manifest_sha256 -ne (Get-FileHash $bm -Algorithm SHA256).Hash.ToLower()) { throw "El bundle cambio despues del preflight (hash distinto): repite el preflight de la familia ($($Prof.preflight_cmd -replace '\{tanda\}', $Tanda))." }
   }
   if ($Up -and (Get-StateList | Where-Object { $_ -notmatch $StageOnlyResources })) { throw "Hay recursos vivos en el state: haz -Fetch y -Destroy de la tanda anterior antes de -Up (un -Stage previo si se admite)." }
   if ($Up) { "`n$BillingNote" }
