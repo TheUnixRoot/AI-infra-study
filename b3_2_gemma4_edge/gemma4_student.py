@@ -72,6 +72,40 @@ def signs_sha256(signs: dict[int, np.ndarray], block: int) -> str:
     return h.hexdigest()
 
 
+def hidden_states_fn(m: Gemma4Ref, tokens: torch.Tensor, kv_store: dict | None = None, ckpt: bool = False) -> torch.Tensor:
+    """Forward hasta `output_norm` para un `Gemma4Ref` o un `Gemma4Student` (sirve tambien de profesor: se llama bajo `torch.no_grad()`).
+
+    ckpt=True: cada capa va en `torch.utils.checkpoint` (no reentrante). El KV compartido NO puede ser un efecto lateral dentro del checkpoint (la
+    recomputacion escribiria otro tensor en el dict): las capas DONANTES devuelven (x, k, v) como salidas del checkpoint y las capas que leen KV lo
+    reciben como ENTRADAS, de modo que el gradiente de las 20 capas con KV compartido llega a los donantes por el grafo normal."""
+    tokens = tokens.to(m.device)
+    x, ple = m.embed(tokens)
+    pos = torch.arange(tokens.shape[1], device=m.device)
+    kv = {} if kv_store is None else kv_store
+    use_ckpt = ckpt and torch.is_grad_enabled()
+    donors = {m.kv_source(i) for i in range(m.n_layer) if not m.has_kv(i)}
+    for il in range(m.n_layer):
+        ple_il = None if ple is None else ple[:, :, il]
+        if not use_ckpt:
+            x = m.layer(il, x, ple_il, pos, kv)
+            continue
+        if m.has_kv(il):
+            def fn(x_, ple_, il=il):
+                store: dict = {}
+                out = m.layer(il, x_, ple_, pos, store)
+                return (out,) + tuple(store[il])
+            x, k, v = checkpoint(fn, x, ple_il, use_reentrant=False)
+            if il in donors:
+                kv[il] = (k, v)
+        else:
+            src = m.kv_source(il)
+
+            def fn(x_, ple_, k_, v_, il=il, src=src):
+                return m.layer(il, x_, ple_, pos, {src: (k_, v_)})
+            x = checkpoint(fn, x, ple_il, kv[src][0], kv[src][1], use_reentrant=False)
+    return m.rms(x, m.w("output_norm.weight"))
+
+
 class Gemma4Student(Gemma4Ref):
     """Gemma4Ref con pesos entrenables en la base rotada. `quant=False` usa el latente tal cual (solo para la prueba de paridad)."""
 
@@ -128,15 +162,10 @@ class Gemma4Student(Gemma4Ref):
             return full if rows is None else full[rows]
         return super().w(name, rows)
 
-    def hidden_states(self, tokens: torch.Tensor, kv_store: dict | None = None) -> torch.Tensor:
-        """tokens [B,T] -> estado final tras `output_norm` [B,T,n_embd]. Con gradiente (a diferencia de Gemma4Ref.forward)."""
-        tokens = tokens.to(self.device)
-        x, ple = self.embed(tokens)
-        pos = torch.arange(tokens.shape[1], device=self.device)
-        kv = {} if kv_store is None else kv_store
-        for il in range(self.n_layer):
-            x = self.layer(il, x, None if ple is None else ple[:, :, il], pos, kv)
-        return self.rms(x, self.w("output_norm.weight"))
+    def hidden_states(self, tokens: torch.Tensor, kv_store: dict | None = None, ckpt: bool = False) -> torch.Tensor:
+        """tokens [B,T] -> estado final tras `output_norm` [B,T,n_embd]. Con gradiente (a diferencia de Gemma4Ref.forward).
+        `ckpt=True`: checkpoint por capa (ver `hidden_states_fn`); mismo resultado y mismos gradientes, menos memoria."""
+        return hidden_states_fn(self, tokens, kv_store, ckpt)
 
     def head_weight(self) -> torch.Tensor:
         return self.w("token_embd.weight" if self.tied_output else "output.weight")

@@ -1,0 +1,87 @@
+{
+  "phase": "phaseB_trainer",
+  "goal": "Review the KL-QAT trainer for Gemma 4 E2B (ternary PQ2_0, Hadamard-rotated latents, STE). It reuses StopController/schedule/sampler from the Qwen trainer. Code only, validated on a tiny synthetic Gemma GGUF on CPU; NEVER run on the real model or paid GPU yet. Look for bugs that would waste a paid H100 run: correctness of per-layer checkpointing with shared KV, resume exactness, VRAM blowups, loss/eval correctness (softcap, T, masks), data/vocab guards, anything silently wrong.",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "b3_2_gemma4_edge/gemma4_klqat_train.py",
+    "b3_2_gemma4_edge/gemma4_student.py",
+    "tests/test_gemma4_klqat_train.py"
+  ],
+  "outputs": [
+    "b3_2_gemma4_edge/.tmp/trainer_tests_summary.txt"
+  ],
+  "cost_eur": 0.1408,
+  "seconds": 68.0,
+  "session_spent_eur": 16.8148,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-08T15:06:09",
+  "result": {
+    "verdict": "CONCERNS",
+    "issues": [
+      {
+        "severity": "major",
+        "evidence": "gemma4_klqat_train.py:638 calls save_resume unconditionally after the loop. The loop can break on a `divergence` decision (line 639 only skips the pack export).",
+        "why": "On divergence the last good resume.pt (saved at ckpt_every) is overwritten with the diverged weights and Adam state. A paid run then cannot roll back to a healthy checkpoint.",
+        "fix": "Skip the final save_resume for `divergence`/NaN, or write it to resume_diverged.pt. Optionally keep one rotating previous resume.pt."
+      },
+      {
+        "severity": "major",
+        "evidence": "Lines 567-570: the id guard samples only `train.a[:min(train.n,1024)]` and checks only `.max()` (no negative ids). Held-out and OOD are checked in full. The test only covers all-bad data (test line 176).",
+        "why": "A tokenizer mismatch or corrupt rows after row 1024 of a ~24k-row train set pass the guard. Training then crashes with a CUDA index assert hours into the paid run.",
+        "fix": "Check min and max over the whole memmap in chunks (cheap), or at least strided plus the tail. Also validate row length >= 2 and >= ood_score_from+1."
+      },
+      {
+        "severity": "major",
+        "evidence": "minute2_gate (382-423) runs only micro_fwd_bwd and never opt.step(). `peak_vram_gib` is read at line 418. gate_minute2.json is documented as the VRAM check (estimate() status, line 460).",
+        "why": "Adam m/v (about 8 B per latent and scale) is allocated lazily at the first optimizer step, so the reported peak omits it. A run can pass the gate and OOM at step 1, or the peak figure misleads the budget decision.",
+        "fix": "Run one real optimizer step in the gate on a copy or with lr=0, then report max_memory_allocated. Alternatively run `opt.step()` with zeroed grads and then reset the state."
+      },
+      {
+        "severity": "minor",
+        "evidence": "load_resume (239-257) checks only schema, signs_sha, grid and tensor names/shapes. `--steps`, `--rows`, `--seed`, lr, data identity and teacher hash are not recorded. ctl.state() is restored, but whether elapsed time or cost is carried over cannot be verified (on_time gets `time.time()-t_start`, line 622).",
+        "why": "Resuming with a different --steps/--rows/--seed/data silently changes the LR schedule and sampling. The max_minutes/max_eur budgets may reset per microtanda.",
+        "fix": "Store the key args and data shape/hash in resume.pt and refuse to resume on mismatch. Persist cumulative seconds in `extra`."
+      },
+      {
+        "severity": "minor",
+        "evidence": "Line 583 reads `domains` from heldout_meta.json. In eval_split, `domains[r0+i]` (line 214) is unguarded.",
+        "why": "A domains list shorter than the held-out set raises IndexError in the first full eval, after loading. A longer or misordered list silently mislabels by_domain.",
+        "fix": "Assert len(hdom)==len(held) in cmd_train."
+      },
+      {
+        "severity": "minor",
+        "evidence": "eval_split masks `y[:, :score_from-1]=-100` and _finish uses `max(1,n)` (line 188). The default ood_score_from is 256.",
+        "why": "If OOD rows are <=256 tokens, n=0 and ood_ppl=exp(0)=1.0 is reported silently. That feeds StopController's success_ood_ppl and the best-checkpoint decision.",
+        "fix": "Fail with exit 2 if the OOD row length <= ood_score_from, or if n==0."
+      },
+      {
+        "severity": "minor",
+        "evidence": "The save_resume at lines 232-235 holds all latents on CPU at once (.cpu() dict), and the optimizer state is also serialized. The tmp file is written before os.replace, with no disk-space check.",
+        "why": "For about 2B latents this is roughly 8 GB of host RAM and about 24 GB or more on disk, with old and new copies coexisting during the write. Disk-full on a rented box would abort or corrupt a periodic checkpoint.",
+        "fix": "Check free disk against 2x the estimated size at startup. Optionally stream tensors one at a time."
+      },
+      {
+        "severity": "minor",
+        "evidence": "Test summary: 12 tests OK, CPU only on a tiny synthetic GGUF. The bit-exact resume test (test lines 112-131) uses the CPU, fused=-1 (auto) and micro-rows 1.",
+        "why": "The 'bit-exact' resume claim is not shown for CUDA, where the fused Adam and TF32 paths differ. BOS/special-token handling of the packed rows and Gemma BOS-at-start requirements are not checked in this code.",
+        "fix": "State that the claim is CPU-only. Verify the BOS convention in the data builder and the resume loss continuity in the first paid minutes."
+      }
+    ],
+    "verified": [
+      "Loss in _chunk_terms: softcap is applied before /T, KL(student||teacher) uses the teacher under no_grad, CE is at T=1 with ignore_index, and normalization is by valid tokens.",
+      "eval_terms matches a naive full-logit computation, including softcap and the -100 mask (test lines 90-104).",
+      "The ckpt path in hidden_states_fn passes shared KV as checkpoint outputs/inputs from the donor layers, and ckpt equivalence of hidden states and gradients on every latent is tested (check_ckpt_equivalence).",
+      "Resume restores latents, scales, Adam state, stop-controller state and step. The sampler is a pure function of step, and the 2+2 vs 4 steps equality is tested on CPU.",
+      "Resume refuses a different signs_sha or grid, and missing tensors (tested).",
+      "Training makes sure PLE stays out of the resident set (make_resident skip) and that protected overrides are not duplicated."
+    ],
+    "cannot_verify": [
+      "Real-model VRAM, throughput and TF32 behaviour (nothing was run on a GPU).",
+      "Whether StopController.state()/on_time carries cumulative time or cost across resumes.",
+      "BOS/special-token convention of train_ids/heldout_ids (PackedRows and the data builder were not shown).",
+      "Gemma4Ref.layer details (SDPA vs materialized attention, softcap and sliding-window correctness) and TernarySTE behaviour on all-zero groups.",
+      "Correctness of clip_group_norms, make_optimizer, and fused Adam state loading on CUDA."
+    ],
+    "summary": "The core logic (loss with softcap/T, per-layer checkpointing with donor KV, resume state, CPU tests) looks sound for a code-only phase. Several defects could waste a paid H100 run: the final save overwrites the last good resume.pt on divergence, the vocab guard only samples 1024 train rows, and the minute-2 gate omits the optimizer-state VRAM. Smaller issues: resume has no config/data fingerprint, unguarded domain/OOD edge cases, and resume-size disk planning."
+  }
+}

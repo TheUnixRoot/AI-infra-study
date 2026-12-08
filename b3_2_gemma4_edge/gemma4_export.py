@@ -36,10 +36,13 @@ def student_pack(st: Gemma4Student) -> dict[str, np.ndarray]:
     return out
 
 
-def save_student_pack(st: Gemma4Student, path: Path) -> None:
-    """Guarda el pack con metadatos que fijan la base rotada: el exportador se niega a escribir con otros signos/bloque/rejilla."""
+def save_student_pack(st: Gemma4Student, path: Path, extra_meta: dict | None = None) -> None:
+    """Guarda el pack con metadatos que fijan la base rotada: el exportador se niega a escribir con otros signos/bloque/rejilla.
+    `extra_meta` (p. ej. paso y KL del entrenamiento) se anade como texto; nunca pisa las claves obligatorias."""
     from safetensors.numpy import save_file
     meta = {"signs_sha256": st.signs_sha, "block": str(st.block), "group": str(st.group), "grid": st.grid, "format": "gemma4-klqat-pack-v1"}
+    for k, v in (extra_meta or {}).items():
+        meta.setdefault(str(k), str(v))
     save_file(student_pack(st), str(path), metadata=meta)
 
 

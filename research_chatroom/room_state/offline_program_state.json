@@ -2,7 +2,7 @@
   "program": "offline models (Qwen3.5-4B, Gemma 4 E2B/E4B, Gemma-4-26B-A4B)",
   "started": "2026-12-07",
   "session_api_cap_eur": 40,
-  "phase_now": "B/D code (offline)",
+  "phase_now": "B warm start (GPTQ) + data build; B trainer code done; D reference forward done",
   "phases": {
     "infra": {
       "status": "done",
@@ -24,13 +24,13 @@
     },
     "B": {
       "status": "code_in_progress",
-      "done": "gemma4_student.py + gemma4_export.py; gates 1-4 pass on a synthetic tiny GGUF (parity incl. SWA/softcap, gradients through shared KV, STE==PQ2_0, end-to-end rotation->export->reread, exporter hardening). API validator r2 CONCERNS -> 4 majors verified and fixed.",
+      "done": "gemma4_student.py + gemma4_export.py; gates 1-4 pass on a synthetic tiny GGUF (parity incl. SWA/softcap, gradients through shared KV, STE==PQ2_0, end-to-end rotation->export->reread, exporter hardening). API validator r2 CONCERNS -> 4 majors verified and fixed. TRAINER WRITTEN (2026-12-08): gemma4_klqat_train.py (train/gate0/estimate; reuses Qwen StopController/schedule/sampler; per-layer checkpoint with donor KV; resume bit-exact on CPU; minute-2 gate with Adam state; data/resume guards) + 16 CPU tests on the synthetic GGUF. API validation phaseB_trainer CONCERNS -> 3 majors verified and fixed. NOT run on the real E2B nor any GPU.",
       "pending": [
         "E2B F16 download (8.64 GiB, in progress)",
         "warm start: build_calib + apply_hadamard + gptq_gemma4 (~5 h, GTX 1050 + CPU)",
         "validate student on the REAL E2B (parity vs gemma4_ref, Q6_K protected round-trip, real widths 6144/12288)",
-        "DATA with the Gemma tokenizer (262k) + chat template",
-        "trainer gemma4_klqat_train.py (StopController, resume, gate0) + preflight + VRAM measurement on H100 Tanda 0 analogue"
+        "trainer on the REAL E2B: gate0/estimate with real shapes, VRAM measured only in a paid H100 gate (needs OK); Q6_K protected-pack builder; bundle for Scaleway (make_bundle_klqat adaptation)",
+        "DATA with the Gemma tokenizer: build running (b3_2_gemma4_edge/data/klqat_gemma4, started 2026-12-08 15:00), then verify-disjoint"
       ],
       "paid_gpu": "none for B yet"
     },
@@ -40,7 +40,7 @@
     },
     "D": {
       "status": "design_validated",
-      "notes": "b3_7_gemma4_moe_prune/DESIGN.md + moe26_budget.py (real shapes). API validator APPROVE. Next: read transformers modeling_gemma4 for router renorm, layer-wise CPU reference forward; needs D: >= 40 GiB free."
+      "notes": "DESIGN.md §4b: modeling_gemma4 read (router renormalises top-k only among the selected => pruning needs no rescale). moe_ref.py + tests/test_moe_ref.py (6 OK vs transformers modules, tiny random weights). Not run on any 26B weight. Pending: llama.cpp graph order check; needs D: >= 40 GiB free for streaming."
     }
   },
   "paid_gpu": "Tanda 2 (klqat2b_t2) FINISHED 2026-12-07 23:44, destroyed (0/0/0 verified), bucket kept. ~5.5 EUR. Local eval 32 chunks: PPL 23.2298 / KLD 0.7833 / SameTop 61.26 (= step-300 of T1: 23.2306); Bonsai 20.11. HF upload and bucket purge pending user decision."
