@@ -151,7 +151,7 @@ class TestGemma4Student(unittest.TestCase):
         loss, gl, gs = run(None)
         self.assertTrue(np.isfinite(loss))
         self.assertEqual(len(gl), len(st.latents))
-        self.assertEqual(len(st.latents), 4 * 7 - 1 + 2 * 4)         # capas 0-3: q,k,v,o,gate,up,down (la 3 sin v); capas 4-5 (KV compartido): q,o,gate,up,down
+        self.assertEqual(len(st.latents), 4 * 7 - 1 + 2 * 5)         # capas 0-3: q,k,v,o,gate,up,down (la 3 sin v) = 27; capas 4-5 (KV compartido): q,o,gate,up,down = 10
         for n in st.latents:
             self.assertTrue(torch.isfinite(gl[n]).all() and torch.isfinite(gs[n]).all(), n)
             self.assertGreater(float(gl[n].abs().sum()), 0.0, f"latente sin gradiente: {n}")
@@ -180,6 +180,52 @@ class TestGemma4Student(unittest.TestCase):
         self.assertLess(mism, 1e-3)
         qq = st2.levels(n)[0]
         self.assertTrue(set(torch.unique(qq).tolist()) <= {-1, 0, 1})
+
+    def test_gate4_end_to_end_rotation_export_and_zero_leak(self):
+        """Rota con el apply_hadamard REAL, lee los signos del GGUF, construye el estudiante, exporta y relee: todo coherente y sin fugas."""
+        from apply_hadamard_gemma4 import apply_hadamard_gguf
+        from gemma4_export import export_rotated_gguf, leak_check, pack_effective, student_pack
+        from gemma4_student import read_signs
+        from gguf_io import is_gemma4_decoder_linear
+        rot = self.tmp / "tiny_rot.gguf"
+        apply_hadamard_gguf(self.path, rot, "hadamard", None, 7, False)
+        signs = read_signs(rot)
+        self.assertEqual(sorted(signs), [512, 1024])
+        rref = Gemma4Ref(rot)
+        rot_tensors = {n: rref.w(n).numpy() for n in rref.tinfo if is_gemma4_decoder_linear(n)}
+        # gate 1 con el camino real: estudiante desde el GGUF rotado (quant=False) == referencia original
+        want = Gemma4Ref(self.path).forward(self.tokens)
+        st0 = Gemma4Student(self.path, rot_tensors, signs, quant=False)
+        with torch.no_grad():
+            got = st0.logits(st0.hidden_states(self.tokens))
+        # el GGUF rotado guarda los pesos en fp16: ruido de redondeo, no identidad. Mismo criterio que los gates reales de Gemma (coseno > 0,999, top-1 igual)
+        cos = torch.nn.functional.cosine_similarity(got.reshape(-1, V), want.reshape(-1, V), dim=-1)
+        self.assertGreater(float(cos.min()), 0.999)
+        self.assertTrue(bool((got.argmax(-1) == want.argmax(-1)).all()))
+        self.assertLess(float((got - want).abs().mean()), 0.02)
+        # cuantizado: pack -> efectivo -> sin fugas -> GGUF rotado -> relectura
+        st = Gemma4Student(self.path, rot_tensors, signs, quant=True)
+        pack = student_pack(st)
+        names = sorted(st.latents)
+        eff = pack_effective(pack, names)
+        for n in names:
+            np.testing.assert_array_equal(eff[n], st.effective_rot(n).detach().numpy())      # el pack reproduce el estudiante bit a bit
+        self.assertTrue(leak_check(eff)["zero_leak"])
+        out = self.tmp / "tiny_export.gguf"
+        export_rotated_gguf(eff, self.path, out, 7, None, self.tmp / "ex")
+        back = Gemma4Ref(out)
+        for n in names:
+            np.testing.assert_array_equal(back.w(n).numpy(), eff[n].astype(np.float16).astype(np.float32))
+        np.testing.assert_array_equal(back.w("token_embd.weight").numpy(), Gemma4Ref(self.path).w("token_embd.weight").numpy())   # protegidos intactos
+        s2 = read_signs(out)
+        for w in signs:
+            np.testing.assert_array_equal(s2[w], signs[w])                                      # mismos signos: el estudiante y el GGUF hablan la misma base
+        # el modelo exportado (des-rotado por el forward de referencia con los mismos signos) == el estudiante cuantizado
+        st_back = Gemma4Student(self.path, {n: back.w(n).numpy() for n in names}, s2, quant=False)
+        with torch.no_grad():
+            a = st.logits(st.hidden_states(self.tokens))
+            b = st_back.logits(st_back.hidden_states(self.tokens))
+        self.assertLess(float((a - b).abs().max()), 1e-3)
 
     def test_chunked_loss_matches_the_unchunked_reference(self):
         torch.manual_seed(0)
