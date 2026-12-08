@@ -34,6 +34,15 @@ Reutiliza el forward ya validado (`gemma4_ref.py`, coseno mín. 0,99990 con 640 
 5. **Gate 0 en CUDA local** con el backend real y con una emulación de las restricciones de la H100, y **VRAM estimada** para profesor + estudiante + Adam (debe caber en 80 GiB con margen).
 6. Preflight de GPU de pago (`preflight_paid_run.py`) adaptado, con política de parada explícita y coste máximo calculado. **Sin OK explícito del usuario no se enciende nada.**
 
+## 3b. Lo que YA existe en esta carpeta (no se rehace; verificado en `README.md`, `artifacts/` y el módulo E3 del Curso 3)
+
+- **Gates ya superados con este mismo origen** (`gemma-4-E2B-it-qat.F16.gguf`): identidad del F16 con Hadamard plegado (KLD 4e-6, SameTop 99,90 %), paridad del forward Python con `llama.cpp` (coseno mín. 0,99990, top-1 100 %, 640 tokens, ejercita la ventana SWA), guardia `PQ2_0` (205 `PQ2_0`, protegidos en `Q6_K`, 0 fugas).
+- **Warm start disponible por código, no por fichero:** `gptq_gemma4.py` (receta N3A-1.5, ~4,8 h con Hessianos en CPU y forward en la GTX 1050, con `--resume`). El F16 N3A-1.5 de entonces **no está en disco** (se borró): hay que regenerarlo. Pasos en `README.md` §9 (descarga, `build_calib_gemma4.py`, `apply_hadamard_gemma4.py`, `gptq_gemma4.py`, `pq2_guard.py`, `kld_eval.py`).
+- **Resultado del PTQ (el punto de partida):** PPL 71,09 (F16 38,28), KLD 1,106, SameTop 56,7 %; `Q4_0` oficial de Google 3,12 GiB, KLD 0,059, SameTop 88,0 %. El README §7 cierra la línea PTQ y dice qué haría falta para retomarla: QAT/destilación sobre pesos latentes (esta fase), bits mixtos, o validar con `GSM8K`/`IFEval` solo si el KLD baja de ~0,3.
+- **El módulo E6** del Curso 3 ya describe un STE ternario (`TernaryLinearG128`) con pérdida KL contra el profesor congelado, en pequeño (T4, 1-5 M tokens, Adafactor): aquí se hace el mismo método en una H100 con el motor KL-QAT validado.
+- **El objetivo `H3` del curso (`< 1 GB`) no es alcanzable** con esta arquitectura: `per_layer_token_embd` pesa 1,8 GiB incluso en `Q6_K` (y ~1,2 GiB en `Q4_0`). El tamaño realista es el de la tabla del README (2,6 GiB con PLE en `Q6_K`); esta fase no promete menos.
+- **Trampas ya documentadas que el exportador debe respetar:** `-ngl 0` no oculta la GPU (`CUDA_VISIBLE_DEVICES=-1`); `llama-quantize` aplastaría el PLE sin `--tensor-type` explícito; el id de `PQ2_0` es `ftype 141` pero **tipo de tensor 142**; `per_layer_token_embd` vive en RAM del host.
+
 ## 4. Lo que NO se promete
 
 - No hay garantía de que el KL-QAT baje de KLD ≈ 0,5: en el Qwen3.5-2B la Tanda 2 (427 pasos) dejó el KLD en 0,78 y el hueco con `Bonsai` sigue abierto. La línea de Gemma solo se reabre porque el PTQ puro ya está documentado como cerrado (KLD 1,106).
