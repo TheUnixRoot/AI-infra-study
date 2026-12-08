@@ -2,7 +2,7 @@
   "program": "offline models (Qwen3.5-4B, Gemma 4 E2B/E4B, Gemma-4-26B-A4B)",
   "started": "2026-12-07",
   "session_api_cap_eur": 40,
-  "phase_now": "A",
+  "phase_now": "A (GPTQ 4B running); B and D designs written+validated",
   "phases": {
     "infra": {
       "status": "done",
@@ -12,18 +12,23 @@
       "status": "in_progress",
       "gates": {
         "1_f16_downloaded": "PASS sha256=4bb631cfc54da74f9be3c44de1e03e66df395d1126a4f8727811294dbf7081ef size=8424393504",
-        "2_meta_and_special_tokens": "PASS (426 tensors, hparams match, 4 special ids in vocab)"
+        "2_meta_and_special_tokens": "PASS (426 tensors, hparams match, 4 special ids in vocab)",
+        "3_v_head_order": "PASS tiled (PyTorch F16 PPL 10.0297 vs llama.cpp 10.0252 @8 chunks; grouped=304.76)",
+        "ref_logits_4b": "32 chunks from Q8_0 reference (F16 8.4 GiB does not fit the 7.7 GiB Docker/WSL RAM); baseline PPL 8.1543"
       },
-      "next": "calib special tokens check; wait Tanda 2 eval to finish (GPU/RAM), then verify V-head order (--verify-fp16) and launch GPTQ 4B in background"
+      "next": "GPTQ 4B n3a1 running in background (host, log b3_1_hadamard_bonsai/.tmp/gptq_4b.log, hours); then PQ2_0 + eval 32 chunks vs Ternary-Bonsai-2-4B + VRAM check; meanwhile CPU-only design of phases B/D"
     },
     "B": {
-      "status": "queued"
+      "status": "design_validated",
+      "notes": "b3_2_gemma4_edge/KLQAT_DESIGN.md; API validator CONCERNS -> 3 majors fixed (no_grad forward, Q6_K protected tensors, gate 3 vs warm start). No code yet; needs E2B F16 (8.6 GiB) + GPTQ warm start (~4.8 h) after the 4B."
     },
     "C": {
-      "status": "queued"
+      "status": "queued",
+      "notes": "only the physical gate; depends on B"
     },
     "D": {
-      "status": "queued"
+      "status": "design_validated",
+      "notes": "b3_7_gemma4_moe_prune/DESIGN.md + moe26_budget.py (real shapes). API validator APPROVE. Next: read transformers modeling_gemma4 for router renorm, layer-wise CPU reference forward; needs D: >= 40 GiB free."
     }
   },
   "paid_gpu": "Tanda 2 (klqat2b_t2) FINISHED 2026-12-07 23:44, destroyed (0/0/0 verified), bucket kept. ~5.5 EUR. Local eval 32 chunks: PPL 23.2298 / KLD 0.7833 / SameTop 61.26 (= step-300 of T1: 23.2306); Bonsai 20.11. HF upload and bucket purge pending user decision."

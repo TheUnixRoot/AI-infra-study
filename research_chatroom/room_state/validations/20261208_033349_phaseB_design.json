@@ -1,0 +1,90 @@
+{
+  "phase": "phaseB_design",
+  "goal": "Review the design for turning Gemma 4 E2B into a ternary PQ2_0 student via KL-QAT, reusing an already-validated PyTorch reference forward. Find technical errors, missing gates, wrong dimensions or unsafe assumptions BEFORE any code is written.",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "b3_2_gemma4_edge/KLQAT_DESIGN.md",
+    "b3_2_gemma4_edge/gemma4_ref.py"
+  ],
+  "outputs": [],
+  "cost_eur": 0.1837,
+  "seconds": 120.2,
+  "session_spent_eur": 16.2323,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-08T03:33:49",
+  "result": {
+    "verdict": "CONCERNS",
+    "issues": [
+      {
+        "severity": "blocker",
+        "evidence": "gemma4_ref.py line 256-257: `@torch.no_grad()` on `forward`. KLQAT_DESIGN.md §2 says the student changes \"solo de dónde sale cada peso\" by overriding `w()`.",
+        "why": "Overriding `w()` is not enough. The inherited `forward` runs under no_grad, so `loss.backward()` fails or produces no gradients and gate 2 can never pass. The student also needs a differentiable path from head() to the loss.",
+        "fix": "Write a `forward_train` in the student without the decorator, or call `Gemma4Ref.forward.__wrapped__`. State in the design that forward is overridden, not just `w()`. Keep a no_grad teacher separate."
+      },
+      {
+        "severity": "major",
+        "evidence": "gemma4_ref.py lines 242-254 (`head` builds the full [B,T,262144] fp32 logits, then `cat`, then tanh softcap). Lines 180-240 materialise [B,h,T,T] scores with no checkpointing. KLQAT_DESIGN.md §2 says \"KL en trozos\" without saying how.",
+        "why": "Under autograd, the student would save the full logits, the softcap intermediates, and the fp32 W_eff of all 205 linears (~7.4 GB). Every layer's activations, and the fp32 attention scores, would also be saved. The VRAM estimate in gate 5 would be badly wrong unless the loss is chunked and layers are checkpointed.",
+        "fix": "Specify a head+KL chunked over tokens, with the softcap applied per chunk and per-layer `torch.utils.checkpoint`. Include these in the VRAM estimate. Share the embeddings between teacher and student."
+      },
+      {
+        "severity": "major",
+        "evidence": "KLQAT_DESIGN.md §2: \"Latentes en bf16 con Adam en fp32\". Gate 1: \"STE desactivado ... logits idénticos (< 1e-5)\". The source weights are F16.",
+        "why": "bf16 has 8 mantissa bits and F16 has 10, so bf16 latents do not reproduce the F16 weights exactly. Gate 1 cannot reach 1e-5 against Gemma4Ref. bf16 parameters also swallow small Adam updates unless there is an fp32 master copy; whether KEEP_STATE=full has one cannot be verified.",
+        "fix": "Run gate 1 with fp32 latents, or set the tolerance from the bf16 error. Confirm and document that an fp32 master copy exists or that rounding is stochastic."
+      },
+      {
+        "severity": "major",
+        "evidence": "KLQAT_DESIGN.md §2 (warm start = GPTQ N3A-1.5 output) versus gate 3 (W_eff == dequant of `llama-quantize` PQ2_0 \"from the same F16\").",
+        "why": "A GPTQ result is not equal to llama-quantize's RTN output from the same F16, so the two criteria contradict each other. Nor is it shown that STE_PQ2_0(latent) is idempotent on GPTQ dequantised values, i.e. that the initial student equals the GPTQ-quantised model.",
+        "fix": "Split gate 3 in two. (a) STE(F16 latent) == llama-quantize PQ2_0, byte for byte. (b) STE(latent initialised from GPTQ dequant) == the GPTQ GGUF, which proves idempotency of d and the codes."
+      },
+      {
+        "severity": "major",
+        "evidence": "KLQAT_DESIGN.md §2: \"para el resto, el tensor original\"; table §1 says the protected tensors stay in `Q6_K`; the teacher is \"F16 sin rotar\"; the student starts from a Hadamard-folded F16.",
+        "why": "(1) The exported model has Q6_K token_embd, per_layer_token_embd, inp_gate, proj and per_layer_model_proj, but the student would train against the F16 versions, so the student sees different weights at train and at export. (2) If the fold rotates the residual stream, the protected tensors in the student must come from the rotated GGUF, not the original. (3) The design does not say how ffn_down (input is gelu(gate)*up, not foldable by a rotation) and attn_output are rotated. If an online Hadamard exists, the student forward needs it too, and the ref has no such hook. This cannot be verified.",
+        "fix": "Dequantise the protected tensors through Q6_K once and freeze them in the student. Take every non-quantised tensor from the rotated GGUF. Document how each of the 5 input widths is rotated, and add an online-Hadamard step to the student forward if one is needed."
+      },
+      {
+        "severity": "major",
+        "evidence": "KLQAT_DESIGN.md §3 gate 4 lists `token_embd`, `per_layer_token_embd`, `inp_gate`, `proj`. The §1 table says the 73 protected tensors also include `per_layer_model_proj`; 1+1+1+35+35 = 73.",
+        "why": "Without an explicit `--tensor-type` for `per_layer_model_proj`, a PQ2_0 base type could be applied to it. That would leak quantisation into a tensor the design says stays Q6_K. A loose `proj` pattern could also match `per_layer_model_proj`.",
+        "fix": "Add `per_layer_model_proj` to the exporter and to `pq2_guard`. Use anchored patterns such as `blk\\.\\d+\\.proj\\.weight`, and assert the type of every one of the 73+205+263 tensors."
+      },
+      {
+        "severity": "minor",
+        "evidence": "gemma4_ref.py line 81 (`k_eq_v` computed from tinfo). The design hardcodes 205 linears and the count 135/28/7/15/20.",
+        "why": "The counts work out only if all 15 KV-owning layers have both K and V: 175 + 30 = 205, and 28+7 attn_output widths of 2048/4096 are consistent with 8×256 and 8×512. The ref supports k_eq_v layers (no attn_v), and the design never states that E2B has none. If the GGUF does contain a layer without attn_v, the hardcoded 205 breaks.",
+        "fix": "Derive the linear set from tinfo and `has_kv`/`k_eq_v` and assert the 205 total. In gate 2, check `k_eq_v` all False for E2B. If any layer were True, the gradient of K must also come through V."
+      },
+      {
+        "severity": "minor",
+        "evidence": "gemma4_ref.py `w()` lines 98-121: each call converts from the memmap and builds a new fp32 tensor. `head()` reads all of token_embd on every forward.",
+        "why": "In training, the non-overridden tensors (~768 MiB in F16, ~1.5 GB fp32 for the head) are re-read from the page cache every step. The teacher forward does the same, which is slow on a 16 GiB host. The memmap is read-only, so `torch.from_numpy` emits a non-writable warning, though the data is copied by `.to` in practice.",
+        "fix": "Preload and freeze the frozen tensors on the GPU (embd, norms, rope_freqs, protected tensors). Hold the teacher in bf16/F16 and convert per use only if necessary."
+      },
+      {
+        "severity": "minor",
+        "evidence": "KLQAT_DESIGN.md §3 gate 2: \"sobre un trozo corto\". SWA window is 512 (§1).",
+        "why": "A short chunk (<512) never exercises the SWA mask or the donor-KV gradient for sliding layers. The sharing reuses layer 13 for SWA and layer 14 for global, and the global layers' rope_freqs path would also go untested.",
+        "fix": "Run the differentiability gate with T >= 640. Check gradient norms separately on layers 13 and 14 and on the shared consumers 15-34."
+      }
+    ],
+    "verified": [
+      "205 = 175 (q,o,gate,up,down × 35) + 30 (k,v × 15 KV-owning layers), consistent with the width breakdown 135/28/7/15/20",
+      "Input widths 1536/2048/4096/6144/12288 are all divisible by 512 and by 128 (g128). 2048 and 4096 come from nh*hd = 8×256 and 8×512, so n_embd is not assumed. The design itself flags this.",
+      "KV-sharing topology: n_kv_from_start = 35-20 = 15, kv_source gives 13 (SWA) and 14 (global), matching the design. Layer 14 is global if the 5th-layer pattern holds.",
+      "73 protected tensors = token_embd + per_layer_token_embd + per_layer_model_proj + 35 inp_gate + 35 proj",
+      "The ref uses no in-place ops (masked_fill and the rest are out-of-place), so autograd would work once no_grad is removed. SWA mask `d < n_swa`, rope_freqs applied only to global layers, softcap after the head, and V weightless RMS with no RoPE are all coded as the design assumes.",
+      "`rope_freqs` is a fixed tensor loaded in __init__ and is not trainable, consistent with the design."
+    ],
+    "cannot_verify": [
+      "How `apply_hadamard_gemma4.py` handles ffn_down, attn_output, the residual stream and the protected tensors (script not shown)",
+      "Whether KEEP_STATE=full keeps an fp32 master copy of the latents",
+      "Whether the E2B GGUF has any k_eq_v layer (`gemma4_anatomy.json` not shown)",
+      "The numbers KLD 0.059/0.78/1.106, the 8.6 GiB F16 size, 4.8 h GPTQ time and the 80 GiB H100 fit (no evidence pasted)",
+      "Whether PQ2_0 STE with fp16 d matches llama-quantize (needs gate 3)"
+    ],
+    "summary": "The design is directionally sound and its dimension accounting is internally consistent, with no n_embd assumption for projection widths. However, its central claim, that overriding `w()` is enough, is false because `forward` is decorated with `@torch.no_grad()`. It also underspecifies memory (full-vocab logits and no checkpointing), bf16-latent parity in gate 1, the gate 3 versus GPTQ contradiction, matching the Q6_K protected tensors between train and export, and how the Hadamard rotation interacts with ffn_down and the protected tensors. These are fixable in the design before code is written."
+  }
+}

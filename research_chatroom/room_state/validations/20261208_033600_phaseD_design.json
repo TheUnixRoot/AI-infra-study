@@ -1,0 +1,69 @@
+{
+  "phase": "phaseD_design",
+  "goal": "Review the design for pruning Gemma-4-26B-A4B (MoE, 128 experts, fused 3D expert tensors) to 32-40 experts in streaming mode. Check arithmetic, anatomy claims and unsafe assumptions BEFORE code is written.",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "b3_7_gemma4_moe_prune/DESIGN.md",
+    "b3_7_gemma4_moe_prune/moe26_budget.py",
+    "b3_7_gemma4_moe_prune/gemma4_26b_a4b_config.json"
+  ],
+  "outputs": [],
+  "cost_eur": 0.0624,
+  "seconds": 40.4,
+  "session_spent_eur": 16.2947,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-08T03:36:00",
+  "result": {
+    "verdict": "APPROVE",
+    "issues": [
+      {
+        "severity": "minor",
+        "evidence": "DESIGN.md line 9 lists two fused expert tensors (`experts.gate_up_proj`, `experts.down_proj`) but then says 'esos tres tensores de expertos **y** del router (`proj`, `per_expert_scale`)'. Line 24 also says 'los 3 tensores de expertos'.",
+        "why": "The count is inconsistent. Either a third expert tensor exists (e.g. a bias or scale) that the text doesn't name, or 'tres' is a slip. The pruning index list must cover every tensor with a 128-sized dim 0, so an unnamed tensor would be silently left unpruned.",
+        "fix": "List every `.experts.*` and `.router.*` tensor name with its shape, taken from the header JSON. State exactly which ones are indexed on dim 0 (expected: gate_up_proj, down_proj, router.proj, router.per_expert_scale) and which are untouched (router.scale [2816])."
+      },
+      {
+        "severity": "minor",
+        "evidence": "DESIGN.md line 24: 'de cada capa se leen los 3 tensores de expertos (≈ 1,5 GiB en BF16)'. Per-layer expert parameters are 128·1408·2816 + 128·2816·704 = 761,266,176, i.e. 1.52 GB or about 1.42 GiB in BF16.",
+        "why": "The unit is off (GB written as GiB). The error is small and conservative, but the doc is otherwise precise about GiB.",
+        "fix": "Write ≈1,42 GiB (1,52 GB)."
+      },
+      {
+        "severity": "minor",
+        "evidence": "moe26_budget.py lines 46-48 apply 2.125 bpw to `tern = total - emb`. That includes norms, the router and scalars, not just 'expertos+MLP+atencion' as the header on line 43 says.",
+        "why": "The PQ2_0 sizes (2.39/2.74/3.09 GiB) are therefore approximate. Norms and router are tiny, so the effect is negligible, but the label is slightly inaccurate.",
+        "fix": "Say 'aprox.' (already partly done) or keep the router, norms and scalars at BF16 in the estimate."
+      },
+      {
+        "severity": "minor",
+        "evidence": "DESIGN.md line 32 defers the top-k renormalisation and the effect of pruning on the router softmax denominator ('no se escribe código hasta leer el modeling_gemma4 real'). Line 30 leaves open whether stats come from the original or the pruned upstream layers.",
+        "why": "This is the correct caution, but it is the largest open correctness risk. If the router softmaxes over all 128 experts before top-k, pruning changes the normalisation. `per_expert_scale` indexing must also follow the new expert order.",
+        "fix": "Keep gate 1 as a hard prerequisite. Also record that `config.num_experts` must change to 32/40 in the output config, `top_k_experts` stays 8, and the output architecture (text-only vs ConditionalGeneration) must be decided."
+      }
+    ],
+    "verified": [
+      "I recomputed the arithmetic from config values: gate_up 128·1408·2816 = 507.5M and down 128·2816·704 = 253.8M per layer. That is 761.27M per layer and 22.84 B over 30 layers.",
+      "One expert index across 30 layers = 5,947,392 × 30 = 178.4 M, as claimed.",
+      "Dense MLP is 3·2816·2112·30 = 0.535 B, as claimed.",
+      "Embedding is 262144·2816 = 0.738 B, as claimed.",
+      "Router is (128·2816 + 2816 + 128)·30 ≈ 0.0109 B, as claimed.",
+      "Attention: sliding layers (q 4096, k/v 2048, o) = 34.6M × 25 = 0.865 B. Global layers (q 8192, k 1024, o, no v) = 49.0M × 5 = 0.245 B. The sum is 1.110 B, matching 1.11 B. Adding a v_proj to the global layers would give 1.124 B, so the 1.11 figure is consistent with 25 v_proj and `attention_k_eq_v: true` (config line 19).",
+      "layer_types in the config match 5 sliding + 1 full, ×5, with 30 layers. Also confirmed: num_attention_heads 16, num_key_value_heads 8, num_global_key_value_heads 2, global_head_dim 512, head_dim 256, sliding_window 1024, num_kv_shared_layers 0, hidden_size_per_layer_input 0, tie_word_embeddings true, enable_moe_block true, final_logit_softcapping 30.",
+      "Text totals check out. Non-expert ≈ 2.395 B gives 8.10 / 9.53 / 10.96 B for 32 / 40 / 48 experts, and active top-8 ≈ 3.82 B.",
+      "BF16 sizes of 15.1 / 17.8 / 20.4 GiB check out.",
+      "PQ2_0 + Q6_K estimates of 2.39 / 2.74 / 3.09 GiB check out using the script formula.",
+      "The claim that no cut fits in the 2 GiB GTX 1050 follows from the table.",
+      "Calibration hidden states: 32k × 2816 × 4 B ≈ 369 MB, as claimed.",
+      "The original size of 48.07 GiB is plausible against about 25.8 B BF16 parameters including vision (~0.57 B).",
+      "The design flags the router-normalisation question and the no-'sin pérdida'-claim rule, and has no secrets and no C: paths. Output goes to D:."
+    ],
+    "cannot_verify": [
+      "The tensor-shapes JSON is not shown, so the 1,013 tensor count, the exact tensor names, the fused shapes [128,1408,2816] / [128,2816,704], router.proj [128,2816] / scale [2816] / per_expert_scale [128], and the absence of v_proj in the 5 global layers are unchecked against the header. The arithmetic is only consistent with them.",
+      "The 0.57 B vision figure and the 48.07 GiB original size, since they depend on the unseen shapes JSON.",
+      "How `transformers` Gemma4 normalises the router top-k and applies per_expert_scale, since modeling_gemma4 is not shown.",
+      "HTTP range-read feasibility and the current D: free space of about 36 GiB.",
+      "The claim of 'Qwen4 256→48 needed healing', since it comes from outside these files."
+    ],
+    "summary": "The parameter arithmetic, v_proj count, and size table all reproduce exactly from the config, and the dim-0 pruning scheme for fused experts plus router.proj and per_expert_scale is coherent. Remaining items are minor: 'tres' vs two named expert tensors, a GB/GiB slip, and the router-normalisation behaviour, which the design already defers correctly. The shapes JSON is not shown, so the tensor-level claims are consistent but not directly verified. The design is sound to proceed to gate 1."
+  }
+}

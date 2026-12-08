@@ -936,20 +936,21 @@ def run_gptq_pipeline(args: argparse.Namespace) -> None:
 
             # ---- Sub-block A2: ssm_out / attn_output (using QUANTIZED QKV/gate) ----
             out_wn = "ssm_out.weight" if is_recr else "attn_output.weight"
-            H_ao = torch.zeros((cfg.n_embd, cfg.n_embd), device=dev, dtype=torch.float32)
+            ao_dim = int(w[out_wn].shape[1])      # ancho de ENTRADA de la proyeccion de salida: v_inner / (n_head*head_dim); == n_embd solo en el 2B (4B: 4096 vs 2560)
+            H_ao = torch.zeros((ao_dim, ao_dim), device=dev, dtype=torch.float32)
             with torch.no_grad():
                 for s0 in range(0, args.calib_chunks, args.batch_seqs):
                     s1 = min(s0 + args.batch_seqs, args.calib_chunks)
                     inpL = x_cpu[s0:s1].to(dev, dtype=torch.float32)
                     cur = rms_norm(inpL, w["attn_norm.weight"], cfg.rms_eps)
-                    ao2d = compute_attn_core(il, cur, cfg, w, cos, sin).reshape(-1, cfg.n_embd)
+                    ao2d = compute_attn_core(il, cur, cfg, w, cos, sin).reshape(-1, ao_dim)
                     H_ao.add_(ao2d.T @ ao2d)
-            H_ao_rot = transform_x_to_had(H_ao, signs_gpu[cfg.n_embd], H_had_gpu)
+            H_ao_rot = transform_x_to_had(H_ao, signs_gpu[ao_dim], H_had_gpu)
             del H_ao
 
-            Q_ao = gptq_ternary_weight(fold_w_gpu(w[out_wn], cfg.n_embd), H_ao_rot, total_tok, damp_pct=args.damp)
+            Q_ao = gptq_ternary_weight(fold_w_gpu(w[out_wn], ao_dim), H_ao_rot, total_tok, damp_pct=args.damp)
             quantized_rot_tensors[f"blk.{il}.{out_wn}"] = Q_ao.numpy()
-            w[out_wn] = unfold_w_gpu(Q_ao.to(dev), cfg.n_embd)
+            w[out_wn] = unfold_w_gpu(Q_ao.to(dev), ao_dim)
             del H_ao_rot
 
             # Compute post-attention hidden state `h_cpu` with QUANTIZED attention
@@ -1271,8 +1272,9 @@ def run_gptq_n3a_pipeline(args: argparse.Namespace) -> None:
 
             # Sub-block A2: ssm_out / attn_output
             out_wn = "ssm_out.weight" if is_recr else "attn_output.weight"
-            H_ao_qq = torch.zeros((cfg.n_embd, cfg.n_embd), device=dev, dtype=torch.float32)
-            H_ao_qf = torch.zeros((cfg.n_embd, cfg.n_embd), device=dev, dtype=torch.float32)
+            ao_dim = int(w_fp[out_wn].shape[1])   # ancho de entrada de la proyeccion de salida (4B: 4096; == n_embd solo en el 2B)
+            H_ao_qq = torch.zeros((ao_dim, ao_dim), device=dev, dtype=torch.float32)
+            H_ao_qf = torch.zeros((ao_dim, ao_dim), device=dev, dtype=torch.float32)
             with torch.no_grad():
                 for s0 in range(0, args.calib_chunks, b_seqs):
                     s1 = min(s0 + b_seqs, args.calib_chunks)
@@ -1280,23 +1282,23 @@ def run_gptq_n3a_pipeline(args: argparse.Namespace) -> None:
                     xq = torch.from_numpy(np.array(x_q_mm[s0:s1], copy=True)).to(dev, dtype=torch.float32)
                     cf = rms_norm(xf, w_fp["attn_norm.weight"], cfg.rms_eps)
                     cq = rms_norm(xq, w_q["attn_norm.weight"], cfg.rms_eps)
-                    af = compute_attn_core(il, cf, cfg, w_fp, cos, sin).reshape(-1, cfg.n_embd)
-                    aq = compute_attn_core(il, cq, cfg, w_q, cos, sin).reshape(-1, cfg.n_embd)
+                    af = compute_attn_core(il, cf, cfg, w_fp, cos, sin).reshape(-1, ao_dim)
+                    aq = compute_attn_core(il, cq, cfg, w_q, cos, sin).reshape(-1, ao_dim)
                     H_ao_qq.add_(aq.T @ aq)
                     H_ao_qf.add_(aq.T @ af)
             M_a2 = solve_asymmetric_target(H_ao_qq, H_ao_qf, ridge_pct=args.ridge)
             del H_ao_qf
-            H_ao_rot = transform_x_to_had(H_ao_qq, signs_gpu[cfg.n_embd], H_had_gpu)
+            H_ao_rot = transform_x_to_had(H_ao_qq, signs_gpu[ao_dim], H_had_gpu)
             del H_ao_qq
 
             W_tgt_ao = w_fp[out_wn] @ M_a2
             Q_ao = gptq_ternary_weight_n3a(
-                fold_w_gpu(W_tgt_ao, cfg.n_embd), H_ao_rot, total_tok,
+                fold_w_gpu(W_tgt_ao, ao_dim), H_ao_rot, total_tok,
                 damp_pct=args.damp, row_chunk=args.row_chunk,
                 actorder=use_actorder, refine_scales=use_refine,
             )
             save_rot_tensor(f"blk.{il}.{out_wn}", Q_ao)
-            w_q[out_wn] = unfold_w_gpu(Q_ao.to(dev), cfg.n_embd)
+            w_q[out_wn] = unfold_w_gpu(Q_ao.to(dev), ao_dim)
             del M_a2, H_ao_rot, W_tgt_ao, Q_ao
 
             # Advance x_fp16_mm and x_q_mm in-place to post-attention states while building FFN B1 Hessians

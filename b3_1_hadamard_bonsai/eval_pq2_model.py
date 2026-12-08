@@ -25,8 +25,8 @@ TMP = HERE / ".tmp" / "eval"
 PARITY = HERE / ".tmp" / "parity"
 
 
-def logits_path(chunks: int) -> Path:
-    return PARITY / f"qwen35_2b_f16_ctx512_chunks{chunks}.logits"
+def logits_path(chunks: int, size: str = "2b") -> Path:
+    return PARITY / f"qwen35_{size}_f16_ctx512_chunks{chunks}.logits"
 
 
 LOGITS = logits_path(8)
@@ -55,7 +55,7 @@ def cmd_run(a) -> int:
     logs.mkdir(parents=True, exist_ok=True)
     tmp.mkdir(parents=True, exist_ok=True)
     corpus = HERE / "data" / "wikitext-2-raw" / "wiki.test.raw"
-    lg = logits_path(a.chunks)
+    lg = logits_path(a.chunks, a.model_size)
     if not gguf.is_file() or not lg.is_file():
         print("FALTA", gguf if not gguf.is_file() else lg)
         return 2
@@ -107,9 +107,11 @@ def cmd_baseline(a) -> int:
     sys.path.insert(0, str(HERE))
     from bench_suite import run_perplexity  # noqa: E402
     bin_dir = HERE / ".build" / "bin-prism"
-    f16 = HERE / "models" / "Qwen3.5-2B-F16.gguf"
-    out = logits_path(a.chunks)
-    logs = TMP / f"baseline_c{a.chunks}"
+    size = getattr(a, "model_size", "2b")
+    # 4b_q8ref: el F16 del 4B (8,4 GiB) no cabe en los 7,7 GiB de RAM de Docker/WSL2; la referencia es su Q8_0 (4,2 GiB, desvio despreciable frente a F16) y se etiqueta como tal
+    f16 = HERE / ".tmp" / "Qwen3.5-4B-Q8_0.gguf" if size == "4b_q8ref" else HERE / "models" / f"Qwen3.5-{size.upper()}-F16.gguf"
+    out = logits_path(a.chunks, size)
+    logs = TMP / (f"baseline_c{a.chunks}" if size == "2b" else f"baseline_{size}_c{a.chunks}")
     logs.mkdir(parents=True, exist_ok=True)
     if out.is_file():
         print("ya existe", out)
@@ -151,8 +153,10 @@ def main() -> int:
     r.add_argument("--skip-duel", action="store_true")
     r.add_argument("--only-bench", action="store_true", help="solo repite llama-bench (guarda el anterior como bench_previous)")
     r.add_argument("--ngl", type=int, default=99, help="99 = todo en GPU; 0 = CPU (modelos F16 que no caben en 2 GB)")
+    r.add_argument("--model-size", choices=("2b", "4b", "4b_q8ref"), default="2b", help="logits base F16 contra los que se mide el KLD/SameTop")
     b = sub.add_parser("baseline")
     b.add_argument("--chunks", type=int, default=32)
+    b.add_argument("--model-size", choices=("2b", "4b", "4b_q8ref"), default="2b")
     b.add_argument("--threads", type=int, default=4)
     c = sub.add_parser("compare")
     c.add_argument("--tags", nargs="+", required=True)
