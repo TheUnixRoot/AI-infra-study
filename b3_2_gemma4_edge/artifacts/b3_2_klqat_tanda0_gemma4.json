@@ -1,0 +1,218 @@
+{
+ "what": "Gemma 4 E2B KL-QAT Tanda 0 (sonda de rendimiento, NO entrena de verdad): gate0 + 3 sondas de 5 pasos con rows=32, seq 2048 (65.536 tokens por paso), H100 PCIe 80 GB, fr-par-2, 2026-12-08",
+ "source": "infra/scaleway-train/results/klqatgemma4/ (ignorado por git); ejecutada con tandas/klqat_gemma4_t0.tfvars, bundle_gemma4, TF32, latentes fp32 + Adam",
+ "gate0": [
+  [
+   "env",
+   "pass"
+  ],
+  [
+   "ckpt_equivalence",
+   "pass"
+  ],
+  [
+   "fwd_bwd",
+   "pass"
+  ],
+  [
+   "learning_signal",
+   "pass"
+  ],
+  [
+   "ste_exact",
+   "pass"
+  ]
+ ],
+ "timings_s": [
+  {
+   "step": "boot_done",
+   "uptime_s": 26.32
+  },
+  {
+   "step": "inputs_downloaded",
+   "uptime_s": 64.03
+  },
+  {
+   "step": "image_pulled",
+   "uptime_s": 106.9
+  },
+  {
+   "step": "train_done",
+   "uptime_s": 542.18
+  }
+ ],
+ "warm_start": {
+  "max_rel_err": 0.0,
+  "mean_rel_err": 0.0,
+  "tensors": 205
+ },
+ "sweeps": {
+  "2": {
+   "gate_minute2": {
+    "check": "minute2",
+    "floor_tok_s": 100.0,
+    "status": "pass",
+    "tok_s": 2626.210130919661,
+    "adam_state_measured": true,
+    "elapsed_s": 8.093186855316162,
+    "peak_vram_gib": 37.81578493118286
+   },
+   "step_tok_s": [
+    2575.1,
+    2558.2,
+    2564.5,
+    2552.4,
+    2550.6
+   ],
+   "mean_tok_s": 2560.1,
+   "loss": [
+    3.7309,
+    3.6189,
+    3.4125,
+    3.1201,
+    2.962
+   ],
+   "kl": [
+    0.9354,
+    0.897,
+    0.8591,
+    0.7706,
+    0.725
+   ],
+   "seconds_per_step": 25.6,
+   "final": {
+    "rule": "tanda_end",
+    "reason": "microtanda de 5 pasos hecha; seguir con --resume-from",
+    "export": "last",
+    "step": 5,
+    "exit_code": 0,
+    "seconds": 140.4,
+    "best": [
+     Infinity,
+     -1
+    ],
+    "init_kl": null,
+    "done": false
+   }
+  },
+  "4": {
+   "gate_minute2": {
+    "check": "minute2",
+    "floor_tok_s": 100.0,
+    "status": "pass",
+    "tok_s": 2863.3137576884783,
+    "adam_state_measured": true,
+    "elapsed_s": 14.588221549987793,
+    "peak_vram_gib": 37.808979511260986
+   },
+   "step_tok_s": [
+    2834.4,
+    2835.6,
+    2829.5,
+    2840.1,
+    2839.6
+   ],
+   "mean_tok_s": 2835.8,
+   "loss": [
+    3.7309,
+    3.6188,
+    3.4123,
+    3.12,
+    2.9622
+   ],
+   "kl": [
+    0.9354,
+    0.8969,
+    0.8591,
+    0.7706,
+    0.7251
+   ],
+   "seconds_per_step": 23.1,
+   "final": {
+    "rule": "tanda_end",
+    "reason": "microtanda de 5 pasos hecha; seguir con --resume-from",
+    "export": "last",
+    "step": 5,
+    "exit_code": 0,
+    "seconds": 134.6,
+    "best": [
+     Infinity,
+     -1
+    ],
+    "init_kl": null,
+    "done": false
+   }
+  },
+  "8": {
+   "gate_minute2": {
+    "check": "minute2",
+    "floor_tok_s": 100.0,
+    "status": "pass",
+    "tok_s": 3036.899168699973,
+    "adam_state_measured": true,
+    "elapsed_s": 27.244798183441162,
+    "peak_vram_gib": 37.811970233917236
+   },
+   "step_tok_s": [
+    3018.8,
+    3016.4,
+    3019.2,
+    3017.9,
+    3019.3
+   ],
+   "mean_tok_s": 3018.3,
+   "loss": [
+    3.7309,
+    3.6188,
+    3.4123,
+    3.1206,
+    2.9625
+   ],
+   "kl": [
+    0.9354,
+    0.8969,
+    0.8591,
+    0.7707,
+    0.7252
+   ],
+   "seconds_per_step": 21.7,
+   "final": {
+    "rule": "tanda_end",
+    "reason": "microtanda de 5 pasos hecha; seguir con --resume-from",
+    "export": "last",
+    "step": 5,
+    "exit_code": 0,
+    "seconds": 140.2,
+    "best": [
+     Infinity,
+     -1
+    ],
+    "init_kl": null,
+    "done": false
+   }
+  }
+ },
+ "nvidia_smi_fb_max_mib_whole_run": 53683,
+ "nvidia_smi_fb_by_phase_mib": {
+  "mr2": 45061,
+  "mr4": 48155,
+  "mr8": 53683,
+  "note": "maximos por tramo de dmon (muestras de ~6 s); el pico de torch no se registro en las sondas (solo en el gate del minuto 2, que no tiene Adam y las activaciones a la vez)"
+ },
+ "projection_400_steps": {
+  "2": {
+   "hours": 2.84,
+   "eur_at_2.8665_per_h": 8.15
+  },
+  "4": {
+   "hours": 2.57,
+   "eur_at_2.8665_per_h": 7.36
+  },
+  "8": {
+   "hours": 2.41,
+   "eur_at_2.8665_per_h": 6.91
+  }
+ },
+ "projection_note": "Extrapolacion lineal de 5 pasos (con calentamiento de lr): ORDEN DE MAGNITUD, no una medicion de la corrida completa; no incluye arranque (~2 min), evaluaciones (cada 25/100 pasos) ni guardado de estado.",
+ "invariance_check": "loss y KL de los 5 pasos coinciden a 3 decimales con micro_rows 2, 4 y 8 (la acumulacion de gradientes no depende de micro_rows)"
+}

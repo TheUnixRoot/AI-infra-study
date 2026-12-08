@@ -1,0 +1,119 @@
+{
+ "what": "Qwen3.5-4B N3A-1 KL-QAT Tanda 0 (sonda, NO entrena de verdad): gate0 + 3 sondas rows=32, seq 2048 (65.536 tokens/paso), H100 PCIe 80 GB, fr-par-2, 2026-12-08, --embd-mode scales, bf16",
+ "source": "infra/scaleway-train/results/klqat4b/ (ignorado por git); tandas/klqat4b_t0.tfvars, bundle_klqat",
+ "gate0": [
+  [
+   "env",
+   "",
+   "pass"
+  ],
+  [
+   "ste_exact",
+   "2b_like",
+   "pass"
+  ],
+  [
+   "gdn_parity",
+   "2b_like",
+   "pass"
+  ],
+  [
+   "v_order",
+   "2b_like",
+   "skip"
+  ],
+  [
+   "fwd_bwd",
+   "2b_like",
+   "pass"
+  ],
+  [
+   "learning_signal",
+   "2b_like",
+   "pass"
+  ],
+  [
+   "ste_exact",
+   "4b_like",
+   "pass"
+  ],
+  [
+   "v_order",
+   "4b_like",
+   "pass"
+  ],
+  [
+   "fwd_bwd",
+   "4b_like",
+   "pass"
+  ],
+  [
+   "learning_signal",
+   "4b_like",
+   "pass"
+  ]
+ ],
+ "timings_s": [
+  {
+   "step": "boot_done",
+   "uptime_s": 32.88
+  },
+  {
+   "step": "inputs_downloaded",
+   "uptime_s": 64.82
+  },
+  {
+   "step": "image_pulled",
+   "uptime_s": 109.81
+  },
+  {
+   "step": "train_done",
+   "uptime_s": 767.93
+  }
+ ],
+ "outcome": "LAS TRES SONDAS DIERON OOM EN EL PASO 2 (tras el primer paso del optimizador): con el estado de Adam alojado y las activaciones a la vez no caben en 80 GiB a micro_rows 4, 8 ni 16. El gate del minuto 2 de este entrenador (Qwen) NO aloja Adam, por eso paso con 51-54 GiB.",
+ "sweeps": {
+  "4": {
+   "gate_minute2": {
+    "check": "minute2",
+    "floor_tok_s": 100.0,
+    "status": "pass",
+    "tok_s": 2527.906383762654,
+    "elapsed_s": 113.31595873832703,
+    "peak_vram_gib": 50.92943859100342
+   },
+   "completed_steps": 1,
+   "step1_tok_s": 2462.8
+  },
+  "8": {
+   "gate_minute2": {
+    "check": "minute2",
+    "floor_tok_s": 100.0,
+    "status": "pass",
+    "tok_s": 2703.869172446052,
+    "elapsed_s": 25.949504613876343,
+    "peak_vram_gib": 51.00762462615967
+   },
+   "completed_steps": 1,
+   "step1_tok_s": 2664.3
+  },
+  "16": {
+   "gate_minute2": {
+    "check": "minute2",
+    "floor_tok_s": 100.0,
+    "status": "pass",
+    "tok_s": 2790.9153795350944,
+    "elapsed_s": 48.618683099746704,
+    "peak_vram_gib": 53.98636484146118
+   },
+   "completed_steps": 1,
+   "step1_tok_s": 2762.9
+  }
+ },
+ "oom_messages": [
+  "OutOfMemoryError: CUDA out of memory. Tried to allocate 2.37 GiB. GPU 0 has a total capacity of 79.18 GiB of which 366.12 MiB is free. Process 3205 has 78.81 GiB memory in use. Of the allocated memory 72.42 GiB is allocated by PyTorch, and 5.74 GiB is reserved by PyTorch but unallocated. If reserved",
+  "OutOfMemoryError: CUDA out of memory. Tried to allocate 2.37 GiB. GPU 0 has a total capacity of 79.18 GiB of which 1.25 GiB is free. Process 3594 has 77.92 GiB memory in use. Of the allocated memory 67.90 GiB is allocated by PyTorch, and 9.38 GiB is reserved by PyTorch but unallocated. If reserved b",
+  "OutOfMemoryError: CUDA out of memory. Tried to allocate 576.00 MiB. GPU 0 has a total capacity of 79.18 GiB of which 378.12 MiB is free. Process 3667 has 78.80 GiB memory in use. Of the allocated memory 72.38 GiB is allocated by PyTorch, and 5.78 GiB is reserved by PyTorch but unallocated. If reserv"
+ ],
+ "next": "No se conoce todavia el micro_rows maximo que cabe con Adam ni el tok/s a ese valor (probablemente 1-2). Reintento solo con OK del usuario: MICRO_SWEEP='1 2' PROBE_STEPS=5 (~8-10 min, peor caso 2,39 EUR)."
+}

@@ -108,3 +108,13 @@ Reglas que salieron de ello:
 - Cada familia tiene su bundle (`bundle_<familia>/`) y su preflight (`preflight_ok_<familia>.json`): preparar una no invalida la barrera de `-Up` de la otra. `run.ps1` ademas comprueba que el `bundle_dir` del tfvars sea el de la familia.
 - Los tests que lanzan PowerShell deben decodificar con `errors="replace"`: PowerShell escribe sus errores en la codificacion OEM («Carácter») y con `PYTHONUTF8=1` Python no puede decodificarlos (stderr queda en `None`).
 - Un `.cache` de construccion dentro del directorio de DATA se subiria al bucket: mantenerlo fuera (`data/klqat_gemma4_cache`).
+
+## Tanda 0 del 4B y de Gemma E2B en la H100 (2026-12-08)
+
+Lanzadas en paralelo (workspaces separados, mismo `fr-par-2`, cuota 2). Gemma: 9 min, las tres sondas (`micro_rows` 2, 4, 8) cupieron; ~44/47/52 GiB reales (`nvidia-smi dmon`), 2.560/2.836/3.018 tok/s, ~0,5 EUR por tarifa x tiempo. 4B: 13 min, **las tres sondas (`micro_rows` 4, 8, 16) dieron OOM en el paso 2**.
+
+Lecciones:
+- **El gate del minuto 2 debe alojar el estado de Adam.** El de Qwen (`klqat_train.py`) mide un fwd+bwd sin optimizador: paso con 51-54 GiB y el OOM llego al segundo paso (Adam + activaciones a la vez, ~78 GiB). El de Gemma ya hace un paso con lr=0 sobre estado vacio y lo descarta (`zero_lr_step`); portarlo al de Qwen es pendiente (cambia el bundle_klqat: repetir su preflight).
+- Una sonda de 5 pasos solo es informativa si el pico se registra DURANTE los pasos con Adam: `nvidia-smi dmon` lo dio por casualidad; falta registrar `torch.cuda.max_memory_allocated()` en `train_log.jsonl`.
+- El estimador analitico acerto el sentido en el 4B (84 GiB a `micro_rows` 4 -> OOM) y fue conservador en Gemma (53/57/64 estimados vs 44/47/52 medidos): sirve para descartar, no para afinar.
+- Un fallo parcial (OOM de sondas) NO aborta la tanda y el runner termina con rc=0: leer `train_log.jsonl` de cada sonda (un solo paso = OOM en el segundo) y no solo `exit_code`.
