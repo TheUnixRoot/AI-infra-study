@@ -25,7 +25,8 @@ from research_chatroom.session_budget import get_ledger, remaining  # noqa: E402
 
 STATE = ROOT / "research_chatroom" / "room_state"
 SCW_ZONE = "fr-par-2"          # se consulta por ORGANIZACION (cada tanda crea su propio proyecto)
-SCRATCH = Path(r"C:\Users\juanp\AppData\Local\Temp\claude\3bc6f55a3bae512a\d1c6cd4f-50aa-5149-8826-dc9ea49c1586\scratchpad\chk.ps1")
+# Credenciales de Scaleway: variables SCW_* del entorno o, si no, un fichero con lineas `SCW_NOMBRE = "valor"` indicado en SCW_ENV_FILE (fuera del repositorio).
+SCRATCH = Path(os.environ["SCW_ENV_FILE"]) if os.environ.get("SCW_ENV_FILE") else Path("/nonexistent")
 checks: list[dict] = []
 
 
