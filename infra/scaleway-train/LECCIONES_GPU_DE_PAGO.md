@@ -86,3 +86,9 @@ Observación de la Tanda 2 del 2B: pico medido **26,8 GiB de 80**, ~4.460 tok/s 
 - **El coste por token sube ~2,2× aunque no cambie la eficiencia** (42,1 frente a 18,8 GFLOP/token en el estimador): una corrida del 4B equivalente a las 427 pasos del 2B (≈ 5,5-6 €) costaría en torno a 12-13 € a la misma tasa de MFU. Esto es independiente de `micro_rows`.
 
 **Orden propuesto (a 0 € hasta el OK del usuario):** Tanda 0 del 4B con `micro_rows 4` midiendo pico de VRAM y tok/s; solo si sobra margen, un barrido corto de 8 y 16 (unos 3 min de entrenamiento cada uno, misma instancia, sin repetir arranque). Se anotan pico y tok/s medidos y se calibra la tanda con esos números. Nada de esto se enciende sin preflight y sin OK explícito.
+
+## Cambiar `tanda` en Terraform REEMPLAZA proyecto y bucket (2026-12-08)
+
+En `main.tf` el proyecto, el bucket y el IAM se llaman `aiinfra-${var.tanda}-<sufijo>`. Una tanda con otro `tanda` en el mismo state **destruye y recrea** proyecto y bucket (con `force_destroy`, y todo lo que haya dentro). Para el 4B se valoró añadir una variable `out_name` y reutilizar el bucket del 2B; el usuario decidió **no tocar Terraform**: el 2B se cerró antes (`-Destroy -PurgeBucket`, tras comprobar que lo que se quería conservar estaba en HF) y el 4B hace un `-Stage` limpio con `tanda = "klqat4b"`. Regla: **cerrar explícitamente la tanda anterior antes de la siguiente, nunca dejar que Terraform la reemplace por accidente**, y listar el contenido del bucket (`aws s3 ls --recursive`) antes de cerrarlo.
+
+Lo que solo existía en el bucket del 2B y se descartó a propósito: `latent_state_lite.ptstate` (7,1 GiB, estado latente intermedio; el usuario prefiere publicar el resultado en safetensors, no el intermedio) y `pack_best.safetensors` (no usado para el `PQ2_0` publicado).

@@ -1,10 +1,11 @@
 #!/bin/bash
-# KL-QAT N3A-1 (Qwen3.5-2B): corre DENTRO del contenedor pytorch/pytorch@sha256:1262abc8... (cwd = bundle) en la VM H100 de Scaleway.
+# KL-QAT N3A-1 (Qwen3.5-2B o 4B, SIZE=2b|4b): corre DENTRO del contenedor pytorch/pytorch@sha256:1262abc8... (cwd = bundle) en la VM H100 de Scaleway.
 # El tope duro y el borrado del servidor los hace cloud-init (watchdog a MAX_MINUTES + trap de salida); este script no debe colgarse.
-# Entradas subidas por `run.ps1 -Job klqat -Stage`: /opt/train/in/model/qwen35_2b_n3a1_stage/{T.gguf,S_rot.gguf,tokenizer.json,parity_report.json} y /opt/train/in/data.
+# Entradas subidas por `run.ps1 -Job klqat -Stage`: /opt/train/in/model/qwen35_${SIZE}_n3a1_stage/{T.gguf,S_rot.gguf,tokenizer.json,parity_report.json} y /opt/train/in/data.
 #   PHASE=gate  -> Tanda 0: gate0 (con paridad fla-vs-torch en GPU) + sonda de entrenamiento de PROBE_STEPS pasos (mide tok/s y VRAM reales; no entrena de verdad).
 #   PHASE=train -> Tanda 1: UNA sola corrida (sin --resume-from) de STEPS pasos con el cosine completo; sin resume.pt periodico.
-# Variables (las fija train_command en el tfvars): PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS.
+# Variables (las fija train_command en el tfvars): SIZE (2b por defecto; 4b usa --embd-mode scales salvo EMBD_MODE), PHASE, STEPS, ROWS, MICRO_ROWS, PROBE_STEPS, TRAIN_MAX_EUR, EXTRA_ARGS.
+#   MICRO_SWEEP="4 8 16" (solo PHASE=gate): tras el gate0, una sonda de PROBE_STEPS pasos por cada micro_rows (cada una en $OUT/sweep_mr<N>/, un fallo por OOM no aborta el resto; se borran packs y resume.pt de cada sonda).
 #   KEEP_STATE=lite|full|none (defecto FULL, decision del usuario 2026-12-07): estado de entrenamiento que se CONSERVA en el bucket (out/<tanda>/klqat/state_<modo>_step<N>.ptstate, sin descargarlo a casa).
 #       lite = latentes fp32 + escalas, sin Adam (~9 GiB en 2B); full = con Adam (~27 GiB en 2B, continuacion exacta); none = no guardar.
 #       (KEEP_LATENT=1 se sigue aceptando = lite; KEEP_LATENT=0 = none.) Promover para continuar: run.ps1 -PromoteState; luego USE_RESUME=1.
@@ -17,7 +18,9 @@ mkdir -p "$OUT" /opt/train/work
 export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HOME=/opt/train/hf TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 USE_HUB_KERNELS=NO
 export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore PIP_DISABLE_PIP_VERSION_CHECK=1
 IN=/opt/train/in
-MODEL=/opt/train/in/model/qwen35_2b_n3a1_stage
+SIZE="${SIZE:-2b}"
+case "$SIZE" in 2b|4b) ;; *) echo "[run] FALLO: SIZE=$SIZE no es 2b|4b"; exit 1;; esac
+MODEL=/opt/train/in/model/qwen35_${SIZE}_n3a1_stage
 DATA=/opt/train/in/data
 echo "[run] inicio PHASE=${PHASE} | uptime=$(cut -d. -f1 /proc/uptime)s | MAX_MINUTES=${MAX_MINUTES:-?} | $(date -u +%FT%TZ)"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
@@ -49,10 +52,11 @@ ELAPSED_MIN=$(( $(cut -d. -f1 /proc/uptime) / 60 ))
 WINDOW=$(( ${MAX_MINUTES:-60} - ELAPSED_MIN - 8 ))   # 8 min de margen para exportar y subir
 [ "$WINDOW" -lt 5 ] && { echo "[run] FALLO: solo quedan ${WINDOW} min de ventana"; exit 1; }
 echo "[run] ventana de entrenamiento: ${WINDOW} min"
-python klqat_train.py estimate --size 2b > "$OUT/estimate_2b.json" 2>"$OUT/estimate_2b.err" || true
+EMBD_MODE="${EMBD_MODE:-$([ "$SIZE" = 4b ] && echo scales || echo full)}"
+python klqat_train.py estimate --size "$SIZE" --embd-mode "$EMBD_MODE" --micro-rows "${MICRO_ROWS:-4}" > "$OUT/estimate_${SIZE}.json" 2>"$OUT/estimate_${SIZE}.err" || true
 
 COMMON=(--teacher-gguf "$MODEL/T.gguf" --student-gguf "$MODEL/S_rot.gguf" --data "$DATA" --out "$OUT" --device cuda --dtype bf16 --gdn-backend fla
-        --require-gpu --require-fla --rows "${ROWS:-32}" --micro-rows "${MICRO_ROWS:-4}" --steps "${STEPS:-400}" --max-minutes "$WINDOW"
+        --require-gpu --require-fla --embd-mode "$EMBD_MODE" --rows "${ROWS:-32}" --micro-rows "${MICRO_ROWS:-4}" --steps "${STEPS:-400}" --max-minutes "$WINDOW"
         --rate-eur-h 2.8665 --max-eur "${TRAIN_MAX_EUR:-1.0}" --ckpt-every 1000000)
 STATE="${KEEP_STATE:-full}"; [ "$PHASE" = "gate" ] && STATE="${KEEP_STATE:-none}"      # la sonda de la Tanda 0 no guarda estado salvo que se pida
 [ "${KEEP_LATENT:-}" = "1" ] && STATE=lite; [ "${KEEP_LATENT:-}" = "0" ] && STATE=none
@@ -65,7 +69,18 @@ if [ "${USE_RESUME:-0}" = "1" ]; then
 fi
 if [ "$PHASE" = "gate" ]; then
   python klqat_train.py gate0 --out "$OUT" --device cuda --gdn-backend fla --require-fla || { RC=$?; echo "[run] gate0 rc=$RC"; exit $RC; }
-  python klqat_train.py train "${COMMON[@]}" --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
+  if [ -n "${MICRO_SWEEP:-}" ]; then
+    for MR in $MICRO_SWEEP; do
+      SW="$OUT/sweep_mr$MR"; mkdir -p "$SW"
+      echo "[run] sonda micro_rows=$MR | uptime=$(cut -d. -f1 /proc/uptime)s"
+      python klqat_train.py train "${COMMON[@]}" --out "$SW" --micro-rows "$MR" --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}         || echo "[run] sonda micro_rows=$MR terminó con rc=$? (OOM u otro fallo; se continua con la siguiente)"
+      rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt
+      nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader | sed "s/^/[run] nvidia-smi tras sonda $MR: /"
+    done
+    RC=0
+  else
+    python klqat_train.py train "${COMMON[@]}" --max-steps-this-run "${PROBE_STEPS:-6}" --eval-every 1000000 --full-eval-every 1000000 ${EXTRA_ARGS:-}
+  fi
 else
   python klqat_train.py train "${COMMON[@]}" --with-gate0 --eval-every 25 --full-eval-every 100 ${EXTRA_ARGS:-}
 fi

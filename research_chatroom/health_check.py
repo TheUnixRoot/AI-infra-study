@@ -24,7 +24,7 @@ from research_chatroom.orchestrator import build_anthropic_client  # noqa: E402
 from research_chatroom.session_budget import get_ledger, remaining  # noqa: E402
 
 STATE = ROOT / "research_chatroom" / "room_state"
-SCW_PROJECT, SCW_ZONE = "cb7fef34-f06c-48e9-b7a1-3ba59a5c1fa5", "fr-par-2"
+SCW_ZONE = "fr-par-2"          # se consulta por ORGANIZACION (cada tanda crea su propio proyecto)
 SCRATCH = Path(r"C:\Users\juanp\AppData\Local\Temp\claude\3bc6f55a3bae512a\d1c6cd4f-50aa-5149-8826-dc9ea49c1586\scratchpad\chk.ps1")
 checks: list[dict] = []
 
@@ -81,8 +81,15 @@ def scaleway_check():
     if not key:
         add("scaleway_servers", "WARN", "sin credencial (SCW_SECRET_KEY en el entorno o fichero del scratchpad): NO se pudo comprobar si hay una GPU de pago viva")
         return
+    org = os.environ.get("SCW_DEFAULT_ORGANIZATION_ID", "")
+    if not org and SCRATCH.exists():
+        mo = re.search(r'SCW_DEFAULT_ORGANIZATION_ID\s*=\s*[\'"]([^\'"]+)[\'"]', SCRATCH.read_text(encoding="utf-8", errors="replace"))
+        org = mo.group(1) if mo else ""
+    if not org:
+        add("scaleway_servers", "WARN", "sin SCW_DEFAULT_ORGANIZATION_ID: NO se pudo comprobar si hay una GPU de pago viva")
+        return
     try:
-        req = urllib.request.Request(f"https://api.scaleway.com/instance/v1/zones/{SCW_ZONE}/servers?project={SCW_PROJECT}&per_page=50", headers={"X-Auth-Token": key})
+        req = urllib.request.Request(f"https://api.scaleway.com/instance/v1/zones/{SCW_ZONE}/servers?organization={org}&per_page=50", headers={"X-Auth-Token": key})
         servers = json.loads(urllib.request.urlopen(req, timeout=25).read().decode("utf-8")).get("servers", [])
         rows = []
         for s in servers:

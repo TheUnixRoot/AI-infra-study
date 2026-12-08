@@ -4,7 +4,9 @@ Se ejecuta el run.ps1 REAL con las costuras de prueba (HEAL_TEST_DIR): sin red, 
 (-Job heal) lo cubre tests/test_heal_n1.py y no debe cambiar.
 """
 import json
+import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -380,6 +382,41 @@ class TestStopPolicyPreflight(unittest.TestCase):
         self.P.disk_check("klqat2b_t2", steps)                              # KEEP_LATENT=1 (lite): disk_gb 150 >= 60 + 9
         self.P.disk_check("klqat2b_t0", steps)                              # sonda: no aplica
         self.assertTrue(all(s["ok"] for s in steps))
+
+
+class TestKlqat4bTanda0(unittest.TestCase):
+    """Tanda 0 del 4B: tanda NUEVA (proyecto y bucket propios; no se reutiliza ni se toca terraform), barrido de micro_rows y SIZE=4b en el runner."""
+
+    def test_tfvars_is_a_new_tanda_with_a_bounded_cost(self):
+        t = (INFRA / "tandas" / "klqat4b_t0.tfvars").read_text(encoding="utf-8")
+        self.assertIn('tanda                       = "klqat4b"', t)          # distinta de klqat2b: el 2B se cierra antes con -PurgeBucket
+        self.assertIn("# model_size = 4b", t)
+        self.assertIn("# keep_bucket = true", t)
+        self.assertNotIn("out_name", t)                                       # sin variables nuevas de terraform
+        g = lambda k: float(re.search(rf"^\s*{k}\s*=\s*([\d.]+)", t, re.M).group(1))
+        worst = 0.047775 * math.ceil(g("max_minutes") + g("boot_overhead_minutes"))
+        self.assertLessEqual(worst, g("max_eur") + 1e-9)
+        self.assertLessEqual(g("max_eur"), 2.5)
+        self.assertIn("SIZE=4b", t)
+        self.assertIn("PHASE=gate", t)                                        # sonda, no entrenamiento
+        self.assertIn("MICRO_SWEEP='4 8 16'", t)
+        self.assertIn("--tok-s-floor 100", t)                                 # el suelo de 1500 tok/s del 2B abortaria la sonda del 4B
+
+    def test_runner_supports_size_and_the_sweep(self):
+        sh = (INFRA / "klqat" / "run_klqat.sh").read_text(encoding="utf-8")
+        self.assertIn('SIZE="${SIZE:-2b}"', sh)                               # el 2B sigue siendo el defecto
+        self.assertIn("qwen35_${SIZE}_n3a1_stage", sh)
+        self.assertIn('[ "$SIZE" = 4b ] && echo scales', sh)                  # el 4B no cabe con el embedding entrenable
+        self.assertIn("MICRO_SWEEP", sh)
+        self.assertIn('rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt', sh)   # las sondas no dejan packs de 3,9 GiB en el bucket
+        self.assertIn("se continua con la siguiente", sh)                     # un OOM de una sonda no aborta las demas
+
+    def test_stage_picks_the_model_dir_from_the_tfvars_comment(self):
+        ps = (INFRA / "run.ps1").read_text(encoding="utf-8")
+        self.assertIn("model_size", ps)
+        self.assertIn("qwen35_${msz}_n3a1_stage", ps)
+        tf = (INFRA / "main.tf").read_text(encoding="utf-8") + (INFRA / "variables.tf").read_text(encoding="utf-8")
+        self.assertNotIn("out_name", tf)                                      # terraform sin tocar para el 4B
 
 
 if __name__ == "__main__":

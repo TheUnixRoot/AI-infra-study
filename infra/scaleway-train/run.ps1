@@ -40,7 +40,11 @@ Set-Location $PSScriptRoot
 if ($Job -eq "klqat") {
   # Mismas reglas de bucket/computo, otras entradas y otro nombre de salida: out/<tanda>/klqat/{final.json,pack_*.safetensors,...}
   $OutSub = "klqat"; $StatePattern = "pack_*.safetensors"; $StateRegex = 'pack_.*\.safetensors'
-  if (-not $PSBoundParameters.ContainsKey("ModelDir")) { $ModelDir = "..\..\b3_1_hadamard_bonsai\models\qwen35_2b_n3a1_stage" }
+  # Tamano del modelo: comentario `# model_size = 4b` del tfvars de la tanda (defecto 2b). Selecciona models\qwen35_<size>_n3a1_stage; el corpus es el mismo (tokenizador 248k).
+  $msz = "2b"
+  $tf = "tandas\$Tanda.tfvars"
+  if (Test-Path $tf) { $mm = Select-String -Path $tf -Pattern '^\s*#\s*model_size\s*=\s*(2b|4b)\b' | Select-Object -First 1; if ($mm) { $msz = $mm.Matches[0].Groups[1].Value } }
+  if (-not $PSBoundParameters.ContainsKey("ModelDir")) { $ModelDir = "..\..\b3_1_hadamard_bonsai\models\qwen35_${msz}_n3a1_stage" }
   if (-not $PSBoundParameters.ContainsKey("DataDir")) { $DataDir = "..\..\b3_1_hadamard_bonsai\data\klqat_2b" }
 } else {
   $OutSub = "heal"; $StatePattern = "heal_state_*.safetensors"; $StateRegex = 'heal_state_.*\.safetensors'
@@ -113,8 +117,7 @@ function Aws-Env {
   $env:AWS_SECRET_ACCESS_KEY = $env:SCW_SECRET_KEY
   $env:AWS_DEFAULT_REGION = $b.values.region
   # Nombre de la tanda = variable `tanda` del tfvars (la misma que usa el bucket y out/<tanda>/).
-  $m = Select-String -Path "tandas\$Tanda.tfvars" -Pattern '^\s*tanda\s*=\s*"([^"]+)"' | Select-Object -First 1
-  $name = if ($m) { $m.Matches[0].Groups[1].Value } else { "tanda0" }
+  $name = Get-TandaName
   return @{ bucket = $b.values.name; region = $b.values.region; tanda = $name }
 }
 
