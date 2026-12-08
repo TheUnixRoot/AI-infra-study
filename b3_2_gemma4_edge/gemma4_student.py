@@ -112,8 +112,9 @@ class Gemma4Student(Gemma4Ref):
     def __init__(self, path: Path, rot_tensors: dict[str, np.ndarray], signs: dict[int, np.ndarray], device: str = "cpu", group: int = GROUP,
                  grid: str = "fp16", block: int = BLOCK, quant: bool = True, latent_dtype: torch.dtype = torch.float32,
                  protected: dict[str, torch.Tensor] | None = None):
-        if latent_dtype != torch.float32:
-            raise NotImplementedError("latentes y escalas en fp32: con bf16 las escalas se redondean fuera de la rejilla fp16 del warm start (el estado de Adam puede ir en otro tipo)")
+        if latent_dtype not in (torch.float32, torch.float16):
+            raise NotImplementedError("latentes y escalas en fp32 (entrenamiento) o fp16 (SOLO validacion/inferencia): con bf16 las escalas se redondean fuera de la rejilla fp16 del warm start (el estado de Adam puede ir en otro tipo)")
+        self.lean = latent_dtype == torch.float16       # fp16 es EXACTO para un warm start ya ternario ({-d,0,+d} con d en la rejilla fp16) y ocupa la mitad de RAM; NO sirve para entrenar
         self.latents: dict[str, nn.Parameter] = {}          # antes de super().__init__: Gemma4Ref.__init__ ya llama a self.w()
         self.scales: dict[str, nn.Parameter] = {}
         super().__init__(path, device)
@@ -149,11 +150,11 @@ class Gemma4Student(Gemma4Ref):
     def effective_rot(self, name: str) -> torch.Tensor:
         w = self.latents[name]
         if not self.quant:
-            return w
-        return TernarySTE.apply(w, self.scales[name], self.group, self.grid)
+            return w.float()
+        return TernarySTE.apply(w.float(), self.scales[name].float(), self.group, self.grid)
 
     def levels(self, name: str) -> tuple[torch.Tensor, torch.Tensor]:
-        return ternary_levels(self.latents[name].detach(), self.scales[name].detach(), self.group, self.grid)
+        return ternary_levels(self.latents[name].detach().float(), self.scales[name].detach().float(), self.group, self.grid)
 
     # ---- forward ---------------------------------------------------------------------------------
     def w(self, name: str, rows: torch.Tensor | None = None) -> torch.Tensor:

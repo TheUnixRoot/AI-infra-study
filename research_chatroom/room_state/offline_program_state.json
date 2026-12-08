@@ -24,13 +24,11 @@
     },
     "B": {
       "status": "code_in_progress",
-      "done": "gemma4_student.py + gemma4_export.py; gates 1-4 pass on a synthetic tiny GGUF (parity incl. SWA/softcap, gradients through shared KV, STE==PQ2_0, end-to-end rotation->export->reread, exporter hardening). API validator r2 CONCERNS -> 4 majors verified and fixed. TRAINER WRITTEN (2026-12-08): gemma4_klqat_train.py (train/gate0/estimate; reuses Qwen StopController/schedule/sampler; per-layer checkpoint with donor KV; resume bit-exact on CPU; minute-2 gate with Adam state; data/resume guards) + 16 CPU tests on the synthetic GGUF. API validation phaseB_trainer CONCERNS -> 3 majors verified and fixed. NOT run on the real E2B nor any GPU.",
+      "done": "gemma4_student.py + gemma4_export.py; gates 1-4 pass on a synthetic tiny GGUF (parity incl. SWA/softcap, gradients through shared KV, STE==PQ2_0, end-to-end rotation->export->reread, exporter hardening). API validator r2 CONCERNS -> 4 majors verified and fixed. TRAINER WRITTEN (2026-12-08): gemma4_klqat_train.py (train/gate0/estimate; reuses Qwen StopController/schedule/sampler; per-layer checkpoint with donor KV; resume bit-exact on CPU; minute-2 gate with Adam state; data/resume guards) + 16 CPU tests on the synthetic GGUF. API validation phaseB_trainer CONCERNS -> 3 majors verified and fixed. NOT run on the real E2B nor any GPU. WARM START DONE 2026-12-08 15:36 (GPTQ N3A-1.5, 19013 s, 205 ternary linears, mean zero fraction 0.4538). STUDENT VALIDATED ON THE REAL E2B (CPU, fp16 latents, 4x512 WikiText-2 tokens, artifacts/b3_2_student_real_validation.json): warm-start STE idempotence max_rel_err 0.0 on 205/205; real sign widths 1536/2048/4096/6144/12288 block 512; PyTorch KL(t||s) 1.064, KL(s||t) 1.110 vs llama.cpp KLD 1.106; PPL ratio student/teacher 1.91 vs 1.86 (llama.cpp). Small sample (2044 tokens); absolute PPLs differ from llama.cpp (other window).",
       "pending": [
-        "E2B F16 download (8.64 GiB, in progress)",
-        "warm start: build_calib + apply_hadamard + gptq_gemma4 (~5 h, GTX 1050 + CPU)",
-        "validate student on the REAL E2B (parity vs gemma4_ref, Q6_K protected round-trip, real widths 6144/12288)",
         "trainer on the REAL E2B: gate0/estimate with real shapes, VRAM measured only in a paid H100 gate (needs OK); Q6_K protected-pack builder; bundle for Scaleway (make_bundle_klqat adaptation)",
-        "DATA with the Gemma tokenizer: build running (b3_2_gemma4_edge/data/klqat_gemma4, started 2026-12-08 15:00), then verify-disjoint"
+        "DATA with the Gemma tokenizer: build running (b3_2_gemma4_edge/data/klqat_gemma4, started 2026-12-08 15:00), then verify-disjoint",
+        "still pending for B: Q6_K protected round-trip, vocab/tokenizer data build finish + verify-disjoint, gate0/estimate with real shapes, Scaleway bundle; paid H100 needs user OK and stock"
       ],
       "paid_gpu": "none for B yet"
     },

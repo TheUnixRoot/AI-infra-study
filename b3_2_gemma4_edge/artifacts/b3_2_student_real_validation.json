@@ -1,0 +1,67 @@
+{
+ "teacher": "gemma-4-E2B-it-qat.F16.gguf",
+ "student": "gemma-4-E2B-it-qat.F16-N3A15.gguf",
+ "device": "cpu",
+ "latent_dtype": "float16 (validacion; el entrenador usa fp32)",
+ "chunks": 4,
+ "ctx": 512,
+ "sign_widths": [
+  1536,
+  2048,
+  4096,
+  6144,
+  12288
+ ],
+ "block": 512,
+ "linears": 205,
+ "rss_gib_after_build": null,
+ "warm_start": {
+  "tensors": 205,
+  "max_rel_err": 0.0,
+  "mean_rel_err": 0.0
+ },
+ "same_head_weight": true,
+ "per_chunk": [
+  {
+   "chunk": 0,
+   "student_ppl": 61.89307592861886,
+   "teacher_ppl": 35.19433514860924,
+   "kl_t_s": 0.7550068386846792,
+   "cos_last_hidden": 0.8703405857086182
+  },
+  {
+   "chunk": 1,
+   "student_ppl": 140.8435573868604,
+   "teacher_ppl": 79.96595598812944,
+   "kl_t_s": 0.9662252526927134,
+   "cos_last_hidden": 0.8617210388183594
+  },
+  {
+   "chunk": 2,
+   "student_ppl": 120.32234277540502,
+   "teacher_ppl": 59.178463705359945,
+   "kl_t_s": 1.1737283605885365,
+   "cos_last_hidden": 0.8204878568649292
+  },
+  {
+   "chunk": 3,
+   "student_ppl": 203.4506514557469,
+   "teacher_ppl": 95.45092715115749,
+   "kl_t_s": 1.3629230118544369,
+   "cos_last_hidden": 0.8182880878448486
+  }
+ ],
+ "teacher_ppl": 63.143759283610926,
+ "student_ppl": 120.86376094189126,
+ "kl_t_s": 1.0644708659550914,
+ "kl_s_t": 1.1098588432117917,
+ "tokens_scored": 2044,
+ "reference_llama_cpp": {
+  "source": "artifacts/b3_2_results.json (N3A-1.5 PTQ, WikiText-2)",
+  "f16_ppl": 38.28,
+  "ptq_ppl": 71.09,
+  "kld": 1.106
+ },
+ "seconds": 1089.9,
+ "rss_gib_end": null
+}

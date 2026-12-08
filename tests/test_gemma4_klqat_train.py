@@ -74,6 +74,19 @@ class TestGemma4KlqatTrainer(unittest.TestCase):
         self.assertEqual(s["tensors"], len(st.latents))
         self.assertLess(s["max_rel_err"], 1e-6)                             # STE(latente) == latente: el warm start ya esta sobre los niveles
 
+    def test_fp16_latents_are_exact_for_a_ternary_warm_start_and_bf16_is_refused(self):
+        from gemma4_student import read_block
+        s32 = self.student()
+        s16 = Gemma4Student(self.orig, T.LazyRot(self.warm), read_signs(self.warm), "cpu", grid="fp16", block=read_block(self.warm), quant=True,
+                            latent_dtype=torch.float16)
+        self.assertEqual(next(iter(s16.latents.values())).dtype, torch.float16)
+        with torch.no_grad():
+            a = s32.hidden_states(self.ids[:, :-1])
+            b = s16.hidden_states(self.ids[:, :-1])
+        self.assertEqual(float((a - b).abs().max()), 0.0)                      # el warm start cabe EXACTO en fp16: misma salida bit a bit
+        with self.assertRaises(NotImplementedError):
+            Gemma4Student(self.orig, T.LazyRot(self.warm), read_signs(self.warm), "cpu", latent_dtype=torch.bfloat16)
+
     def test_checkpoint_per_layer_gives_the_same_forward_and_gradients(self):
         st = self.student()
         r = T.check_ckpt_equivalence(st, self.ids)
