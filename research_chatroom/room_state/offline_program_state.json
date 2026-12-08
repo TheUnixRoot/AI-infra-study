@@ -2,21 +2,25 @@
   "program": "offline models (Qwen3.5-4B, Gemma 4 E2B/E4B, Gemma-4-26B-A4B)",
   "started": "2026-12-07",
   "session_api_cap_eur": 40,
-  "phase_now": "A (GPTQ 4B running); B and D designs written+validated",
+  "phase_now": "B/D code (offline)",
   "phases": {
     "infra": {
       "status": "done",
       "notes": "session_budget.py, api_validator.py, health_check.py, trigger every 2h"
     },
     "A": {
-      "status": "in_progress",
+      "status": "done_offline",
       "gates": {
         "1_f16_downloaded": "PASS sha256=4bb631cfc54da74f9be3c44de1e03e66df395d1126a4f8727811294dbf7081ef size=8424393504",
         "2_meta_and_special_tokens": "PASS (426 tensors, hparams match, 4 special ids in vocab)",
         "3_v_head_order": "PASS tiled (PyTorch F16 PPL 10.0297 vs llama.cpp 10.0252 @8 chunks; grouped=304.76)",
-        "ref_logits_4b": "32 chunks from Q8_0 reference (F16 8.4 GiB does not fit the 7.7 GiB Docker/WSL RAM); baseline PPL 8.1543"
+        "ref_logits_4b": "32 chunks from Q8_0 reference (F16 8.4 GiB does not fit the 7.7 GiB Docker/WSL RAM); baseline PPL 8.1543",
+        "4_gptq_n3a1_4b": "PASS 12373 s; PQ2_0 1082.83 MiB",
+        "5_measurement": "PASS N3A-1 4B PPL 32.73 KLD 1.436 SameTop 51.74 vs Bonsai-2-4B PPL 14.45 KLD 0.506 SameTop 71.50 (32 chunks, Q8_0 ref)",
+        "6_vram_ctx2048": "PASS peak 1345 MiB (<1.90 GiB)",
+        "7_klqat_package": "NOT verifiable offline: 4B student roundtrip needs ~17 GiB host RAM; estimator says 84 GiB at micro_rows 4 -> must be measured in H100 Tanda 0"
       },
-      "next": "GPTQ 4B n3a1 running in background (host, log b3_1_hadamard_bonsai/.tmp/gptq_4b.log, hours); then PQ2_0 + eval 32 chunks vs Ternary-Bonsai-2-4B + VRAM check; meanwhile CPU-only design of phases B/D"
+      "next": "none offline; KL-QAT 4B needs user OK (paid H100, ~12 EUR at equal MFU)"
     },
     "B": {
       "status": "design_validated",

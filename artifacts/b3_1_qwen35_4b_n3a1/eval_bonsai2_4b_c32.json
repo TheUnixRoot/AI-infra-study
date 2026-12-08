@@ -1,0 +1,49 @@
+{
+ "tag": "bonsai2_4b_c32",
+ "gguf": "Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf",
+ "file_mib": 1215.6,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 66"
+ },
+ "ppl": {
+  "ppl": 14.445219,
+  "ppl_unc": 0.491958,
+  "ppl_base": 8.149178,
+  "kld_mean": 0.506337,
+  "kld_median": 0.297072,
+  "kld_p99": 3.549233,
+  "same_top_pct": 71.495,
+  "ppl_peak_rss_mib": 1092.1,
+  "ppl_peak_vram_mib": 1347.0,
+  "ppl_delta_vram_mib": 1347.0
+ },
+ "gpu_clocks_before_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 69"
+ },
+ "bench": {
+  "pp512_tok_s": 252.26,
+  "pp512_std": 0.09,
+  "tg128_tok_s": 27.68,
+  "tg128_std": 0.01,
+  "peak_rss_mib": 605.8,
+  "peak_vram_mib": 1737.0,
+  "delta_vram_mib": 1737.0
+ },
+ "gpu_clocks_after_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 71"
+ },
+ "duel": {
+  "code_py_quicksort": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the Request:**\n    *   Task: Write a Python function `binary_search(arr, target)`.\n    *   Return value: Index of the target if found, otherwise -1.\n    *   Constraint: Concise.\n    *   Constraint: Output code only.\n\n2.  **Determine the Algorithm:**\n    *   Binary search requires a sorted array.\n    *   Standard implementation uses two pointers (`left`, `right`) or recursion.\n    *   Iterative approach is generally preferred for conciseness and avoiding recursion depth issues, though",
+  "code_py_lru": "[Start thinking]\n\nThe user wants me to create a Python class that implements a capacity-bounded LRU (Least Recently Used) cache using collections.OrderedDict. This is a classic data structure problem.\n\nKey requirements:\n1. Use collections.OrderedDict\n2. Implement get(k) - get value by key, return None if not found\n3. Implement put(k,v) - set value by key, update access time\n4. Capacity-bounded - should have a maximum capacity\n\nFor an LRU cache:\n- When we access an item (get), it becomes \"recently used\"\n- When we add an item (",
+  "code_sql_top3": "[Start thinking]\n\nThe user wants an ANSI SQL query that:\n1. Joins employees and departments tables\n2. Calculates average salary per department\n3. Returns the top 3 departments by average salary\n\nLet me write this step by step:\n\n1. JOIN employees with departments on dept_id = id\n2. GROUP BY department name (or dept_id)\n3. Calculate AVG(salary)\n4. ORDER BY average salary DESC\n5. LIMIT 3 (or TOP 3 depending on SQL dialect)\n\nSince they asked for ANSI SQL, I should use standard syntax. LIMIT is ANSI SQL, but TOP is more SQL Server",
+  "code_cpp_raii": "[Start thinking]\n\nThe user wants a C++ RAII wrapper around FILE* with non-copyable semantics. RAII (Resource Acquisition Is Initialization) means the resource is managed by the object's lifetime. Non-copyable semantics means the class should not allow copying (using delete copy constructor and copy assignment operator).\n\nLet me create a simple RAII wrapper that:\n1. Wraps a FILE* pointer\n2. Automatically closes the file when the object goes out of scope\n3. Disables copying\n\nHere's my approach:\n\n```cpp\n#include <fstream>\n#include <iostream>\n#include <memory>\n\nclass FileWrapper {",
+  "json_gpu_spec": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the Request:**\n    *   Target: NVIDIA GTX 1050 2GB.\n    *   Configuration: PQ2_0 (Precision Quantization 0? Or a specific quantization scheme?).\n    *   Output Format: ONLY valid JSON.\n    *   Keys: `gpu`, `vram_gb`, `quant`.\n\n2.  **Determine Values:**\n    *   `gpu`: \"NVIDIA GTX 1050 2GB\" (or similar identifier).\n    *   `vram_gb`: 2 (",
+  "json_api_err": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the Request:**\n    *   Target: Return ONLY valid JSON.\n    *   Content: An HTTP 429 error object.\n    *   Fields required: `error`, `retry_after_sec`, `details`.\n    *   Constraint: No extra text, no markdown code blocks (unless implied by \"JSON\", but usually \"ONLY valid JSON\" means raw text), no explanations.\n\n2.  **Determine the Structure:**\n    *   Root object: `{}`\n    *   Field `error`: String or object describing the error.",
+  "logic_trains": "[Start thinking]\n\nHere's my thought process for solving this problem:\n\n1.  **Analyze the Request:**\n    *   **Given:**\n        *   Leg 1: Distance = 120 km, Time = 1.5 hours.\n        *   Stop: Time = 30 minutes.\n        *   Leg 2: Distance = 90 km, Time = 1 hour.\n    *   **Goal:** Calculate the *overall average speed* in km/h.\n\n2.  **Recall the Formula for Average Speed:**\n    *   Average Speed = Total Distance / Total Time",
+  "logic_syllogism": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the Request:**\n    *   Premise 1: All tensors in `weight_names` are PQ2_0.\n    *   Premise 2: `blk.0.ssm_out.weight` is in `weight_names`.\n    *   Question: Can `blk.0.ssm_out.weight` be F32?\n    *   Constraint: Answer Yes or No and explain in one sentence.\n\n2.  **Evaluate the Logic:**\n    *   If all tensors in `weight_names` are PQ2_0 (a specific data type,",
+  "tech_hadamard": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the Request:**\n    *   Topic: Sylvester-Walsh-Hadamard rotation (SWH rotation).\n    *   Effect: Reduces quantization error in neural weights.\n    *   Constraint: Explain in exactly two sentences.\n\n2.  **Verify the Premise:**\n    *   Does \"Sylvester-Walsh-Hadamard rotation\" actually exist as a standard technique for reducing quantization error in neural weights?\n    *   *Search query mental check:* Sylvester-Walsh-Hadamard usually refers to the Walsh-Hadamard",
+  "tech_kv_cache": "[Start thinking]\n\nHere's a thinking process that leads to the solution:\n\n1.  **Understand the Goal:** The objective is to calculate the memory size (in MiB) required for the Key-Value (KV) cache in a specific transformer model configuration.\n\n2.  **Identify the Parameters:**\n    *   Number of Attention Layers ($L_{attn}$): 6\n    *   Number of KV Heads ($H_{kv}$): 2\n    *   Head Dimension ($d_{head}$): 256\n    *   Sequence Length ($N$): 4096 tokens"
+ },
+ "empty_outputs": "0/10"
+}

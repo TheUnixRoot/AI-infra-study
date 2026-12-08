@@ -75,3 +75,14 @@ Motivo: la Tanda 1 no guardó su estado interno y continuar costó repetir 300 p
 - **La Tanda 2 en curso** se lanzó con el bundle anterior (`KEEP_LATENT=1` = `lite`): dejará un `state_lite`/`latent_state_lite.ptstate`; el defecto `full` rige desde la siguiente corrida.
 - **Purga final:** cuando todo esté validado, `run.ps1 -Job klqat -Destroy -PurgeBucket -Force -Tanda <t>` borra bucket, proyecto y estado (el `-Force` es la confirmación explícita de perderlo).
 
+
+## Plan de eficiencia para el KL-QAT del 4B (decidir ANTES de pagar; 2026-12-08)
+
+Observación de la Tanda 2 del 2B: pico medido **26,8 GiB de 80**, ~4.460 tok/s ≈ 11 % de MFU. Qué se concluye y qué no:
+
+- **`micro_rows` es solo rendimiento/memoria, no optimización.** En `klqat_train.py` las filas por paso son fijas (`--rows`) y `micro_rows` es el tamaño del micro-lote de la acumulación de gradiente (cada micro-lote pesa `filas/n`). El gradiente acumulado es el mismo salvo orden de sumas en coma flotante. Aun así, la orden del usuario de no tocar hiperparámetros en las tandas del 2B no cubre el 4B: se confirma antes de usarlo.
+- **El margen del 4B NO es 53 GiB.** Los parámetros se duplican (estado estudiante+Adam ≈ 2×) y el profesor también: `klqat_train.py estimate --size 4b --embd-mode scales` da **84 GiB antes de fragmentación a `micro_rows 4`**, es decir, por encima de 80. Ese estimador fue ~2× conservador en el 2B (55 GiB estimados frente a 26,8 medidos), así que el pico real del 4B podría estar en ~40-50 GiB, pero **es una extrapolación, no una medición**: hay que medirlo en la H100 antes de decidir nada. Con micro_rows 8 y 16 el estimador sube a 88 y 95 GiB.
+- **Ganancia no garantizada:** con `micro_rows 4` ya hay 8.192 tokens por micro-lote; duplicarlo puede dar un 10-30 %, no 2×. El 11 % de MFU puede venir de otras cosas (STE y recálculo por `grad_ckpt`, núcleos GDN, matrices pequeñas con `hidden 2048`).
+- **El coste por token sube ~2,2× aunque no cambie la eficiencia** (42,1 frente a 18,8 GFLOP/token en el estimador): una corrida del 4B equivalente a las 427 pasos del 2B (≈ 5,5-6 €) costaría en torno a 12-13 € a la misma tasa de MFU. Esto es independiente de `micro_rows`.
+
+**Orden propuesto (a 0 € hasta el OK del usuario):** Tanda 0 del 4B con `micro_rows 4` midiendo pico de VRAM y tok/s; solo si sobra margen, un barrido corto de 8 y 16 (unos 3 min de entrenamiento cada uno, misma instancia, sin repetir arranque). Se anotan pico y tok/s medidos y se calibra la tanda con esos números. Nada de esto se enciende sin preflight y sin OK explícito.

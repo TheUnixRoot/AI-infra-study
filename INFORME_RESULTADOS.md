@@ -362,3 +362,23 @@ Mediciones reales de la preparación (`artifacts/b3_1_klqat_prep/`, detalle en [
 
 Fuga F16 → `PQ2_0` 0,014 PPL; round-trip del exportador sin entrenar idéntico byte a byte al `PQ2_0` de la línea base. Coste ≈ 4,0 € (Tanda 1) + ≈ 0,8 € (Tanda 0). Con **32 chunks** (±0,8 de error; los 8 primeros chunks eran más difíciles): `N3A-1` PTQ 40,59 · **KL-QAT paso 300 23,23** · Bonsai 20,11 de PPL, y KLD 1,294 · 0,786 · 0,521: el hueco con Bonsai es real (+3,1 PPL, +15 %). No se ha corrido ningún benchmark estándar. Detalle y reservas en [`b3_1_hadamard_bonsai/README.md` §4.5](b3_1_hadamard_bonsai/README.md).
 
+
+**Tanda 2 (427 pasos completos, ≈ 5,5 €, `rule: completed`, 6.716 s):** con 32 chunks de WikiText-2 el resultado es **PPL 23,2298 / KLD 0,783 / SameTop 61,26 %**, prácticamente igual al del paso 300 de la Tanda 1 (23,2306 / 0,786 / 61,10 %); los 127 pasos extra no mejoraron la métrica y el hueco con `Ternary-Bonsai-2-2B` (20,11 / 0,521 / 66,80 %) sigue abierto. Exportación de cero fuga (151 tensores, `max_abs_roundtrip_diff = 0`), `PQ2_0` de 493,3 MiB, 59,8 tok/s, duelo 0/10 vacías. Datos en `artifacts/b3_1_klqat_prep/tanda2_h100/`.
+
+## 15. `Qwen3.5-4B N3A-1` (Fase A del programa offline, 0 €): PTQ frente a `Ternary-Bonsai-2-4B`
+
+Preparación y medición locales (`GTX 1050 2 GB`, GPU en P0, binario `43f31f4`, 32 chunks de WikiText-2 ctx 512; datos en `artifacts/b3_1_qwen35_4b_n3a1/`).
+
+| `PQ2_0` | Tamaño | PPL | KLD medio | SameTop | `tg128` | Duelo (vacías) |
+| :-- | --: | --: | --: | --: | --: | --: |
+| `Qwen3.5-4B` referencia (Q8_0, ver abajo) | 4,2 GiB | 8,15 | 0 | 100 % | — | — |
+| `N3A-1` PTQ (GPTQ ternario con Hadamard 512) | 1.093,4 MiB | 32,73 | 1,436 | 51,74 % | 27,9 tok/s | 0/10 |
+| `Ternary-Bonsai-2-4B` | 1.215,6 MiB | 14,45 | 0,506 | 71,50 % | 27,7 tok/s | 0/10 |
+
+- **Misma conclusión que en el 2B:** el PTQ ternario puro se queda en KLD ≈ 1,4 (en el 2B, 1,29-1,38) y el hueco con Bonsai (KLD 0,51) solo lo cierra el post-entrenamiento. Aquí el PTQ del 4B es incluso algo peor en KLD que el del 2B.
+- **Referencia en Q8_0, no F16:** el F16 del 4B (8,4 GiB) no cabe en los 7,7 GiB de RAM de Docker/WSL2, así que el KLD/SameTop se miden contra los logits de un `Q8_0` (4,2 GiB, 8,51 bpw). La PPL absoluta y el KLD frente a F16 pueden diferir ligeramente; es una desviación documentada, no un resultado oculto.
+- **Orden de cabezas V:** `tiled` (PPL de PyTorch 10,0297 frente a 10,0252 de llama.cpp en 8 chunks; `grouped` da 304,76).
+- **VRAM a `-c 2048`** (`llama-cli`, `-ngl 99`, `-fa on`): pico **1.345 MiB** con `-ub 512` y KV f16; 1.285 MiB con `-ub 128`; 1.257 MiB con KV `q8_0` y `-ub 128`. Dentro del límite de 1,90 GiB (la estimación analítica de 2,01 GiB era conservadora).
+- **Corrección de código descubierta por el 4B:** el ancho de entrada de `ssm_out`/`attn_output` es 4.096 en el 4B y 2.560 su `n_embd`; en el 2B coinciden (2.048), y por eso el pipeline N3A asumía `n_embd`. Parcheado en `gptq_ternary.py`.
+- **Coste de cómputo:** GPTQ N3A-1 del 4B 3,4 h (12.373 s) en la `GTX 1050`; 0 € de pago.
+- **Pendiente (requiere H100, OK explícito):** KL-QAT del 4B. El estimador analítico da 84 GiB a `micro_rows 4`, por encima de 80: el pico real hay que medirlo en la Tanda 0 (ver `infra/scaleway-train/LECCIONES_GPU_DE_PAGO.md`). El *round-trip* del exportador en pesos reales del 4B no se puede hacer offline (necesita ~17 GiB de RAM de host).

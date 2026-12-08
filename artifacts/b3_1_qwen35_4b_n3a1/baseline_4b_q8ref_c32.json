@@ -1,0 +1,12 @@
+{
+ "ppl": 8.1543,
+ "ppl_unc": 0.23857,
+ "ppl_base": null,
+ "kld_mean": null,
+ "kld_median": null,
+ "kld_p99": null,
+ "same_top_pct": null,
+ "ppl_peak_rss_mib": 5317.7,
+ "ppl_peak_vram_mib": 0.0,
+ "ppl_delta_vram_mib": 0.0
+}

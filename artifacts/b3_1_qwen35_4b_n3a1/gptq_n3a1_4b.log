@@ -1,0 +1,40 @@
+[self-test] Cholesky=2.98e-08, HadCov=3.81e-06, RidgeId=1.49e-08, N3A_loss=513.321 < TWN=926.363 OK
+[model-size=4b] GGUF matches size table (layers=32, hidden=2560, tensors=426, v_tiled=True)
+[calib] special-token counts {248045: 274, 248046: 273, 248068: 137, 248069: 137}
+=== [n3a1] Step 0: Clean FP16 forward for H_out (chunks=256, tokens=131072, batch_seqs=1) ===
+[step0] Clean H_out collected in 945.5s
+=== [n3a1] Step 1: Quantizing token_embd.weight first (embd_damp=0.08, actorder=False, refine=False, row_chunk=4096) ===
+[step1] token_embd quantized in 95.8s; starting 24-layer asymmetric GPTQ
+  layer  0/31 (GDN) done in 254.7s
+  layer  1/31 (GDN) done in 292.7s
+  layer  2/31 (GDN) done in 275.0s
+  layer  3/31 (ATT) done in 243.4s
+  layer  4/31 (GDN) done in 311.9s
+  layer  5/31 (GDN) done in 265.2s
+  layer  6/31 (GDN) done in 282.1s
+  layer  7/31 (ATT) done in 308.5s
+  layer  8/31 (GDN) done in 358.6s
+  layer  9/31 (GDN) done in 559.7s
+  layer 10/31 (GDN) done in 468.3s
+  layer 11/31 (ATT) done in 281.5s
+  layer 12/31 (GDN) done in 402.4s
+  layer 13/31 (GDN) done in 317.8s
+  layer 14/31 (GDN) done in 360.3s
+  layer 15/31 (ATT) done in 335.3s
+  layer 16/31 (GDN) done in 379.1s
+  layer 17/31 (GDN) done in 551.0s
+  layer 18/31 (GDN) done in 313.1s
+  layer 19/31 (ATT) done in 284.5s
+  layer 20/31 (GDN) done in 342.5s
+  layer 21/31 (GDN) done in 364.2s
+  layer 22/31 (GDN) done in 310.2s
+  layer 23/31 (ATT) done in 363.6s
+  layer 24/31 (GDN) done in 336.3s
+  layer 25/31 (GDN) done in 559.6s
+  layer 26/31 (GDN) done in 335.5s
+  layer 27/31 (ATT) done in 323.2s
+  layer 28/31 (GDN) done in 387.4s
+  layer 29/31 (GDN) done in 331.1s
+  layer 30/31 (GDN) done in 335.7s
+  layer 31/31 (ATT) done in 272.0s
+[ok] n3a1 F16 saved to qwen3.5-4b-F16-N3A1-gptq.gguf (8034.2 MiB in 12373.1s)

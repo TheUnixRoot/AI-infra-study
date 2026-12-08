@@ -1,0 +1,49 @@
+{
+ "tag": "n3a1_4b_ptq_c32",
+ "gguf": "qwen3.5-4b-N3A1-gptq-PQ2_0.gguf",
+ "file_mib": 1093.4,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 59"
+ },
+ "ppl": {
+  "ppl": 32.730265,
+  "ppl_unc": 1.242594,
+  "ppl_base": 8.149178,
+  "kld_mean": 1.43612,
+  "kld_median": 0.816768,
+  "kld_p99": 8.141541,
+  "same_top_pct": 51.74,
+  "ppl_peak_rss_mib": 1095.0,
+  "ppl_peak_vram_mib": 1347.0,
+  "ppl_delta_vram_mib": 1347.0
+ },
+ "gpu_clocks_before_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 66"
+ },
+ "bench": {
+  "pp512_tok_s": 256.4,
+  "pp512_std": 0.04,
+  "tg128_tok_s": 27.86,
+  "tg128_std": 0.01,
+  "peak_rss_mib": 606.1,
+  "peak_vram_mib": 1737.0,
+  "delta_vram_mib": 1737.0
+ },
+ "gpu_clocks_after_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 67"
+ },
+ "duel": {
+  "code_py_quicksort": "[Start thinking]\n\nThe user is asking for a Python function that returns a value of the index or -1. The function is a simple function that returns the index or -1. The function is a simple function that returns the index or -1. The function is a simple function that returns the index or -1. The function is a simple function that returns the index or -1. The function is a simple function that returns the index or -1. The function is a simple function that returns the index or -1. The function is a simple function that returns the index or -1. The function is a simple function that returns the i",
+  "code_py_lru": "[Start thinking]\n\nThe user is asking for a Python class that implements a `OrderedDict` class with a `get` and `put` method for a capacity-bounded LRU (Lagrange) cache.\n\nThe class is designed to handle a cache with a `get` and `put` method, which is a capacity-bounded LRU (Lagrange) cache.\n\nThe class is designed to handle a `get` and `put` method for a capacity-bounded LRU (Lagrange) cache.\n\nThe class is designed to handle a `get` and `put` method for a `get` and `",
+  "code_sql_top3": "[Start thinking]\n\nThe user is asking for a SQL query to return the top 3 departments by average employee salary from tables employees (id, dept_id, salary) and departments (id, name).\n\nThe query needs to:\n1. 1. 2. 3. 4. 5. 6. 7. 8. 9. 10. 11. 12. 13. 14. 15. 16. 17. 18. 19. 20. 21. 22. 23",
+  "code_cpp_raii": "[Start thinking]\n\nThe user is asking for a C++ RAII wrapper for a file system that uses a non-copyable file system. The user wants a 10-line C++ RAII wrapper that uses a file system with non-copyable semantics.\n\nThe user wants a 10-line C++ RAII wrapper that uses a file system with non-copyable semantics.\n\nThe user wants a 10-line C++ RAII wrapper that uses a file system with non-copyable semantics.\n\nThe user wants a 10-line C++ RAII wrapper that uses a file system with non-copyable semantics.\n\nThe user wants a",
+  "json_gpu_spec": "[Start thinking]\n\nOkay, I need to return a valid JSON with keys `gpu`, `vram_gb`, and `quant` for a GPU.\n\nThe key `gpu` is the GPU name, `vram_gb` is the VRAM in GB, and `quant` is the quantization type.\n\nThe key `gpu` is the GPU name, `vram_gb` is the VRAM in GB, and `quant` is the quantization type.\n\nThe key `gpu` is the GPU name, `vram_gb` is the VRAM in GB, and `quant` is the quantization type.\n\nThe",
+  "json_api_err": "[Start thinking]\n\nThe user is asking for a JSON response representing an HTTP 429 error. The response should be a valid JSON with fields `error`, `retry_after_sec`, and `details`.\n\nThe response should be a valid JSON with the fields `error`, `retry_after_sec`, and `details`.\n\nThe response should be a valid JSON with the fields `error`, `retry_after_sec`, and `details`.\n\nThe response should be a valid JSON with the fields `error`, `retry_after_sec`, and `details`.\n\nThe response should be a valid JSON with the fields `error`, `retry_after_sec`, and `",
+  "logic_trains": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the task:** The user is asking for a calculation of the total time for a train.\n2.  **Identify the key information:** The user is asking for the total time for the train.\n3.  **Identify the key information:** The user is asking for the total time for the train.\n4.  **Identify the key information:** The user is asking for the total time for the train.\n5.  **Identify the key information:** The user is asking for the total time for the train.\n6.  **Identify the",
+  "logic_syllogism": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the request:** The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is asking for a specific instruction. The user is askin",
+  "tech_hadamard": "[Start thinking]\n\nThinking Process:\n\n1.  **Analyze the user's request:** The user is asking for a two-sentence explanation of the \"Sylvester-Walsh-Hadamard\" rotation.\n2.  **Identify the key concepts:**\n    *   The user is asking for a two-sentence explanation of the \"Sylvester-Walsh-Hadamard\" rotation.\n3.  **Identify the key concepts:**\n    *   The user is asking for a two-sentence explanation of the \"Sylvester-Walsh-Hadamard\" rotation.\n4.  **Identify the",
+  "tech_kv_cache": "[Start thinking]\n\nHere is a question about the KV cache size for a model.\n\nThe question is about the KV cache size for a model.\n\nThe question is about the KV cache size for a model.\n\nThe question is about the KV cache size for a model.\n\nThe question is about the KV cache size for a model.\n\nThe question is about the KV cache size for a model.\n\nThe question is about the KV cache size for a model.\n\nThe question is about the KV cache size for a model.\n\nThe question is about the KV cache size for a model.\n\nThe question is about the KV cache size for a"
+ },
+ "empty_outputs": "0/10"
+}
