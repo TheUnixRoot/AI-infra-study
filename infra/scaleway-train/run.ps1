@@ -195,6 +195,13 @@ if ($Stage) {
   $c = Aws-Env
   $ep = "https://s3.$($c.region).scw.cloud"
   $mbytes = ($mfiles | Measure-Object Length -Sum).Sum; $dbytes = ($dfiles | Measure-Object Length -Sum).Sum
+  # Scaleway limita a 1000 PARTES por subida multiparte. Con los 8 MiB por defecto de aws, un fichero de mas de ~7,8 GiB falla al llegar a la parte 1001
+  # (Tanda 0 del 4B, 2026-12-08: se perdio una hora de subida). Trozos de 64 MiB = hasta ~62 GiB por fichero; config propia (no se toca ~/.aws/config).
+  $awsCfg = Join-Path ([System.IO.Path]::GetTempPath()) "aws_config_scw_multipart"
+  Set-Content -Path $awsCfg -Value "[default]`ns3 =`n  multipart_chunksize = 64MB`n  multipart_threshold = 64MB`n  max_concurrent_requests = 10" -Encoding ASCII
+  $env:AWS_CONFIG_FILE = $awsCfg
+  $big = @(($mfiles + $dfiles) | Where-Object { $_.Length -gt 1000 * 64MB })
+  if ($big.Count) { throw "Fichero de mas de 62 GiB ($($big[0].Name)): sube el multipart_chunksize (Scaleway admite 1000 partes como maximo)." }
   $sw = [System.Diagnostics.Stopwatch]::StartNew()
   "`nSubiendo modelo -> s3://$($c.bucket)/input/model/$leaf/ (reanudable: repetir -Stage no vuelve a subir lo ya completo)"
   aws s3 sync $model "s3://$($c.bucket)/input/model/$leaf/" --endpoint-url $ep --only-show-errors

@@ -115,7 +115,7 @@ def validations_check():
             recent.append({"file": f.name, "verdict": "unreadable"})
     latest: dict[str, dict] = {}                      # una validacion repetida de la misma fase sustituye a la anterior
     for r in recent:
-        latest[re.sub(r"^\d{8}_\d{6}_", "", r["file"])] = r
+        latest[re.sub(r"_r\d+(?=\.json$)", "", re.sub(r"^\d{8}_\d{6}_", "", r["file"]))] = r       # `_r2` = segunda ronda de la misma fase
     bad = [r for r in latest.values() if r["verdict"] in ("REJECT", "UNPARSEABLE", "unreadable")]
     add("validations", "WARN" if bad else "OK", {"count": len(files), "last": recent[-3:]})
 

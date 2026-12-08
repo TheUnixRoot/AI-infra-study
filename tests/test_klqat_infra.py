@@ -411,6 +411,13 @@ class TestKlqat4bTanda0(unittest.TestCase):
         self.assertIn('rm -f "$SW"/pack_*.safetensors "$SW"/resume.pt', sh)   # las sondas no dejan packs de 3,9 GiB en el bucket
         self.assertIn("se continua con la siguiente", sh)                     # un OOM de una sonda no aborta las demas
 
+    def test_stage_uploads_with_chunks_that_respect_the_1000_part_limit(self):
+        ps = (INFRA / "run.ps1").read_text(encoding="utf-8")
+        self.assertIn("multipart_chunksize = 64MB", ps)                       # 8 MiB por defecto => > 7,8 GiB falla en la parte 1001 (Scaleway: max 1000 partes)
+        self.assertIn("AWS_CONFIG_FILE", ps)                                  # config propia, no ~/.aws/config
+        self.assertIn("1000 * 64MB", ps)                                      # y se niega a subir algo que no cabria
+        self.assertLess(8.4 * 1024 / 64, 1000)                                # los GGUF del 4B (8,4 GiB) caben con holgura en 64 MiB
+
     def test_stage_picks_the_model_dir_from_the_tfvars_comment(self):
         ps = (INFRA / "run.ps1").read_text(encoding="utf-8")
         self.assertIn("model_size", ps)
