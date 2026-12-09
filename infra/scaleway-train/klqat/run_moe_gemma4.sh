@@ -9,6 +9,7 @@
 #   PHASE=heal   (TANDA 1): parte de lo que dejo la Tanda 0, copiado en el bucket a input/ (promote_moe.ps1): input/pruned/K<K>/ y input/cache/. NO descarga el 26B ni repasa el profesor.
 #                Sonda rapida + un healing por variante con la ventana de tiempo repartida segun los tok/s medidos; exporta K<K>/merged (podado + LoRA fusionado, BF16) y K<K>/heal (log, evals, training_state).
 # Las dos variantes comparten el MISMO profesor congelado; entre las dos tandas se hace offline el trabajo sin GPU (convertir, cuantizar, evaluar los podados sin entrenar contra E4B y Qwen4).
+# bpb_eval.json (Tanda 0): PPL y bits por byte del PROFESOR 26B y de cada plan SIN ENTRENAR (router enmascarado) sobre WikiText-2 y la mezcla multilingue, con el esquema de llama-perplexity (validado contra el binario real).
 # Variables (las fija train_command en el tfvars): PHASE, VARIANTS ("37 24"), EXTRA_PLANS ("64 48 40": solo se miden en mask-eval), CRITERIA ("reap count"), MICRO_SWEEP ("1 2 4"), ROWS_PER_STEP (16),
 #   STEPS_MAX (400), MIN_STEPS (30), BUDGET_RESERVE (min de margen antes del tope duro, 14), EXPORT_MARGIN (min por variante para fusionar/subir, 6), STATS_ROWS (256), TOPK (64),
 #   EXTRA_ARGS (argumentos extra de `heal train`), VERIFY_SHA (1).
@@ -112,7 +113,7 @@ BUDGET_MIN=$(( MAXM - BUDGET_RESERVE ))
 
 # --- entradas
 for f in moe_stage_report.json; do [ -f "$STAGE/$f" ] || { echo "[run] FALLO: falta $STAGE/$f (run.ps1 -Job klqat -Stage)"; finish 1 "falta moe_stage_report.json"; }; done
-for f in rows.npy heldout_ids.npy data_manifest.json; do [ -f "$DATA/$f" ] || { echo "[run] FALLO: falta $DATA/$f"; finish 1 "falta $f"; }; done
+for f in rows.npy heldout_ids.npy data_manifest.json eval_wiki.txt mix_text.txt; do [ -f "$DATA/$f" ] || { echo "[run] FALLO: falta $DATA/$f"; finish 1 "falta $f"; }; done
 python - <<'PY' || finish 1 "moe_stage_report.json no marca pass=true o el corpus no cuadra"
 import json
 import numpy as np
@@ -215,7 +216,8 @@ PY
   done
   stage_end 0
   must mask_eval python calibrate_and_prune_gemma4_moe.py mask-eval --model-dir "$WORK/orig" --tokens "$DATA/rows.npy" --cache "$CACHE" --plans "${PLAN_FILES[@]}" --tail "$NHELD" \
-    --micro-rows 2 --device cuda --out "$OUT/mask_eval.json"
+    --micro-rows 2 --device cuda --out "$OUT/mask_eval.json" \
+    --bpb-text "wiki=$DATA/eval_wiki.txt:32" "mix=$DATA/mix_text.txt:20" --tokenizer "$WORK/orig/tokenizer.json" --bpb-ctx 512 --bpb-out "$OUT/bpb_eval.json"
   python - <<'PY' || finish 1 "mask_eval.json invalido"
 import json, math
 d = json.load(open("/opt/train/out/klqat/mask_eval.json"))

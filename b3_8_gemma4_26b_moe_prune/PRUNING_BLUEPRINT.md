@@ -190,3 +190,8 @@ Decisión del usuario: la poda cuesta ~0,5 € de H100, así que se mete en la *
 
 Tras la Tanda 0: `-Fetch -All` → `verify_outputs.ps1` → `-Destroy -KeepBucket` (verificar 0 servidores/volúmenes/IPs por API). Antes de la Tanda 1 se ajustan en su `tfvars` `MICRO_SWEEP`, `STEPS_MAX` y `max_minutes` con las medidas reales.
 Comparativa final: antes (podado sin entrenar) y después (curado) de A y B, contra E4B oficial, E2B oficial y Qwen4-9B v3, con `ppl_eval.py` (PPL en Gemma, bits por byte entre familias).
+
+### Tanda 0: PPL y bits por byte del profesor y de los podados sin entrenar (añadido 2026-12-09)
+Mientras el 26B está en memoria, el `mask-eval` mide además PPL y bits por byte del **profesor** y de **cada plan sin entrenar** (router enmascarado, equivalente numérico a podar) sobre WikiText-2 completo y la mezcla multilingüe (`bpb_eval.json`).
+El evaluador PyTorch replica el esquema de `llama-perplexity` (bloques de 512, primer token sustituido por `<bos>`, solo la segunda mitad puntuada) y está validado contra el binario real sobre el mismo dummy: PPL 1.346.513 (llama.cpp) frente a 1.346.331 (PyTorch), diferencia 0,013 %, mismo recuento de tokens (22.017).
+Es una etapa informativa dentro del `mask-eval`: si falla deja un `error` en el JSON y no aborta la tanda. Da el «techo» del 26B y el cociente podado/profesor (zero-training) que antes solo se podía estimar.

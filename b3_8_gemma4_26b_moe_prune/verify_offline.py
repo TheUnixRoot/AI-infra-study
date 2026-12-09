@@ -292,6 +292,22 @@ def test3(work: Path) -> dict:
         cos = (py * cpp).sum(-1) / (np.linalg.norm(py, axis=-1) * np.linalg.norm(cpp, axis=-1))
         res.update(parity_cos_min=float(cos.min()), parity_cos_mean=float(cos.mean()), parity_top1_agree_pct=float((py.argmax(-1) == cpp.argmax(-1)).mean() * 100),
                    parity_max_abs_logit_diff=float(np.abs(py - cpp).max()), parity_note="n_tokens <= sliding_window: la mascara SWA no se ejercita; pesos F16 del GGUF vs fp32 de torch")
+    # PPL: el evaluador PyTorch (el que corre en la H100) == llama-perplexity (mismo esquema de puntuacion y misma tokenizacion) sobre el MISMO modelo y texto
+    binp = REPO / "b3_8_gemma4_26b_moe_prune" / ".build" / "bin_eval"
+    if (binp / "llama-perplexity").exists():
+        val = work / "val_text.txt"
+        val.write_bytes((REPO / "b3_1_hadamard_bonsai" / "data" / "wikitext-2-raw" / "wiki.test.raw").read_bytes()[:90000])
+        be = "/work/b3_8_gemma4_26b_moe_prune/.build/bin_eval"
+        cmd = ["docker", "run", "--rm", "--network", "none", "--memory", "6g", "-v", f"{REPO}:/work:ro", IMAGE, "bash", "-lc",
+               f"export LD_LIBRARY_PATH={be} CUDA_VISIBLE_DEVICES=-1; {be}/llama-perplexity -m /work/{rel(out)} -f /work/{rel(val)} -c 512 -b 128 --chunks 6 -t 8 -ngl 0 2>&1 | tr '\\r' '\\n' | grep -E 'Final estimate'; "
+               f"{be}/llama-tokenize -m /work/{rel(out)} -f /work/{rel(val)} --show-count --log-disable 2>&1 | tail -1"]
+        o = subprocess.run(cmd, capture_output=True, text=True, errors="replace").stdout
+        mp, mt = re.search(r"Final estimate: PPL = ([\d.]+)", o), re.search(r"Total number of tokens: (\d+)", o)
+        if mp and mt:
+            mm = load_text_causal_lm(work / "pruned8_text", torch.float32, "cpu")
+            r_py = CP.text_bpb(mm, TOK_DIR / "tokenizer.json", val.read_text(encoding="utf-8"), 512, 6, "cpu")
+            res.update(ppl_llamacpp=float(mp.group(1)), ppl_pytorch=r_py["ppl"], ppl_rel_diff=abs(r_py["ppl"] - float(mp.group(1))) / float(mp.group(1)),
+                       tokens_llamacpp=int(mt.group(1)), tokens_pytorch=r_py["tokens_total"])
     # llama-quantize (oficial) + generacion real
     up = "/work/b3_1_hadamard_bonsai/.build/bin-upstream"
     q8 = work / "pruned8_q8_0.gguf"
@@ -308,8 +324,9 @@ def test3(work: Path) -> dict:
         res["generate_output_tail"] = (c.stdout or "")[-300:]
         res["generate_reports_speed"] = "Generation:" in (c.stdout or "")
     ok_par = res.get("parity_cos_min", 0) > 0.999 and res.get("parity_top1_agree_pct", 0) == 100.0
+    ok_ppl = ("ppl_rel_diff" not in res) or (res["ppl_rel_diff"] < 1e-3 and res["tokens_llamacpp"] == res["tokens_pytorch"])     # sin el binario de evaluacion se omite
     res["passed"] = bool(res["convert_rc"] == 0 and res["expert_count"] == K and res["expert_used_count"] == TOPK and res["gate_up_exps_dims"][-1] == K and res["down_exps_dims"][-1] == K
-                         and res["router_type"] == 0 and res["per_expert_scale_dims"] == [K] and res.get("dump_run_rc") == 0 and ok_par and res.get("quantize_rc") == 0
+                         and res["router_type"] == 0 and res["per_expert_scale_dims"] == [K] and res.get("dump_run_rc") == 0 and ok_par and ok_ppl and res.get("quantize_rc") == 0
                          and res.get("router_type_after_quantize") == 0 and res.get("generate_rc") == 0 and res.get("generate_reports_speed"))
     return res
 

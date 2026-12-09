@@ -105,6 +105,10 @@ def main() -> int:
     (a.out / "data_manifest.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8", newline="\n")
     (a.out / "data_verification.json").write_text(json.dumps({"rows_with_32gram_overlap": len(dropped2), "gram": T.GRAM, "train_rows": int(train.shape[0]), "heldout_rows": int(held.shape[0])}, indent=1) + "\n",
                                                   encoding="utf-8", newline="\n")
+    import ppl_eval                                              # textos comunes de evaluacion (bits por byte): WikiText-2 completo + la mezcla multilingue de las held-out
+    (a.out / "eval_wiki.txt").write_bytes(ppl_eval.WIKI.read_bytes())
+    if ppl_eval.ensure_mix_text() != a.out / "mix_text.txt":
+        (a.out / "mix_text.txt").write_bytes(ppl_eval.ensure_mix_text().read_bytes())
     print(json.dumps({"train_rows": man["train_rows"], "heldout_rows": man["heldout_rows"], "tokens": man["train_tokens"], "dropped": len(dropped), "overlap_after": len(dropped2), "bos_at_row_start": rep["bos_at_row_start"]}))
     return 0 if not dropped2 else 1
 

@@ -96,6 +96,16 @@ class TestRunner(unittest.TestCase):
         self.assertNotIn('rm -rf "$WORK/pruned', txt)                           # y no se borra: es el "antes" de la comparativa pre/post entrenamiento
         self.assertIn('--model-dir "$(pruned_dir "$K")"', txt)                  # el healing parte exactamente de ese modelo
 
+    def test_prune_phase_measures_bpb_of_the_teacher_and_the_unhealed_plans(self):
+        txt = RUNNER.read_text(encoding="utf-8")
+        self.assertIn('--bpb-text "wiki=$DATA/eval_wiki.txt:32" "mix=$DATA/mix_text.txt:20"', txt)
+        self.assertIn('--bpb-out "$OUT/bpb_eval.json"', txt)
+        self.assertIn('--tokenizer "$WORK/orig/tokenizer.json"', txt)
+        prof = json.loads((INFRA / "families" / "moe_gemma4.json").read_text(encoding="utf-8"))
+        for f in ("eval_wiki.txt", "mix_text.txt"):
+            self.assertIn(f, prof["data_files"])                                  # el -Stage los exige y los sube
+            self.assertIn(f, txt)                                                 # y el runner comprueba que llegaron
+
     def test_sweep_is_ascending_and_stops_at_the_first_failure(self):
         out = sh('cb() { [ "$1" -ne 2 ]; }; moe_run_sweep "4 1 2 1" cb >/dev/null; echo "$?|$MOE_SWEEP_RESULTS|$MOE_SWEEP_FAILED|$MOE_SWEEP_SKIPPED"')
         self.assertEqual(out, "1|1:0 2:1|2|4")

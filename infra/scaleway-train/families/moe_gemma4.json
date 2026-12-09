@@ -8,7 +8,7 @@
   "model_files": ["moe_stage_report.json"],
   "model_pass": {"file": "moe_stage_report.json", "field": "pass", "equals": true,
                  "hint": "python b3_8_gemma4_26b_moe_prune/stage_moe.py (comprueba repo/licencia/config, hash de los shards, corpus y verify_offline)"},
-  "data_files": ["rows.npy", "heldout_ids.npy", "data_manifest.json", "data_verification.json"],
+  "data_files": ["rows.npy", "heldout_ids.npy", "data_manifest.json", "data_verification.json", "eval_wiki.txt", "mix_text.txt"],
   "data_pass": {"file": "data_verification.json", "field": "rows_with_32gram_overlap", "equals": 0,
                 "hint": "python b3_8_gemma4_26b_moe_prune/build_moe_corpus.py --out b3_8_gemma4_26b_moe_prune/data/moe_calib (0 solapes de 32 gramas con el held-out)"},
   "bundle_dir": "bundle_moe_gemma4",

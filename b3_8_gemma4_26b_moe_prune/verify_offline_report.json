@@ -25,7 +25,7 @@
   "never_selected_experts": 0,
   "passed": true,
   "full_layout_keeps_vision_and_text_config": true,
-  "seconds": 9.2
+  "seconds": 8.7
  },
  "test2_heal_adam8bit_resume": {
   "device": "cuda",
@@ -71,7 +71,7 @@
   "merged_max_abs_logit_diff": 4.5299530029296875e-06,
   "merged_has_no_lora_tensors": true,
   "passed": true,
-  "seconds": 18.1
+  "seconds": 17.8
  },
  "test3_gguf_llama_cpp": {
   "converter": ".tmp/llama_upstream/llama.cpp-ca123ba/convert_hf_to_gguf.py",
@@ -104,15 +104,20 @@
   "parity_top1_agree_pct": 100.0,
   "parity_max_abs_logit_diff": 0.010398626327514648,
   "parity_note": "n_tokens <= sliding_window: la mascara SWA no se ejercita; pesos F16 del GGUF vs fp32 de torch",
+  "ppl_llamacpp": 1346513.0711,
+  "ppl_pytorch": 1346331.6230082258,
+  "ppl_rel_diff": 0.00013475405153402494,
+  "tokens_llamacpp": 22017,
+  "tokens_pytorch": 22017,
   "quantize_rc": 0,
   "router_type_after_quantize": 0,
   "per_expert_scale_type_after_quantize": 0,
   "experts_type_after_quantize": 8,
   "generate_rc": 0,
-  "generate_output_tail": "[ Prompt: 2176.7 t/s | Generation: 165.0 t/s ]\n",
+  "generate_output_tail": "[ Prompt: 2271.5 t/s | Generation: 170.4 t/s ]\n",
   "generate_reports_speed": true,
   "passed": true,
-  "seconds": 40.1
+  "seconds": 50.2
  },
  "runner_sweep_failfast": {
   "bash_n_rc": 0,
@@ -121,7 +126,7 @@
   "infra_rc2": true,
   "data_rc1": true,
   "passed": true,
-  "seconds": 0.2
+  "seconds": 0.1
  },
  "hygiene": {
   "py_compile": {

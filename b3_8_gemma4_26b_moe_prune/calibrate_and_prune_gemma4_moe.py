@@ -18,6 +18,7 @@ no se toca. No se reescala nada: el router renormaliza el top-k entre los elegid
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import math
@@ -302,6 +303,84 @@ def mask_eval(model, plan: dict | None, rows: np.ndarray, cache_dir: Path, micro
     return tot / n
 
 
+# ------------------------------------------------------------------------------------------------------------------------------ PPL / bits por byte con el esquema de llama-perplexity
+BOS_ID = 2
+
+
+@contextlib.contextmanager
+def router_mask(model, plan: dict | None):
+    """Enmascara en el router los expertos que el plan poda (equivalente numerico a podar de verdad); plan=None no cambia nada. Restaura el forward original al salir."""
+    saved = {}
+    if plan is not None:
+        for li, layer in enumerate(model.model.layers):
+            if getattr(layer, "enable_moe_block", False):
+                saved[li] = layer.router.__dict__.get("forward")
+                layer.router.forward = types.MethodType(_masked_router_forward(torch.tensor(plan["layers"][str(li)]["drop"], dtype=torch.long)), layer.router)
+    try:
+        yield
+    finally:
+        for li, f in saved.items():
+            if f is None:
+                model.model.layers[li].router.__dict__.pop("forward", None)
+            else:
+                model.model.layers[li].router.forward = f
+
+
+def tokenize_text(tokenizer_json: Path, text: str) -> list[int]:
+    """Como `common_tokenize(prompt, add_special=true)` de llama.cpp para Gemma: <bos> + tokens del texto (sin <eos>, sin parsear tokens especiales)."""
+    from tokenizers import Tokenizer
+    return [BOS_ID] + Tokenizer.from_file(str(tokenizer_json)).encode(text, add_special_tokens=False).ids
+
+
+@torch.no_grad()
+def text_nll(model, tokens: list[int], ctx: int, chunks: int, device: str) -> tuple[float, int, int]:
+    """NLL total, numero de tokens puntuados y bloques, con el esquema EXACTO de `llama-perplexity` (tools/perplexity, b13098): bloques consecutivos de `ctx` tokens, el primer token de cada bloque
+    se sustituye por <bos>, y solo se puntua la SEGUNDA MITAD (logits en las posiciones ctx/2 .. ctx-2 predicen los tokens ctx/2+1 .. ctx-1)."""
+    first = ctx // 2
+    n_chunk = min(chunks, len(tokens) // ctx)
+    if n_chunk < 1:
+        raise ValueError(f"el texto da {len(tokens)} tokens: no llega a un bloque de {ctx}")
+    softcap = getattr(model.config, "final_logit_softcapping", None)
+    Wf = model.lm_head.weight.float()
+    nll, count = 0.0, 0
+    for c in range(n_chunk):
+        ids = torch.tensor(tokens[c * ctx:(c + 1) * ctx], dtype=torch.long)
+        ids[0] = BOS_ID
+        h = model.model(input_ids=ids[None].to(device)).last_hidden_state[0]
+        lg = h[first:ctx - 1].float() @ Wf.t()
+        if softcap:
+            lg = torch.tanh(lg / softcap) * softcap
+        lp = torch.log_softmax(lg, dim=-1)
+        tgt = ids[first + 1:ctx].to(device)
+        nll += float(-lp.gather(-1, tgt[:, None]).sum())
+        count += int(tgt.numel())
+    return nll, count, n_chunk
+
+
+def text_bpb(model, tokenizer_json: Path, text: str, ctx: int, chunks: int, device: str, plan: dict | None = None) -> dict:
+    """PPL y bits por byte de `model` (con los expertos del `plan` enmascarados, si se pasa) sobre `text`. bpb = log2(PPL) / (bytes del texto / tokens del texto completo con <bos>), la misma
+    conversion que `ppl_eval.py` aplica a los GGUF con `llama-tokenize`; asi las cifras de la H100 y las locales son comparables."""
+    import math
+    toks = tokenize_text(tokenizer_json, text)
+    with router_mask(model, plan):
+        nll, count, n_chunk = text_nll(model, toks, ctx, chunks, device)
+    ppl = math.exp(nll / count)
+    bpt = len(text.encode("utf-8")) / len(toks)
+    return {"ppl": ppl, "bpb": math.log2(ppl) / bpt, "bytes_per_token": bpt, "tokens_total": len(toks), "chunks": n_chunk, "scored_tokens": count, "ctx": ctx}
+
+
+def bpb_report(model, tokenizer_json: Path, texts: dict, plans: dict, ctx: int, device: str) -> dict:
+    """texts: nombre -> (ruta, chunks); plans: nombre -> plan. Devuelve {'teacher': {texto: metricas}, '<plan>': {...}}. Nunca lanza: un fallo queda en la clave `error`."""
+    out: dict = {}
+    try:
+        loaded = {n: (Path(pth).read_text(encoding="utf-8"), ch) for n, (pth, ch) in texts.items()}
+        for label, plan in (("teacher", None), *plans.items()):
+            out[label] = {n: text_bpb(model, tokenizer_json, t, ctx, ch, device, plan) for n, (t, ch) in loaded.items()}
+    except Exception as e:  # noqa: BLE001
+        out["error"] = f"{type(e).__name__}: {str(e)[:300]}"
+    return out
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ CLI
 def _load_rows(path: Path, max_rows: int | None = None) -> np.ndarray:
     rows = np.load(path, mmap_mode="r")
@@ -340,6 +419,10 @@ def main(argv=None) -> int:
     m.add_argument("--micro-rows", type=int, default=2)
     m.add_argument("--device", default="cpu")
     m.add_argument("--out", type=Path, default=None)
+    m.add_argument("--bpb-text", nargs="*", default=[], help="NOMBRE=RUTA:CHUNKS; calcula ademas PPL y bits por byte del profesor y de cada plan sobre esos textos")
+    m.add_argument("--tokenizer", type=Path, default=None, help="tokenizer.json (necesario con --bpb-text)")
+    m.add_argument("--bpb-ctx", type=int, default=512)
+    m.add_argument("--bpb-out", type=Path, default=None)
     a_ = sub.add_parser("all")
     a_.add_argument("--model-dir", type=Path, required=True)
     a_.add_argument("--tokens", type=Path, required=True)
@@ -379,6 +462,17 @@ def main(argv=None) -> int:
         print(json.dumps(res, indent=1))
         if a.out:
             a.out.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8", newline="\n")
+        if a.bpb_text:                                                  # etapa informativa: un fallo NO invalida el mask-eval
+            texts = {}
+            for spec in a.bpb_text:
+                name, rest = spec.split("=", 1)
+                pth, ch = rest.rsplit(":", 1)
+                texts[name] = (pth, int(ch))
+            plans = {f"{json.loads(pl.read_text(encoding='utf-8'))['criterion']}_{json.loads(pl.read_text(encoding='utf-8'))['target_experts']}": json.loads(pl.read_text(encoding="utf-8")) for pl in a.plans}
+            rep_ = bpb_report(model, a.tokenizer, texts, plans, a.bpb_ctx, a.device)
+            if a.bpb_out:
+                a.bpb_out.write_text(json.dumps(rep_, indent=1) + "\n", encoding="utf-8", newline="\n")
+            print(json.dumps({k: (v if k == "error" else {n: round(m_["bpb"], 4) for n, m_ in v.items()}) for k, v in rep_.items()}))
         return 0
     if a.cmd == "plan":
         stats = json.loads(a.stats.read_text(encoding="utf-8"))
