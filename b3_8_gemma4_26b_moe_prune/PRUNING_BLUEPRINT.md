@@ -176,3 +176,17 @@ Hay que compilar un `llama-perplexity` reciente (CPU) y comprobar que carga las 
 | Qwen4-9B-A3B v3 (nuestro) | Q4_K_M | 5.23 | 17.32 ± 0.56 | 0.947 | 16.87 ± 0.76 | 0.946 |
 
 A y B se medirán con exactamente este protocolo (`ppl_eval.py`). Pendiente de medir: Gemma 12B y 26B-A4B oficiales (no caben en los 7 GiB de RAM del Docker). Los ficheros `artifacts/ppl_*.json` llevan las cifras en bruto.
+
+## 8. Cambio de plan (2026-12-09): DOS tandas, la poda va en la Tanda 0 y el trabajo offline va entre las dos
+
+Decisión del usuario: la poda cuesta ~0,5 € de H100, así que se mete en la **Tanda 0** y se bajan los podados SIN entrenar; todo el trabajo sin GPU se hace offline entre la 0 y la 1. Esto sustituye al plan de «una sola instancia» de §4 (que seguía siendo válido como diseño) y mejora un punto: como el healing solo necesita el podado, la caché del profesor y el corpus, **la Tanda 1 no vuelve a descargar el 26B ni repasa el profesor**.
+
+| | Tanda 0 (`moe_gemma4_t0`, PHASE=prune) | Offline (sin GPU) | Tanda 1 (`moe_gemma4_t1`, PHASE=heal) |
+| :-- | :-- | :-- | :-- |
+| Qué hace | descarga 26B + hash, UN pase del profesor (caché top-64 + estadísticas), planes, `mask-eval`, poda de A y B, sonda de velocidad | `-Fetch -All`, verificar, convertir a GGUF, cuantizar (Q4_K_M y Q4_0), medir con `ppl_eval.py` los **podados sin entrenar** contra E4B y Qwen4 | `promote_moe.ps1` (copia dentro del bucket), sonda corta, healing de A y B con la ventana repartida por tok/s medidos, fusión LoRA |
+| Salidas | `K37/pruned`, `K24/pruned` (BF16), `cache/`, `plans/`, `mask_eval.json`, `plan_t1.json` | tabla «antes» | `K37/merged`, `K24/merged` (BF16), `K*/heal` (log, evals, `training_state`) |
+| Coste (estimación, tarifa × tiempo) | 2,2–3,9 € · tope duro 120 min = **6,21 €** | 0 € | ≤ **10,51 €** (tope 210 min); se afina con `plan_t1.json` |
+| Preflight | OK (bundle `bf3a876e5683`) | — | política y disco validados; se ejecuta completo tras la Tanda 0 |
+
+Tras la Tanda 0: `-Fetch -All` → `verify_outputs.ps1` → `-Destroy -KeepBucket` (verificar 0 servidores/volúmenes/IPs por API). Antes de la Tanda 1 se ajustan en su `tfvars` `MICRO_SWEEP`, `STEPS_MAX` y `max_minutes` con las medidas reales.
+Comparativa final: antes (podado sin entrenar) y después (curado) de A y B, contra E4B oficial, E2B oficial y Qwen4-9B v3, con `ppl_eval.py` (PPL en Gemma, bits por byte entre familias).
