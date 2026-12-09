@@ -29,7 +29,7 @@ GGUF_REFS = {                                                    # GGUF estandar
     "Q4_K_M": ("bartowski/google_gemma-4-26B-A4B-it-GGUF", "google_gemma-4-26B-A4B-it-Q4_K_M.gguf"),
     "Q3_K_M": ("bartowski/google_gemma-4-26B-A4B-it-GGUF", "google_gemma-4-26B-A4B-it-Q3_K_M.gguf"),
 }
-CUTS = (128, 64, 48, 40, 32)                                     # 128 = sin podar (control); 64 = 50 %, 48 = 37,5 %, 32 = 25 %
+CUTS = (128, 64, 48, 40, 37, 32, 24)                                     # 128 = sin podar (control); 64 = 50 %, 48 = 37,5 %, 32 = 25 %
 # bytes por elemento de cada tipo GGML (id del tipo -> (nombre, bytes por bloque, elementos por bloque))
 GGML = {0: ("F32", 4, 1), 1: ("F16", 2, 1), 2: ("Q4_0", 18, 32), 3: ("Q4_1", 20, 32), 6: ("Q5_0", 22, 32), 7: ("Q5_1", 24, 32), 8: ("Q8_0", 34, 32), 10: ("Q2_K", 84, 256),
         11: ("Q3_K", 110, 256), 12: ("Q4_K", 144, 256), 13: ("Q5_K", 176, 256), 14: ("Q6_K", 210, 256), 30: ("BF16", 2, 1)}

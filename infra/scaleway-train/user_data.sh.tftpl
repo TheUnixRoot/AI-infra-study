@@ -14,9 +14,19 @@ shutdown -h now
 EOF
 chmod +x /usr/local/bin/b2b-terminate
 
+# Scaleway limita a 1000 PARTES por subida multiparte: con los 8 MiB por defecto de aws-cli un fichero de mas de ~7,8 GiB (un estado de entrenamiento, un modelo BF16) NO puede subirse
+# (perdimos asi los .ptstate del 4B y de Gemma E2B, ver LECCIONES_GPU_DE_PAGO.md). Con 64 MiB caben ficheros de hasta ~62 GiB.
+cat > /opt/train/aws_config <<'EOF'
+[default]
+s3 =
+  multipart_chunksize = 64MB
+  multipart_threshold = 64MB
+  max_concurrent_requests = 10
+EOF
+
 cat > /usr/local/bin/b2b-s3 <<'EOF'
 #!/bin/bash
-exec docker run --rm -e AWS_ACCESS_KEY_ID=${access_key} -e AWS_SECRET_ACCESS_KEY=${secret_key} -e AWS_DEFAULT_REGION=${region} \
+exec docker run --rm -e AWS_ACCESS_KEY_ID=${access_key} -e AWS_SECRET_ACCESS_KEY=${secret_key} -e AWS_DEFAULT_REGION=${region} -e AWS_CONFIG_FILE=/opt/train/aws_config \
   -v /opt/train:/opt/train amazon/aws-cli --endpoint-url https://s3.${region}.scw.cloud s3 "$@"
 EOF
 chmod +x /usr/local/bin/b2b-s3

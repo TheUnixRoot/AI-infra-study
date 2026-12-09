@@ -79,6 +79,12 @@ def test1(work: Path) -> dict:
     stats = CP.calibrate(model, rows, 4, "cpu")
     counts_ok = all(sum(l["count"]) == stats["tokens_processed"] * TOPK for l in stats["layers"].values())
     plan = CP.make_plan(stats, K, "reap", TOPK)
+    try:
+        CP.make_plan(stats, TOPK - 1, "reap")                      # menos expertos que top_k: debe rechazarse aunque no se pase top_k
+        below_min_rejected = False
+    except ValueError:
+        below_min_rejected = True
+    exactly_min_ok = len(CP.make_plan(stats, TOPK, "reap")["layers"]["0"]["keep"]) == TOPK
     (work / "pruning_plan.json").write_text(json.dumps(plan), encoding="utf-8")
     out = work / "pruned8_text"
     rep = CP.prune_checkpoint(full, plan, out, text_only=True)
@@ -111,9 +117,9 @@ def test1(work: Path) -> dict:
     diff = float((a - b).abs().max())
     res = {"counts_equal_tokens_x_topk": counts_ok, "params_removed": rep["params_removed"], "params_removed_expected": (E - K) * per_index, "no_nan_inf": finite_all(out),
            "shapes_ok": shapes_ok, "config_num_experts": cfg["num_experts"], "config_top_k_experts": cfg["top_k_experts"], "config_architectures": cfg["architectures"],
-           "vision_dropped_params": rep["non_text_params_dropped"], "max_abs_logit_diff_pruned_vs_masked_original": diff, "never_selected_experts": sum(len(v["never_selected"]) for v in plan["layers"].values())}
+           "vision_dropped_params": rep["non_text_params_dropped"], "max_abs_logit_diff_pruned_vs_masked_original": diff, "below_min_experts_rejected": below_min_rejected, "exactly_min_experts_ok": exactly_min_ok, "never_selected_experts": sum(len(v["never_selected"]) for v in plan["layers"].values())}
     res["passed"] = bool(counts_ok and shapes_ok and res["no_nan_inf"] and res["params_removed"] == res["params_removed_expected"] and cfg["num_experts"] == K and cfg["top_k_experts"] == TOPK
-                         and cfg["architectures"] == ["Gemma4ForCausalLM"] and rep["non_text_params_dropped"] > 0 and diff < 1e-4)
+                         and cfg["architectures"] == ["Gemma4ForCausalLM"] and below_min_rejected and exactly_min_ok and rep["non_text_params_dropped"] > 0 and diff < 1e-4)
     full_out = work / "pruned8_full"                           # layout completo (con vision): se conserva el layout y se recorta igual
     CP.prune_checkpoint(full, plan, full_out, text_only=False)
     cfg2 = json.loads((full_out / "config.json").read_text(encoding="utf-8"))

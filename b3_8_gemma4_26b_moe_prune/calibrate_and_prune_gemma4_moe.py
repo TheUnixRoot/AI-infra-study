@@ -103,7 +103,7 @@ class ExpertRecorder:
             cnt = st["count"].clamp(min=1)
             layers[str(i)] = {"count": [int(x) for x in st["count"].tolist()], "mass": st["mass"].tolist(), "reap": (st["act"] / cnt).tolist(),
                               "prob": st["prob"].tolist(), "tokens": int(st["tokens"])}
-        return {"num_experts": self.E, "layers": layers}
+        return {"num_experts": self.E, "top_k": int(self.layers[0][1].router.config.top_k_experts), "layers": layers}
 
 
 @torch.no_grad()
@@ -146,6 +146,7 @@ def select_experts(layer: dict, criterion: str, k: int) -> tuple[list[int], list
 
 def make_plan(stats: dict, k: int, criterion: str = "reap", top_k: int | None = None) -> dict:
     E = stats["num_experts"]
+    top_k = top_k if top_k is not None else stats.get("top_k")          # el minimo de expertos es top_k_experts (8 en el 26B)
     if top_k is not None and top_k > k:
         raise ValueError(f"top_k_experts={top_k} > target-experts={k}")
     layers = {}

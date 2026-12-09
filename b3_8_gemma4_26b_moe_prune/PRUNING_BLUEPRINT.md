@@ -25,13 +25,30 @@ por tensor), escalando por K/128 los tensores que llevan dimensión de expertos.
 | Expertos | % | Texto (B) | BF16 (GiB) | Q4_K_M (GiB) | Q3_K_M (GiB) | Activos/token | Veredicto |
 | --: | --: | --: | --: | --: | --: | --: | :-- |
 | 128 (control) | 100 | 25,23 | 47,00 | 15,85 | 12,11 | 3,82 B | referencia sin podar |
-| **64** | 50 | 13,81 | **25,73** | **8,78** | 6,84 | 3,82 B | **preferente (calidad)**: el mayor recorte razonable con pérdida acotada |
-| **48** | 37,5 | 10,96 | 20,41 | 7,02 | 5,53 | 3,82 B | punto dulce tamaño/calidad; exige healing sí o sí |
-| 40 | 31,25 | 9,53 | 17,75 | 6,14 | 4,87 | 3,82 B | corte intermedio del DESIGN anterior |
-| 32 | 25 | 8,10 | 15,10 | 5,25 | 4,21 | 3,82 B | cota inferior de referencia, riesgo alto |
+| 64 | 50 | 13,81 | 25,73 | 8,78 | 6,84 | 3,82 B | referencia de calidad (no elegido) |
+| 48 | 37,5 | 10,96 | 20,41 | 7,02 | 5,53 | 3,82 B | mismo nº de expertos por capa que el Qwen4-9B (48), pero +22 % de parámetros |
+| 40 | 31,25 | 9,53 | 17,75 | 6,14 | 4,87 | 3,82 B | +6 % de parámetros sobre el Qwen4-9B |
+| **37** | 28,9 | **9,00** | **16,76** | **5,80** | 4,62 | 3,82 B | **VARIANTE A**: mismos 9,0 B totales y mismos 16,76 GiB BF16 que el Qwen4-9B |
+| 32 | 25 | 8,10 | 15,10 | 5,25 | 4,21 | 3,82 B | cota inferior de referencia |
+| **24** | **18,75** | **6,68** | **12,44** | **4,37** | 3,55 | 3,82 B | **VARIANTE B**: el mismo porcentaje de expertos que conservó el Qwen4 (48 de 256 = 18,75 %) |
 
 Los activos por token **no cambian** (top-8 sigue siendo 8 expertos): la poda reduce tamaño y memoria, no el cómputo por token. Ningún corte cabe en los 2 GiB de la GTX 1050 (el menor, 32, pesa 5,25 GiB en
 `Q4_K_M`); la ruta local sería expertos en CPU. La **calidad** del modelo podado es **desconocida** hasta medirla (§4): en el Qwen4 (256→48) hizo falta healing.
+
+### Las dos variantes decididas (2026-12-09)
+
+| | Qwen4-9B-A3B (real, en HF) | **A · 37 expertos** | **B · 24 expertos** |
+| :-- | --: | --: | --: |
+| Criterio de elección | 256 → 48 por capa | iguala los parámetros totales | iguala el % de expertos conservado |
+| Expertos conservados | 48 de 256 (18,75 %) | 37 de 128 (28,9 %) | 24 de 128 (18,75 %) |
+| Parámetros totales | 9,0 B | 9,00 B | 6,68 B |
+| Activos por token | ≈ 3,97 B | 3,82 B | 3,82 B |
+| BF16 | 16,76 GiB | 16,76 GiB | 12,44 GiB |
+| Q4_K_M | 5,23 GiB | 5,80 GiB (+11 %) | 4,37 GiB (−16 %) |
+
+El mínimo es 8 expertos (`top_k_experts = 8`: con menos el router no podría elegir 8 distintos; el código lo rechaza). Ambas variantes salen de **una sola** calibración (mismas estadísticas, un plan por K) y de una sola caché del profesor.
+B es una poda muy agresiva (se quita el 81 % de los expertos): el healing puede no bastar; es un experimento, no una promesa. En el Qwen4 funcionó de 256 a 48, pero no hay dato que lo transfiera a Gemma.
+Gemma E2B no tiene versión intermedia (preentrenada) publicada: regenerarla son horas de cómputo y se decidió no hacerla.
 
 ## 3. Compuerta de compatibilidad (solo lectura de código + pruebas con dummy): **VERDE**
 
@@ -90,8 +107,8 @@ bucle por experto de `transformers` (la `Gemma4TextExperts` de producción usa i
 
 | Tanda | Contenido | Tiempo (estimación) | Coste | Tope duro |
 | :-- | :-- | --: | --: | --: |
-| **0 · sonda** | descarga + calibración 1 M tokens + caché de 64 filas + `mask-eval` de 6 planes + poda K=64 + sonda de `micro_rows` + export de prueba | 45–75 min | **2,2–3,6 €** | 90 min = **4,30 €** |
-| 1 · healing completo (solo si la 0 sale favorable) | caché del heal-set (8 M tokens) + poda + healing + export + `Q4_K_M` | 1,5–3 h | 4,3–8,6 € | 3 h = **8,60 €** |
+| **0 · sonda** | descarga + calibración 1 M tokens + caché de 64 filas + `mask-eval` de planes (64, 48, 40, 37, 24 × `reap`/`count`) + poda de **ambas** variantes (A=37, B=24) + sonda de `micro_rows` + export de prueba | 50–80 min | **2,4–3,8 €** | 90 min = **4,30 €** |
+| 1 · healing completo de A y B (solo si la 0 sale favorable) | caché del heal-set (8 M tokens, una vez) + 2 × (healing + fusión + `Q4_K_M`) | 2,2–3,6 h | 6,3–10,3 € | 4 h = **11,47 €** |
 
 Si los tok/s medidos en la sonda quedan por debajo del suelo, el plan B ya está en el código: `--no-expert-lora` (solo atención + MLP denso + router + normas) y/o menos tokens de healing.
 
@@ -104,6 +121,7 @@ con comprobación del tipo de optimizador (**reanudar = continuo, diferencia 0,0
 
 ### Lo que falta para poder lanzar la Tanda 0 (0 €, sin pedir GPU)
 
+0. **Hecho:** la subida desde la instancia usa trozos de 64 MiB (`user_data.sh.tftpl`, test `tests/test_user_data_multipart.py`): ficheros de hasta ~62 GiB (el modelo podado BF16 de A pesa 16,76 GiB y el de B 12,44 GiB; ambos superan los 7,8 GiB que perdimos).
 1. Perfil de familia `moe_gemma4` (`infra/scaleway-train/families/`), `bundle` y `tfvars` de la tanda, y `preflight_paid_moe26.py` (el preflight gratuito exigido por la convención 9). **No existe todavía**: por eso no hay comando de `-Up` válido.
 2. Construir el corpus de calibración/healing (filtrado de licencia del código y held-out fijo) y subirlo al bucket de entrada.
 3. Decidir cómo sale el resultado de la H100: **(a)** bajar el `Q4_K_M` (≈ 8,8 GiB) al portátil y subirlo a HF desde aquí (sin secretos en la instancia), o **(b)** inyectar en la instancia un token de HF de escritura de ámbito mínimo (solo el repo nuevo) como variable sensible y revocarlo después. **Recomendado (a)**.

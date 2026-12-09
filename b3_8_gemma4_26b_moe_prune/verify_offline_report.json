@@ -20,10 +20,12 @@
   ],
   "vision_dropped_params": 2560,
   "max_abs_logit_diff_pruned_vs_masked_original": 5.7220458984375e-06,
+  "below_min_experts_rejected": true,
+  "exactly_min_experts_ok": true,
   "never_selected_experts": 0,
   "passed": true,
   "full_layout_keeps_vision_and_text_config": true,
-  "seconds": 8.6
+  "seconds": 43.0
  },
  "test2_heal_adam8bit_resume": {
   "device": "cuda",
@@ -59,7 +61,7 @@
   "merged_max_abs_logit_diff": 4.5299530029296875e-06,
   "merged_has_no_lora_tensors": true,
   "passed": true,
-  "seconds": 13.8
+  "seconds": 27.6
  },
  "test3_gguf_llama_cpp": {
   "converter": ".tmp/llama_upstream/llama.cpp-ca123ba/convert_hf_to_gguf.py",
@@ -97,10 +99,10 @@
   "per_expert_scale_type_after_quantize": 0,
   "experts_type_after_quantize": 8,
   "generate_rc": 0,
-  "generate_output_tail": "[ Prompt: 2267.6 t/s | Generation: 161.2 t/s ]\n",
+  "generate_output_tail": "[ Prompt: 1885.3 t/s | Generation: 154.6 t/s ]\n",
   "generate_reports_speed": true,
   "passed": true,
-  "seconds": 38.8
+  "seconds": 46.5
  },
  "runner_sweep_failfast": {
   "bash_n_rc": 0,
