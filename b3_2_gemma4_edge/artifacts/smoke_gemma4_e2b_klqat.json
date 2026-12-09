@@ -1,0 +1,28 @@
+{
+ "gguf": "gemma-4-E2B-it-KLQAT-PQ2_0.gguf",
+ "file_mib": 2681.5,
+ "prism_rev": "43f31f4",
+ "ngl": 99,
+ "bench": {
+  "pp512_tok_s": 447.72,
+  "pp512_std": 0.35,
+  "tg128_tok_s": 31.32,
+  "tg128_std": 0.04,
+  "peak_rss_mib": 2615.1,
+  "peak_vram_mib": 1499.0,
+  "delta_vram_mib": 1499.0
+ },
+ "prompts": {
+  "code_py_quicksort": "[Start thinking]\n\nThinking Process:\n1.  **Goal:** Write a Python function `binary_search(arr, target)` that takes an array `arr` and a target `target` and returns the index or -1.\n2.  **Functionality:** The function should perform binary search on the array.\n3.  **Logic:** The binary search is a recursive approach.\n4.  **Implementation:**\n    *   Initialize a variable `index` to 0.\n    *   While `index < len(arr)`:\n        *   If `arr[index] == target`, increment",
+  "code_py_lru": "[Start thinking]\n\nHere's a thinking process to create a Python class `OrderedDict` that implements `get(k)` and `put(k, v)` for a capacity-bounded LRU cache.\n\nThe core requirement is to use `collections.OrderedDict`.\nThe class needs to handle a capacity-bounded structure, which implies a limit on the number of entries.\nThe `get(k)` and `put(k, v)` methods should be efficient and handle the capacity constraints.\n\nThe implementation should be a class that stores the data in a dictionary, and the capacity is a fixed number.\n\n**1",
+  "code_sql_top3": "[Start thinking]\n\nThinking Process:\n1.  **Goal:** Write an ANSI SQL query to find the top 3 departments by average employee salary.\n2.  **Tables to use:** `employees` (id, dept_id, salary) and `departments` (id, name).\n3.  **Calculation:** Calculate the average salary for each department.\n4.  **Filter:** Use a window function or windowing to rank the employees by their salary in descending order.\n5.  **Select the top 3 results.**\n\n**Plan:**\n1.  **Select the top 3 results:**",
+  "code_cpp_raii": "[Start thinking]\n\nHere's a thinking process to create a C++ RAII wrapper for `FILE*` with non-copyable semantics.\n\n1.  **Goal:** Create a C++ RAII wrapper for a `FILE*` (or a `std::unique_ptr<FILE*>` or similar) that manages a `FILE*` and ensures the pointer is not copied.\n2.  **Constraint:** The wrapper must be non-copyable. This means the pointer must be owned by the `std::unique_ptr` or a `std::shared_ptr` (if we use `std::",
+  "json_gpu_spec": "[Start thinking]\n\nThinking Process:\n1.  **Analyze the request:** The user wants a valid JSON object with specific keys: `gpu`, `vram_gb`, `quant`, describing the NVIDIA GTX 1050 2GB running PQ2_0.\n2.  **Identify the required keys:** `gpu`, `vram_gb`, `quant`.\n3.  **Determine the specific details for the NVIDIA GTX 1050 2GB running PQ2_0.**\n4.  **Format the JSON output.**\n5.  **Ensure the JSON is valid.**\n\n**",
+  "json_api_err": "[Start thinking]\n\nThinking Process:\n1.  **Analyze the request:** The user wants a JSON object representing an HTTP 429 error.\n2.  **Required fields:** `error`, `retry_after_sec`, `details`.\n3.  **Format:** Must be valid JSON.\n4.  **Context:** The request is for a 429 error.\n5.  **Goal:** Return only the valid JSON.\n\n**Plan:**\n1.  Define the structure of the JSON object.\n2.  The object must contain the following keys: `error`, `retry_",
+  "logic_trains": "[Start thinking]\n\nHere's a breakdown of the problem:\n\n1.  **Segment 1:** The train travels 120 km in 1.5 hours.\n    *   Speed = $120 \\text{ km/h} / 1.5 \\text{ h}$\n    *   Speed = $80 \\text{ km/h}$\n\n2.  **Segment 2:** The train stops for 30 minutes.\n    *   Time = $30 \\text{ minutes} = 30 / 60 \\text{ hours} = 0.",
+  "logic_syllogism": "[Start thinking]\n\nHere's a breakdown of the request:\n1.  **Context:** All tensors in `weight_names` are `PQ2_0`.\n2.  **Target:** `blk.0.ssm_out.weight` is in `weight_names`.\n3.  **Question:** Can `blk.0.ssm_out.weight` be F32?\n4.  **Answer:** Yes or No.\n5.  **Explanation:** One sentence.\n\n**Analysis:**\n1.  **Condition:** All tensors in `weight_names` are `PQ",
+  "tech_hadamard": "[Start thinking]\n\nHere's a thinking process to analyze the request:\n\n1.  **Analyze the request:** The user wants to explain why the Sylvester-Walsh-Hadamard rotation reduces quantization error in neural weights.\n2.  **Identify the core concept:** The Sylvester-Walsh-Hadamard (SWH) rotation is a specific type of transformation used to transform neural weights.\n3.  **Identify the mechanism:** The transformation is a \"Walsh-Hadamard\" transform, which is a basis-based representation of a vector, and it is used to represent the weights in a way that",
+  "tech_kv_cache": "[Start thinking]\n\nHere's a breakdown of the calculation for the KV cache size in MiB for a Transformer model.\n\n**1.  Calculate the size of the KV cache for a single attention head.**\n    *   The KV cache size for a single attention head is:\n        $2 \\times \\text{head\\_dim} \\times \\text{sequence\\_length} \\times \\text{num\\_heads} \\times \\text{head_dim} \\times \\text{head_dim} \\times \\text{head_dim} \\times \\text{head\\_dim} \\times \\text"
+ },
+ "empty_outputs": "0/10"
+}

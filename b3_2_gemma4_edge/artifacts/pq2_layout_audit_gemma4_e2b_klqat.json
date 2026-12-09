@@ -1,0 +1,27 @@
+{
+  "gguf_file": "gemma-4-E2B-it-KLQAT-PQ2_0.gguf",
+  "file_mib": 2681.54,
+  "n_tensors": 541,
+  "allow_ternarize_embd": false,
+  "leaked_non_decoder_pq2": 0,
+  "non_pq2_decoder": 0,
+  "mismatched_protected": 0,
+  "bucket_types": {
+    "DECODER_LINEAR": {
+      "PQ2_0": 205
+    },
+    "TOKEN_EMBD": {
+      "Q6_K": 1
+    },
+    "PER_LAYER_TOKEN_EMBD": {
+      "Q6_K": 1
+    },
+    "PLE_PROJECTIONS": {
+      "Q6_K": 70
+    },
+    "CONTINUOUS_OR_OTHER": {
+      "F32": 263,
+      "F16": 1
+    }
+  }
+}

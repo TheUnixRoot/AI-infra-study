@@ -1,0 +1,19 @@
+{
+ "leak_self_check": {
+  "tensors": 205,
+  "groups": 14340096,
+  "groups_with_leak": 0,
+  "max_abs_roundtrip_diff": 0.0,
+  "bad_tensors": [],
+  "zero_leak": true
+ },
+ "hadamard": {
+  "mode": "hadamard",
+  "block_size": 512,
+  "version": 1,
+  "sign_mode": "explicit",
+  "rotated_tensors": null
+ },
+ "out": "Gemma-4-E2B-KLQAT-F16-rot.gguf",
+ "next": "python b3_2_gemma4_edge/pq2_guard.py quantize -i <out> -o <PQ2_0.gguf>  (205 PQ2_0 + protegidos en Q6_K, auditado)"
+}

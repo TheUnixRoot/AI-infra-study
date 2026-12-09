@@ -1,0 +1,14 @@
+{
+ "rule": "plateau",
+ "reason": "< 1% KL improvement in 75 steps (best 0.9536)",
+ "export": "best",
+ "step": 300,
+ "exit_code": 0,
+ "seconds": 6783.9,
+ "best": [
+  0.9536387911066413,
+  275
+ ],
+ "init_kl": 1.611745348200202,
+ "done": true
+}

@@ -1,0 +1,37 @@
+[
+ {
+  "check": "env",
+  "torch": "2.14.1+cu126",
+  "USE_HUB_KERNELS": "NO",
+  "status": "pass"
+ },
+ {
+  "check": "ckpt_equivalence",
+  "status": "pass",
+  "hidden_maxdiff": 0.0,
+  "grad_rel_maxdiff": 0.0,
+  "no_grad": []
+ },
+ {
+  "check": "fwd_bwd",
+  "status": "pass",
+  "loss": 1.7086317539215088,
+  "kl": 0.20270510017871857,
+  "ce": 6.796229362487793,
+  "nonfinite_groups": [],
+  "zero_grad_groups": [],
+  "tensors_without_grad": []
+ },
+ {
+  "check": "learning_signal",
+  "status": "pass",
+  "first": 1.7086317539215088,
+  "last": 0.9467918872833252
+ },
+ {
+  "check": "ste_exact",
+  "status": "pass",
+  "tensors": 37,
+  "bad": []
+ }
+]

@@ -1,0 +1,47 @@
+CMD: /work/b3_1_hadamard_bonsai/.build/bin-prism/llama-cli -m /work/b3_2_gemma4_edge/models/gemma-4-E2B-it-KLQAT-PQ2_0.gguf -lm none -ngl 99 -fa on -c 1024 -t 6 -st -p Compute the KV cache size in MiB for 6 attention layers, 2 KV heads, head_dim 256, 4096 tokens in FP16. -n 128 --temp 0 --seed 42
+RC: 0
+
+--- STDOUT ---
+
+
+Loading model... |-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/ 
+
+▄▄ ▄▄
+██ ██
+██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄
+██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██
+██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀
+                                    ██    ██
+                                    ▀▀    ▀▀
+
+build      : b1-43f31f4
+model      : /work/b3_2_gemma4_edge/models/gemma-4-E2B-it-KLQAT-PQ2_0.gguf
+ftype      : PQ2_0 - 2.13 bpw (group 128)
+modalities : text
+
+available commands:
+  /exit or Ctrl+C     stop or exit
+  /regen              regenerate the last response
+  /clear              clear the chat history
+  /read <file>        add a text file
+  /glob <pattern>     add text files using globbing pattern
+
+
+
+> Compute the KV cache size in MiB for 6 attention layers, 2 KV heads, head_dim 256, 4096 tokens in FP16.
+
+[Start thinking]
+
+Here's a breakdown of the calculation for the KV cache size in MiB for a Transformer model.
+
+**1.  Calculate the size of the KV cache for a single attention head.**
+    *   The KV cache size for a single attention head is:
+        $2 \times \text{head\_dim} \times \text{sequence\_length} \times \text{num\_heads} \times \text{head_dim} \times \text{head_dim} \times \text{head_dim} \times \text{head\_dim} \times \text
+
+[ Prompt: 162.3 t/s | Generation: 31.0 t/s ]
+
+
+Exiting...
+
+--- STDERR ---
+

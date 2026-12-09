@@ -1,0 +1,21 @@
+{
+  "base": "gemma-4-E2B-it-qat.F16.gguf",
+  "chunks": 32,
+  "ctx": 512,
+  "ppl_base_f16": 38.2769,
+  "candidates": {
+    "klqat": {
+      "file": "gemma-4-E2B-it-KLQAT-PQ2_0.gguf",
+      "file_mib": 2681.5,
+      "ngl": 99,
+      "ppl": 46.206628,
+      "ppl_base_in_run": 37.475042,
+      "kld_mean": 0.806612,
+      "kld_median": 0.473728,
+      "kld_p99": 4.993406,
+      "same_top_pct": 61.275,
+      "delta_vram_mib_sampled": 1499,
+      "seconds": 116.4
+    }
+  }
+}

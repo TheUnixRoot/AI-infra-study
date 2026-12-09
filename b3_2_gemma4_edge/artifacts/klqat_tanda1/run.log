@@ -1,0 +1,95 @@
+Unable to find image 'amazon/aws-cli:latest' locally
+latest: Pulling from amazon/aws-cli
+9550ac1be29d: Pulling fs layer
+7ed678dbf22d: Pulling fs layer
+57f8bed354f2: Pulling fs layer
+a4e304a11601: Pulling fs layer
+069e6e334d00: Pulling fs layer
+9550ac1be29d: Download complete
+7ed678dbf22d: Download complete
+069e6e334d00: Download complete
+57f8bed354f2: Download complete
+a4e304a11601: Download complete
+57f8bed354f2: Pull complete
+7ed678dbf22d: Pull complete
+069e6e334d00: Pull complete
+a4e304a11601: Pull complete
+9550ac1be29d: Pull complete
+Digest: sha256:3919b7efc68a94246b3b602a2dfb80ebfe4335374bce8132ba2f5fea6892e184
+Status: Downloaded newer image for amazon/aws-cli:latest
+Completed 54 Bytes/17.4 GiB (3.3 KiB/s) with 12 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/data/data_verification.json to ../opt/train/in/data/data_verification.json
+Completed 54 Bytes/17.4 GiB (3.3 KiB/s) with 11 file(s) remainingCompleted 629 Bytes/17.4 GiB (31.4 KiB/s) with 11 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/data/heldout_meta.json to ../opt/train/in/data/heldout_meta.json
+Completed 629 Bytes/17.4 GiB (31.4 KiB/s) with 10 file(s) remainingCompleted 1.6 KiB/17.4 GiB (55.6 KiB/s) with 10 file(s) remaining  download: s3://aiinfra-klqatgemma4-6b08ca3e/input/model/gemma4_e2b_klqat_stage/stage_report.json to ../opt/train/in/model/gemma4_e2b_klqat_stage/stage_report.json
+Completed 1.6 KiB/17.4 GiB (55.6 KiB/s) with 9 file(s) remainingCompleted 130.0 KiB/17.4 GiB (3.6 MiB/s) with 9 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/data/ood_ids.npy to ../opt/train/in/data/ood_ids.npy
+Completed 130.0 KiB/17.4 GiB (3.6 MiB/s) with 8 file(s) remainingCompleted 133.7 KiB/17.4 GiB (2.8 MiB/s) with 8 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/data/data_manifest.json to ../opt/train/in/data/data_manifest.json
+Completed 133.7 KiB/17.4 GiB (2.8 MiB/s) with 7 file(s) remainingCompleted 134.6 KiB/17.4 GiB (1.5 MiB/s) with 7 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/data/ood_meta.json to ../opt/train/in/data/ood_meta.json
+Completed 134.6 KiB/17.4 GiB (1.5 MiB/s) with 6 file(s) remainingCompleted 647.0 KiB/17.4 GiB (3.8 MiB/s) with 6 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/data/heldout_ids.npy to ../opt/train/in/data/heldout_ids.npy
+Completed 647.0 KiB/17.4 GiB (3.8 MiB/s) with 5 file(s) remainingCompleted 780.7 KiB/17.4 GiB (3.9 MiB/s) with 5 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/bundle.zip to ../opt/train/in/bundle.zip
+Completed 780.7 KiB/17.4 GiB (3.9 MiB/s) with 4 file(s) remainingCompleted 894.1 KiB/17.4 GiB (3.2 MiB/s) with 4 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/data/train_meta.json to ../opt/train/in/data/train_meta.json
+Completed 894.1 KiB/17.4 GiB (3.2 MiB/s) with 3 file(s) remainingCompleted 88.9 MiB/17.4 GiB (76.4 MiB/s) with 3 file(s) remainingCompleted 296.9 MiB/17.4 GiB (244.8 MiB/s) with 3 file(s) remainingCompleted 312.9 MiB/17.4 GiB (133.9 MiB/s) with 3 file(s) remainingCompleted 328.9 MiB/17.4 GiB (131.3 MiB/s) with 3 file(s) remainingCompleted 435.6 MiB/17.4 GiB (173.8 MiB/s) with 3 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/data/train_ids.npy to ../opt/train/in/data/train_ids.npy
+Completed 435.6 MiB/17.4 GiB (173.8 MiB/s) with 2 file(s) remainingCompleted 611.6 MiB/17.4 GiB (183.3 MiB/s) with 2 file(s) remainingCompleted 819.6 MiB/17.4 GiB (231.8 MiB/s) with 2 file(s) remainingCompleted 1.1 GiB/17.4 GiB (265.4 MiB/s) with 2 file(s) remaining  Completed 1.4 GiB/17.4 GiB (308.6 MiB/s) with 2 file(s) remaining  Completed 1.6 GiB/17.4 GiB (312.1 MiB/s) with 2 file(s) remaining  Completed 1.9 GiB/17.4 GiB (352.1 MiB/s) with 2 file(s) remaining  Completed 2.3 GiB/17.4 GiB (372.7 MiB/s) with 2 file(s) remaining  Completed 2.7 GiB/17.4 GiB (399.4 MiB/s) with 2 file(s) remaining  Completed 2.9 GiB/17.4 GiB (407.0 MiB/s) with 2 file(s) remaining  Completed 3.2 GiB/17.4 GiB (424.3 MiB/s) with 2 file(s) remaining  Completed 3.5 GiB/17.4 GiB (426.4 MiB/s) with 2 file(s) remaining  Completed 3.7 GiB/17.4 GiB (429.5 MiB/s) with 2 file(s) remaining  Completed 4.1 GiB/17.4 GiB (442.9 MiB/s) with 2 file(s) remaining  Completed 4.3 GiB/17.4 GiB (449.8 MiB/s) with 2 file(s) remaining  Completed 4.7 GiB/17.4 GiB (457.1 MiB/s) with 2 file(s) remaining  Completed 4.9 GiB/17.4 GiB (466.5 MiB/s) with 2 file(s) remaining  Completed 5.3 GiB/17.4 GiB (476.8 MiB/s) with 2 file(s) remaining  Completed 5.6 GiB/17.4 GiB (483.3 MiB/s) with 2 file(s) remaining  Completed 6.0 GiB/17.4 GiB (491.5 MiB/s) with 2 file(s) remaining  Completed 6.3 GiB/17.4 GiB (497.6 MiB/s) with 2 file(s) remaining  Completed 6.6 GiB/17.4 GiB (499.4 MiB/s) with 2 file(s) remaining  Completed 6.8 GiB/17.4 GiB (503.3 MiB/s) with 2 file(s) remaining  Completed 7.2 GiB/17.4 GiB (506.6 MiB/s) with 2 file(s) remaining  Completed 7.5 GiB/17.4 GiB (515.4 MiB/s) with 2 file(s) remaining  Completed 8.0 GiB/17.4 GiB (521.8 MiB/s) with 2 file(s) remaining  Completed 8.3 GiB/17.4 GiB (529.7 MiB/s) with 2 file(s) remaining  Completed 8.6 GiB/17.4 GiB (523.3 MiB/s) with 2 file(s) remaining  Completed 8.7 GiB/17.4 GiB (521.2 MiB/s) with 2 file(s) remaining  Completed 9.1 GiB/17.4 GiB (522.4 MiB/s) with 2 file(s) remaining  Completed 9.3 GiB/17.4 GiB (517.5 MiB/s) with 2 file(s) remaining  Completed 9.5 GiB/17.4 GiB (517.6 MiB/s) with 2 file(s) remaining  Completed 9.8 GiB/17.4 GiB (520.9 MiB/s) with 2 file(s) remaining  Completed 10.2 GiB/17.4 GiB (528.5 MiB/s) with 2 file(s) remaining Completed 10.5 GiB/17.4 GiB (528.3 MiB/s) with 2 file(s) remaining Completed 11.0 GiB/17.4 GiB (538.9 MiB/s) with 2 file(s) remaining Completed 11.3 GiB/17.4 GiB (542.6 MiB/s) with 2 file(s) remaining Completed 11.7 GiB/17.4 GiB (547.5 MiB/s) with 2 file(s) remaining Completed 12.0 GiB/17.4 GiB (545.1 MiB/s) with 2 file(s) remaining Completed 12.4 GiB/17.4 GiB (555.6 MiB/s) with 2 file(s) remaining Completed 12.7 GiB/17.4 GiB (544.1 MiB/s) with 2 file(s) remaining Completed 12.8 GiB/17.4 GiB (548.5 MiB/s) with 2 file(s) remaining Completed 13.1 GiB/17.4 GiB (539.1 MiB/s) with 2 file(s) remaining Completed 13.4 GiB/17.4 GiB (551.5 MiB/s) with 2 file(s) remaining Completed 13.8 GiB/17.4 GiB (546.4 MiB/s) with 2 file(s) remaining Completed 14.3 GiB/17.4 GiB (564.1 MiB/s) with 2 file(s) remaining Completed 14.6 GiB/17.4 GiB (556.1 MiB/s) with 2 file(s) remaining Completed 15.0 GiB/17.4 GiB (569.4 MiB/s) with 2 file(s) remaining Completed 15.2 GiB/17.4 GiB (567.4 MiB/s) with 2 file(s) remaining download: s3://aiinfra-klqatgemma4-6b08ca3e/input/model/gemma4_e2b_klqat_stage/S_rot.gguf to ../opt/train/in/model/gemma4_e2b_klqat_stage/S_rot.gguf
+Completed 15.2 GiB/17.4 GiB (567.4 MiB/s) with 1 file(s) remainingCompleted 15.8 GiB/17.4 GiB (581.6 MiB/s) with 1 file(s) remainingCompleted 16.4 GiB/17.4 GiB (582.3 MiB/s) with 1 file(s) remainingCompleted 17.1 GiB/17.4 GiB (586.6 MiB/s) with 1 file(s) remainingCompleted 17.4 GiB/17.4 GiB (589.4 MiB/s) with 1 file(s) remainingdownload: s3://aiinfra-klqatgemma4-6b08ca3e/input/model/gemma4_e2b_klqat_stage/T.gguf to ../opt/train/in/model/gemma4_e2b_klqat_stage/T.gguf
+docker.io/pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56: Pulling from pytorch/pytorch
+cfdd295b7ca4: Pulling fs layer
+6a48c043a157: Pulling fs layer
+90bf0426ce5b: Pulling fs layer
+0e78a9c8f896: Pulling fs layer
+9dfa22e3376b: Pulling fs layer
+3e98dc7bc48e: Pulling fs layer
+cfdd295b7ca4: Download complete
+90bf0426ce5b: Download complete
+0e78a9c8f896: Download complete
+3e98dc7bc48e: Download complete
+9dfa22e3376b: Download complete
+0e78a9c8f896: Pull complete
+3e98dc7bc48e: Pull complete
+6a48c043a157: Download complete
+6a48c043a157: Pull complete
+90bf0426ce5b: Pull complete
+cfdd295b7ca4: Pull complete
+9dfa22e3376b: Pull complete
+Digest: sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+Status: Downloaded newer image for pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+docker.io/pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+[run] inicio gemma4 PHASE=train | uptime=125s | MAX_MINUTES=180 | 2026-12-08T20:27:00Z
+name, memory.total [MiB], driver_version
+NVIDIA H100 PCIe, 81559 MiB, 580.178.04
+Python 3.12.3
+stage_report OK: 205 lineales | base Hadamard 512 [1536, 2048, 4096, 6144, 12288]
+bundle OK: 26 ficheros
+torch 2.14.1+cu126 cuda 12.6 NVIDIA H100 PCIe
+gguf==0.19.0
+numpy==2.5.3
+safetensors==0.8.0
+torch==2.14.1+cu126
+torchaudio==2.11.0+cu126
+torchelastic==0.2.2
+torchvision==0.29.1+cu126
+triton==3.8.0
+gguf ok | safetensors ok
+[run] entorno listo | uptime=127s
+[run] ventana de entrenamiento: 170 min
+/opt/train/bundle/gemma4_ref.py:121: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  return torch.from_numpy(np.ascontiguousarray(a)).to(self.device, torch.float32)
+20:27:09 gate0: {'env': 'pass', 'ckpt_equivalence': 'pass', 'fwd_bwd': 'pass', 'learning_signal': 'pass', 'ste_exact': 'pass'}
+20:27:09 cargando profesor + estudiante (tf32=True, autocast=none)
+20:27:39 gate del minuto 2: {'check': 'minute2', 'floor_tok_s': 1500.0, 'status': 'pass', 'tok_s': 3055.3407129206325, 'adam_state_measured': True, 'elapsed_s': 26.89966654777527, 'peak_vram_gib': 37.812946796417236}
+20:28:12 paso 0: KL(t||s) held-out=1.6117 ppl=198.394 ood_ppl=35.584
+22:20:09 final: {'rule': 'plateau', 'reason': '< 1% KL improvement in 75 steps (best 0.9536)', 'export': 'best', 'step': 300, 'exit_code': 0, 'seconds': 6783.9, 'best': [0.9536387911066413, 275], 'init_kl': 1.611745348200202, 'done': True}
+[run] estado guardado: state_full_step300.ptstate (21G)
+[run] gemma4_klqat_train rc=0 | uptime=6915s | 2026-12-08T22:20:10Z
+total 23499368
+drwxr-xr-x 3 root root        4096 Dec  8 22:20 .
+drwxr-xr-x 3 root root        4096 Dec  8 20:30 ..
+-rw-r--r-- 1 root root         150 Dec  8 20:27 env_freeze.txt
+-rw-r--r-- 1 root root         552 Dec  8 20:27 estimate_e2b.err
+-rw-r--r-- 1 root root        1217 Dec  8 20:27 estimate_e2b.json
+-rw-r--r-- 1 root root        4646 Dec  8 22:19 evals.jsonl
+-rw-r--r-- 1 root root         242 Dec  8 22:20 final.json
+-rw-r--r-- 1 root root         640 Dec  8 20:27 gate0.json
+drwxr-xr-x 2 root root        4096 Dec  8 20:27 gate0_tmp
+-rw-r--r-- 1 root root         198 Dec  8 20:27 gate_minute2.json
+-rw------- 1 root root  1864252320 Dec  8 22:20 pack_last.safetensors
+-rw-r--r-- 1 root root        1556 Dec  8 20:27 plan.json
+-rw-r--r-- 1 root root 22198971895 Dec  8 22:20 state_full_step300.ptstate
+-rw-r--r-- 1 root root       66098 Dec  8 22:19 train_log.jsonl

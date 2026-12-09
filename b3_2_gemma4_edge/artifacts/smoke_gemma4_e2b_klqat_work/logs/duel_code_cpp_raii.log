@@ -1,0 +1,46 @@
+CMD: /work/b3_1_hadamard_bonsai/.build/bin-prism/llama-cli -m /work/b3_2_gemma4_edge/models/gemma-4-E2B-it-KLQAT-PQ2_0.gguf -lm none -ngl 99 -fa on -c 1024 -t 6 -st -p Show a 10-line C++ RAII wrapper around FILE* with non-copyable semantics. -n 128 --temp 0 --seed 42
+RC: 0
+
+--- STDOUT ---
+
+
+Loading model... |-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/- 
+
+▄▄ ▄▄
+██ ██
+██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄
+██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██
+██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀
+                                    ██    ██
+                                    ▀▀    ▀▀
+
+build      : b1-43f31f4
+model      : /work/b3_2_gemma4_edge/models/gemma-4-E2B-it-KLQAT-PQ2_0.gguf
+ftype      : PQ2_0 - 2.13 bpw (group 128)
+modalities : text
+
+available commands:
+  /exit or Ctrl+C     stop or exit
+  /regen              regenerate the last response
+  /clear              clear the chat history
+  /read <file>        add a text file
+  /glob <pattern>     add text files using globbing pattern
+
+
+
+> Show a 10-line C++ RAII wrapper around FILE* with non-copyable semantics.
+
+[Start thinking]
+
+Here's a thinking process to create a C++ RAII wrapper for `FILE*` with non-copyable semantics.
+
+1.  **Goal:** Create a C++ RAII wrapper for a `FILE*` (or a `std::unique_ptr<FILE*>` or similar) that manages a `FILE*` and ensures the pointer is not copied.
+2.  **Constraint:** The wrapper must be non-copyable. This means the pointer must be owned by the `std::unique_ptr` or a `std::shared_ptr` (if we use `std::
+
+[ Prompt: 131.6 t/s | Generation: 31.0 t/s ]
+
+
+Exiting...
+
+--- STDERR ---
+

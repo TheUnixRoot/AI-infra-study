@@ -1,0 +1,23 @@
+	Command being timed: "/work/b3_1_hadamard_bonsai/.build/bin-prism/llama-bench -m /work/b3_2_gemma4_edge/models/gemma-4-E2B-it-KLQAT-PQ2_0.gguf -lm none -ngl 99 -fa 1 -t 6 -p 512 -n 128 -r 3 -o json"
+	User time (seconds): 17.73
+	System time (seconds): 6.02
+	Percent of CPU this job got: 48%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:48.71
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2677896
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 970
+	Minor (reclaiming a frame) page faults: 1262659
+	Voluntary context switches: 59519
+	Involuntary context switches: 113
+	Swaps: 0
+	File system inputs: 6143414
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

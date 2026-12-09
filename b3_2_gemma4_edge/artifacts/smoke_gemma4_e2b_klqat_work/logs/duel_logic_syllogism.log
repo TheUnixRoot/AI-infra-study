@@ -1,0 +1,51 @@
+CMD: /work/b3_1_hadamard_bonsai/.build/bin-prism/llama-cli -m /work/b3_2_gemma4_edge/models/gemma-4-E2B-it-KLQAT-PQ2_0.gguf -lm none -ngl 99 -fa on -c 1024 -t 6 -st -p All tensors in weight_names are PQ2_0. `blk.0.ssm_out.weight` is in weight_names. Can `blk.0.ssm_out.weight` be F32? Answer Yes or No and explain in one sentence. -n 128 --temp 0 --seed 42
+RC: 0
+
+--- STDOUT ---
+
+
+Loading model... |-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\ 
+
+▄▄ ▄▄
+██ ██
+██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄
+██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██
+██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀
+                                    ██    ██
+                                    ▀▀    ▀▀
+
+build      : b1-43f31f4
+model      : /work/b3_2_gemma4_edge/models/gemma-4-E2B-it-KLQAT-PQ2_0.gguf
+ftype      : PQ2_0 - 2.13 bpw (group 128)
+modalities : text
+
+available commands:
+  /exit or Ctrl+C     stop or exit
+  /regen              regenerate the last response
+  /clear              clear the chat history
+  /read <file>        add a text file
+  /glob <pattern>     add text files using globbing pattern
+
+
+
+> All tensors in weight_names are PQ2_0. `blk.0.ssm_out.weight` is in weight_names. Can `blk.0.ssm_out.weight` be F32? Answer Yes or No and explain in one sentence.
+
+[Start thinking]
+
+Here's a breakdown of the request:
+1.  **Context:** All tensors in `weight_names` are `PQ2_0`.
+2.  **Target:** `blk.0.ssm_out.weight` is in `weight_names`.
+3.  **Question:** Can `blk.0.ssm_out.weight` be F32?
+4.  **Answer:** Yes or No.
+5.  **Explanation:** One sentence.
+
+**Analysis:**
+1.  **Condition:** All tensors in `weight_names` are `PQ
+
+[ Prompt: 209.6 t/s | Generation: 30.9 t/s ]
+
+
+Exiting...
+
+--- STDERR ---
+
