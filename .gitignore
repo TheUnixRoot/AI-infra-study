@@ -105,3 +105,6 @@ docs/launch_pack/reddit_localllama.md
 docs/launch_pack/linkedin_post.md
 docs/launch_pack/x_thread.md
 docs/launch_pack/cold_outreach_templates.md
+
+# entregables de Hugging Face en preparacion (GGUF/pack/training_state: pesados, se publican en HF, no en git)
+hf_stage/

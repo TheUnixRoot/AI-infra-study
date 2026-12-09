@@ -9,7 +9,7 @@
      "fp16/4b_like": 14
     }
    },
-   "seconds": 3.81,
+   "seconds": 3.86,
    "status": "PASS",
    "test": "ste_bit_exact_to_pq2_0_levels"
   },
@@ -27,7 +27,7 @@
     "fwd_bwd": "pass",
     "loss_finite": true
    },
-   "seconds": 0.87,
+   "seconds": 0.51,
    "status": "PASS",
    "test": "ste_backward_formula_and_scale_grad_nonzero_at_warm_start"
   },
@@ -51,7 +51,7 @@
      "ssm": 2
     }
    },
-   "seconds": 0.2,
+   "seconds": 0.19,
    "status": "PASS",
    "test": "param_groups_fp32_masters_and_tied_embedding"
   },
@@ -59,7 +59,7 @@
    "detail": {
     "pre_clip_norms_scales": 651.1036987304688
    },
-   "seconds": 0.19,
+   "seconds": 0.22,
    "status": "PASS",
    "test": "per_group_lr_and_per_group_clipping"
   },
@@ -89,7 +89,7 @@
      "4b_like_unpermuted_maxdiff": 12.470640182495117
     }
    },
-   "seconds": 2.25,
+   "seconds": 2.17,
    "status": "PASS",
    "test": "v_head_layout_switch_tiled_vs_grouped"
   },
@@ -111,7 +111,7 @@
     "hook_calls_no_ckpt": 2,
     "max_grad_diff": 0.0
    },
-   "seconds": 0.86,
+   "seconds": 0.8,
    "status": "PASS",
    "test": "hooks_and_activation_checkpointing_recompute_safe"
   },
@@ -128,7 +128,7 @@
     "success": "success",
     "worsen": "worsen"
    },
-   "seconds": 0.0,
+   "seconds": 0.02,
    "status": "PASS",
    "test": "stop_controller_all_branches"
   },
@@ -141,7 +141,7 @@
      248069
     ]
    },
-   "seconds": 0.08,
+   "seconds": 0.07,
    "status": "PASS",
    "test": "special_tokens_asserted_everywhere"
   },
@@ -150,7 +150,7 @@
     "causal_conv1d": "absent ",
     "fla_importable_here": false
    },
-   "seconds": 0.02,
+   "seconds": 0.01,
    "status": "PASS",
    "test": "env_hub_kernels_guard"
   },
@@ -159,7 +159,7 @@
     "gram32_boundary": "32 hit / 31 no hit",
     "template_prefix_ok": true
    },
-   "seconds": 0.08,
+   "seconds": 0.07,
    "status": "PASS",
    "test": "data_chat_template_ngram_dedup_and_packing"
   },
@@ -172,7 +172,7 @@
     "planted_docs_dropped_32gram": 1,
     "train_rows": 80
    },
-   "seconds": 1.16,
+   "seconds": 1.17,
    "status": "PASS",
    "test": "data_build_end_to_end_with_fake_tokenizer_and_planted_leak"
   },
@@ -185,7 +185,7 @@
     "prism_keys": 10,
     "ternary_tensors": 14
    },
-   "seconds": 17.53,
+   "seconds": 17.42,
    "status": "PASS",
    "test": "gguf_export_roundtrip_zero_leak_and_metadata"
   },
@@ -202,13 +202,13 @@
     "steps": 4,
     "tandas": "2+2"
    },
-   "seconds": 16.64,
+   "seconds": 16.31,
    "status": "PASS",
    "test": "cli_resume_from_is_deterministic_micro_tandas"
   },
   {
    "detail": {
-    "minute2_abort": "throughput 456 tok/s < floor 1000000000000.0",
+    "minute2_abort": "throughput 472 tok/s < floor 1000000000000.0",
     "require_fla_without_fla": "exit 3"
    },
    "seconds": 0.91,
@@ -230,7 +230,7 @@
      "v_order/4b_like": "pass"
     }
    },
-   "seconds": 8.32,
+   "seconds": 8.25,
    "status": "PASS",
    "test": "cli_gate0_on_tiny_models"
   },
@@ -243,7 +243,7 @@
      "ood"
     ]
    },
-   "seconds": 3.12,
+   "seconds": 3.02,
    "status": "PASS",
    "test": "eval_and_export_clis_on_trained_pack"
   },
@@ -268,7 +268,7 @@
   "failed": 0,
   "passed": 21,
   "scope": "tiny random-weight fixtures only; NOT a measurement of the real 2B/4B models",
-  "seconds": 57.0,
+  "seconds": 55.9,
   "torch": "2.14.1+cu126",
   "total": 21
  }

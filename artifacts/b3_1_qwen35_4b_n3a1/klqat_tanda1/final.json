@@ -1,0 +1,16 @@
+{
+ "rule": "completed",
+ "reason": "400 steps done",
+ "export": "last",
+ "step": 400,
+ "exit_code": 0,
+ "seconds": 10694.1,
+ "best": [
+  0.8162943683564663,
+  400
+ ],
+ "init_kl": 1.8798964992165565,
+ "done": true,
+ "probe": false,
+ "optimizer": "adamw8bit"
+}

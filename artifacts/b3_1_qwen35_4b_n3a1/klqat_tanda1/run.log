@@ -1,0 +1,117 @@
+Unable to find image 'amazon/aws-cli:latest' locally
+latest: Pulling from amazon/aws-cli
+57f8bed354f2: Pulling fs layer
+9550ac1be29d: Pulling fs layer
+7ed678dbf22d: Pulling fs layer
+a4e304a11601: Pulling fs layer
+069e6e334d00: Pulling fs layer
+9550ac1be29d: Download complete
+069e6e334d00: Download complete
+7ed678dbf22d: Download complete
+57f8bed354f2: Download complete
+a4e304a11601: Download complete
+57f8bed354f2: Pull complete
+7ed678dbf22d: Pull complete
+9550ac1be29d: Pull complete
+069e6e334d00: Pull complete
+a4e304a11601: Pull complete
+Digest: sha256:3919b7efc68a94246b3b602a2dfb80ebfe4335374bce8132ba2f5fea6892e184
+Status: Downloaded newer image for amazon/aws-cli:latest
+Completed 110.8 KiB/~15.8 GiB (8.3 MiB/s) with ~13 file(s) remaining (calculating...)download: s3://aiinfra-klqat4b-90b85b80/input/bundle.zip to ../opt/train/in/bundle.zip
+Completed 110.8 KiB/15.8 GiB (8.3 MiB/s) with 12 file(s) remainingCompleted 111.7 KiB/15.8 GiB (1.4 MiB/s) with 12 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/data/ood_meta.json to ../opt/train/in/data/ood_meta.json
+Completed 111.7 KiB/15.8 GiB (1.4 MiB/s) with 11 file(s) remainingCompleted 225.1 KiB/15.8 GiB (2.0 MiB/s) with 11 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/data/train_meta.json to ../opt/train/in/data/train_meta.json
+Completed 225.1 KiB/15.8 GiB (2.0 MiB/s) with 10 file(s) remainingCompleted 225.7 KiB/15.8 GiB (1.7 MiB/s) with 10 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/data/heldout_meta.json to ../opt/train/in/data/heldout_meta.json
+Completed 225.7 KiB/15.8 GiB (1.7 MiB/s) with 9 file(s) remainingCompleted 354.0 KiB/15.8 GiB (2.6 MiB/s) with 9 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/data/ood_ids.npy to ../opt/train/in/data/ood_ids.npy
+Completed 354.0 KiB/15.8 GiB (2.6 MiB/s) with 8 file(s) remainingCompleted 355.8 KiB/15.8 GiB (2.5 MiB/s) with 8 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/model/qwen35_4b_n3a1_stage/parity_report.json to ../opt/train/in/model/qwen35_4b_n3a1_stage/parity_report.json
+Completed 355.8 KiB/15.8 GiB (2.5 MiB/s) with 7 file(s) remainingCompleted 359.4 KiB/15.8 GiB (2.0 MiB/s) with 7 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/data/data_manifest.json to ../opt/train/in/data/data_manifest.json
+Completed 359.4 KiB/15.8 GiB (2.0 MiB/s) with 6 file(s) remainingCompleted 361.5 KiB/15.8 GiB (1.4 MiB/s) with 6 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/data/data_verification.json to ../opt/train/in/data/data_verification.json
+Completed 361.5 KiB/15.8 GiB (1.4 MiB/s) with 5 file(s) remainingCompleted 32.4 MiB/15.8 GiB (30.2 MiB/s) with 5 file(s) remainingCompleted 32.9 MiB/15.8 GiB (24.4 MiB/s) with 5 file(s) remainingCompleted 139.6 MiB/15.8 GiB (103.2 MiB/s) with 5 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/data/heldout_ids.npy to ../opt/train/in/data/heldout_ids.npy
+Completed 139.6 MiB/15.8 GiB (103.2 MiB/s) with 4 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/data/train_ids.npy to ../opt/train/in/data/train_ids.npy
+Completed 139.6 MiB/15.8 GiB (103.2 MiB/s) with 3 file(s) remainingCompleted 155.6 MiB/15.8 GiB (106.8 MiB/s) with 3 file(s) remainingCompleted 167.8 MiB/15.8 GiB (90.8 MiB/s) with 3 file(s) remaining download: s3://aiinfra-klqat4b-90b85b80/input/model/qwen35_4b_n3a1_stage/tokenizer.json to ../opt/train/in/model/qwen35_4b_n3a1_stage/tokenizer.json
+Completed 167.8 MiB/15.8 GiB (90.8 MiB/s) with 2 file(s) remainingCompleted 247.8 MiB/15.8 GiB (118.8 MiB/s) with 2 file(s) remainingCompleted 367.8 MiB/15.8 GiB (147.2 MiB/s) with 2 file(s) remainingCompleted 463.8 MiB/15.8 GiB (143.8 MiB/s) with 2 file(s) remainingCompleted 559.8 MiB/15.8 GiB (151.6 MiB/s) with 2 file(s) remainingCompleted 639.8 MiB/15.8 GiB (149.9 MiB/s) with 2 file(s) remainingCompleted 687.8 MiB/15.8 GiB (140.2 MiB/s) with 2 file(s) remainingCompleted 775.8 MiB/15.8 GiB (147.1 MiB/s) with 2 file(s) remainingCompleted 903.8 MiB/15.8 GiB (151.1 MiB/s) with 2 file(s) remainingCompleted 1.0 GiB/15.8 GiB (164.5 MiB/s) with 2 file(s) remaining  Completed 1.1 GiB/15.8 GiB (161.4 MiB/s) with 2 file(s) remaining  Completed 1.3 GiB/15.8 GiB (176.4 MiB/s) with 2 file(s) remaining  Completed 1.4 GiB/15.8 GiB (180.9 MiB/s) with 2 file(s) remaining  Completed 1.7 GiB/15.8 GiB (202.5 MiB/s) with 2 file(s) remaining  Completed 1.9 GiB/15.8 GiB (205.6 MiB/s) with 2 file(s) remaining  Completed 2.1 GiB/15.8 GiB (227.6 MiB/s) with 2 file(s) remaining  Completed 2.3 GiB/15.8 GiB (231.6 MiB/s) with 2 file(s) remaining  Completed 2.5 GiB/15.8 GiB (247.5 MiB/s) with 2 file(s) remaining  Completed 2.7 GiB/15.8 GiB (249.0 MiB/s) with 2 file(s) remaining  Completed 3.0 GiB/15.8 GiB (262.6 MiB/s) with 2 file(s) remaining  Completed 3.1 GiB/15.8 GiB (260.3 MiB/s) with 2 file(s) remaining  Completed 3.3 GiB/15.8 GiB (271.5 MiB/s) with 2 file(s) remaining  Completed 3.5 GiB/15.8 GiB (268.1 MiB/s) with 2 file(s) remaining  Completed 3.7 GiB/15.8 GiB (282.3 MiB/s) with 2 file(s) remaining  Completed 4.0 GiB/15.8 GiB (282.2 MiB/s) with 2 file(s) remaining  Completed 4.2 GiB/15.8 GiB (292.8 MiB/s) with 2 file(s) remaining  Completed 4.4 GiB/15.8 GiB (291.5 MiB/s) with 2 file(s) remaining  Completed 4.6 GiB/15.8 GiB (301.5 MiB/s) with 2 file(s) remaining  Completed 4.7 GiB/15.8 GiB (294.5 MiB/s) with 2 file(s) remaining  Completed 4.9 GiB/15.8 GiB (302.6 MiB/s) with 2 file(s) remaining  Completed 5.1 GiB/15.8 GiB (298.4 MiB/s) with 2 file(s) remaining  Completed 5.3 GiB/15.8 GiB (306.6 MiB/s) with 2 file(s) remaining  Completed 5.5 GiB/15.8 GiB (304.3 MiB/s) with 2 file(s) remaining  Completed 5.7 GiB/15.8 GiB (314.1 MiB/s) with 2 file(s) remaining  Completed 5.9 GiB/15.8 GiB (311.1 MiB/s) with 2 file(s) remaining  Completed 6.2 GiB/15.8 GiB (321.8 MiB/s) with 2 file(s) remaining  Completed 6.5 GiB/15.8 GiB (321.7 MiB/s) with 2 file(s) remaining  Completed 6.8 GiB/15.8 GiB (335.5 MiB/s) with 2 file(s) remaining  Completed 7.0 GiB/15.8 GiB (332.5 MiB/s) with 2 file(s) remaining  Completed 7.3 GiB/15.8 GiB (342.5 MiB/s) with 2 file(s) remaining  Completed 7.5 GiB/15.8 GiB (341.4 MiB/s) with 2 file(s) remaining  Completed 7.9 GiB/15.8 GiB (356.2 MiB/s) with 2 file(s) remaining  Completed 8.2 GiB/15.8 GiB (353.3 MiB/s) with 2 file(s) remaining  Completed 8.5 GiB/15.8 GiB (367.6 MiB/s) with 2 file(s) remaining  Completed 8.8 GiB/15.8 GiB (363.5 MiB/s) with 2 file(s) remaining  Completed 9.0 GiB/15.8 GiB (372.6 MiB/s) with 2 file(s) remaining  Completed 9.3 GiB/15.8 GiB (368.7 MiB/s) with 2 file(s) remaining  Completed 9.6 GiB/15.8 GiB (379.2 MiB/s) with 2 file(s) remaining  Completed 9.7 GiB/15.8 GiB (372.6 MiB/s) with 2 file(s) remaining  Completed 10.0 GiB/15.8 GiB (381.4 MiB/s) with 2 file(s) remaining Completed 10.3 GiB/15.8 GiB (379.7 MiB/s) with 2 file(s) remaining Completed 10.6 GiB/15.8 GiB (389.3 MiB/s) with 2 file(s) remaining Completed 11.0 GiB/15.8 GiB (389.9 MiB/s) with 2 file(s) remaining Completed 11.3 GiB/15.8 GiB (399.1 MiB/s) with 2 file(s) remaining Completed 11.6 GiB/15.8 GiB (398.1 MiB/s) with 2 file(s) remaining Completed 11.9 GiB/15.8 GiB (406.5 MiB/s) with 2 file(s) remaining Completed 12.2 GiB/15.8 GiB (404.7 MiB/s) with 2 file(s) remaining Completed 12.5 GiB/15.8 GiB (412.2 MiB/s) with 2 file(s) remaining Completed 12.8 GiB/15.8 GiB (410.2 MiB/s) with 2 file(s) remaining Completed 13.0 GiB/15.8 GiB (418.1 MiB/s) with 2 file(s) remaining Completed 13.5 GiB/15.8 GiB (418.7 MiB/s) with 2 file(s) remaining Completed 13.8 GiB/15.8 GiB (429.5 MiB/s) with 2 file(s) remaining Completed 14.0 GiB/15.8 GiB (423.1 MiB/s) with 2 file(s) remaining download: s3://aiinfra-klqat4b-90b85b80/input/model/qwen35_4b_n3a1_stage/S_rot.gguf to ../opt/train/in/model/qwen35_4b_n3a1_stage/S_rot.gguf
+Completed 14.0 GiB/15.8 GiB (423.1 MiB/s) with 1 file(s) remainingCompleted 14.5 GiB/15.8 GiB (437.8 MiB/s) with 1 file(s) remainingCompleted 15.2 GiB/15.8 GiB (442.8 MiB/s) with 1 file(s) remainingCompleted 15.8 GiB/15.8 GiB (448.0 MiB/s) with 1 file(s) remainingCompleted 15.8 GiB/15.8 GiB (444.0 MiB/s) with 1 file(s) remainingdownload: s3://aiinfra-klqat4b-90b85b80/input/model/qwen35_4b_n3a1_stage/T.gguf to ../opt/train/in/model/qwen35_4b_n3a1_stage/T.gguf
+docker.io/pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56: Pulling from pytorch/pytorch
+cfdd295b7ca4: Pulling fs layer
+90bf0426ce5b: Pulling fs layer
+9dfa22e3376b: Pulling fs layer
+6a48c043a157: Pulling fs layer
+0e78a9c8f896: Pulling fs layer
+3e98dc7bc48e: Pulling fs layer
+cfdd295b7ca4: Download complete
+90bf0426ce5b: Download complete
+3e98dc7bc48e: Download complete
+0e78a9c8f896: Download complete
+9dfa22e3376b: Download complete
+0e78a9c8f896: Pull complete
+3e98dc7bc48e: Pull complete
+6a48c043a157: Download complete
+6a48c043a157: Pull complete
+90bf0426ce5b: Pull complete
+cfdd295b7ca4: Pull complete
+9dfa22e3376b: Pull complete
+Digest: sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+Status: Downloaded newer image for pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+docker.io/pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+[run] optimizer: adamw8bit (SIZE=4b)
+[run] inicio PHASE=train | uptime=126s | MAX_MINUTES=220 | 2026-12-08T21:38:53Z
+name, memory.total [MiB], driver_version
+NVIDIA H100 PCIe, 81559 MiB, 580.178.04
+Python 3.12.3
+bundle OK: 20 ficheros
+torch 2.14.1+cu126 cuda 12.6 NVIDIA H100 PCIe
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+spin 0.18 requires click!=8.3.0,<8.4,>=8, but you have click 8.5.1 which is incompatible.
+bitsandbytes==0.50.2
+einops==0.8.2
+fla-core==0.6.1
+flash-linear-attention==0.6.1
+gguf==0.19.0
+huggingface_hub==2.6.0
+numpy==2.5.3
+safetensors==0.8.0
+tokenizers==0.23.3
+torch==2.14.1+cu126
+torchaudio==2.11.0+cu126
+torchelastic==0.2.2
+torchvision==0.29.1+cu126
+transformers==5.26.0
+triton==3.8.0
+torch tras pip 2.14.1+cu126 cuda 12.6
+[run] bitsandbytes AdamW8bit OK: 0.50.2
+Detected NVIDIA Hopper (sm90) with Triton 3.8.0. Triton 3.9.0 or newer is recommended for Hopper and Blackwell. Please consider upgrading Triton.
+fla 0.6.1 | gguf ok
+[run] entorno listo | uptime=150s
+[run] ventana de entrenamiento: 210 min
+[run] ckpt-every: 100
+Detected NVIDIA Hopper (sm90) with Triton 3.8.0. Triton 3.9.0 or newer is recommended for Hopper and Blackwell. Please consider upgrading Triton.
+[ok] mode=n2 snap=twn block_size=512 sign_mode=explicit tied=True weight_names=13 rotated=14 snapped=14 -> g0_2b_like_rot.gguf (15.5 MiB in 0.3s)
+[ok] mode=n2 snap=twn block_size=512 sign_mode=explicit tied=True weight_names=13 rotated=14 snapped=14 -> g0_4b_like_rot.gguf (15.0 MiB in 0.3s)
+21:41:28 gate0: {'env': 'pass', 'ste_exact': 'pass', 'gdn_parity': 'pass', 'v_order': 'pass', 'fwd_bwd': 'pass', 'learning_signal': 'pass'}
+21:41:28 loading teacher + student (backend=fla, grid=bf16, dtype=bf16)
+21:42:07 startup audit: {"check": "startup_audit", "est_gib": {"gradients": 13.418806076049805, "optimizer_state": 6.7103729248046875, "student_master_weights": 15.789905548095703, "teacher_weights": 7.842937469482422, "total_static": 43.76202201843262}, "failures": [], "frozen_params": 636487168, "note": "ESTIMATE of static tensors only (no activations, checkpoint boundaries, logit chunks, embedding transients or CUDA context); the measured peaks are in gate_minute2.json and train_log.jsonl", "optimizer": "adamw8bit", "optimizer_class": "AdamW8bit", "optimizer_params": 3602083328, "optimizer_state_assumption": "~2 B/param (two uint8 moments) for tensors >= 4096 elements, 8 B/param for the smaller ones", "status": "pass", "teacher_dtypes": ["torch.bfloat16", "torch.float32"], "teacher_params": 4205751296, "trainable_params": 3602083328}
+21:44:15 minute-2 gate: {'check': 'minute2', 'floor_tok_s': 1500.0, 'status': 'pass', 'optimizer': 'adamw8bit', 'optimizer_state_resident': True, 'peak_allocated_gib': 57.72330951690674, 'peak_reserved_gib': 64.05078125, 'tok_s': 2692.120978486347, 'elapsed_s': 128.4554853439331, 'peak_vram_gib': 57.72330951690674, 'optimizer_state_discarded': True, 'weights_checksum_unchanged': True, 'weights_abs_checksum_unchanged': True}
+21:44:44 step 0: held-out KL(t||s)=1.8799 ppl=64.654 ood_ppl=17.287
+22:27:36 checkpoint: resume.pt saved at step 100 (22.61 GiB)
+23:10:28 checkpoint: resume.pt saved at step 200 (22.61 GiB)
+23:53:36 checkpoint: resume.pt saved at step 300 (22.61 GiB)
+00:36:44 checkpoint: resume.pt saved at step 400 (22.61 GiB)
+00:37:34 final: {'rule': 'completed', 'reason': '400 steps done', 'export': 'last', 'step': 400, 'exit_code': 0, 'seconds': 10694.1, 'best': [0.8162943683564663, 400], 'init_kl': 1.8798964992165565, 'done': True, 'probe': False, 'optimizer': 'adamw8bit'}
+[run] estado guardado: state_full_step400.ptstate (23G)
+[run] klqat_train rc=0 | uptime=10848s | 2026-12-09T00:37:35Z
+total 32075576
+drwxr-xr-x 3 root root        4096 Dec  9 00:37 .
+drwxr-xr-x 3 root root        4096 Dec  8 21:42 ..
+-rw-r--r-- 1 root root         860 Dec  8 21:42 audit.json
+-rw-r--r-- 1 root root         294 Dec  8 21:39 env_freeze.txt
+-rw-r--r-- 1 root root           0 Dec  8 21:39 estimate_4b.err
+-rw-r--r-- 1 root root        1368 Dec  8 21:39 estimate_4b.json
+-rw-r--r-- 1 root root        5893 Dec  9 00:35 evals.jsonl
+-rw-r--r-- 1 root root         259 Dec  9 00:37 final.json
+-rw-r--r-- 1 root root        1512 Dec  8 21:41 gate0.json
+drwxr-xr-x 2 root root        4096 Dec  8 21:41 gate0_tmp
+-rw-r--r-- 1 root root         419 Dec  8 21:44 gate_minute2.json
+-rw------- 1 root root  4286130416 Dec  9 00:35 pack_best.safetensors
+-rw------- 1 root root  4286130392 Dec  9 00:37 pack_last.safetensors
+-rw-r--r-- 1 root root        2423 Dec  8 21:42 plan.json
+-rw-r--r-- 1 root root 24272913951 Dec  9 00:37 state_full_step400.ptstate
+-rw-r--r-- 1 root root      147379 Dec  9 00:35 train_log.jsonl

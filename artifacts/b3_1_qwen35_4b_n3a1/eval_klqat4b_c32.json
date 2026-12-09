@@ -1,0 +1,49 @@
+{
+ "tag": "klqat4b_c32",
+ "gguf": "Qwen3.5-4B-N3A1-KLQAT-PQ2_0.gguf",
+ "file_mib": 1093.4,
+ "prism_rev": "43f31f4",
+ "gpu_clocks_start": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 60"
+ },
+ "ppl": {
+  "ppl": 16.527637,
+  "ppl_unc": 0.575863,
+  "ppl_base": 8.149178,
+  "kld_mean": 0.806824,
+  "kld_median": 0.420933,
+  "kld_p99": 6.240613,
+  "same_top_pct": 63.971,
+  "ppl_peak_rss_mib": 1095.1,
+  "ppl_peak_vram_mib": 1347.0,
+  "ppl_delta_vram_mib": 1347.0
+ },
+ "gpu_clocks_before_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 64"
+ },
+ "bench": {
+  "pp512_tok_s": 256.11,
+  "pp512_std": 0.03,
+  "tg128_tok_s": 27.85,
+  "tg128_std": 0.0,
+  "peak_rss_mib": 606.4,
+  "peak_vram_mib": 1737.0,
+  "delta_vram_mib": 1737.0
+ },
+ "gpu_clocks_after_bench": {
+  "nvidia_smi": "1354 MHz, 3504 MHz, P0, 66"
+ },
+ "duel": {
+  "code_py_quicksort": "[Start thinking]\n\nHere's a concise Python function that implements binary search for finding the index of a target value in an array. The function should return the index or -1 if the target is not found.\n\nI'll use the standard binary search algorithm. The function will take an array `arr` and a target `target`. It will iterate through the array, checking if the target is in the current position. If it's found, return the index. Otherwise, the function will continue searching until the target is found or the array is empty.\n\nI'll use the binary search algorithm with the following steps:\n1. Ini",
+  "code_py_lru": "[Start thinking]\n\nHere's a Python class that implements a capacity-bounded LRU cache using collections.OrderedDict. The class should have two methods: `get(k)` to retrieve a value from the cache, and `put(k, v)` to add a value to the cache. The `get` method should return the value if it's present, otherwise `None`. The `put` method should add a value to the cache, ensuring that the cache is capacity-bounded.\n\nFirst, I need to define the class. The class name should be `LRUCache`. The `__init__` method should initialize the cache with a maximum",
+  "code_sql_top3": "[Start thinking]\n\nHere's a query that returns the top 3 departments by average employee salary. I need to join the employees table with the departments table on the dept_id to get the department name and salary. Then, I need to calculate the average salary for each department and order the departments by that average in descending order.\n\nFirst, I'll join the employees table with the departments table on the dept_id. Then, I'll calculate the average salary for each department. Then, I'll order the departments by that average in descending order and return the top 3 departments.\n\nLet me write t",
+  "code_cpp_raii": "[Start thinking]\n\nHere's a 10-line C++ RAII wrapper for a file pointer that ensures it's closed when the object is destroyed. I'll use a pointer to a file pointer, a constructor to initialize it, a destructor to close it, and a copy constructor to prevent copying.\n\nFirst, I need to define a class that wraps a file pointer. The class should be named `FilePointer`. It should have a constructor that initializes the pointer to a file. The destructor should close the file. The copy constructor should be non-copyable, meaning it should not copy the pointer.\n\nLet's start by defining the class.",
+  "json_gpu_spec": "[Start thinking]\n\nHere's an analysis of the user's request:\n\n1.  **User Request:** Return ONLY valid JSON with keys `gpu`, `vram_gb`, `quant` describing NVIDIA GTX 1050 2GB running PQ2_0.\n2.  **Constraint:** Output must be valid JSON. No extra keys, no markdown, no text outside the JSON structure.\n3.  **Key Values:**\n    *   `gpu`: \"NVIDIA GTX 1050 2GB\"\n    *   `vram_gb`: 2\n    *   `quant`: \"PQ",
+  "json_api_err": "[Start thinking]\n\nHere's an HTTP 429 error response object. I need to ensure it's valid JSON with the correct fields: `error`, `retry_after_sec`, and `details`. The `error` should be \"Not Found\" or \"Not Found\" for 429, `retry_after_sec` should be a number, and `details` should be a string.\n\nI'll create a simple JSON object with these fields. The `error` field should be \"Not Found\" or \"Not Found\" for 429. The `retry_after_sec` should be a number, and the `details` should",
+  "logic_trains": "[Start thinking]\n\nHere's a step-by-step breakdown of the problem:\n\n1.  **Identify the segments of the journey:**\n    - Segment 1: 120 km in 1.5 hours.\n    - Segment 2: 30 minutes (0.5 hours).\n    - Segment 3: 90 km in 1 hour.\n\n2.  **Calculate the total distance traveled:**\n    - Distance 1: 120 km\n    - Distance 2: 0 km (since 30 minutes = 0.5 hours)\n    - Distance 3",
+  "logic_syllogism": "[Start thinking]\n\nHere's my thought process:\n\n1.  **Identify the user's question:** The user is asking if `blk.0.ssm_out.weight` can be F32.\n2.  **Analyze the context:** The user states that all tensors in `weight_names` are PQ2_0 (precision 2, 2-dimensional, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element, 2-element",
+  "tech_hadamard": "[Start thinking]\n\nHere's a step-by-step breakdown of why Sylvester-Walsh-Hadamard rotation reduces quantization error in neural weights.\n\n1.  **Quantization Error:** Quantization is the process of rounding a continuous real number to the nearest integer. This process introduces a quantization error, which can be up to 1/2 of the original value.\n\n2.  **Rotation:** The Sylvester-Walsh-Hadamard rotation (SWH) is a linear transformation that rotates the input vector by a specific angle (usually 90 degrees or 180 degrees) in a specific direction. This rotation is",
+  "tech_kv_cache": "[Start thinking]\n\nHere's how to compute the KV cache size for a transformer model with 6 attention layers, 2 heads, head dimension 256, and 4096 tokens in FP16.\n\nFirst, let's recall the formula for the KV cache size. The formula is:\nKV cache size = (number of attention layers) * (number of attention heads) * (head dimension) * (number of tokens) * (precision)\n\nWait, actually, the formula is usually:\nKV cache size = (number of attention layers) * (number of attention heads) * (head dimension) * ("
+ },
+ "empty_outputs": "0/10"
+}

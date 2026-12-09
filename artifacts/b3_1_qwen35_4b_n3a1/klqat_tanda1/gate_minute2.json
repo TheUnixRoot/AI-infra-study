@@ -1,0 +1,15 @@
+{
+ "check": "minute2",
+ "floor_tok_s": 1500.0,
+ "status": "pass",
+ "optimizer": "adamw8bit",
+ "optimizer_state_resident": true,
+ "peak_allocated_gib": 57.72330951690674,
+ "peak_reserved_gib": 64.05078125,
+ "tok_s": 2692.120978486347,
+ "elapsed_s": 128.4554853439331,
+ "peak_vram_gib": 57.72330951690674,
+ "optimizer_state_discarded": true,
+ "weights_checksum_unchanged": true,
+ "weights_abs_checksum_unchanged": true
+}

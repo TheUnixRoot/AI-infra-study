@@ -1,0 +1,24 @@
+{
+ "check": "startup_audit",
+ "est_gib": {
+  "gradients": 13.418806076049805,
+  "optimizer_state": 6.7103729248046875,
+  "student_master_weights": 15.789905548095703,
+  "teacher_weights": 7.842937469482422,
+  "total_static": 43.76202201843262
+ },
+ "failures": [],
+ "frozen_params": 636487168,
+ "note": "ESTIMATE of static tensors only (no activations, checkpoint boundaries, logit chunks, embedding transients or CUDA context); the measured peaks are in gate_minute2.json and train_log.jsonl",
+ "optimizer": "adamw8bit",
+ "optimizer_class": "AdamW8bit",
+ "optimizer_params": 3602083328,
+ "optimizer_state_assumption": "~2 B/param (two uint8 moments) for tensors >= 4096 elements, 8 B/param for the smaller ones",
+ "status": "pass",
+ "teacher_dtypes": [
+  "torch.bfloat16",
+  "torch.float32"
+ ],
+ "teacher_params": 4205751296,
+ "trainable_params": 3602083328
+}

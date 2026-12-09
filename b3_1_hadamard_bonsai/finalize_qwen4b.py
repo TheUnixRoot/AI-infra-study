@@ -69,9 +69,13 @@ def pick_pack(res: Path) -> Path:
     which = fin.get("export") or "last"
     if which == "none":
         raise SystemExit("final.json: export = none (no hay pack exportado)")
-    p = res / f"pack_{which}.safetensors"
-    if not p.exists():
-        raise SystemExit(f"falta {p} (run.ps1 -Fetch baja el pack exportado)")
+    # el trainer guarda pack_best solo si el mejor KL coincide con una evaluacion COMPLETA; si no, cae a pack_last (los pesos finales): se usa el que EXISTE, y se dice cual
+    cands = [res / f"pack_{which}.safetensors", res / "pack_best.safetensors", res / "pack_last.safetensors"]
+    p = next((c for c in cands if c.exists()), None)
+    if p is None:
+        raise SystemExit(f"no hay ningun pack_*.safetensors en {res} (run.ps1 -Fetch baja el pack exportado)")
+    if p.name != f"pack_{which}.safetensors":
+        print(f"[aviso] final.json dice export={which!r} pero ese pack no existe; se usa {p.name} (pesos del paso {fin.get('step')} si es pack_last)", flush=True)
     return p
 
 
