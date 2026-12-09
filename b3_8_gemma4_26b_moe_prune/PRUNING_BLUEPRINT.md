@@ -146,3 +146,23 @@ Riesgos que SOLO la H100 puede resolver: (1) tok/s del healing con mi bucle eage
 - Ninguna cifra de calidad del 26B podado: todo lo medido es del modelo **dummy** (aleatorio). El KL del dummy sin entrenar (3,19 el profesor contra sí mismo por la cola del vocabulario; 3,48 podado) solo sirve para comprobar que las herramientas miden lo mismo.
 - Que 64 o 48 expertos conserven el comportamiento: se decide con `mask-eval` sobre el 26B real (Tanda 0) y se confirma con una evaluación posterior al healing.
 - Los costes y tiempos de la H100 son estimaciones declaradas (tarifa × tiempo); se sustituyen por las cifras de la Tanda 0.
+
+## 7. Comparativa decidida (2026-12-09): A y B contra los Q4 oficiales de Gemma de tamaño equivalente y contra nuestro Qwen4-9B en Q4
+
+Tamaños **reales** de los ficheros en el Hub (mayo de 2026: repos `google/gemma-4-*-it-qat-q4_0-gguf` y `Theunixroot/Qwen4-9B-A3B`):
+
+| Modelo | Cuantización | GiB | Papel en la comparativa |
+| :-- | :-- | --: | :-- |
+| Gemma 4 E2B oficial | Q4_0 (QAT) | 3,12 | referencia pequeña (ya medida en este repo con otro protocolo) |
+| Gemma 4 E4B oficial | Q4_0 (QAT) | 4,80 | equivalente en bytes a A en Q4_0 (≈ 4,9 GiB, estimación por proporción) y por encima de B |
+| Qwen4-9B-A3B v3 (nuestro) | Q4_K_M | 5,23 | misma clase de parámetros que A (9,0 B) |
+| Gemma 4 12B oficial | Q4_0 (QAT) | 6,50 | equivalente en bytes a A en Q4_K_M (5,80) por arriba |
+| Gemma 4 26B-A4B oficial | Q4_0 (QAT) | 13,45 | el modelo **sin podar**: cota superior de lo que cuesta podar |
+| **A · 37 expertos** | Q4_K_M / Q4_0 | 5,80 / ≈ 4,9 | |
+| **B · 24 expertos** | Q4_K_M / Q4_0 | 4,37 / ≈ 3,7 | |
+
+Cuidado con la comparación: los Q4_0 oficiales son **QAT** (entrenados para esa cuantización) y los nuestros son PTQ sobre el BF16 curado; cuantizaremos A y B también a **Q4_0** para comparar a igual formato, además de Q4_K_M (el de mejor calidad por byte).
+Métricas: bits por byte (bpb) sobre un texto común (WikiText-2 test + el held-out de 48 filas decodificado, que incluye español, código y chat), porque Gemma y Qwen4 tienen tokenizadores distintos y la PPL no es comparable entre familias; entre modelos Gemma
+(mismo tokenizador) también PPL y, donde haya referencia, KLD. Más la prueba cualitativa de 10 prompts y el tamaño. No se mide velocidad en la GTX 1050: ninguno cabe en 2 GiB y con expertos en CPU sería una medida distinta.
+**Hueco de herramientas:** ningún `llama-perplexity` local carga Qwen4 (`bin-upstream` y `bin-prism` fallan con `unknown pre-tokenizer type: 'qwen4'`); `b3_4_qwen4_9b_surgery/bin-qwen4` (Windows, CPU) carga Qwen4 **y** Gemma 4, pero solo trae `llama-cli` y `llama-quantize`.
+Hay que compilar un `llama-perplexity` reciente (CPU) y comprobar que carga las dos familias antes de medir nada.
