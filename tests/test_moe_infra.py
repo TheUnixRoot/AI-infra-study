@@ -207,5 +207,26 @@ class TestVerifyOutputsScript(unittest.TestCase):
         self.assertNotRegex(txt, r"\bs3 rm\b|--delete|Remove-Item|\brb\b")
 
 
+class TestDiagTanda(unittest.TestCase):
+    def test_diag_tfvars_and_runner(self):
+        t0 = TFVARS.read_text(encoding="utf-8")
+        td = (INFRA / "tandas" / "moe_gemma4_diag.tfvars").read_text(encoding="utf-8")
+        self.assertEqual(re.search(r'^\s*tanda\s*=\s*"([^"]+)"', td, re.M).group(1),
+                         re.search(r'^\s*tanda\s*=\s*"([^"]+)"', t0, re.M).group(1))
+        self.assertRegex(td, r"(?m)^#\s*model_family\s*=\s*moe_gemma4")
+        self.assertRegex(td, r"(?m)^#\s*keep_bucket\s*=\s*true")
+        mm = int(re.search(r"^\s*max_minutes\s*=\s*(\d+)", td, re.M).group(1))
+        boot = int(re.search(r"^\s*boot_overhead_minutes\s*=\s*(\d+)", td, re.M).group(1))
+        cap = float(re.search(r"^\s*max_eur\s*=\s*([\d.]+)", td, re.M).group(1))
+        self.assertLessEqual(mm, 30)
+        self.assertGreaterEqual(cap, 0.047775 * (mm + boot) - 1e-9)
+        self.assertIn("PHASE=diag bash run_moe_diag.sh", td)
+        dr = INFRA / "klqat" / "run_moe_diag.sh"
+        self.assertNotIn(bytes([13]), dr.read_bytes())
+        bash = find_bash()
+        if bash is not None:
+            self.assertEqual(subprocess.run([bash, "-n", dr.as_posix()], capture_output=True).returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

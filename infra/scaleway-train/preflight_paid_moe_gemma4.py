@@ -28,11 +28,12 @@ import preflight_paid_run as P  # noqa: E402
 
 ROOT = P.ROOT
 B38 = ROOT / "b3_8_gemma4_26b_moe_prune"
-FILES = ("dummy_moe.py", "moe_common.py", "calibrate_and_prune_gemma4_moe.py", "calib_tokens.py", "heal_gemma4_moe.py", "verify_offline.py", "stage_moe.py", "build_moe_corpus.py", "phase0_anatomy.py")
+FILES = ("dummy_moe.py", "moe_common.py", "calibrate_and_prune_gemma4_moe.py", "calib_tokens.py", "heal_gemma4_moe.py", "verify_offline.py", "stage_moe.py", "build_moe_corpus.py", "phase0_anatomy.py", "diag_26b_h100.py")
 # GiB: imagen + 26B original + cache top-64 + dos podados (BF16) + dos fusionados + estados + holgura
 DISK_PARTS = {  # por fase: la Tanda 0 (prune) baja el 26B y escribe los podados + la cache; la Tanda 1 (heal) lee los podados + la cache y escribe los fusionados + estados
     "prune": {"imagen": 10.0, "original_26b": 48.1, "cache": 3.1, "podados": 16.8 + 12.4, "holgura": 20.0},
     "heal": {"imagen": 10.0, "podados_entrada": 16.8 + 12.4, "cache": 3.1, "fusionados": 16.8 + 12.4, "estados": 3.0, "holgura": 20.0},
+    "diag": {"imagen": 10.0, "original_26b": 48.1, "holgura": 20.0},
 }
 
 
@@ -45,17 +46,27 @@ def command(tanda: str) -> str:
 
 
 def phase_of(tanda: str) -> str:
-    return re.search(r"PHASE=(prune|heal)", command(tanda)).group(1)
+    return re.search(r"PHASE=(prune|heal|diag)", command(tanda)).group(1)
 
 
 def policy_check(tanda: str, steps: list) -> None:
     t, cmd = tfvars(tanda), command(tanda)
     phase = phase_of(tanda)
     problems = []
+    max_min = int(re.search(r"^\s*max_minutes\s*=\s*(\d+)", t, re.M).group(1))
+    if phase == "diag":
+        if max_min > 30:
+            problems.append(f"max_minutes={max_min} > 30 para un diagnostico")
+        if "bash run_moe_diag.sh" not in cmd:
+            problems.append("diagnostico debe ejecutar bash run_moe_diag.sh")
+        steps.append({"step": "politica del train_command", "ok": not problems, "problems": problems, "phase": phase, "max_minutes": max_min})
+        print(f"[{'OK ' if not problems else 'FALLO'}] politica del train_command (fase {phase}, max_minutes {max_min})", flush=True)
+        if problems:
+            raise SystemExit("PREFLIGHT FALLIDO: " + "; ".join(problems))
+        return
     variants = [int(x) for x in re.search(r"VARIANTS='([\d ]+)'", cmd).group(1).split()]
     if any(v < 8 or v > 128 for v in variants):
         problems.append(f"VARIANTS {variants} fuera de [8, 128] (el minimo es top_k_experts = 8)")
-    max_min = int(re.search(r"^\s*max_minutes\s*=\s*(\d+)", t, re.M).group(1))
     reserve = int(re.search(r"BUDGET_RESERVE=(\d+)", cmd).group(1))
     need_window = 45 if phase == "prune" else 120
     if max_min - reserve < need_window:

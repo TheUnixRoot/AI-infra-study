@@ -24,7 +24,7 @@ import make_bundle_klqat as B  # noqa: E402
 ROOT = B.ROOT
 SRC_B38 = ROOT / "b3_8_gemma4_26b_moe_prune"
 OUT = HERE / "bundle_moe_gemma4"
-MOE_FILES = ("moe_common.py", "calibrate_and_prune_gemma4_moe.py", "heal_gemma4_moe.py", "calib_tokens.py")
+MOE_FILES = ("moe_common.py", "calibrate_and_prune_gemma4_moe.py", "heal_gemma4_moe.py", "calib_tokens.py", "diag_26b_h100.py")
 
 
 def check() -> int:
@@ -47,6 +47,7 @@ def build() -> int:
     for n in MOE_FILES:
         shutil.copy2(SRC_B38 / n, OUT / n)
     shutil.copy2(HERE / "klqat" / "run_moe_gemma4.sh", OUT / "run_moe_gemma4.sh")
+    shutil.copy2(HERE / "klqat" / "run_moe_diag.sh", OUT / "run_moe_diag.sh")
     shutil.copy2(HERE / "klqat" / "requirements_moe_gemma4.txt", OUT / "requirements_moe_gemma4.txt")
     for p in OUT.rglob("*"):  # LF en todo lo que ejecuta Linux
         if p.is_file() and p.suffix in {".py", ".sh", ".txt", ".md", ".json", ".jinja"}:

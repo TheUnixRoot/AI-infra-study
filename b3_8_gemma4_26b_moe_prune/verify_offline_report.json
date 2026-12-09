@@ -25,7 +25,7 @@
   "never_selected_experts": 0,
   "passed": true,
   "full_layout_keeps_vision_and_text_config": true,
-  "seconds": 8.7
+  "seconds": 11.4
  },
  "test2_heal_adam8bit_resume": {
   "device": "cuda",
@@ -71,7 +71,7 @@
   "merged_max_abs_logit_diff": 4.5299530029296875e-06,
   "merged_has_no_lora_tensors": true,
   "passed": true,
-  "seconds": 17.8
+  "seconds": 30.4
  },
  "test3_gguf_llama_cpp": {
   "converter": ".tmp/llama_upstream/llama.cpp-ca123ba/convert_hf_to_gguf.py",
@@ -114,10 +114,10 @@
   "per_expert_scale_type_after_quantize": 0,
   "experts_type_after_quantize": 8,
   "generate_rc": 0,
-  "generate_output_tail": "[ Prompt: 2271.5 t/s | Generation: 170.4 t/s ]\n",
+  "generate_output_tail": "[ Prompt: 2029.4 t/s | Generation: 159.0 t/s ]\n",
   "generate_reports_speed": true,
   "passed": true,
-  "seconds": 50.2
+  "seconds": 89.1
  },
  "runner_sweep_failfast": {
   "bash_n_rc": 0,
@@ -126,7 +126,7 @@
   "infra_rc2": true,
   "data_rc1": true,
   "passed": true,
-  "seconds": 0.1
+  "seconds": 0.2
  },
  "hygiene": {
   "py_compile": {
@@ -140,7 +140,7 @@
   },
   "files_with_local_paths_or_secrets": [],
   "passed": true,
-  "seconds": 0.0
+  "seconds": 0.1
  },
  "all_passed": true
 }
