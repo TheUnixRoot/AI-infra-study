@@ -1,0 +1,129 @@
+{
+ "torch": "2.14.1+cu126",
+ "cuda": true,
+ "dummy": {
+  "layers": 2,
+  "experts": "16->8",
+  "top_k": 4,
+  "vocab": 262144
+ },
+ "test1_calibrate_prune": {
+  "counts_equal_tokens_x_topk": true,
+  "params_removed": 99344,
+  "params_removed_expected": 99344,
+  "no_nan_inf": true,
+  "shapes_ok": true,
+  "config_num_experts": 8,
+  "config_top_k_experts": 4,
+  "config_architectures": [
+   "Gemma4ForCausalLM"
+  ],
+  "vision_dropped_params": 2560,
+  "max_abs_logit_diff_pruned_vs_masked_original": 5.7220458984375e-06,
+  "never_selected_experts": 0,
+  "passed": true,
+  "full_layout_keeps_vision_and_text_config": true,
+  "seconds": 8.6
+ },
+ "test2_heal_adam8bit_resume": {
+  "device": "cuda",
+  "optimizer": "adamw8bit",
+  "kl_teacher_self": 3.185179829597473,
+  "kl_masked_plan": 3.483565390110016,
+  "kl_really_pruned": 3.4835654497146606,
+  "mask_eval_abs_diff": 5.960464477539063e-08,
+  "rc": 0,
+  "gate_status": "pass",
+  "gate_optimizer_state_resident": true,
+  "gate_state_discarded": true,
+  "gate_weights_unchanged": true,
+  "audit_status": "pass",
+  "trainable_params": 89776,
+  "frozen_params": 16943104,
+  "final_rule": "completed",
+  "final_step": 4,
+  "init_kl": 3.3225547075271606,
+  "best_kl": 3.3225547075271606,
+  "peak_gib": 0.39234304428100586,
+  "overfit_ce_first": 5.500919342041016,
+  "overfit_ce_last": 4.183762550354004,
+  "overfit_ce_drop_pct": 23.94,
+  "resume_rc": [
+   0,
+   0
+  ],
+  "resume_step": 4,
+  "resume_max_abs_diff": 0.0,
+  "resume_param_scale": 1.476535439491272,
+  "resume_with_other_optimizer_refused": true,
+  "merged_max_abs_logit_diff": 4.5299530029296875e-06,
+  "merged_has_no_lora_tensors": true,
+  "passed": true,
+  "seconds": 13.8
+ },
+ "test3_gguf_llama_cpp": {
+  "converter": ".tmp/llama_upstream/llama.cpp-ca123ba/convert_hf_to_gguf.py",
+  "convert_rc": 0,
+  "expert_count": 8,
+  "expert_used_count": 4,
+  "moe_ffn_length": 32,
+  "gate_up_exps_dims": [
+   64,
+   64,
+   8
+  ],
+  "down_exps_dims": [
+   32,
+   64,
+   8
+  ],
+  "router_type": 0,
+  "router_dims": [
+   64,
+   8
+  ],
+  "per_expert_scale_dims": [
+   8
+  ],
+  "dump_build_rc": 0,
+  "dump_run_rc": 0,
+  "parity_cos_min": 0.999999463558197,
+  "parity_cos_mean": 0.9999997615814209,
+  "parity_top1_agree_pct": 100.0,
+  "parity_max_abs_logit_diff": 0.010398626327514648,
+  "parity_note": "n_tokens <= sliding_window: la mascara SWA no se ejercita; pesos F16 del GGUF vs fp32 de torch",
+  "quantize_rc": 0,
+  "router_type_after_quantize": 0,
+  "per_expert_scale_type_after_quantize": 0,
+  "experts_type_after_quantize": 8,
+  "generate_rc": 0,
+  "generate_output_tail": "[ Prompt: 2267.6 t/s | Generation: 161.2 t/s ]\n",
+  "generate_reports_speed": true,
+  "passed": true,
+  "seconds": 38.8
+ },
+ "runner_sweep_failfast": {
+  "bash_n_rc": 0,
+  "sweep_line": "1|1:0 2:1|2|4",
+  "invalid_list_rc": "2",
+  "infra_rc2": true,
+  "data_rc1": true,
+  "passed": true,
+  "seconds": 0.2
+ },
+ "hygiene": {
+  "py_compile": {
+   "dummy_moe.py": "ok",
+   "moe_common.py": "ok",
+   "calibrate_and_prune_gemma4_moe.py": "ok",
+   "calib_tokens.py": "ok",
+   "heal_gemma4_moe.py": "ok",
+   "verify_offline.py": "ok",
+   "phase0_anatomy.py": "ok"
+  },
+  "files_with_local_paths_or_secrets": [],
+  "passed": true,
+  "seconds": 0.1
+ },
+ "all_passed": true
+}

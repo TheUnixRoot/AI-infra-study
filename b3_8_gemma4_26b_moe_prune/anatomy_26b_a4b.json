@@ -1,0 +1,140 @@
+{
+ "model": "google/gemma-4-26B-A4B-it",
+ "kind": "anatomy from config.json + safetensors headers (HTTP Range) + GGUF headers; NO weights downloaded",
+ "hub_sha": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+ "config": {
+  "architectures": [
+   "Gemma4ForConditionalGeneration"
+  ],
+  "layers": 30,
+  "num_experts": 128,
+  "top_k_experts": 8,
+  "hidden_size": 2816,
+  "moe_intermediate_size": 704,
+  "dense_intermediate_size": 2112,
+  "enable_moe_block": true,
+  "num_attention_heads": 16,
+  "num_key_value_heads": 8,
+  "num_global_key_value_heads": 2,
+  "head_dim": 256,
+  "global_head_dim": 512,
+  "attention_k_eq_v": true,
+  "sliding_window": 1024,
+  "layer_pattern": "25 sliding + 5 full",
+  "vocab_size": 262144,
+  "tie_word_embeddings": true,
+  "hidden_size_per_layer_input": 0,
+  "num_kv_shared_layers": 0,
+  "final_logit_softcapping": 30.0,
+  "has_ple": false,
+  "audio_config": null,
+  "max_position_embeddings": 262144
+ },
+ "tensors_total": 1013,
+ "params_B": {
+  "norms_scalars": 0.001,
+  "dense_mlp": 0.535,
+  "router": 0.011,
+  "experts": 22.838,
+  "embedding": 0.738,
+  "attention": 1.11,
+  "text_total": 25.233,
+  "vision_tower_and_embed_vision": 0.573,
+  "audio": 0.0
+ },
+ "params_per_expert_index_all_layers_M": 178.4,
+ "per_layer_expert_and_router_tensors": [
+  "experts.down_proj",
+  "experts.gate_up_proj",
+  "router.per_expert_scale",
+  "router.proj.weight",
+  "router.scale"
+ ],
+ "vision_tower_bf16_gib": 1.07,
+ "bf16_tables": {
+  "BF16": {
+   "128": {
+    "text_params_B": 25.23,
+    "gib": 47.0,
+    "active_params_B_top8": 3.82
+   },
+   "64": {
+    "text_params_B": 13.81,
+    "gib": 25.73,
+    "active_params_B_top8": 3.82
+   },
+   "48": {
+    "text_params_B": 10.96,
+    "gib": 20.41,
+    "active_params_B_top8": 3.82
+   },
+   "40": {
+    "text_params_B": 9.53,
+    "gib": 17.75,
+    "active_params_B_top8": 3.82
+   },
+   "32": {
+    "text_params_B": 8.1,
+    "gib": 15.1,
+    "active_params_B_top8": 3.82
+   }
+  }
+ },
+ "gguf_reference_files": {
+  "Q4_K_M": {
+   "repo": "bartowski/google_gemma-4-26B-A4B-it-GGUF",
+   "file": "google_gemma-4-26B-A4B-it-Q4_K_M.gguf",
+   "file_bytes": 17035039872,
+   "n_tensors": 658,
+   "tensor_data_bytes_from_header": 17019214968,
+   "header_vs_file_gap_mib": 15.1,
+   "bytes_by_type_gib": {
+    "F32": 0.043,
+    "Q4_K": 8.26,
+    "Q5_0": 2.661,
+    "Q5_K": 0.258,
+    "Q6_K": 0.731,
+    "Q8_0": 3.897
+   },
+   "expert_count_kv": 128,
+   "cuts_gib": {
+    "128": 15.85,
+    "64": 8.78,
+    "48": 7.02,
+    "40": 6.14,
+    "32": 5.25
+   }
+  },
+  "Q3_K_M": {
+   "repo": "bartowski/google_gemma-4-26B-A4B-it-GGUF",
+   "file": "google_gemma-4-26B-A4B-it-Q3_K_M.gguf",
+   "file_bytes": 13019981440,
+   "n_tensors": 658,
+   "tensor_data_bytes_from_header": 13004156536,
+   "header_vs_file_gap_mib": 15.1,
+   "bytes_by_type_gib": {
+    "F32": 0.043,
+    "Q3_K": 6.309,
+    "Q4_0": 2.127,
+    "Q4_K": 0.211,
+    "Q5_0": 2.385,
+    "Q5_1": 0.004,
+    "Q6_K": 0.731,
+    "Q8_0": 0.3
+   },
+   "expert_count_kv": 128,
+   "cuts_gib": {
+    "128": 12.11,
+    "64": 6.84,
+    "48": 5.53,
+    "40": 4.87,
+    "32": 4.21
+   }
+  }
+ },
+ "notes": [
+  "`bf16_tables`: derived = parametros de texto x 2 bytes (sin vision_tower, que se separa en la version text-only)",
+  "`gguf_reference_files[*].cuts_gib`: derived = suma tensor a tensor del GGUF de referencia con los tensores de expertos escalados K/128; `header_vs_file_gap_mib` mide cuanto se separa la suma de la cabecera del fichero real",
+  "Los cortes son una cota del TAMANO; la calidad del modelo podado no se conoce hasta medirlo (ver PRUNING_BLUEPRINT.md)"
+ ]
+}
