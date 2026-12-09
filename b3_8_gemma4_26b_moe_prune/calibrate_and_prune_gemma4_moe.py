@@ -271,7 +271,7 @@ def _masked_router_forward(drop: torch.Tensor):
 
 
 @torch.no_grad()
-def mask_eval(model, plan: dict | None, rows: np.ndarray, cache_dir: Path, micro_rows: int, device: str, chunk: int = 256) -> float:
+def mask_eval(model, plan: dict | None, rows: np.ndarray, cache_dir: Path, micro_rows: int, device: str, chunk: int = 256, row_offset: int = 0) -> float:
     """KL medio (sobre el soporte top-k del profesor, ver heal_gemma4_moe.topk_kd_loss) del modelo `model` SIN podar con los expertos del plan ENMASCARADOS en el router (plan=None: sin
     mascara, es decir, el propio profesor). Es numericamente equivalente a podar de verdad (verify_offline.py lo comprueba contra el modelo podado), pero no escribe nada: sirve para
     comparar K y criterios en minutos con un solo modelo cargado."""
@@ -289,7 +289,7 @@ def mask_eval(model, plan: dict | None, rows: np.ndarray, cache_dir: Path, micro
         for s in range(0, rows.shape[0], micro_rows):
             idx = np.arange(s, min(s + micro_rows, rows.shape[0]))
             ids = torch.from_numpy(rows[idx]).long().to(device)
-            ti, tl = cache.get(idx, device)
+            ti, tl = cache.get(idx + row_offset, device)                 # `rows` puede ser un trozo (p. ej. las held-out del final); la cache esta alineada con TODAS las filas
             _, kl = H.topk_kd_loss(model.model(input_ids=ids).last_hidden_state, model.lm_head.weight, ti, tl, softcap, chunk, grad=False)
             tot += kl * len(idx)
             n += len(idx)
@@ -336,6 +336,7 @@ def main(argv=None) -> int:
     m.add_argument("--cache", type=Path, required=True)
     m.add_argument("--plans", type=Path, nargs="+", required=True)
     m.add_argument("--rows", type=int, default=16)
+    m.add_argument("--tail", type=int, default=0, help="usar las ULTIMAS N filas (las held-out) en vez de las primeras --rows")
     m.add_argument("--micro-rows", type=int, default=2)
     m.add_argument("--device", default="cpu")
     m.add_argument("--out", type=Path, default=None)
@@ -369,11 +370,12 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "mask-eval":
         model = load_text_causal_lm(a.model_dir, torch.bfloat16, a.device)
-        rows = _load_rows(a.tokens, a.rows)
-        res = {"teacher_self_kl": mask_eval(model, None, rows, a.cache, a.micro_rows, a.device)}
+        allrows = _load_rows(a.tokens)
+        rows, off = (allrows[-a.tail:], allrows.shape[0] - a.tail) if a.tail else (allrows[:a.rows], 0)
+        res = {"teacher_self_kl": mask_eval(model, None, rows, a.cache, a.micro_rows, a.device, row_offset=off)}
         for pth in a.plans:
             plan = json.loads(pth.read_text(encoding="utf-8"))
-            res[f"{plan['criterion']}_{plan['target_experts']}"] = mask_eval(model, plan, rows, a.cache, a.micro_rows, a.device)
+            res[f"{plan['criterion']}_{plan['target_experts']}"] = mask_eval(model, plan, rows, a.cache, a.micro_rows, a.device, row_offset=off)
         print(json.dumps(res, indent=1))
         if a.out:
             a.out.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8", newline="\n")

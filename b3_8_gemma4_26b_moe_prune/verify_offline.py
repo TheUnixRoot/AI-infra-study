@@ -149,10 +149,13 @@ def test2(work: Path) -> dict:
     rows = rows_for(24, 32, 3)
     np.save(work / "rows.npy", rows)
     teacher = load_text_causal_lm(work / "full16", torch.float32, dev)
-    HEAL.make_cache(teacher, rows, work / "cache", 16, 4, dev)
+    HEAL.make_cache(teacher, rows, work / "cache", 16, 4, dev, stats_rows=8, stats_out=work / "stats_single.json")      # cache + estadisticas de expertos en UN solo pase
+    sep = CP.calibrate(teacher, rows[:8], 4, dev)
+    one = json.loads((work / "stats_single.json").read_text(encoding="utf-8"))
+    stats_single_pass_equal = all(one["layers"][k]["count"] == sep["layers"][k]["count"] and one["layers"][k]["tokens"] == sep["layers"][k]["tokens"] for k in sep["layers"]) and one["top_k"] == sep["top_k"] == TOPK
     teacher_kl = CP.mask_eval(teacher, None, rows[:8], work / "cache", 2, dev, 64)
     del teacher
-    res = {"device": dev, "optimizer": opt}
+    res = {"device": dev, "optimizer": opt, "stats_single_pass_equal_to_separate_calibration": stats_single_pass_equal}
     # mask-eval (plan con router enmascarado, sin escribir nada) == KL del modelo realmente podado
     plan = json.loads((work / "pruning_plan.json").read_text(encoding="utf-8"))
     full_m = load_text_causal_lm(work / "full16", torch.float32, dev)
@@ -190,6 +193,18 @@ def test2(work: Path) -> dict:
         last = float(ce)
     res.update(overfit_ce_first=first, overfit_ce_last=last, overfit_ce_drop_pct=round((first - last) / first * 100, 2))
     del mdl0, opt0
+    # mask-eval sobre las ULTIMAS filas con desplazamiento de la cache == el mismo calculo sobre todas las filas, recortado
+    m_off = load_text_causal_lm(work / "full16", torch.float32, dev)
+    kl_tail = CP.mask_eval(m_off, plan, rows[-8:], work / "cache", 2, dev, 64, row_offset=rows.shape[0] - 8)
+    kl_all8 = CP.mask_eval(m_off, plan, rows[16:24], work / "cache", 2, dev, 64, row_offset=16)
+    del m_off
+    res.update(mask_eval_tail_kl=kl_tail, mask_eval_offset_kl_rows16_24=kl_all8, mask_eval_offset_finite=bool(np.isfinite(kl_tail) and np.isfinite(kl_all8)))
+    # tope de reloj y guarda de divergencia
+    rc_t, out_t = run_train(work, "heal_t", ["--steps", "400", "--max-minutes", "0.01"], dev, opt)
+    fin_t = json.loads((out_t / "final.json").read_text(encoding="utf-8"))
+    rc_d, out_d = run_train(work, "heal_d", ["--steps", "6", "--diverge-factor", "0.0001"], dev, opt)
+    fin_d = json.loads((out_d / "final.json").read_text(encoding="utf-8"))
+    res.update(time_cap_rule=fin_t["rule"], time_cap_step=fin_t["step"], time_cap_rc=rc_t, divergence_rule=fin_d["rule"], divergence_rc=rc_d, divergence_exported_state=(out_d / "training_state").exists())
     # reanudacion: 2 pasos + (--resume-from) 2 pasos == 4 pasos seguidos
     rc_b, out_b = run_train(work, "heal_b", ["--steps", "2"], dev, opt)
     rc_c, out_c = run_train(work, "heal_c", ["--steps", "4", "--resume-from", str(out_b / "training_state")], dev, opt)
@@ -226,7 +241,7 @@ def test2(work: Path) -> dict:
     res["merged_has_no_lora_tensors"] = not any("lora_" in k for sh in merged.glob("*.safetensors") for k in __import__("safetensors").safe_open(str(sh), framework="pt").keys())
     res["passed"] = bool(rc_a == 0 and gate["status"] == "pass" and gate.get("optimizer_state_resident") and gate.get("optimizer_state_discarded") and gate.get("weights_checksum_unchanged")
                          and audit["status"] == "pass" and final_a["rule"] == "completed" and final_a["step"] == 4 and rc_b == 0 and rc_c == 0 and meta_c["step"] == 4
-                         and worst <= 1e-4 * max(1.0, scale) and res["resume_with_other_optimizer_refused"] and res["overfit_ce_drop_pct"] > 10.0 and res["mask_eval_abs_diff"] < 1e-4 and res["kl_masked_plan"] > res["kl_teacher_self"] and res["merged_max_abs_logit_diff"] < 1e-3 and res["merged_has_no_lora_tensors"])
+                         and worst <= 1e-4 * max(1.0, scale) and res["resume_with_other_optimizer_refused"] and res["overfit_ce_drop_pct"] > 10.0 and res["stats_single_pass_equal_to_separate_calibration"] and res["mask_eval_offset_finite"] and res["time_cap_rule"] == "time" and res["time_cap_step"] < 400 and res["time_cap_rc"] == 0 and res["divergence_rule"] == "divergence" and res["divergence_rc"] == 0 and not res["divergence_exported_state"] and res["mask_eval_abs_diff"] < 1e-4 and res["kl_masked_plan"] > res["kl_teacher_self"] and res["merged_max_abs_logit_diff"] < 1e-3 and res["merged_has_no_lora_tensors"])
     return res
 
 

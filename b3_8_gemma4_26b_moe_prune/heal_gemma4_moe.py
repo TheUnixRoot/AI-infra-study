@@ -184,11 +184,23 @@ class TeacherCache:
 
 
 @torch.no_grad()
-def make_cache(model, rows: np.ndarray, out: Path, k: int, micro_rows: int, device: str, chunk: int = 256) -> dict:
+def make_cache(model, rows: np.ndarray, out: Path, k: int, micro_rows: int, device: str, chunk: int = 256, stats_rows: int = 0, stats_out: Path | None = None) -> dict:
+    """Caché top-k del profesor. Con `stats_rows` > 0 las primeras filas se pasan con el ExpertRecorder instalado (estadísticas REAP de los expertos) y el resto con el forward nativo,
+    rapido: el profesor se recorre UNA sola vez para las dos cosas (cache + calibracion)."""
     softcap = getattr(model.config, "final_logit_softcapping", None)
     W = model.lm_head.weight
     cache = TeacherCache(out, "w", rows.shape[0], rows.shape[1], k)
+    rec = None
+    if stats_rows > 0:
+        from calibrate_and_prune_gemma4_moe import ExpertRecorder
+        rec = ExpertRecorder(model).install()
     for s in range(0, rows.shape[0], micro_rows):
+        if rec is not None and s >= stats_rows:
+            rec.remove()
+            res = rec.result()
+            res["tokens_processed"] = int(stats_rows * rows.shape[1])
+            Path(stats_out).write_text(json.dumps(res), encoding="utf-8")
+            rec = None
         ids = torch.from_numpy(rows[s:s + micro_rows]).long().to(device)
         h = model.model(input_ids=ids).last_hidden_state
         flat = h.reshape(-1, h.shape[-1])
@@ -203,6 +215,11 @@ def make_cache(model, rows: np.ndarray, out: Path, k: int, micro_rows: int, devi
         shp = (ids.shape[0], ids.shape[1], k)
         cache.logit[s:s + ids.shape[0]] = torch.cat(vals).reshape(shp).numpy()
         cache.idx[s:s + ids.shape[0]] = torch.cat(inds).reshape(shp).numpy()
+    if rec is not None:                                     # todas las filas cayeron dentro de stats_rows
+        rec.remove()
+        res = rec.result()
+        res["tokens_processed"] = int(rows.shape[0] * rows.shape[1])
+        Path(stats_out).write_text(json.dumps(res), encoding="utf-8")
     cache.idx.flush()
     cache.logit.flush()
     meta = {"rows": int(rows.shape[0]), "ctx": int(rows.shape[1]), "topk": k, "softcap": softcap, "logit_dtype": "float16 (softcapped)", "model_experts": int(read_config_experts(model))}
@@ -376,6 +393,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--micro-rows", type=int, default=2)
     c.add_argument("--device", default="cpu")
     c.add_argument("--dtype", choices=("bf16", "fp32"), default="bf16")
+    c.add_argument("--stats-rows", type=int, default=0, help="las primeras N filas tambien alimentan las estadisticas de expertos (--stats-out)")
+    c.add_argument("--stats-out", type=Path, default=None)
     t = sub.add_parser("train")
     t.add_argument("--model-dir", type=Path, required=True)
     t.add_argument("--teacher-cache", type=Path, required=True)
@@ -409,6 +428,8 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--tok-s-floor", type=float, default=1.0)
     t.add_argument("--export-merged", type=Path, default=None)
     t.add_argument("--seed", type=int, default=0)
+    t.add_argument("--max-minutes", type=float, default=0.0, help="tope de reloj del bucle: al llegar se para, se guarda el estado y se exporta (regla `time`, exit 0)")
+    t.add_argument("--diverge-factor", type=float, default=0.0, help="si la KL held-out supera init_kl x factor se aborta (regla `divergence`, sin exportar); 0 = desactivado")
     return ap
 
 
@@ -416,7 +437,9 @@ def cmd_cache(a) -> int:
     dtype = torch.bfloat16 if a.dtype == "bf16" else torch.float32
     model = load_text_causal_lm(a.model_dir, dtype, a.device)
     rows = np.load(a.tokens, mmap_mode="r")
-    meta = make_cache(model, np.asarray(rows), a.out, a.topk, a.micro_rows, a.device)
+    if a.stats_rows and not a.stats_out:
+        raise SystemExit("--stats-rows necesita --stats-out")
+    meta = make_cache(model, np.asarray(rows), a.out, a.topk, a.micro_rows, a.device, stats_rows=a.stats_rows, stats_out=a.stats_out)
     print(json.dumps(meta))
     return EXIT_OK
 
@@ -505,6 +528,9 @@ def cmd_train(a) -> int:
     final = {"rule": "completed", "exit_code": EXIT_OK}
     try:
         for step in range(step0, a.steps):
+            if a.max_minutes and (time.time() - t_start) / 60.0 >= a.max_minutes:
+                final = {"rule": "time", "exit_code": EXIT_OK, "reason": f"tope de {a.max_minutes:.1f} min alcanzado en el paso {state['step']}"}
+                break
             for pg in opt.param_groups:
                 pg["lr"] = pg["base_lr"] * lr_factor(step, a.steps, a.warmup, a.lr_floor)
             batch = train_idx[(np.arange(a.rows_per_step) + step * a.rows_per_step) % len(train_idx)]
@@ -531,6 +557,9 @@ def cmd_train(a) -> int:
                 say(f"paso {step + 1}: ce={tot:.4f} KL held-out={kl:.4f}")
                 if kl < best[0]:
                     best = [kl, step + 1]
+                if a.diverge_factor and init_kl is not None and (not math.isfinite(kl) or kl > init_kl * a.diverge_factor):
+                    final = {"rule": "divergence", "exit_code": EXIT_OK, "reason": f"KL held-out {kl:.4f} > {a.diverge_factor} x init {init_kl:.4f}"}
+                    break
             if not a.probe and (step + 1) % a.ckpt_every == 0 and step + 1 < a.steps:
                 save_training_state(a.out / "training_state", groups, opt, step + 1, {"loss": tot})
     except Exception as e:  # noqa: BLE001

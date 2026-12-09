@@ -108,3 +108,9 @@ docs/launch_pack/cold_outreach_templates.md
 
 # entregables de Hugging Face en preparacion (GGUF/pack/training_state: pesados, se publican en HF, no en git)
 hf_stage/
+
+# Familia moe_gemma4 (poda + healing de Gemma 4 26B-A4B): bundle y preflight generados, corpus y informe de etapa regenerables (build_moe_corpus.py / stage_moe.py)
+infra/scaleway-train/bundle_moe_gemma4/
+infra/scaleway-train/preflight_ok_moe_gemma4.json
+b3_8_gemma4_26b_moe_prune/data/
+b3_8_gemma4_26b_moe_prune/models/

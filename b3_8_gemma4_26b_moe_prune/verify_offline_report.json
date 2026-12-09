@@ -25,11 +25,12 @@
   "never_selected_experts": 0,
   "passed": true,
   "full_layout_keeps_vision_and_text_config": true,
-  "seconds": 43.0
+  "seconds": 9.2
  },
  "test2_heal_adam8bit_resume": {
   "device": "cuda",
   "optimizer": "adamw8bit",
+  "stats_single_pass_equal_to_separate_calibration": true,
   "kl_teacher_self": 3.185179829597473,
   "kl_masked_plan": 3.483565390110016,
   "kl_really_pruned": 3.4835654497146606,
@@ -50,6 +51,15 @@
   "overfit_ce_first": 5.500919342041016,
   "overfit_ce_last": 4.183762550354004,
   "overfit_ce_drop_pct": 23.94,
+  "mask_eval_tail_kl": 3.3698256611824036,
+  "mask_eval_offset_kl_rows16_24": 3.3698256611824036,
+  "mask_eval_offset_finite": true,
+  "time_cap_rule": "time",
+  "time_cap_step": 2,
+  "time_cap_rc": 0,
+  "divergence_rule": "divergence",
+  "divergence_rc": 0,
+  "divergence_exported_state": false,
   "resume_rc": [
    0,
    0
@@ -61,7 +71,7 @@
   "merged_max_abs_logit_diff": 4.5299530029296875e-06,
   "merged_has_no_lora_tensors": true,
   "passed": true,
-  "seconds": 27.6
+  "seconds": 18.1
  },
  "test3_gguf_llama_cpp": {
   "converter": ".tmp/llama_upstream/llama.cpp-ca123ba/convert_hf_to_gguf.py",
@@ -99,10 +109,10 @@
   "per_expert_scale_type_after_quantize": 0,
   "experts_type_after_quantize": 8,
   "generate_rc": 0,
-  "generate_output_tail": "[ Prompt: 1885.3 t/s | Generation: 154.6 t/s ]\n",
+  "generate_output_tail": "[ Prompt: 2176.7 t/s | Generation: 165.0 t/s ]\n",
   "generate_reports_speed": true,
   "passed": true,
-  "seconds": 46.5
+  "seconds": 40.1
  },
  "runner_sweep_failfast": {
   "bash_n_rc": 0,
@@ -125,7 +135,7 @@
   },
   "files_with_local_paths_or_secrets": [],
   "passed": true,
-  "seconds": 0.1
+  "seconds": 0.0
  },
  "all_passed": true
 }
