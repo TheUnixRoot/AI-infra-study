@@ -1,4 +1,4 @@
-# Informe de resultados: prácticas B1.1, B1.2, B1.3, B2.1, B3.1b y B3.2e
+# Informe de resultados: prácticas B1.1, B1.2, B1.3, B2.1, B3.1b, B3.2e y B3.8
 
 Learning path MLOps / ML Engineer (AI Infra). Repositorio: `TheUnixRoot/AI-infra-study`.
 Todas las cifras proceden de los artefactos de `artifacts/` generados por los runners reales del repo.
@@ -384,3 +384,29 @@ Preparación y medición locales (`GTX 1050 2 GB`, GPU en P0, binario `43f31f4`,
 - **Corrección de código descubierta por el 4B:** el ancho de entrada de `ssm_out`/`attn_output` es 4.096 en el 4B y 2.560 su `n_embd`; en el 2B coinciden (2.048), y por eso el pipeline N3A asumía `n_embd`. Parcheado en `gptq_ternary.py`.
 - **Coste de cómputo:** GPTQ N3A-1 del 4B 3,4 h (12.373 s) en la `GTX 1050`; 0 € de pago.
 - **Pendiente (requiere H100, OK explícito):** KL-QAT del 4B. El estimador analítico da 84 GiB a `micro_rows 4`, por encima de 80: el pico real hay que medirlo en la Tanda 0 (ver `infra/scaleway-train/LECCIONES_GPU_DE_PAGO.md`). El *round-trip* del exportador en pesos reales del 4B no se puede hacer offline (necesita ~17 GiB de RAM de host).
+
+---
+
+## 16. B3.8 — Poda de expertos de `Gemma 4 26B-A4B` (`moe_gemma4`): líneas base y anomalía del profesor en Tanda 0 (`H100`, 2026-12-09)
+
+> Documentación completa, trazas y plan de diagnóstico: [`b3_8_gemma4_26b_moe_prune/README.md`](b3_8_gemma4_26b_moe_prune/README.md) · Anatomía: [`PRUNING_BLUEPRINT.md`](b3_8_gemma4_26b_moe_prune/PRUNING_BLUEPRINT.md) · Artefactos Tanda 0: [`b3_8_gemma4_26b_moe_prune/artifacts/tanda0/`](b3_8_gemma4_26b_moe_prune/artifacts/tanda0/) · Validación API (**REJECT**): [`20261209_213638_moe_t0_teacher_anomaly.json`](research_chatroom/room_state/validations/20261209_213638_moe_t0_teacher_anomaly.json).
+
+**Objetivo.** Podar estructuralmente los expertos de `google/gemma-4-26B-A4B-it` (`128` expertos/capa, top-8, `25,23 B` texto) a **A (`37` expertos, `8,99 B`, `16,76 GiB` BF16)** y **B (`24` expertos, `6,67 B`, `12,44 GiB` BF16)**, curar con KL-healing y comparar contra los `Q4_0` oficiales de Gemma 4 y `Qwen4-9B v3`.
+
+### Líneas base medidas (`llama.cpp b13098`, CPU, contenedor `--network none`)
+
+Protocolo: `ctx=512`, `b=128`, `32` chunks `wiki.test.raw` + `20` chunks mezcla multilingüe held-out ([`baselines_table.md`](b3_8_gemma4_26b_moe_prune/artifacts/baselines_table.md)):
+
+| Modelo | Cuantización | GiB | `wiki` PPL | `wiki` bpb | `mix` PPL | `mix` bpb |
+| :--- | :--- | --: | --: | --: | --: | --: |
+| Gemma 4 E2B oficial | `Q4_0` (QAT) | 3,12 | 40,92 ± 1,81 | 1,225 | 28,31 ± 1,65 | 1,163 |
+| Gemma 4 E4B oficial | `Q4_0` (QAT) | 4,80 | 27,08 ± 1,13 | 1,089 | 20,54 ± 1,16 | 1,051 |
+| Qwen4-9B-A3B v3 (nuestro) | `Q4_K_M` | 5,23 | 17,32 ± 0,56 | 0,947 | 16,87 ± 0,76 | 0,946 |
+
+### Tanda 0 (`moe_gemma4_t0`, 1× `H100-1-80G` `fr-par-2`, 31 min, `rc=0` operativo)
+
+- **Rendimiento medido de healing (`K=37`, `rows_per_step=16`):** `micro_rows=1` → `550,0 tok/s` (`22,12 GiB`) · `micro_rows=2` → `817,9 tok/s` (`22,53 GiB`) · **`micro_rows=4` → `1.141,7 tok/s`, pico `25,31 GiB` VRAM** ([`plan_t1.json`](b3_8_gemma4_26b_moe_prune/artifacts/tanda0/plan_t1.json)).
+- **Anomalía bloqueante (`bpb_eval.json`, `mask_eval.json`):** el profesor 26B sin podar midió **PPL `9.686,2` (`bpb 3,029`)** en `wiki` y **`1.675,2` (`bpb 2,586`)** en `mix` (esperado sano: ~15–30), `teacher_self_kl = 0,0367` nats, y planes podados al 75–81 % puntuaron mejor que el profesor (`reap_24` `3.296,1`, `reap_64` `4.311,0`).
+- **Veredicto:** **Tanda 0 inválida (`REJECT`, `0,1844 EUR` API).** La caché del profesor, las KL, la selección del criterio (`count`) y los podados `K37`/`K24` quedan en cuarentena; **la Tanda 1 no se lanza**.
+- **Descartado en local a 0 EUR (`transformers 5.26.0`):** config diff (`{}`), RoPE proporcional (`inv_freq` fp32 idéntico), `lm_head` atado, `layer_scalar`, equivalencia de máscaras y dummy CUDA `bf16` (`cos = 1,0`).
+- **Pendiente:** (a) concluir descarga y `-DestroyKeep` + auditoría `0/0/0`; (b) evaluar `K37/pruned` en `llama.cpp` CPU a 0 EUR; (c) con OK explícito, ejecutar la mini-tanda preparada [`moe_gemma4_diag`](infra/scaleway-train/tandas/moe_gemma4_diag.tfvars) (≤20 min, tope `1,50 EUR`) comparando `AutoModelForCausalLM.from_pretrained` oficial vs arnés y `grouped_mm`/`eager`/`batched_mm`.
