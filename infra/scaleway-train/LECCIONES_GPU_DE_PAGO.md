@@ -118,3 +118,15 @@ Lecciones:
 - Una sonda de 5 pasos solo es informativa si el pico se registra DURANTE los pasos con Adam: `nvidia-smi dmon` lo dio por casualidad; falta registrar `torch.cuda.max_memory_allocated()` en `train_log.jsonl`.
 - El estimador analitico acerto el sentido en el 4B (84 GiB a `micro_rows` 4 -> OOM) y fue conservador en Gemma (53/57/64 estimados vs 44/47/52 medidos): sirve para descartar, no para afinar.
 - Un fallo parcial (OOM de sondas) NO aborta la tanda y el runner termina con rc=0: leer `train_log.jsonl` de cada sonda (un solo paso = OOM en el segundo) y no solo `exit_code`.
+
+## El estado de entrenamiento (`.ptstate`) NO llegó al bucket: subida truncada por el límite de 1000 partes (2026-12-09)
+
+Al preparar `training_state/` para Hugging Face se comprobó el bucket: ni `state_full_step400.ptstate` (4B, 22,6 GiB) ni `state_full_step300.ptstate` (Gemma, ~21 GiB) existían como objetos. Había dos subidas multiparte SIN completar (`list-multipart-uploads`), con 1000 partes de 8 MiB (7,8 GiB) cada una: el límite de 1000 partes de Scaleway cortó la subida, y la instancia se autodestruyó después. El log del servidor decía `[run] estado guardado: state_full_step400.ptstate (23G)`: era cierto en el disco de la instancia, no en el bucket. **El estado completo (latentes fp32 + Adam) de las dos corridas se perdió**; solo quedaron los `pack_*` (niveles ternarios + escalas), que sí subieron (4 GiB y 1,7 GiB).
+
+Qué falló: la subida desde la instancia está en `user_data.sh.tftpl` (`b2b-s3 sync /opt/train/out/ ...` con `amazon/aws-cli` en contenedor) y usa los 8 MiB por defecto: cualquier fichero de más de ~7,8 GiB no puede subirse. `run.ps1 -Stage` ya tenía el parche (64 MiB, lección del 2026-12-08), pero el camino instancia -> bucket no.
+
+Reglas que salen de ello:
+- «Estado guardado» en el log del servidor NO es «estado en el bucket». Antes de `-Destroy` hay que listar el bucket (`aws s3 ls --recursive` **y** `aws s3api list-multipart-uploads`) y comprobar que el objeto existe con el tamaño del log. Una subida multiparte pendiente es una señal de fallo, no de éxito.
+- `-Destroy -KeepBucket` conserva lo que haya en el bucket; no convierte en copia de seguridad algo que no llegó.
+- Fix recomendado, **NO aplicado** (es infraestructura de pago y no se puede probar sin gastar): en `user_data.sh.tftpl` escribir un fichero de configuración con `[default]` + `s3 =` + `multipart_chunksize = 64MB` y pasar `-e AWS_CONFIG_FILE=...` a los `docker run` del wrapper `b2b-s3`; añadir a `run.ps1 -Fetch` una comprobación que liste `out/<tanda>/` y avise si falta un `state_*.ptstate` anunciado en `run.log` o hay multipartes pendientes.
+- Efecto en lo publicado: los repos de HF no pueden prometer una reanudación bit a bit; su `training_state/README.md` lo dice y explica el reinicio en caliente desde el pack.

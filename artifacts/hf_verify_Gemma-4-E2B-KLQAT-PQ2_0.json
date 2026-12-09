@@ -1,0 +1,162 @@
+{
+ "repo": "Theunixroot/Gemma-4-E2B-KLQAT-PQ2_0",
+ "url": "https://huggingface.co/Theunixroot/Gemma-4-E2B-KLQAT-PQ2_0",
+ "private": false,
+ "sha": "54f5b006b81cb49ae1eedfa58451e3f9c7f94ca3",
+ "files": [
+  {
+   "file": ".gitattributes",
+   "bytes_local": 93,
+   "bytes_remote": 93,
+   "hash_kind": "git-blob-sha1",
+   "hash": "4969a793cce09cef78ad84ca3d082af70acd8914",
+   "match": true
+  },
+  {
+   "file": "gemma-4-E2B-it-KLQAT-PQ2_0.gguf",
+   "bytes_local": 2811798080,
+   "bytes_remote": 2811798080,
+   "hash_kind": "lfs-sha256",
+   "hash": "d54621f44f2199cfc8c14dd4782f829d70749153f68effd246cdbbb78f2703de",
+   "match": true
+  },
+  {
+   "file": "MANIFEST.json",
+   "bytes_local": 3356,
+   "bytes_remote": 3356,
+   "hash_kind": "git-blob-sha1",
+   "hash": "ef464d708ecc4e252c3059bb888f99c7adeef11c",
+   "match": true
+  },
+  {
+   "file": "metrics/bench.json",
+   "bytes_local": 155,
+   "bytes_remote": 155,
+   "hash_kind": "git-blob-sha1",
+   "hash": "926b8dcdc828177dc645230d9ee64850bb2d72d8",
+   "match": true
+  },
+  {
+   "file": "metrics/eval_pq2_0.json",
+   "bytes_local": 494,
+   "bytes_remote": 494,
+   "hash_kind": "git-blob-sha1",
+   "hash": "2f15df9ce254982b83fc53091d7f225526b76065",
+   "match": true
+  },
+  {
+   "file": "metrics/final.json",
+   "bytes_local": 242,
+   "bytes_remote": 242,
+   "hash_kind": "git-blob-sha1",
+   "hash": "df9dbb03f5e6014edff60a974a54a111fec66366",
+   "match": true
+  },
+  {
+   "file": "metrics/gate_minute2.json",
+   "bytes_local": 198,
+   "bytes_remote": 198,
+   "hash_kind": "git-blob-sha1",
+   "hash": "6891dceca0a2626d57df034e2e11a443f904283a",
+   "match": true
+  },
+  {
+   "file": "metrics/plan.json",
+   "bytes_local": 1556,
+   "bytes_remote": 1556,
+   "hash_kind": "git-blob-sha1",
+   "hash": "d31a4f8d60325e4239d481826aa70caab64f7387",
+   "match": true
+  },
+  {
+   "file": "metrics/smoke.json",
+   "bytes_local": 5092,
+   "bytes_remote": 5092,
+   "hash_kind": "git-blob-sha1",
+   "hash": "4bd1c1e0013bad117ae60d20c3f816b2be984321",
+   "match": true
+  },
+  {
+   "file": "metrics/train_evals.jsonl",
+   "bytes_local": 4646,
+   "bytes_remote": 4646,
+   "hash_kind": "git-blob-sha1",
+   "hash": "808b69360bca4bbffbebba6dd3ce63d5643e1ad4",
+   "match": true
+  },
+  {
+   "file": "metrics/train_log.jsonl",
+   "bytes_local": 66098,
+   "bytes_remote": 66098,
+   "hash_kind": "git-blob-sha1",
+   "hash": "fcfdae06b999cbb1c7fda7d197594ac5bed5ee6a",
+   "match": true
+  },
+  {
+   "file": "README.md",
+   "bytes_local": 8508,
+   "bytes_remote": 8508,
+   "hash_kind": "git-blob-sha1",
+   "hash": "9af02ae2df9a3e73de67ed742e89c18702c2b2cf",
+   "match": true
+  },
+  {
+   "file": "training_state/gemma-4-E2B-it-KLQAT-pack.safetensors",
+   "bytes_local": 1864252320,
+   "bytes_remote": 1864252320,
+   "hash_kind": "lfs-sha256",
+   "hash": "f5a392a0cf962d293846f46669afbd55412b78ed68f15c51e0ca66892451869c",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/env_freeze.txt",
+   "bytes_local": 150,
+   "bytes_remote": 150,
+   "hash_kind": "git-blob-sha1",
+   "hash": "258eb51d79efdd4d5847a01c4255e9e48d5bf8e4",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/estimate_e2b.json",
+   "bytes_local": 1217,
+   "bytes_remote": 1217,
+   "hash_kind": "git-blob-sha1",
+   "hash": "05668908d586bf3db966919bb434eb785eb3d3b9",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/export_report.json",
+   "bytes_local": 487,
+   "bytes_remote": 487,
+   "hash_kind": "git-blob-sha1",
+   "hash": "ecd85b4b912aef7d28b2424029fd06ac4127d499",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/gate0.json",
+   "bytes_local": 640,
+   "bytes_remote": 640,
+   "hash_kind": "git-blob-sha1",
+   "hash": "a5e8e57344423c1f7fc054abf95fd4be3c8f4f9b",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/run.log",
+   "bytes_local": 10911,
+   "bytes_remote": 10911,
+   "hash_kind": "git-blob-sha1",
+   "hash": "ccd552f517dc4a3c369adfb071a716389aa87ef4",
+   "match": true
+  },
+  {
+   "file": "training_state/README.md",
+   "bytes_local": 4120,
+   "bytes_remote": 4120,
+   "hash_kind": "git-blob-sha1",
+   "hash": "75a95727501847fff01122ac2bb08e8e825401d8",
+   "match": true
+  }
+ ],
+ "remote_only": [],
+ "ok": true
+}

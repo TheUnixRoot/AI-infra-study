@@ -44,7 +44,7 @@ MODELS = {
         "baseline_labels": {"ptq": "Untrained ternary (same recipe, PTQ only)", "q4_0": "Google official `Q4_0` (`gemma-4-E2B-it-qat-q4_0-gguf`)"},
         "teacher_note": "frozen F16 teacher (un-rotated)",
         "quant_cmd": "python b3_2_gemma4_edge/pq2_guard.py quantize -i Gemma-4-E2B-KLQAT-F16-rot.gguf -o gemma-4-E2B-it-KLQAT-PQ2_0.gguf   # 205 `PQ2_0` decoder tensors + 73 protected tensors in `Q6_K`, layout audited",
-        "protected_note": "the 205 decoder linears are `PQ2_0` (ternary, 2.125 bits/weight); token embedding, per-layer embedding (PLE) and related projections are kept in `Q6_K` (they weigh ~2.6 GiB: a Gemma 4 E2B file cannot go below that)",
+        "protected_note": "the 205 decoder linears are `PQ2_0` (ternary, 2.125 bits/weight); token embedding, per-layer embedding (PLE) and related projections are kept in `Q6_K` (measured from the GGUF: ~2.15 GiB of the 2.62 GiB file, of which `per_layer_token_embd` alone is ~1.79 GiB; the 205 ternary decoder linears are only ~0.45 GiB, so while the PLE stays in `Q6_K` the file cannot get much smaller than this)",
         "data_note": "27.98 M tokens (13,659 rows x 2049): FineWeb-Edu, permissive-licence code (github-code-clean), SmolTalk chat, OpenMathReasoning, rendered with the official Gemma 4 chat template; held-out and OOD splits checked disjoint by 32-gram overlap",
         "steps": 400, "rows": 32,
         "run_cmd": 'llama-cli -m gemma-4-E2B-it-KLQAT-PQ2_0.gguf -ngl 99 -c 2048 --temp 0 -n 128 -p "<bos><|turn>user\\nExplain a KV cache in two sentences.<turn|>\\n<|turn>model\\n"',
@@ -137,7 +137,7 @@ def build_card(cfg: dict, facts: dict) -> str:
         if k in base:
             b = base[k]
             rows.append(f"| {cfg['baseline_labels'][k]} | {b['size']} | {b['ppl']:.2f} | {b['kld']:.3f} | {pct(b['same_top'])} |")
-    rows.append(f"| **KL-QAT, {cfg['steps']} steps (this model)** | **{new['size']}** | **{new['ppl']:.2f}** | **{new['kld']:.3f}** | **{pct(new['same_top'])}** |")
+    rows.append(f"| **KL-QAT, {(facts.get('train') or {}).get('steps_done', cfg['steps'])} steps (this model)** | **{new['size']}** | **{new['ppl']:.2f}** | **{new['kld']:.3f}** | **{pct(new['same_top'])}** |")
     table = "\n".join(rows)
     claims = []
     if "ptq" in base:

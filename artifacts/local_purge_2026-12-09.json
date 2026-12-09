@@ -1,0 +1,282 @@
+{
+ "date": "2026-12-09",
+ "free_gib_before": 14.4,
+ "free_gib_after": 79.2,
+ "freed_gib": 64.8,
+ "deleted": [
+  {
+   "group": "A. hf_stage (publicado y verificado 1:1 en HF)",
+   "path": "hf_stage",
+   "gib_apparent": 9.41,
+   "type": "dir",
+   "hardlinks": null
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_2_gemma4_edge/models/gemma-4-E2B-it-KLQAT-PQ2_0.gguf",
+   "gib_apparent": 2.62,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_2_gemma4_edge/.tmp/final",
+   "gib_apparent": 1.74,
+   "type": "dir",
+   "hardlinks": null
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "infra/scaleway-train/results/klqatgemma4/klqat/pack_last.safetensors",
+   "gib_apparent": 1.74,
+   "type": "file",
+   "hardlinks": 3
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_1_hadamard_bonsai/models/Qwen3.5-4B-N3A1-KLQAT-PQ2_0.gguf",
+   "gib_apparent": 1.07,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_1_hadamard_bonsai/.tmp/final4b",
+   "gib_apparent": 3.99,
+   "type": "dir",
+   "hardlinks": null
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "infra/scaleway-train/results/klqat4b/klqat/pack_last.safetensors",
+   "gib_apparent": 3.99,
+   "type": "file",
+   "hardlinks": 3
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "infra/scaleway-train/results/klqat2b/klqat/pack_last.safetensors",
+   "gib_apparent": 1.78,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_1_hadamard_bonsai/.tmp/t2/pack_last.safetensors",
+   "gib_apparent": 1.78,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_1_hadamard_bonsai/.tmp/t2/qat_F16_t2_last.gguf",
+   "gib_apparent": 3.52,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_1_hadamard_bonsai/.tmp/t2/qwen3.5-2b-N3A1-QAT-t2-PQ2_0.gguf",
+   "gib_apparent": 0.48,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_1_hadamard_bonsai/.tmp/parity/qwen3.5-2b-N3A1-gptq-PQ2_0.gguf",
+   "gib_apparent": 0.48,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_1_hadamard_bonsai/models/qwen3.5-2b-F16-N3A1-gptq.gguf",
+   "gib_apparent": 3.52,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "B. copias locales de lo publicado (SHA-256 identico al de HF)",
+   "path": "b3_1_hadamard_bonsai/models/qwen35_2b_n3a1_stage/S_rot.gguf",
+   "gib_apparent": 3.52,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_2_gemma4_edge/models/gemma-4-E2B-it-qat.F16.gguf",
+   "gib_apparent": 8.64,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_2_gemma4_edge/models/gemma4_e2b_klqat_stage/T.gguf",
+   "gib_apparent": 8.64,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_1_hadamard_bonsai/models/Qwen3.5-4B-F16.gguf",
+   "gib_apparent": 7.85,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_1_hadamard_bonsai/models/qwen35_4b_n3a1_stage/T.gguf",
+   "gib_apparent": 7.85,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_1_hadamard_bonsai/models/Qwen3.5-2B-F16.gguf",
+   "gib_apparent": 3.52,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_1_hadamard_bonsai/models/qwen35_2b_n3a1_stage/T.gguf",
+   "gib_apparent": 3.52,
+   "type": "file",
+   "hardlinks": 2
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_1_hadamard_bonsai/.tmp/Qwen3.5-4B-Q8_0.gguf",
+   "gib_apparent": 4.17,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_1_hadamard_bonsai/models/Bonsai-27B-Q1_0.gguf",
+   "gib_apparent": 3.54,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_1_hadamard_bonsai/models/Ternary-Bonsai-2-2B-PQ2_0.gguf",
+   "gib_apparent": 0.48,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "C. teachers/bases descargables de HF",
+   "path": "b3_1_hadamard_bonsai/models/Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf",
+   "gib_apparent": 1.19,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.tmp/parity/qwen35_4b_q8ref_f16_ctx512_chunks32.logits",
+   "gib_apparent": 3.77,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.tmp/parity/qwen35_2b_f16_ctx512_chunks32.logits",
+   "gib_apparent": 3.77,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.tmp/parity/qwen35_2b_f16_ctx512_chunks8.logits",
+   "gib_apparent": 0.94,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_4_pq2_mtp_ncols24/.build_mtp/ref-ub4.kld",
+   "gib_apparent": 0.47,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_4_pq2_mtp_ncols24/.build_mtp/ref-ub2.kld",
+   "gib_apparent": 0.47,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.build/pascal_ref/ref-ub512.kld",
+   "gib_apparent": 0.47,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.build/pascal_ref/ref-ub3.kld",
+   "gib_apparent": 0.47,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.build/pascal_ref/ref-ub1.kld",
+   "gib_apparent": 0.47,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_4_qwen4_9b_surgery/.tmp/eval35/layer_7/t004.bin",
+   "gib_apparent": 0.5,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_4_qwen4_9b_surgery/.tmp/eval35/layer_7/t005.bin",
+   "gib_apparent": 1.0,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_4_qwen4_9b_surgery/.tmp/ple_calib_minimap_v2.pt",
+   "gib_apparent": 0.29,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_4_qwen4_9b_surgery/.tmp/ple_compact_v2_bf16.bin",
+   "gib_apparent": 0.28,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.tmp/pf_gemma4_smoke",
+   "gib_apparent": 0.3,
+   "type": "dir",
+   "hardlinks": null
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.tmp/train_ids_prescrub.npy",
+   "gib_apparent": 0.1,
+   "type": "file",
+   "hardlinks": 1
+  },
+  {
+   "group": "D. intermedios regenerables (logits de referencia, calibraciones, PTQ base)",
+   "path": "b3_1_hadamard_bonsai/.tmp/qwen3.5-4b-N3A1-gptq-PQ2_0.gguf",
+   "gib_apparent": 1.07,
+   "type": "file",
+   "hardlinks": 1
+  }
+ ],
+ "not_present": []
+}

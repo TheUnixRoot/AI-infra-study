@@ -1,0 +1,162 @@
+{
+ "repo": "Theunixroot/Qwen3.5-4B-KLQAT-PQ2_0",
+ "url": "https://huggingface.co/Theunixroot/Qwen3.5-4B-KLQAT-PQ2_0",
+ "private": false,
+ "sha": "d4fa5dfc60c733e959ff8e650ccdba700564fcd7",
+ "files": [
+  {
+   "file": ".gitattributes",
+   "bytes_local": 93,
+   "bytes_remote": 93,
+   "hash_kind": "git-blob-sha1",
+   "hash": "4969a793cce09cef78ad84ca3d082af70acd8914",
+   "match": true
+  },
+  {
+   "file": "MANIFEST.json",
+   "bytes_local": 3371,
+   "bytes_remote": 3371,
+   "hash_kind": "git-blob-sha1",
+   "hash": "9c715aef5b7c5c76f979be74af00176b7b63d2c0",
+   "match": true
+  },
+  {
+   "file": "metrics/eval_pq2_0.json",
+   "bytes_local": 6211,
+   "bytes_remote": 6211,
+   "hash_kind": "git-blob-sha1",
+   "hash": "aa96c95bddd14c1aa1da8e6c1f6c927ff7064d89",
+   "match": true
+  },
+  {
+   "file": "metrics/final.json",
+   "bytes_local": 259,
+   "bytes_remote": 259,
+   "hash_kind": "git-blob-sha1",
+   "hash": "4354e05559f4e0e2d00e760b16203935f627ec7b",
+   "match": true
+  },
+  {
+   "file": "metrics/gate_minute2.json",
+   "bytes_local": 419,
+   "bytes_remote": 419,
+   "hash_kind": "git-blob-sha1",
+   "hash": "16b322a2af26eb9e6a52fa66fb32705c05855cb8",
+   "match": true
+  },
+  {
+   "file": "metrics/plan.json",
+   "bytes_local": 2423,
+   "bytes_remote": 2423,
+   "hash_kind": "git-blob-sha1",
+   "hash": "bb6c8d45fce49e637e5a4fc492528ab70717fdec",
+   "match": true
+  },
+  {
+   "file": "metrics/train_evals.jsonl",
+   "bytes_local": 5893,
+   "bytes_remote": 5893,
+   "hash_kind": "git-blob-sha1",
+   "hash": "a3d4f14cdf68c1641121edc3734faba96aec9e6e",
+   "match": true
+  },
+  {
+   "file": "metrics/train_log.jsonl",
+   "bytes_local": 147379,
+   "bytes_remote": 147379,
+   "hash_kind": "git-blob-sha1",
+   "hash": "32edd5d17d5e2f98bead726a93c25140bda873d5",
+   "match": true
+  },
+  {
+   "file": "Qwen3.5-4B-N3A1-KLQAT-PQ2_0.gguf",
+   "bytes_local": 1146465312,
+   "bytes_remote": 1146465312,
+   "hash_kind": "lfs-sha256",
+   "hash": "8a65f326be33cb3ebebe3ebb15e619764ddca3a097a1b607056fcf3885d296df",
+   "match": true
+  },
+  {
+   "file": "README.md",
+   "bytes_local": 6733,
+   "bytes_remote": 6733,
+   "hash_kind": "git-blob-sha1",
+   "hash": "c2b4de38c6873f8329dcc18564d4cf4be2d94c50",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/audit.json",
+   "bytes_local": 860,
+   "bytes_remote": 860,
+   "hash_kind": "git-blob-sha1",
+   "hash": "3ad4c341f7c1fe597d5b4fec6e216a547ad4dbb9",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/env_freeze.txt",
+   "bytes_local": 294,
+   "bytes_remote": 294,
+   "hash_kind": "git-blob-sha1",
+   "hash": "3474c02a1ce21e8f657762ed0cbf53dbe7846347",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/estimate_4b.json",
+   "bytes_local": 1368,
+   "bytes_remote": 1368,
+   "hash_kind": "git-blob-sha1",
+   "hash": "3993cb9383cbb761574f738b53588b10bbdefd2b",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/export_report.json",
+   "bytes_local": 2280,
+   "bytes_remote": 2280,
+   "hash_kind": "git-blob-sha1",
+   "hash": "12b481650c2abda389782023721da5cada40442f",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/gate0.json",
+   "bytes_local": 1512,
+   "bytes_remote": 1512,
+   "hash_kind": "git-blob-sha1",
+   "hash": "473e28320f7b35a5a4ea01c76f407f9f0a98da5d",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/run.log",
+   "bytes_local": 13949,
+   "bytes_remote": 13949,
+   "hash_kind": "git-blob-sha1",
+   "hash": "482f5fd7ffb4f8bfc8641777f98b477b460fcdd8",
+   "match": true
+  },
+  {
+   "file": "training_state/logs/sweep_summary.json",
+   "bytes_local": 403,
+   "bytes_remote": 403,
+   "hash_kind": "git-blob-sha1",
+   "hash": "84e900c93437cb5871c5250dc871fb2fe1d1e963",
+   "match": true
+  },
+  {
+   "file": "training_state/Qwen3.5-4B-N3A1-KLQAT-pack.safetensors",
+   "bytes_local": 4286130392,
+   "bytes_remote": 4286130392,
+   "hash_kind": "lfs-sha256",
+   "hash": "30aac20c5e70d0f4183cbba5680f3ede616d18971b29ee4877f0937af0286eed",
+   "match": true
+  },
+  {
+   "file": "training_state/README.md",
+   "bytes_local": 4173,
+   "bytes_remote": 4173,
+   "hash_kind": "git-blob-sha1",
+   "hash": "d0ce998fb6ba3f25640775b8da29d25f8edd76be",
+   "match": true
+  }
+ ],
+ "remote_only": [],
+ "ok": true
+}
