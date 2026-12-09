@@ -119,13 +119,27 @@ Lo heredado del fix del 4B está importado de `klqat_train.py` (`make_optimizer`
 reescrito mantiene su semántica: puerta del minuto 2 con **estado de Adam residente** (paso 1 → `opt.step(lr=0)` → paso 2 → estado descartado y optimizador reconstruido, pesos intactos por checksum), reanudación
 con comprobación del tipo de optimizador (**reanudar = continuo, diferencia 0,0**), `training_state/` limpio y fusión LoRA equivalente (error de logits 4,5e-6).
 
-### Lo que falta para poder lanzar la Tanda 0 (0 €, sin pedir GPU)
+### Una sola instancia para todo (decisión 2026-12-09) y estado de la preparación (0 €, hecho)
 
-0. **Hecho:** la subida desde la instancia usa trozos de 64 MiB (`user_data.sh.tftpl`, test `tests/test_user_data_multipart.py`): ficheros de hasta ~62 GiB (el modelo podado BF16 de A pesa 16,76 GiB y el de B 12,44 GiB; ambos superan los 7,8 GiB que perdimos).
-1. Perfil de familia `moe_gemma4` (`infra/scaleway-train/families/`), `bundle` y `tfvars` de la tanda, y `preflight_paid_moe26.py` (el preflight gratuito exigido por la convención 9). **No existe todavía**: por eso no hay comando de `-Up` válido.
-2. Construir el corpus de calibración/healing (filtrado de licencia del código y held-out fijo) y subirlo al bucket de entrada.
-3. Decidir cómo sale el resultado de la H100: **(a)** bajar el `Q4_K_M` (≈ 8,8 GiB) al portátil y subirlo a HF desde aquí (sin secretos en la instancia), o **(b)** inyectar en la instancia un token de HF de escritura de ámbito mínimo (solo el repo nuevo) como variable sensible y revocarlo después. **Recomendado (a)**.
-4. Adaptar la caché/`mask-eval` si el healing ha de usar `experts_implementation` agrupada (decisión tras medir en la sonda).
+Las dos variantes comparten el **mismo profesor congelado**, así que caben en una sola instancia H100 (`infra/scaleway-train/tandas/moe_gemma4_t0.tfvars`, runner `klqat/run_moe_gemma4.sh`): UNA descarga del 26B, UN pase del profesor
+para la caché top-64 **y** las estadísticas REAP (el recorder solo se instala en las primeras 256 filas; el resto va con el forward nativo), `mask-eval` que elige el criterio (`reap`/`count`) por variante con una medición,
+las dos podas, la sonda de `micro_rows` y un healing por variante cuya ventana sale del tiempo restante y de los tok/s **medidos**. La Tanda 0 (sonda) queda **incluida**: sus puertas abortan temprano si algo falla.
+
+| | Dos tandas (0 sonda + 1 healing) | **Una instancia** |
+| :-- | --: | --: |
+| Descargas del 26B / pases del profesor | 2 / 2 | **1 / 1** |
+| Arranques (imagen + pip + entradas) | 2 (~7 min) | **1** (~4 min más pip) |
+| Coste si todo sale bien (estimación) | 8,7–14,1 € | **8,6–11,1 €** (tope duro 11,94 €) |
+| Coste si falla una puerta pronto | 2,4–3,8 € | **~2–3,4 €** (el mismo: la sonda va dentro) |
+| Punto de decisión humano entre sonda y healing | sí | no: lo sustituyen las puertas y la medición de tok/s |
+
+Hecho y probado sin GPU de pago: corpus de calibración/healing (`build_moe_corpus.py`: corpus del E2B + 15 % español, `<bos>` en cada fila, 3.900 filas = 7,99 M tokens + 48 held-out, 0 solapes de 32 gramas), informe de etapa con el commit del 26B y el SHA-256
+de cada shard (`stage_moe.py`), perfil de familia, bundle (importa en limpio), `preflight_paid_moe_gemma4.py` (**OK**, peor caso 11,94 €), `verify_outputs.ps1` (tamaños locales = remotos y 0 subidas multiparte pendientes **antes** de `-Destroy`),
+subida desde la instancia con trozos de 64 MiB, y 17 tests (`tests/test_moe_infra.py`) + `verify_offline.py` ALL PASSED. `run.ps1 -Stage -DryRun` reconoce la familia (31 MiB a subir).
+
+Riesgos que SOLO la H100 puede resolver: (1) tok/s del healing con mi bucle eager por experto (el LoRA por experto no usa la implementación agrupada de `transformers`); si salen muy bajos las variantes se **omiten** (`MIN_STEPS`) y el plan B manual es
+`--no-expert-lora`; (2) velocidad de la descarga anónima de 48 GiB desde el Hub; (3) VRAM real (calculada 30–34 GiB, no medida). Los resultados se bajan con `-Fetch -All` y el Q4_K_M se cuantiza en local con el `llama-quantize` oficial (mismo commit).
+
 
 ## 6. Lo que NO se promete
 
