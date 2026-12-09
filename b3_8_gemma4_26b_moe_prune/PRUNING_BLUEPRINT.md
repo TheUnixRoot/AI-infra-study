@@ -166,3 +166,13 @@ Métricas: bits por byte (bpb) sobre un texto común (WikiText-2 test + el held-
 (mismo tokenizador) también PPL y, donde haya referencia, KLD. Más la prueba cualitativa de 10 prompts y el tamaño. No se mide velocidad en la GTX 1050: ninguno cabe en 2 GiB y con expertos en CPU sería una medida distinta.
 **Hueco de herramientas:** ningún `llama-perplexity` local carga Qwen4 (`bin-upstream` y `bin-prism` fallan con `unknown pre-tokenizer type: 'qwen4'`); `b3_4_qwen4_9b_surgery/bin-qwen4` (Windows, CPU) carga Qwen4 **y** Gemma 4, pero solo trae `llama-cli` y `llama-quantize`.
 Hay que compilar un `llama-perplexity` reciente (CPU) y comprobar que carga las dos familias antes de medir nada.
+
+### Referencias ya medidas (2026-12-09; WikiText-2 32 chunks y mezcla multilingüe 20 chunks, ctx 512, llama.cpp b13098 en CPU; bpb = log2(PPL) / bytes por token, aproximado)
+
+| Modelo | Cuant. | GiB | wiki PPL | wiki bpb | mix PPL | mix bpb |
+| :-- | :-- | --: | --: | --: | --: | --: |
+| Gemma 4 E2B oficial | Q4_0 (QAT) | 3.12 | 40.92 ± 1.81 | 1.225 | 28.31 ± 1.65 | 1.163 |
+| Gemma 4 E4B oficial | Q4_0 (QAT) | 4.80 | 27.08 ± 1.13 | 1.089 | 20.54 ± 1.16 | 1.051 |
+| Qwen4-9B-A3B v3 (nuestro) | Q4_K_M | 5.23 | 17.32 ± 0.56 | 0.947 | 16.87 ± 0.76 | 0.946 |
+
+A y B se medirán con exactamente este protocolo (`ppl_eval.py`). Pendiente de medir: Gemma 12B y 26B-A4B oficiales (no caben en los 7 GiB de RAM del Docker). Los ficheros `artifacts/ppl_*.json` llevan las cifras en bruto.

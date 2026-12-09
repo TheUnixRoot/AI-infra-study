@@ -114,3 +114,6 @@ infra/scaleway-train/bundle_moe_gemma4/
 infra/scaleway-train/preflight_ok_moe_gemma4.json
 b3_8_gemma4_26b_moe_prune/data/
 b3_8_gemma4_26b_moe_prune/models/
+
+# compilaciones de evaluacion (llama.cpp b13098) de b3_8: fuente descargada y binarios, regenerables
+b3_8_gemma4_26b_moe_prune/.build/

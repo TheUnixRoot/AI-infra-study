@@ -1,0 +1,31 @@
+{
+ "tag": "gemma4_e2b_q4_0",
+ "gguf": "gemma-4-E2B_q4_0-it.gguf",
+ "file_gib": 3.12,
+ "ctx": 512,
+ "binary": "llama.cpp b13098 (CPU, contenedor sin red)",
+ "texts": {
+  "wiki": {
+   "chunks": 32,
+   "bytes": 1290590,
+   "tokens_total": 295216,
+   "ppl": 40.9205,
+   "ppl_unc": 1.80779,
+   "seconds": 331,
+   "log_tail": null,
+   "bytes_per_token": 4.371680396726465,
+   "bpb": 1.2248726764452165
+  },
+  "mix": {
+   "chunks": 20,
+   "bytes": 60317,
+   "tokens_total": 14546,
+   "ppl": 28.3077,
+   "ppl_unc": 1.64573,
+   "seconds": 196,
+   "log_tail": null,
+   "bytes_per_token": 4.1466382510655855,
+   "bpb": 1.163140437609463
+  }
+ }
+}

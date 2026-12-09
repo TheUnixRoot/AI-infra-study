@@ -1,0 +1,31 @@
+{
+ "tag": "qwen4_9b_v3_q4_k_m",
+ "gguf": "Qwen4-9B-v3-Q4_K_M.gguf",
+ "file_gib": 5.23,
+ "ctx": 512,
+ "binary": "llama.cpp b13098 (CPU, contenedor sin red)",
+ "texts": {
+  "wiki": {
+   "chunks": 32,
+   "bytes": 1290590,
+   "tokens_total": 297193,
+   "ppl": 17.3196,
+   "ppl_unc": 0.55542,
+   "seconds": 952,
+   "log_tail": null,
+   "bytes_per_token": 4.342598917201953,
+   "bpb": 0.9474358061660584
+  },
+  "mix": {
+   "chunks": 20,
+   "bytes": 60317,
+   "tokens_total": 14005,
+   "ppl": 16.866,
+   "ppl_unc": 0.76238,
+   "seconds": 700,
+   "log_tail": null,
+   "bytes_per_token": 4.306818993216709,
+   "bpb": 0.9464168243102934
+  }
+ }
+}
