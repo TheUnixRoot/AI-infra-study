@@ -30,7 +30,10 @@ ROOT = P.ROOT
 B38 = ROOT / "b3_8_gemma4_26b_moe_prune"
 FILES = ("dummy_moe.py", "moe_common.py", "calibrate_and_prune_gemma4_moe.py", "calib_tokens.py", "heal_gemma4_moe.py", "verify_offline.py", "stage_moe.py", "build_moe_corpus.py", "phase0_anatomy.py")
 # GiB: imagen + 26B original + cache top-64 + dos podados (BF16) + dos fusionados + estados + holgura
-DISK_PARTS = {"imagen": 10.0, "original_26b": 48.1, "cache": 3.1, "podados": 16.8 + 12.4, "fusionados": 16.8 + 12.4, "estados": 3.0, "holgura": 20.0}
+DISK_PARTS = {  # por fase: la Tanda 0 (prune) baja el 26B y escribe los podados + la cache; la Tanda 1 (heal) lee los podados + la cache y escribe los fusionados + estados
+    "prune": {"imagen": 10.0, "original_26b": 48.1, "cache": 3.1, "podados": 16.8 + 12.4, "holgura": 20.0},
+    "heal": {"imagen": 10.0, "podados_entrada": 16.8 + 12.4, "cache": 3.1, "fusionados": 16.8 + 12.4, "estados": 3.0, "holgura": 20.0},
+}
 
 
 def tfvars(tanda: str) -> str:
@@ -41,38 +44,45 @@ def command(tanda: str) -> str:
     return re.search(r'^\s*train_command\s*=\s*"(.*)"', tfvars(tanda), re.M).group(1)
 
 
+def phase_of(tanda: str) -> str:
+    return re.search(r"PHASE=(prune|heal)", command(tanda)).group(1)
+
+
 def policy_check(tanda: str, steps: list) -> None:
     t, cmd = tfvars(tanda), command(tanda)
+    phase = phase_of(tanda)
     problems = []
     variants = [int(x) for x in re.search(r"VARIANTS='([\d ]+)'", cmd).group(1).split()]
     if any(v < 8 or v > 128 for v in variants):
         problems.append(f"VARIANTS {variants} fuera de [8, 128] (el minimo es top_k_experts = 8)")
     max_min = int(re.search(r"^\s*max_minutes\s*=\s*(\d+)", t, re.M).group(1))
     reserve = int(re.search(r"BUDGET_RESERVE=(\d+)", cmd).group(1))
-    if max_min - reserve < 120:
-        problems.append(f"ventana interna {max_min - reserve} min < 120: no cabe descarga + profesor + dos healings")
+    need_window = 45 if phase == "prune" else 120
+    if max_min - reserve < need_window:
+        problems.append(f"ventana interna {max_min - reserve} min < {need_window}: no cabe la fase {phase}")
     for flag in ("--tok-s-floor", "--gate-seconds"):
         if flag not in cmd:
             problems.append(f"falta {flag} en EXTRA_ARGS (una sonda sin suelo explicito puede abortar o aceptar velocidades absurdas)")
-    for var in ("STEPS_MAX", "MICRO_SWEEP", "ROWS_PER_STEP"):
+    for var in (("MICRO_SWEEP", "ROWS_PER_STEP") if phase == "prune" else ("STEPS_MAX", "MICRO_SWEEP", "ROWS_PER_STEP")):
         if f"{var}=" not in cmd:
             problems.append(f"falta {var}")
     sweep = [int(x) for x in re.search(r"MICRO_SWEEP='([\d ]+)'", cmd).group(1).split()]
     rps = int(re.search(r"ROWS_PER_STEP=(\d+)", cmd).group(1))
     if not any(rps % s == 0 for s in sweep):
         problems.append(f"ROWS_PER_STEP={rps} no es multiplo de ningun micro_rows de {sweep}")
-    steps.append({"step": "politica del train_command", "ok": not problems, "problems": problems, "variants": variants, "window_min": max_min - reserve})
-    print(f"[{'OK ' if not problems else 'FALLO'}] politica del train_command (variantes {variants}, ventana {max_min - reserve} min)", flush=True)
+    steps.append({"step": "politica del train_command", "ok": not problems, "problems": problems, "phase": phase, "variants": variants, "window_min": max_min - reserve})
+    print(f"[{'OK ' if not problems else 'FALLO'}] politica del train_command (fase {phase}, variantes {variants}, ventana {max_min - reserve} min)", flush=True)
     if problems:
         raise SystemExit("PREFLIGHT FALLIDO: " + "; ".join(problems))
 
 
 def disk_check(tanda: str, steps: list) -> None:
     disk = int(re.search(r"^\s*disk_gb\s*=\s*(\d+)", tfvars(tanda), re.M).group(1))
-    need = sum(DISK_PARTS.values())
+    parts = DISK_PARTS[phase_of(tanda)]
+    need = sum(parts.values())
     ok = disk >= need
-    steps.append({"step": "disco", "ok": ok, "disk_gb": disk, "needed_gib": round(need, 1), "parts_gib": DISK_PARTS})
-    print(f"[{'OK ' if ok else 'FALLO'}] disco {disk} GB >= {need:.0f} GiB necesarios (pico tras podar ~{DISK_PARTS['imagen'] + DISK_PARTS['original_26b'] + DISK_PARTS['cache'] + DISK_PARTS['podados']:.0f} GiB)", flush=True)
+    steps.append({"step": "disco", "ok": ok, "disk_gb": disk, "needed_gib": round(need, 1), "phase": phase_of(tanda), "parts_gib": parts})
+    print(f"[{'OK ' if ok else 'FALLO'}] disco {disk} GB >= {need:.0f} GiB necesarios (fase {phase_of(tanda)})", flush=True)
     if not ok:
         raise SystemExit(f"PREFLIGHT FALLIDO: disk_gb={disk} < {need:.0f}")
 
@@ -80,7 +90,7 @@ def disk_check(tanda: str, steps: list) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tanda", default="moe_gemma4_t0")
-    ap.add_argument("--cap-eur", type=float, default=12.0)
+    ap.add_argument("--cap-eur", type=float, default=None, help="por defecto, el max_eur del tfvars de la tanda")
     a = ap.parse_args()
     py = sys.executable
     steps: list = []
@@ -100,7 +110,8 @@ def main() -> int:
         shutil.rmtree(p, ignore_errors=True)
     policy_check(a.tanda, steps)
     disk_check(a.tanda, steps)
-    wc = P.worst_case(a.tanda, a.cap_eur, steps)
+    cap = a.cap_eur if a.cap_eur is not None else float(re.search(r"^\s*max_eur\s*=\s*([\d.]+)", tfvars(a.tanda), re.M).group(1))
+    wc = P.worst_case(a.tanda, cap, steps)
     bm = (HERE / "bundle_moe_gemma4" / "bundle_manifest.json").read_bytes()
     out = {"tanda": a.tanda, "family": "moe_gemma4", "bundle_manifest_sha256": hashlib.sha256(bm).hexdigest(), "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "steps": steps, **wc,
            "note": "CPU + CUDA local (GTX 1050) sobre el modelo dummy; NO prueba rendimiento, VRAM ni la descarga del 26B real (solo la H100 puede)."}

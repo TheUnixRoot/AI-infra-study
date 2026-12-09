@@ -49,7 +49,7 @@ class TestProfileAndTfvars(unittest.TestCase):
         self.assertNotIn(self.prof["terraform_workspace"], ws | {"default"})
         tandas = set()
         for p in (INFRA / "tandas").glob("*.tfvars"):
-            if p.name != TFVARS.name:
+            if not p.name.startswith("moe_gemma4"):                              # t0 y t1 de esta familia COMPARTEN tanda a proposito (un solo bucket)
                 m = re.search(r'^\s*tanda\s*=\s*"([^"]+)"', p.read_text(encoding="utf-8"), re.M)
                 if m:
                     tandas.add(m.group(1))
@@ -73,6 +73,7 @@ class TestProfileAndTfvars(unittest.TestCase):
         self.assertIn("--tok-s-floor", cmd)
         self.assertIn("--gate-seconds", cmd)
         self.assertTrue(cmd.rstrip().endswith("bash run_moe_gemma4.sh"))
+        self.assertIn("PHASE=prune", cmd)
 
 
 class TestRunner(unittest.TestCase):
@@ -87,6 +88,13 @@ class TestRunner(unittest.TestCase):
         txt = RUNNER.read_text(encoding="utf-8")
         self.assertIn("unset HF_HUB_OFFLINE", txt)                               # la instancia DEBE poder bajar el 26B
         self.assertNotRegex(txt, r"hf_[A-Za-z0-9]{20,}|[A-Za-z]:\\\\|juanp")
+
+    def test_unhealed_pruned_models_are_kept_in_the_outputs(self):
+        txt = RUNNER.read_text(encoding="utf-8")
+        self.assertIn('pruned_dir() { echo "$OUT/K$1/pruned"; }', txt)         # en la Tanda 0 la poda se escribe en la salida (se sube al bucket), no en un directorio temporal
+        self.assertIn('--out "$(pruned_dir "$K")" --text-only', txt)
+        self.assertNotIn('rm -rf "$WORK/pruned', txt)                           # y no se borra: es el "antes" de la comparativa pre/post entrenamiento
+        self.assertIn('--model-dir "$(pruned_dir "$K")"', txt)                  # el healing parte exactamente de ese modelo
 
     def test_sweep_is_ascending_and_stops_at_the_first_failure(self):
         out = sh('cb() { [ "$1" -ne 2 ]; }; moe_run_sweep "4 1 2 1" cb >/dev/null; echo "$?|$MOE_SWEEP_RESULTS|$MOE_SWEEP_FAILED|$MOE_SWEEP_SKIPPED"')
@@ -109,6 +117,67 @@ class TestRunner(unittest.TestCase):
     def test_a_variant_that_does_not_fit_is_skipped(self):
         out = sh('w=$(moe_variant_window 20 2 6); s=$(moe_heal_steps "$w" 2000 16 400); [ "$s" -lt "$MIN_STEPS" ] && echo "omite:$s" || echo "entrena:$s"')
         self.assertTrue(out.startswith("omite:"), out)
+
+
+class TestTwoTandas(unittest.TestCase):
+    """Tanda 0 (poda + sonda) y Tanda 1 (healing) comparten bucket y no se pisan."""
+
+    def setUp(self):
+        self.t0 = TFVARS.read_text(encoding="utf-8")
+        self.t1 = (INFRA / "tandas" / "moe_gemma4_t1.tfvars").read_text(encoding="utf-8")
+
+    def _cmd(self, t):
+        return re.search(r'^\s*train_command\s*=\s*"(.*)"', t, re.M).group(1)
+
+    def test_phases(self):
+        self.assertIn("PHASE=prune", self._cmd(self.t0))
+        self.assertIn("PHASE=heal", self._cmd(self.t1))
+
+    def test_same_bucket_name_and_family(self):
+        def name(t):
+            return re.search(r'^\s*tanda\s*=\s*"([^"]+)"', t, re.M).group(1)
+        self.assertEqual(name(self.t0), name(self.t1))
+        for t in (self.t0, self.t1):
+            self.assertRegex(t, r"(?m)^#\s*model_family\s*=\s*moe_gemma4")
+
+    def test_tanda_0_keeps_the_bucket_and_both_cover_their_worst_case(self):
+        self.assertRegex(self.t0, r"(?m)^#\s*keep_bucket\s*=\s*true")
+        for t in (self.t0, self.t1):
+            mm = int(re.search(r"^\s*max_minutes\s*=\s*(\d+)", t, re.M).group(1))
+            boot = int(re.search(r"^\s*boot_overhead_minutes\s*=\s*(\d+)", t, re.M).group(1))
+            cap = float(re.search(r"^\s*max_eur\s*=\s*([\d.]+)", t, re.M).group(1))
+            self.assertLessEqual(mm, 240)
+            self.assertGreaterEqual(cap, 0.047775 * (mm + boot) - 1e-9)
+
+    def test_both_tandas_declare_the_same_variants(self):
+        def variants(t):
+            return re.search(r"VARIANTS='([\d ]+)'", self._cmd(t)).group(1).split()
+        self.assertEqual(variants(self.t0), variants(self.t1))
+
+    def test_tanda_1_does_not_redownload_the_26b_nor_rerun_the_teacher(self):
+        txt = RUNNER.read_text(encoding="utf-8")
+        self.assertIn('if [ "$PHASE" = "prune" ]; then', txt)
+        heal_part = txt[txt.index('  CACHE="$IN/cache"'):]
+        self.assertNotIn("snapshot_download", heal_part)
+        self.assertNotIn("heal_gemma4_moe.py cache", heal_part)
+
+    def test_promote_script_copies_inside_the_bucket_and_never_deletes(self):
+        path = INFRA / "promote_moe.ps1"
+        txt = path.read_text(encoding="utf-8")
+        self.assertIn("s3 cp", txt)
+        self.assertIn("input/pruned/", txt)
+        self.assertIn("input/cache/", txt)
+        self.assertNotRegex(txt, r"\bs3 rm\b|--delete|Remove-Item|\brb\b")
+        ps = shutil.which("powershell")
+        if ps is None:
+            self.skipTest("no hay powershell")
+        cmd = ("$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + path.as_posix() + "',[ref]$null,[ref]$e); "
+               "if ($e.Count) { $e | ForEach-Object { $_.Message }; exit 1 }")
+        p = subprocess.run([ps, "-NoProfile", "-Command", cmd], capture_output=True, text=True, errors="replace")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_phase_helper(self):
+        self.assertEqual(sh("moe_phase_ok prune && moe_phase_ok heal && ! moe_phase_ok xx && echo ok"), "ok")
 
 
 class TestVerifyOutputsScript(unittest.TestCase):

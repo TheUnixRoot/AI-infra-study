@@ -1,14 +1,15 @@
 #!/bin/bash
-# Gemma 4 26B-A4B -> MoE podado + healing, TODO EN UNA INSTANCIA (familia `moe_gemma4`, families/moe_gemma4.json). Corre DENTRO del contenedor pytorch/pytorch@sha256:1262abc8...
-# (cwd = bundle) en la VM H100 de Scaleway. NO se ha ejecutado en GPU de pago: la logica de ventanas/pasos esta probada en tests/test_moe_infra.py y los scripts de Python con un dummy.
+# Gemma 4 26B-A4B -> MoE podado + healing en DOS tandas H100 (familia `moe_gemma4`, families/moe_gemma4.json). Corre DENTRO del contenedor pytorch/pytorch@sha256:1262abc8... (cwd = bundle).
+# NO se ha ejecutado en GPU de pago: la logica de ventanas/pasos esta probada en tests/test_moe_infra.py y los scripts de Python con un dummy.
 #
-# Por que una sola instancia: las dos variantes (VARIANTS, p. ej. 37 y 24 expertos) comparten el MISMO profesor congelado. Se descarga UNA vez el 26B (48 GiB), se recorre UNA vez para
-# (a) la cache top-64 de logits y (b) las estadisticas REAP de expertos, y de ahi salen las dos podas y los dos healings. Con tandas separadas habria que repetir descarga + pase del profesor.
-# Puertas con aborto temprano (cuestan solo el tiempo gastado hasta ellas): hash de los shards, estadisticas/cache validas, `mask-eval` finito, poda con el recuento de parametros esperado,
-# sonda de micro_rows (ascendente, se detiene en el primer fallo), guarda de divergencia del healing. El reparto de tiempo entre variantes usa los tok/s MEDIDOS en la sonda.
-#
-# Orden: setup -> descarga -> teacher (cache + estadisticas) -> plans + mask-eval (elige criterio por variante) -> poda de todas -> libera el original -> sonda -> healing variante a variante.
-# Variables (las fija train_command en el tfvars): VARIANTS ("37 24"), EXTRA_PLANS ("64 48 40": solo se miden en mask-eval), CRITERIA ("reap count"), MICRO_SWEEP ("1 2 4"), ROWS_PER_STEP (16),
+#   PHASE=prune  (TANDA 0, ~45-80 min): descarga UNA vez el 26B (48 GiB, SHA-256 por shard), UN pase del profesor para (a) la cache top-64 de logits y (b) las estadisticas REAP de expertos, planes + `mask-eval`
+#                (elige el criterio por variante con una medicion), poda de TODAS las variantes y sonda de micro_rows (ascendente, fail-fast) que mide los tok/s para dimensionar la Tanda 1.
+#                Deja en la salida: K<K>/pruned (podado SIN ENTRENAR, BF16 safetensors: el "antes" de la comparativa), cache/ (cache top-64 del profesor), plans/, expert_stats.json, mask_eval.json,
+#                sweep_*, plan_t1.json. NO entrena.
+#   PHASE=heal   (TANDA 1): parte de lo que dejo la Tanda 0, copiado en el bucket a input/ (promote_moe.ps1): input/pruned/K<K>/ y input/cache/. NO descarga el 26B ni repasa el profesor.
+#                Sonda rapida + un healing por variante con la ventana de tiempo repartida segun los tok/s medidos; exporta K<K>/merged (podado + LoRA fusionado, BF16) y K<K>/heal (log, evals, training_state).
+# Las dos variantes comparten el MISMO profesor congelado; entre las dos tandas se hace offline el trabajo sin GPU (convertir, cuantizar, evaluar los podados sin entrenar contra E4B y Qwen4).
+# Variables (las fija train_command en el tfvars): PHASE, VARIANTS ("37 24"), EXTRA_PLANS ("64 48 40": solo se miden en mask-eval), CRITERIA ("reap count"), MICRO_SWEEP ("1 2 4"), ROWS_PER_STEP (16),
 #   STEPS_MAX (400), MIN_STEPS (30), BUDGET_RESERVE (min de margen antes del tope duro, 14), EXPORT_MARGIN (min por variante para fusionar/subir, 6), STATS_ROWS (256), TOPK (64),
 #   EXTRA_ARGS (argumentos extra de `heal train`), VERIFY_SHA (1).
 set -uo pipefail
@@ -22,6 +23,7 @@ export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore PIP_DISABLE_PIP_V
 IN=/opt/train/in
 STAGE="$IN/model/moe26_stage"
 DATA="$IN/data"
+PHASE="${PHASE:-prune}"
 VARIANTS="${VARIANTS:-37 24}"
 EXTRA_PLANS="${EXTRA_PLANS:-64 48 40}"
 CRITERIA="${CRITERIA:-reap count}"
@@ -86,22 +88,25 @@ moe_variant_window() {
   awk -v rem="$1" -v n="$2" -v mg="$3" 'BEGIN { w = rem / n - mg; if (w < 0) w = 0; printf "%.1f\n", w }'
 }
 
+moe_phase_ok() { case "${1:-}" in prune|heal) return 0;; *) return 1;; esac; }
+
 if [ "${MOE_SOURCE_ONLY:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
 
 STAGES="$OUT/stages.jsonl"
 stage_begin() { STAGE_NAME="$1"; STAGE_T0=$(date +%s); echo "[run] === $1 | uptime=$(cut -d. -f1 /proc/uptime)s | $(date -u +%FT%TZ)"; }
 stage_end() { echo "{\"stage\":\"$STAGE_NAME\",\"rc\":$1,\"seconds\":$(( $(date +%s) - STAGE_T0 )),\"uptime_min\":$(now_min)}" >> "$STAGES"; }
 finish() {   # finish <rc> <razon>: escribe summary.json y sale; el trap de cloud-init sube out/ y borra el servidor
-  echo "{\"rc\":$1,\"reason\":\"$2\",\"variants\":\"$VARIANTS\",\"uptime_min\":$(now_min)}" > "$OUT/summary.json"
+  echo "{\"phase\":\"$PHASE\",\"rc\":$1,\"reason\":\"$2\",\"variants\":\"$VARIANTS\",\"uptime_min\":$(now_min)}" > "$OUT/summary.json"
   echo "[run] FIN rc=$1 ($2) | uptime=$(cut -d. -f1 /proc/uptime)s"
   ls -la "$OUT" | head -30
   exit "$1"
 }
 must() { local name="$1"; shift; stage_begin "$name"; "$@"; local rc=$?; stage_end "$rc"; [ "$rc" -eq 0 ] || finish "$rc" "fallo en la etapa $name"; }
 
-echo "[run] inicio moe_gemma4 | uptime=$(cut -d. -f1 /proc/uptime)s | MAX_MINUTES=${MAX_MINUTES:-?} | $(date -u +%FT%TZ)"
+echo "[run] inicio moe_gemma4 PHASE=$PHASE | uptime=$(cut -d. -f1 /proc/uptime)s | MAX_MINUTES=${MAX_MINUTES:-?} | $(date -u +%FT%TZ)"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 python --version
+moe_phase_ok "$PHASE" || finish 1 "PHASE=$PHASE no es prune|heal"
 MAXM="${MAX_MINUTES:-240}"
 BUDGET_MIN=$(( MAXM - BUDGET_RESERVE ))
 
@@ -133,8 +138,8 @@ PY
 
 stage_begin setup
 pip install -q -r requirements_moe_gemma4.txt || { echo "[run] pip fallo, reintento"; sleep 5; pip install -q -r requirements_moe_gemma4.txt; } || { stage_end 1; finish 1 "pip"; }
-python -m pip freeze | grep -iE "^(torch|transformers|safetensors|numpy|gguf|tokenizers|huggingface|bitsandbytes|triton)" > "$OUT/env_freeze.txt"
-cat "$OUT/env_freeze.txt"
+python -m pip freeze | grep -iE "^(torch|transformers|safetensors|numpy|gguf|tokenizers|huggingface|bitsandbytes|triton)" > "$OUT/env_freeze_$PHASE.txt"
+cat "$OUT/env_freeze_$PHASE.txt"
 python - <<'PY' || { stage_end 1; finish 1 "el resolver de pip cambio torch o bitsandbytes/transformers no funcionan"; }
 import torch, transformers
 assert torch.__version__ == "2.14.1+cu126", torch.__version__
@@ -149,9 +154,13 @@ print("transformers", transformers.__version__, "| AdamW8bit en CUDA OK")
 PY
 stage_end 0
 
-# --- descarga del 26B (publico, sin token) y verificacion de bytes
-stage_begin download
-python - <<'PY'
+if [ "$PHASE" = "prune" ]; then
+  CACHE="$OUT/cache"            # la cache del profesor se CONSERVA en la salida: la Tanda 1 la reutiliza
+  pruned_dir() { echo "$OUT/K$1/pruned"; }
+
+  # --- descarga del 26B (publico, sin token) y verificacion de bytes
+  stage_begin download
+  python - <<'PY'
 import hashlib, json, os, sys
 from pathlib import Path
 from huggingface_hub import snapshot_download
@@ -174,13 +183,13 @@ for s in r["shards"]:
 print("descarga verificada" if not bad else f"DESCARGA INCORRECTA: {bad}")
 sys.exit(1 if bad else 0)
 PY
-rc=$?; stage_end $rc; [ "$rc" -eq 0 ] || finish "$rc" "descarga del 26B incorrecta"
-df -h /opt/train | tail -1
+  rc=$?; stage_end $rc; [ "$rc" -eq 0 ] || finish "$rc" "descarga del 26B incorrecta"
+  df -h /opt/train | tail -1
 
-# --- profesor: UN pase para cache top-k + estadisticas de expertos
-must teacher python heal_gemma4_moe.py cache --model-dir "$WORK/orig" --tokens "$DATA/rows.npy" --out "$WORK/cache" --topk "$TOPK" --micro-rows 4 --device cuda \
-  --stats-rows "$STATS_ROWS" --stats-out "$OUT/expert_stats.json"
-python - <<'PY' || finish 1 "estadisticas o cache del profesor invalidas"
+  # --- profesor: UN pase para cache top-k + estadisticas de expertos
+  must teacher python heal_gemma4_moe.py cache --model-dir "$WORK/orig" --tokens "$DATA/rows.npy" --out "$CACHE" --topk "$TOPK" --micro-rows 4 --device cuda \
+    --stats-rows "$STATS_ROWS" --stats-out "$OUT/expert_stats.json"
+  python - <<'PY' || finish 1 "estadisticas o cache del profesor invalidas"
 import json, math
 import numpy as np
 s = json.load(open("/opt/train/out/klqat/expert_stats.json"))
@@ -188,72 +197,90 @@ assert s["num_experts"] == 128 and s["top_k"] == 8 and len(s["layers"]) == 30, (
 for li, l in s["layers"].items():
     assert sum(l["count"]) == l["tokens"] * 8, (li, sum(l["count"]), l["tokens"])
     assert all(math.isfinite(x) for x in l["reap"]), li
-m = json.load(open("/opt/train/work/cache/meta.json"))
+m = json.load(open("/opt/train/out/klqat/cache/meta.json"))
 rows = np.load("/opt/train/in/data/rows.npy", mmap_mode="r")
 assert m["rows"] == rows.shape[0] and m["topk"] == 64, m
 print("estadisticas OK:", s["tokens_processed"], "tokens | cache OK:", m["rows"], "filas")
 PY
 
-# --- planes + mask-eval (decide el criterio por variante con una medicion, no a ojo)
-stage_begin plans
-mkdir -p "$OUT/plans"
-PLAN_FILES=()
-for K in $VARIANTS $EXTRA_PLANS; do
-  for C in $CRITERIA; do
-    [ -f "$OUT/plans/${C}_${K}.json" ] || python calibrate_and_prune_gemma4_moe.py plan --stats "$OUT/expert_stats.json" --target-experts "$K" --criterion "$C" --out "$OUT/plans/${C}_${K}.json" > /dev/null || { stage_end 1; finish 1 "plan ${C}_${K}"; }
-    PLAN_FILES+=("$OUT/plans/${C}_${K}.json")
+  # --- planes + mask-eval (decide el criterio por variante con una medicion, no a ojo)
+  stage_begin plans
+  mkdir -p "$OUT/plans"
+  PLAN_FILES=()
+  for K in $VARIANTS $EXTRA_PLANS; do
+    for C in $CRITERIA; do
+      [ -f "$OUT/plans/${C}_${K}.json" ] || python calibrate_and_prune_gemma4_moe.py plan --stats "$OUT/expert_stats.json" --target-experts "$K" --criterion "$C" --out "$OUT/plans/${C}_${K}.json" > /dev/null || { stage_end 1; finish 1 "plan ${C}_${K}"; }
+      PLAN_FILES+=("$OUT/plans/${C}_${K}.json")
+    done
   done
-done
-stage_end 0
-must mask_eval python calibrate_and_prune_gemma4_moe.py mask-eval --model-dir "$WORK/orig" --tokens "$DATA/rows.npy" --cache "$WORK/cache" --plans "${PLAN_FILES[@]}" --tail "$NHELD" \
-  --micro-rows 2 --device cuda --out "$OUT/mask_eval.json"
-python - <<'PY' || finish 1 "mask_eval.json invalido"
+  stage_end 0
+  must mask_eval python calibrate_and_prune_gemma4_moe.py mask-eval --model-dir "$WORK/orig" --tokens "$DATA/rows.npy" --cache "$CACHE" --plans "${PLAN_FILES[@]}" --tail "$NHELD" \
+    --micro-rows 2 --device cuda --out "$OUT/mask_eval.json"
+  python - <<'PY' || finish 1 "mask_eval.json invalido"
 import json, math
 d = json.load(open("/opt/train/out/klqat/mask_eval.json"))
 assert all(math.isfinite(v) for v in d.values()), d
 print({k: round(v, 3) for k, v in d.items()})
 PY
 
-# --- criterio por variante: el de menor KL en mask-eval
-declare -A CHOSEN
-for K in $VARIANTS; do
-  CHOSEN[$K]="$(python - "$K" $CRITERIA <<'PY'
+  # --- criterio por variante: el de menor KL en mask-eval
+  declare -A CHOSEN
+  for K in $VARIANTS; do
+    CHOSEN[$K]="$(python - "$K" $CRITERIA <<'PY'
 import json, sys
 d = json.load(open("/opt/train/out/klqat/mask_eval.json"))
 k, crits = sys.argv[1], sys.argv[2:]
 print(min(crits, key=lambda c: d[f"{c}_{k}"]))
 PY
 )"
-  echo "[run] variante K=$K: criterio elegido por mask-eval = ${CHOSEN[$K]}"
-done
+    echo "[run] variante K=$K: criterio elegido por mask-eval = ${CHOSEN[$K]}"
+  done
 
-# --- poda de todas las variantes y liberacion del original
-for K in $VARIANTS; do
-  must "prune_$K" python calibrate_and_prune_gemma4_moe.py prune --model-dir "$WORK/orig" --plan "$OUT/plans/${CHOSEN[$K]}_${K}.json" --out "$WORK/pruned_$K" --text-only
-  mkdir -p "$OUT/K$K" && cp "$WORK/pruned_$K/pruning_report.json" "$OUT/K$K/"
-done
-rm -rf "$WORK/orig"
-df -h /opt/train | tail -1
+  # --- poda de todas las variantes (el podado SIN ENTRENAR se conserva en la salida) y liberacion del original
+  for K in $VARIANTS; do
+    mkdir -p "$OUT/K$K"
+    must "prune_$K" python calibrate_and_prune_gemma4_moe.py prune --model-dir "$WORK/orig" --plan "$OUT/plans/${CHOSEN[$K]}_${K}.json" --out "$(pruned_dir "$K")" --text-only
+    cp "$(pruned_dir "$K")/pruning_report.json" "$OUT/K$K/"
+    echo "{\"variant\":$K,\"criterion\":\"${CHOSEN[$K]}\"}" >> "$OUT/variants_chosen.jsonl"
+  done
+  rm -rf "$WORK/orig"
+  df -h /opt/train | tail -1
+else
+  CACHE="$IN/cache"
+  pruned_dir() { echo "$IN/pruned/K$1"; }
+  stage_begin inputs_t1
+  for K in $VARIANTS; do
+    [ -f "$(pruned_dir "$K")/config.json" ] && ls "$(pruned_dir "$K")"/*.safetensors > /dev/null 2>&1 || { stage_end 1; finish 1 "falta el podado de K=$K en $(pruned_dir "$K") (promote_moe.ps1)"; }
+  done
+  [ -f "$CACHE/meta.json" ] && [ -f "$CACHE/topk_idx.npy" ] || { stage_end 1; finish 1 "falta la cache del profesor en $CACHE (promote_moe.ps1)"; }
+  stage_end 0
+fi
 
 # --- sonda de micro_rows sobre la variante MAS GRANDE (peor caso de memoria)
 KMAX="$(printf '%s\n' $VARIANTS | sort -rn | head -1)"
 probe_cb() {
-  python heal_gemma4_moe.py train --model-dir "$WORK/pruned_$KMAX" --teacher-cache "$WORK/cache" --tokens "$DATA/rows.npy" --out "$OUT/sweep_mr$1" --device cuda --optimizer adamw8bit \
+  python heal_gemma4_moe.py train --model-dir "$(pruned_dir "$KMAX")" --teacher-cache "$CACHE" --tokens "$DATA/rows.npy" --out "$OUT/sweep_${PHASE}_mr$1" --device cuda --optimizer adamw8bit \
     --steps 3 --rows-per-step "$1" --micro-rows "$1" --eval-rows "$NHELD" --probe ${EXTRA_ARGS:-}
 }
 stage_begin probe
 moe_run_sweep "$MICRO_SWEEP" probe_cb; rc=$?
-echo "{\"results\":\"${MOE_SWEEP_RESULTS:-}\",\"failed\":\"${MOE_SWEEP_FAILED:-}\",\"skipped\":\"${MOE_SWEEP_SKIPPED:-}\"}" > "$OUT/sweep_summary.json"
+echo "{\"results\":\"${MOE_SWEEP_RESULTS:-}\",\"failed\":\"${MOE_SWEEP_FAILED:-}\",\"skipped\":\"${MOE_SWEEP_SKIPPED:-}\"}" > "$OUT/sweep_summary_$PHASE.json"
 for r in ${MOE_SWEEP_RESULTS:-}; do
   if moe_probe_rc_is_infra "${r#*:}"; then stage_end 2; finish 2 "fallo de infraestructura (rc 2) en la sonda micro_rows=${r%%:*}"; fi
 done
 BEST_MR=""
 for r in ${MOE_SWEEP_RESULTS:-}; do [ "${r#*:}" = "0" ] && BEST_MR="${r%%:*}"; done
 stage_end "$rc"
-[ -n "$BEST_MR" ] || finish 3 "ninguna sonda de micro_rows paso (ver sweep_summary.json)"
-TOKS="$(python -c "import json; print(json.load(open('$OUT/sweep_mr$BEST_MR/gate_minute2.json'))['tok_s'])")"
-echo "[run] sonda: micro_rows=$BEST_MR tok/s medidos=$TOKS"
+[ -n "$BEST_MR" ] || finish 3 "ninguna sonda de micro_rows paso (ver sweep_summary_$PHASE.json)"
+TOKS="$(python -c "import json; print(json.load(open('$OUT/sweep_${PHASE}_mr$BEST_MR/gate_minute2.json'))['tok_s'])")"
+PEAK="$(python -c "import json; print(json.load(open('$OUT/sweep_${PHASE}_mr$BEST_MR/gate_minute2.json')).get('peak_allocated_gib'))")"
+echo "[run] sonda: micro_rows=$BEST_MR tok/s medidos=$TOKS pico VRAM=$PEAK GiB"
+echo "{\"micro_rows\":$BEST_MR,\"tok_s\":$TOKS,\"peak_vram_gib\":$PEAK,\"probed_on_K\":$KMAX,\"rows_per_step\":$ROWS_PER_STEP}" > "$OUT/plan_t1.json"
 while [ $(( ROWS_PER_STEP % BEST_MR )) -ne 0 ]; do BEST_MR=$(( BEST_MR - 1 )); done
+
+if [ "$PHASE" = "prune" ]; then
+  finish 0 "tanda 0 completada: podados sin entrenar en K<K>/pruned, cache del profesor en cache/, tok/s medidos $TOKS (plan_t1.json)"
+fi
 
 # --- healing, variante a variante: la ventana de cada una sale del tiempo que queda y de los tok/s medidos
 NV=$(echo $VARIANTS | wc -w)
@@ -267,18 +294,18 @@ for K in $VARIANTS; do
   if [ "$STEPS" -lt "$MIN_STEPS" ]; then
     echo "[run] AVISO: la variante K=$K no cabe (pasos $STEPS < $MIN_STEPS): se omite"
     echo "{\"variant\":$K,\"skipped\":true,\"steps\":$STEPS,\"window_min\":$WIN}" >> "$OUT/variants.jsonl"
-    DONE=$(( DONE + 1 )); rm -rf "$WORK/pruned_$K"; continue
+    DONE=$(( DONE + 1 )); continue
   fi
   stage_begin "heal_$K"
-  python heal_gemma4_moe.py train --model-dir "$WORK/pruned_$K" --teacher-cache "$WORK/cache" --tokens "$DATA/rows.npy" --out "$OUT/K$K/heal" --device cuda --optimizer adamw8bit \
+  mkdir -p "$OUT/K$K"
+  python heal_gemma4_moe.py train --model-dir "$(pruned_dir "$K")" --teacher-cache "$CACHE" --tokens "$DATA/rows.npy" --out "$OUT/K$K/heal" --device cuda --optimizer adamw8bit \
     --steps "$STEPS" --rows-per-step "$ROWS_PER_STEP" --micro-rows "$BEST_MR" --eval-rows "$NHELD" --eval-every 25 --ckpt-every 50 --max-minutes "$WIN" --diverge-factor 3 \
     --export-merged "$OUT/K$K/merged" ${EXTRA_ARGS:-}
   rc=$?; stage_end "$rc"
-  echo "{\"variant\":$K,\"criterion\":\"${CHOSEN[$K]}\",\"rc\":$rc,\"steps_planned\":$STEPS,\"window_min\":$WIN,\"micro_rows\":$BEST_MR}" >> "$OUT/variants.jsonl"
-  rm -rf "$WORK/pruned_$K"
+  echo "{\"variant\":$K,\"rc\":$rc,\"steps_planned\":$STEPS,\"window_min\":$WIN,\"micro_rows\":$BEST_MR}" >> "$OUT/variants.jsonl"
   DONE=$(( DONE + 1 ))
 done
 
 NEXP=$(ls -d "$OUT"/K*/merged 2>/dev/null | wc -l | tr -d ' ')
 [ "$NEXP" -ge 1 ] || finish 4 "ninguna variante exporto un modelo fusionado"
-finish 0 "completado: $NEXP variante(s) exportada(s)"
+finish 0 "tanda 1 completada: $NEXP variante(s) exportada(s)"
