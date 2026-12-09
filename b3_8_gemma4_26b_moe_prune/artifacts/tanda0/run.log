@@ -1,0 +1,198 @@
+Unable to find image 'amazon/aws-cli:latest' locally
+latest: Pulling from amazon/aws-cli
+57f8bed354f2: Pulling fs layer
+9550ac1be29d: Pulling fs layer
+7ed678dbf22d: Pulling fs layer
+a4e304a11601: Pulling fs layer
+069e6e334d00: Pulling fs layer
+9550ac1be29d: Download complete
+069e6e334d00: Download complete
+57f8bed354f2: Download complete
+7ed678dbf22d: Download complete
+a4e304a11601: Download complete
+57f8bed354f2: Pull complete
+7ed678dbf22d: Pull complete
+9550ac1be29d: Pull complete
+069e6e334d00: Pull complete
+a4e304a11601: Pull complete
+Digest: sha256:3919b7efc68a94246b3b602a2dfb80ebfe4335374bce8132ba2f5fea6892e184
+Status: Downloaded newer image for amazon/aws-cli:latest
+Completed 135.2 KiB/32.6 MiB (9.1 MiB/s) with 8 file(s) remainingdownload: s3://aiinfra-moegemma4-d059de86/input/bundle.zip to ../opt/train/in/bundle.zip
+Completed 135.2 KiB/32.6 MiB (9.1 MiB/s) with 7 file(s) remainingCompleted 136.5 KiB/32.6 MiB (495.4 KiB/s) with 7 file(s) remainingdownload: s3://aiinfra-moegemma4-d059de86/input/data/data_manifest.json to ../opt/train/in/data/data_manifest.json
+Completed 136.5 KiB/32.6 MiB (495.4 KiB/s) with 6 file(s) remainingCompleted 520.6 KiB/32.6 MiB (1.7 MiB/s) with 6 file(s) remaining  download: s3://aiinfra-moegemma4-d059de86/input/data/heldout_ids.npy to ../opt/train/in/data/heldout_ids.npy
+Completed 520.6 KiB/32.6 MiB (1.7 MiB/s) with 5 file(s) remainingCompleted 521.5 KiB/32.6 MiB (1.7 MiB/s) with 5 file(s) remainingdownload: s3://aiinfra-moegemma4-d059de86/input/model/moe26_stage/moe_stage_report.json to ../opt/train/in/model/moe26_stage/moe_stage_report.json
+Completed 521.5 KiB/32.6 MiB (1.7 MiB/s) with 4 file(s) remainingCompleted 521.6 KiB/32.6 MiB (1.6 MiB/s) with 4 file(s) remainingdownload: s3://aiinfra-moegemma4-d059de86/input/data/data_verification.json to ../opt/train/in/data/data_verification.json
+Completed 521.6 KiB/32.6 MiB (1.6 MiB/s) with 3 file(s) remainingCompleted 1.7 MiB/32.6 MiB (4.8 MiB/s) with 3 file(s) remaining  download: s3://aiinfra-moegemma4-d059de86/input/data/eval_wiki.txt to ../opt/train/in/data/eval_wiki.txt
+Completed 1.7 MiB/32.6 MiB (4.8 MiB/s) with 2 file(s) remainingCompleted 32.6 MiB/32.6 MiB (67.2 MiB/s) with 2 file(s) remainingdownload: s3://aiinfra-moegemma4-d059de86/input/data/rows.npy to ../opt/train/in/data/rows.npy
+Completed 32.6 MiB/32.6 MiB (67.2 MiB/s) with 1 file(s) remainingCompleted 32.6 MiB/32.6 MiB (62.2 MiB/s) with 1 file(s) remainingdownload: s3://aiinfra-moegemma4-d059de86/input/data/mix_text.txt to ../opt/train/in/data/mix_text.txt
+docker.io/pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56: Pulling from pytorch/pytorch
+0e78a9c8f896: Pulling fs layer
+cfdd295b7ca4: Pulling fs layer
+3e98dc7bc48e: Pulling fs layer
+6a48c043a157: Pulling fs layer
+90bf0426ce5b: Pulling fs layer
+9dfa22e3376b: Pulling fs layer
+0e78a9c8f896: Download complete
+cfdd295b7ca4: Download complete
+90bf0426ce5b: Download complete
+9dfa22e3376b: Download complete
+3e98dc7bc48e: Download complete
+0e78a9c8f896: Pull complete
+3e98dc7bc48e: Pull complete
+6a48c043a157: Download complete
+6a48c043a157: Pull complete
+90bf0426ce5b: Pull complete
+cfdd295b7ca4: Pull complete
+9dfa22e3376b: Pull complete
+Digest: sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+Status: Downloaded newer image for pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+docker.io/pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56
+[run] inicio moe_gemma4 PHASE=prune | uptime=84s | MAX_MINUTES=120 | 2026-12-09T19:09:23Z
+name, memory.total [MiB], driver_version
+NVIDIA H100 PCIe, 81559 MiB, 580.178.04
+Python 3.12.3
+stage_report OK: google/gemma-4-26B-A4B-it 4d7ae4984b | filas (3948, 2048)
+bundle OK: 24 ficheros
+torch 2.14.1+cu126 cuda 12.6 NVIDIA H100 PCIe
+[run] === setup | uptime=86s | 2026-12-09T19:09:25Z
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+spin 0.18 requires click!=8.3.0,<8.4,>=8, but you have click 8.5.1 which is incompatible.
+bitsandbytes==0.50.2
+gguf==0.19.0
+huggingface_hub==2.4.0
+numpy==2.5.3
+safetensors==0.8.0
+tokenizers==0.23.3
+torch==2.14.1+cu126
+torchaudio==2.11.0+cu126
+torchelastic==0.2.2
+torchvision==0.29.1+cu126
+transformers==5.26.0
+triton==3.8.0
+transformers 5.26.0 | AdamW8bit en CUDA OK
+[run] === download | uptime=102s | 2026-12-09T19:09:41Z
+Fetching 12 files:   0%|          | 0/12 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 12 files:   8%|▊         | 1/12 [00:00<00:01,  8.18it/s]Fetching 12 files:  58%|█████▊    | 7/12 [00:00<00:00, 33.68it/s]Fetching 12 files:  92%|█████████▏| 11/12 [00:03<00:00,  2.76it/s]Fetching 12 files:  92%|█████████▏| 11/12 [00:20<00:00,  2.76it/s]Fetching 12 files: 100%|██████████| 12/12 [00:54<00:00,  7.59s/it]Fetching 12 files: 100%|██████████| 12/12 [00:54<00:00,  4.57s/it]
+descarga verificada
+/dev/sda1       136G   65G   72G  48% /opt/train
+[run] === teacher | uptime=210s | 2026-12-09T19:11:28Z
+/opt/train/bundle/heal_gemma4_moe.py:204: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  ids = torch.from_numpy(rows[s:s + micro_rows]).long().to(device)
+{"rows": 3948, "ctx": 2048, "topk": 64, "softcap": 30.0, "logit_dtype": "float16 (softcapped)", "model_experts": 128}
+estadisticas OK: 524288 tokens | cache OK: 3948 filas
+[run] === plans | uptime=1385s | 2026-12-09T19:31:03Z
+[run] === mask_eval | uptime=1397s | 2026-12-09T19:31:16Z
+{
+ "teacher_self_kl": 0.036683118198501084,
+ "reap_37": 6.310134280783434,
+ "count_37": 5.580739597169061,
+ "reap_24": 6.9673316748812795,
+ "count_24": 6.869242304936051,
+ "reap_64": 5.036475370948513,
+ "count_64": 4.124225327124198,
+ "reap_48": 6.2084248922765255,
+ "count_48": 4.861788098700345,
+ "reap_40": 6.147297689691186,
+ "count_40": 5.367864986881614
+}
+{"teacher": {"wiki": 3.029, "mix": 2.5857}, "reap_37": {"wiki": 3.1464, "mix": 2.9675}, "count_37": {"wiki": 3.295, "mix": 3.157}, "reap_24": {"wiki": 2.6732, "mix": 2.6374}, "count_24": {"wiki": 3.2276, "mix": 3.1299}, "reap_64": {"wiki": 2.7618, "mix": 2.6314}, "count_64": {"wiki": 3.2854, "mix": 2.9658}, "reap_48": {"wiki": 3.0236, "mix": 2.9655}, "count_48": {"wiki": 3.1897, "mix": 3.0151}, "reap_40": {"wiki": 3.1952, "mix": 2.967}, "count_40": {"wiki": 3.2636, "mix": 3.1759}}
+{'teacher_self_kl': 0.037, 'reap_37': 6.31, 'count_37': 5.581, 'reap_24': 6.967, 'count_24': 6.869, 'reap_64': 5.036, 'count_64': 4.124, 'reap_48': 6.208, 'count_48': 4.862, 'reap_40': 6.147, 'count_40': 5.368}
+[run] variante K=37: criterio elegido por mask-eval = count
+[run] variante K=24: criterio elegido por mask-eval = count
+[run] === prune_37 | uptime=1612s | 2026-12-09T19:34:51Z
+{"from_experts": 128, "to_experts": 37, "params_before": 25233141790, "params_after": 8989071220, "text_only": true}
+[run] === prune_24 | uptime=1626s | 2026-12-09T19:35:05Z
+{"from_experts": 128, "to_experts": 24, "params_before": 25233141790, "params_after": 6668489710, "text_only": true}
+/dev/sda1       136G   49G   88G  36% /opt/train
+[run] === probe | uptime=1643s | 2026-12-09T19:35:22Z
+[run] sweep: micro_rows=1
+19:35:29 auditoria OK: {'trainable_params': 159942486, 'frozen_params': 8985247744, 'optimizer': 'adamw8bit', 'est_gib': {'teacher_weights': 0.0, 'student_master_weights': 17.325038593262434, 'gradients': 0.588710468262434, 'optimizer_state': 0.3018147200345993, 'total_static': 18.215563781559467}}
+/usr/local/lib/python3.12/dist-packages/transformers/modeling_utils.py:3206: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+19:35:44 puerta del minuto 2: {'status': 'pass', 'tok_s': 550.0084833851993, 'peak_allocated_gib': 22.116068840026855, 'optimizer_state_resident': True, 'reason': None}
+19:36:39 paso 3: ce=3.9594 KL held-out=5.2527
+19:36:39 final: {'rule': 'completed', 'step': 3, 'best': [5.252708787719409, 3], 'exit_code': 0}
+[run] sweep: micro_rows=2
+19:36:47 auditoria OK: {'trainable_params': 159942486, 'frozen_params': 8985247744, 'optimizer': 'adamw8bit', 'est_gib': {'teacher_weights': 0.0, 'student_master_weights': 17.325038593262434, 'gradients': 0.588710468262434, 'optimizer_state': 0.3018147200345993, 'total_static': 18.215563781559467}}
+/usr/local/lib/python3.12/dist-packages/transformers/modeling_utils.py:3206: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+19:37:07 puerta del minuto 2: {'status': 'pass', 'tok_s': 817.8655367404849, 'peak_allocated_gib': 22.52796459197998, 'optimizer_state_resident': True, 'reason': None}
+19:37:57 paso 3: ce=6.6138 KL held-out=5.1982
+19:37:57 final: {'rule': 'completed', 'step': 3, 'best': [5.1982086331894, 3], 'exit_code': 0}
+[run] sweep: micro_rows=4
+19:38:05 auditoria OK: {'trainable_params': 159942486, 'frozen_params': 8985247744, 'optimizer': 'adamw8bit', 'est_gib': {'teacher_weights': 0.0, 'student_master_weights': 17.325038593262434, 'gradients': 0.588710468262434, 'optimizer_state': 0.3018147200345993, 'total_static': 18.215563781559467}}
+/usr/local/lib/python3.12/dist-packages/transformers/modeling_utils.py:3206: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+19:38:30 puerta del minuto 2: {'status': 'pass', 'tok_s': 1141.735414758983, 'peak_allocated_gib': 25.309969902038574, 'optimizer_state_resident': True, 'reason': None}
+19:39:23 paso 3: ce=5.1098 KL held-out=5.1361
+19:39:23 final: {'rule': 'completed', 'step': 3, 'best': [5.136063686882456, 3], 'exit_code': 0}
+[run] sweep: OK | resultados (mr:rc)=1:0 2:0 4:0
+[run] sonda: micro_rows=4 tok/s medidos=1141.735414758983 pico VRAM=25.309969902038574 GiB
+[run] FIN rc=0 (tanda 0 completada: podados sin entrenar en K<K>/pruned, cache del profesor en cache/, tok/s medidos 1141.735414758983 (plan_t1.json)) | uptime=1885s
+total 320
+drwxr-xr-x 9 root root   4096 Dec  9 19:39 .
+drwxr-xr-x 3 root root   4096 Dec  9 19:13 ..
+drwxr-xr-x 3 root root   4096 Dec  9 19:35 K24
+drwxr-xr-x 3 root root   4096 Dec  9 19:35 K37
+-rw-r--r-- 1 root root   4589 Dec  9 19:34 bpb_eval.json
+drwxr-xr-x 2 root root   4096 Dec  9 19:31 cache
+-rw-r--r-- 1 root root    234 Dec  9 19:09 env_freeze_prune.txt
+-rw-r--r-- 1 root root 253574 Dec  9 19:14 expert_stats.json
+-rw-r--r-- 1 root root    362 Dec  9 19:33 mask_eval.json
+-rw-r--r-- 1 root root    114 Dec  9 19:39 plan_t1.json
+drwxr-xr-x 2 root root   4096 Dec  9 19:31 plans
+-rw-r--r-- 1 root root    450 Dec  9 19:39 stages.jsonl
+-rw-r--r-- 1 root root    205 Dec  9 19:39 summary.json
+drwxr-xr-x 2 root root   4096 Dec  9 19:36 sweep_prune_mr1
+drwxr-xr-x 2 root root   4096 Dec  9 19:37 sweep_prune_mr2
+drwxr-xr-x 2 root root   4096 Dec  9 19:39 sweep_prune_mr4
+-rw-r--r-- 1 root root     51 Dec  9 19:39 sweep_summary_prune.json
+-rw-r--r-- 1 root root     70 Dec  9 19:35 variants_chosen.jsonl
+Completed 1.9 KiB/29.2 GiB (5.7 KiB/s) with 50 file(s) remainingupload: ../opt/train/out/klqat/K24/pruned/config.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/config.json
+Completed 1.9 KiB/29.2 GiB (5.7 KiB/s) with 49 file(s) remainingCompleted 2.1 KiB/29.2 GiB (6.3 KiB/s) with 49 file(s) remainingupload: ../opt/train/out/klqat/K24/pruned/generation_config.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/generation_config.json
+Completed 2.1 KiB/29.2 GiB (6.3 KiB/s) with 48 file(s) remainingCompleted 2.1 KiB/29.2 GiB (5.1 KiB/s) with 48 file(s) remainingupload: ../opt/train/out/exit_code.txt to s3://aiinfra-moegemma4-d059de86/out/moegemma4/exit_code.txt
+Completed 2.1 KiB/29.2 GiB (5.1 KiB/s) with 47 file(s) remainingCompleted 54.2 KiB/29.2 GiB (134.0 KiB/s) with 47 file(s) remainingupload: ../opt/train/out/klqat/K24/pruned/model.safetensors.index.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/model.safetensors.index.json
+Completed 54.2 KiB/29.2 GiB (134.0 KiB/s) with 46 file(s) remainingCompleted 72.5 KiB/29.2 GiB (158.1 KiB/s) with 46 file(s) remainingupload: ../opt/train/out/klqat/K24/pruned/chat_template.jinja to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/chat_template.jinja
+Completed 72.5 KiB/29.2 GiB (158.1 KiB/s) with 45 file(s) remainingCompleted 112.3 KiB/29.2 GiB (201.4 KiB/s) with 45 file(s) remainingupload: ../opt/train/out/gpu_dmon.txt to s3://aiinfra-moegemma4-d059de86/out/moegemma4/gpu_dmon.txt
+Completed 112.3 KiB/29.2 GiB (201.4 KiB/s) with 44 file(s) remainingCompleted 112.5 KiB/29.2 GiB (169.4 KiB/s) with 44 file(s) remainingupload: ../opt/train/out/klqat/K37/pruned/generation_config.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruned/generation_config.json
+Completed 112.5 KiB/29.2 GiB (169.4 KiB/s) with 43 file(s) remainingCompleted 130.7 KiB/29.2 GiB (158.0 KiB/s) with 43 file(s) remainingupload: ../opt/train/out/klqat/K37/pruned/chat_template.jinja to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruned/chat_template.jinja
+Completed 130.7 KiB/29.2 GiB (158.0 KiB/s) with 42 file(s) remainingCompleted 132.6 KiB/29.2 GiB (142.6 KiB/s) with 42 file(s) remainingupload: ../opt/train/out/klqat/K37/pruned/config.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruned/config.json
+Completed 132.6 KiB/29.2 GiB (142.6 KiB/s) with 41 file(s) remainingCompleted 135.6 KiB/29.2 GiB (142.6 KiB/s) with 41 file(s) remainingupload: ../opt/train/out/klqat/K24/pruned/tokenizer_config.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/tokenizer_config.json
+Completed 135.6 KiB/29.2 GiB (142.6 KiB/s) with 40 file(s) remainingCompleted 136.2 KiB/29.2 GiB (141.5 KiB/s) with 40 file(s) remainingupload: ../opt/train/out/klqat/K24/pruned/pruning_report.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/pruning_report.json
+Completed 136.2 KiB/29.2 GiB (141.5 KiB/s) with 39 file(s) remainingCompleted 64.1 MiB/29.2 GiB (61.1 MiB/s) with 39 file(s) remaining  Completed 64.1 MiB/29.2 GiB (61.1 MiB/s) with 39 file(s) remaining  upload: ../opt/train/out/klqat/K24/pruning_report.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruning_report.json
+Completed 64.1 MiB/29.2 GiB (61.1 MiB/s) with 38 file(s) remainingCompleted 94.8 MiB/29.2 GiB (81.2 MiB/s) with 38 file(s) remainingupload: ../opt/train/out/klqat/K37/pruned/tokenizer.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruned/tokenizer.json
+Completed 94.8 MiB/29.2 GiB (81.2 MiB/s) with 37 file(s) remainingCompleted 94.8 MiB/29.2 GiB (76.8 MiB/s) with 37 file(s) remainingCompleted 94.8 MiB/29.2 GiB (72.6 MiB/s) with 37 file(s) remainingupload: ../opt/train/out/klqat/K37/pruning_report.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruning_report.json
+Completed 94.8 MiB/29.2 GiB (72.6 MiB/s) with 36 file(s) remainingupload: ../opt/train/out/klqat/stages.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/stages.jsonl
+Completed 94.8 MiB/29.2 GiB (72.6 MiB/s) with 35 file(s) remainingCompleted 94.8 MiB/29.2 GiB (72.0 MiB/s) with 35 file(s) remainingCompleted 94.8 MiB/29.2 GiB (71.2 MiB/s) with 35 file(s) remainingupload: ../opt/train/out/klqat/summary.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/summary.json
+Completed 94.8 MiB/29.2 GiB (71.2 MiB/s) with 34 file(s) remainingCompleted 158.8 MiB/29.2 GiB (116.0 MiB/s) with 34 file(s) remainingupload: ../opt/train/out/klqat/plan_t1.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/plan_t1.json
+Completed 158.8 MiB/29.2 GiB (116.0 MiB/s) with 33 file(s) remainingCompleted 158.8 MiB/29.2 GiB (111.8 MiB/s) with 33 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr1/audit.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr1/audit.json
+Completed 158.8 MiB/29.2 GiB (111.8 MiB/s) with 32 file(s) remainingCompleted 158.9 MiB/29.2 GiB (111.7 MiB/s) with 32 file(s) remainingCompleted 158.9 MiB/29.2 GiB (110.7 MiB/s) with 32 file(s) remainingupload: ../opt/train/out/klqat/K37/pruned/model.safetensors.index.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruned/model.safetensors.index.json
+Completed 158.9 MiB/29.2 GiB (110.7 MiB/s) with 31 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr1/final.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr1/final.json
+Completed 158.9 MiB/29.2 GiB (110.7 MiB/s) with 30 file(s) remainingCompleted 158.9 MiB/29.2 GiB (110.3 MiB/s) with 30 file(s) remainingupload: ../opt/train/out/klqat/bpb_eval.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/bpb_eval.json
+Completed 158.9 MiB/29.2 GiB (110.3 MiB/s) with 29 file(s) remainingCompleted 158.9 MiB/29.2 GiB (107.2 MiB/s) with 29 file(s) remainingupload: ../opt/train/out/klqat/K37/pruned/pruning_report.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruned/pruning_report.json
+Completed 158.9 MiB/29.2 GiB (107.2 MiB/s) with 28 file(s) remainingCompleted 158.9 MiB/29.2 GiB (106.0 MiB/s) with 28 file(s) remainingCompleted 158.9 MiB/29.2 GiB (106.0 MiB/s) with 28 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr1/gate_minute2.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr1/gate_minute2.json
+Completed 158.9 MiB/29.2 GiB (106.0 MiB/s) with 27 file(s) remainingupload: ../opt/train/out/klqat/K37/pruned/tokenizer_config.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruned/tokenizer_config.json
+Completed 158.9 MiB/29.2 GiB (106.0 MiB/s) with 26 file(s) remainingCompleted 158.9 MiB/29.2 GiB (103.3 MiB/s) with 26 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr2/audit.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr2/audit.json
+Completed 158.9 MiB/29.2 GiB (103.3 MiB/s) with 25 file(s) remainingCompleted 189.6 MiB/29.2 GiB (122.3 MiB/s) with 25 file(s) remainingupload: ../opt/train/out/klqat/K24/pruned/tokenizer.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/tokenizer.json
+Completed 189.6 MiB/29.2 GiB (122.3 MiB/s) with 24 file(s) remainingCompleted 189.6 MiB/29.2 GiB (118.1 MiB/s) with 24 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr4/audit.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr4/audit.json
+Completed 189.6 MiB/29.2 GiB (118.1 MiB/s) with 23 file(s) remainingCompleted 189.6 MiB/29.2 GiB (117.8 MiB/s) with 23 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr2/gate_minute2.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr2/gate_minute2.json
+Completed 189.6 MiB/29.2 GiB (117.8 MiB/s) with 22 file(s) remainingCompleted 189.6 MiB/29.2 GiB (116.7 MiB/s) with 22 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr1/train_log.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr1/train_log.jsonl
+Completed 189.6 MiB/29.2 GiB (116.7 MiB/s) with 21 file(s) remainingCompleted 189.6 MiB/29.2 GiB (98.3 MiB/s) with 21 file(s) remaining Completed 189.6 MiB/29.2 GiB (98.3 MiB/s) with 21 file(s) remaining upload: ../opt/train/out/klqat/sweep_prune_mr2/train_log.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr2/train_log.jsonl
+Completed 189.6 MiB/29.2 GiB (98.3 MiB/s) with 20 file(s) remainingCompleted 189.6 MiB/29.2 GiB (98.2 MiB/s) with 20 file(s) remainingCompleted 189.6 MiB/29.2 GiB (98.2 MiB/s) with 20 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr1/evals.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr1/evals.jsonl
+Completed 189.6 MiB/29.2 GiB (98.2 MiB/s) with 19 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr2/evals.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr2/evals.jsonl
+Completed 189.6 MiB/29.2 GiB (98.2 MiB/s) with 18 file(s) remainingCompleted 189.6 MiB/29.2 GiB (98.2 MiB/s) with 18 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr4/final.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr4/final.json
+Completed 189.6 MiB/29.2 GiB (98.2 MiB/s) with 17 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr2/final.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr2/final.json
+Completed 189.6 MiB/29.2 GiB (98.2 MiB/s) with 16 file(s) remainingCompleted 189.6 MiB/29.2 GiB (93.4 MiB/s) with 16 file(s) remainingCompleted 189.6 MiB/29.2 GiB (91.1 MiB/s) with 16 file(s) remainingCompleted 189.6 MiB/29.2 GiB (88.7 MiB/s) with 16 file(s) remainingCompleted 189.6 MiB/29.2 GiB (88.0 MiB/s) with 16 file(s) remainingCompleted 189.6 MiB/29.2 GiB (87.6 MiB/s) with 16 file(s) remainingCompleted 189.6 MiB/29.2 GiB (87.1 MiB/s) with 16 file(s) remainingCompleted 253.6 MiB/29.2 GiB (111.3 MiB/s) with 16 file(s) remainingCompleted 317.6 MiB/29.2 GiB (136.7 MiB/s) with 16 file(s) remainingCompleted 317.6 MiB/29.2 GiB (135.1 MiB/s) with 16 file(s) remainingCompleted 381.6 MiB/29.2 GiB (148.4 MiB/s) with 16 file(s) remainingCompleted 445.6 MiB/29.2 GiB (150.0 MiB/s) with 16 file(s) remainingCompleted 509.6 MiB/29.2 GiB (162.9 MiB/s) with 16 file(s) remainingCompleted 637.6 MiB/29.2 GiB (185.9 MiB/s) with 16 file(s) remainingCompleted 701.6 MiB/29.2 GiB (198.2 MiB/s) with 16 file(s) remainingCompleted 765.6 MiB/29.2 GiB (196.9 MiB/s) with 16 file(s) remainingCompleted 829.6 MiB/29.2 GiB (193.4 MiB/s) with 16 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr4/evals.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr4/evals.jsonl
+Completed 829.6 MiB/29.2 GiB (193.4 MiB/s) with 15 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr4/gate_minute2.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr4/gate_minute2.json
+Completed 829.6 MiB/29.2 GiB (193.4 MiB/s) with 14 file(s) remainingupload: ../opt/train/out/klqat/sweep_prune_mr4/train_log.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_prune_mr4/train_log.jsonl
+Completed 829.6 MiB/29.2 GiB (193.4 MiB/s) with 13 file(s) remainingupload: ../opt/train/out/klqat/sweep_summary_prune.json to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/sweep_summary_prune.json
+Completed 829.6 MiB/29.2 GiB (193.4 MiB/s) with 12 file(s) remainingupload: ../opt/train/out/klqat/variants_chosen.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/variants_chosen.jsonl
+Completed 829.6 MiB/29.2 GiB (193.4 MiB/s) with 11 file(s) remainingupload: ../opt/train/out/run.log to s3://aiinfra-moegemma4-d059de86/out/moegemma4/run.log
+Completed 829.6 MiB/29.2 GiB (193.4 MiB/s) with 10 file(s) remainingupload: ../opt/train/out/timings.jsonl to s3://aiinfra-moegemma4-d059de86/out/moegemma4/timings.jsonl
+Completed 829.6 MiB/29.2 GiB (193.4 MiB/s) with 9 file(s) remainingCompleted 957.6 MiB/29.2 GiB (222.8 MiB/s) with 9 file(s) remainingCompleted 1021.6 MiB/29.2 GiB (204.7 MiB/s) with 9 file(s) remainingCompleted 1.1 GiB/29.2 GiB (211.0 MiB/s) with 9 file(s) remaining   Completed 1.1 GiB/29.2 GiB (213.2 MiB/s) with 9 file(s) remaining   Completed 1.2 GiB/29.2 GiB (222.7 MiB/s) with 9 file(s) remaining   Completed 1.2 GiB/29.2 GiB (218.3 MiB/s) with 9 file(s) remaining   Completed 1.3 GiB/29.2 GiB (215.9 MiB/s) with 9 file(s) remaining   Completed 1.4 GiB/29.2 GiB (209.9 MiB/s) with 9 file(s) remaining   Completed 1.5 GiB/29.2 GiB (204.5 MiB/s) with 9 file(s) remaining   Completed 1.6 GiB/29.2 GiB (199.2 MiB/s) with 9 file(s) remaining   Completed 1.6 GiB/29.2 GiB (193.7 MiB/s) with 9 file(s) remaining   Completed 1.7 GiB/29.2 GiB (194.7 MiB/s) with 9 file(s) remaining   Completed 1.7 GiB/29.2 GiB (191.0 MiB/s) with 9 file(s) remaining   Completed 1.8 GiB/29.2 GiB (193.8 MiB/s) with 9 file(s) remaining   Completed 1.9 GiB/29.2 GiB (198.1 MiB/s) with 9 file(s) remaining   Completed 1.9 GiB/29.2 GiB (195.8 MiB/s) with 9 file(s) remaining   Completed 2.0 GiB/29.2 GiB (194.7 MiB/s) with 9 file(s) remaining   Completed 2.1 GiB/29.2 GiB (200.6 MiB/s) with 9 file(s) remaining   Completed 2.2 GiB/29.2 GiB (198.9 MiB/s) with 9 file(s) remaining   Completed 2.2 GiB/29.2 GiB (199.0 MiB/s) with 9 file(s) remaining   Completed 2.3 GiB/29.2 GiB (193.9 MiB/s) with 9 file(s) remaining   Completed 2.4 GiB/29.2 GiB (194.8 MiB/s) with 9 file(s) remaining   Completed 2.4 GiB/29.2 GiB (192.6 MiB/s) with 9 file(s) remaining   Completed 2.6 GiB/29.2 GiB (197.6 MiB/s) with 9 file(s) remaining   Completed 2.6 GiB/29.2 GiB (199.9 MiB/s) with 9 file(s) remaining   Completed 2.7 GiB/29.2 GiB (201.1 MiB/s) with 9 file(s) remaining   Completed 2.8 GiB/29.2 GiB (209.8 MiB/s) with 9 file(s) remaining   Completed 2.9 GiB/29.2 GiB (207.1 MiB/s) with 9 file(s) remaining   Completed 2.9 GiB/29.2 GiB (204.6 MiB/s) with 9 file(s) remaining   Completed 3.0 GiB/29.2 GiB (208.2 MiB/s) with 9 file(s) remaining   Completed 3.1 GiB/29.2 GiB (205.9 MiB/s) with 9 file(s) remaining   Completed 3.1 GiB/29.2 GiB (208.4 MiB/s) with 9 file(s) remaining   Completed 3.2 GiB/29.2 GiB (206.7 MiB/s) with 9 file(s) remaining   Completed 3.2 GiB/29.2 GiB (208.3 MiB/s) with 9 file(s) remaining   Completed 3.3 GiB/29.2 GiB (207.0 MiB/s) with 9 file(s) remaining   Completed 3.4 GiB/29.2 GiB (213.2 MiB/s) with 9 file(s) remaining   Completed 3.5 GiB/29.2 GiB (214.0 MiB/s) with 9 file(s) remaining   Completed 3.5 GiB/29.2 GiB (214.1 MiB/s) with 9 file(s) remaining   upload: ../opt/train/out/klqat/K24/pruned/model-00004-of-00004.safetensors to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/model-00004-of-00004.safetensors
+Completed 3.5 GiB/29.2 GiB (214.1 MiB/s) with 8 file(s) remainingCompleted 3.6 GiB/29.2 GiB (212.7 MiB/s) with 8 file(s) remainingCompleted 3.6 GiB/29.2 GiB (215.0 MiB/s) with 8 file(s) remainingCompleted 3.7 GiB/29.2 GiB (214.2 MiB/s) with 8 file(s) remainingCompleted 3.8 GiB/29.2 GiB (220.2 MiB/s) with 8 file(s) remainingCompleted 3.9 GiB/29.2 GiB (220.0 MiB/s) with 8 file(s) remainingCompleted 4.0 GiB/29.2 GiB (222.9 MiB/s) with 8 file(s) remainingCompleted 4.0 GiB/29.2 GiB (222.3 MiB/s) with 8 file(s) remainingCompleted 4.1 GiB/29.2 GiB (222.4 MiB/s) with 8 file(s) remainingCompleted 4.1 GiB/29.2 GiB (221.3 MiB/s) with 8 file(s) remainingCompleted 4.2 GiB/29.2 GiB (224.5 MiB/s) with 8 file(s) remainingCompleted 4.3 GiB/29.2 GiB (221.7 MiB/s) with 8 file(s) remainingCompleted 4.3 GiB/29.2 GiB (219.5 MiB/s) with 8 file(s) remainingCompleted 4.5 GiB/29.2 GiB (228.2 MiB/s) with 8 file(s) remainingCompleted 4.6 GiB/29.2 GiB (228.4 MiB/s) with 8 file(s) remainingCompleted 4.6 GiB/29.2 GiB (231.5 MiB/s) with 8 file(s) remainingCompleted 4.7 GiB/29.2 GiB (227.7 MiB/s) with 8 file(s) remainingCompleted 4.7 GiB/29.2 GiB (226.5 MiB/s) with 8 file(s) remainingCompleted 4.8 GiB/29.2 GiB (226.0 MiB/s) with 8 file(s) remainingCompleted 5.0 GiB/29.2 GiB (231.9 MiB/s) with 8 file(s) remainingupload: ../opt/train/out/klqat/K37/pruned/model-00005-of-00005.safetensors to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K37/pruned/model-00005-of-00005.safetensors
+Completed 5.0 GiB/29.2 GiB (231.9 MiB/s) with 7 file(s) remainingCompleted 5.1 GiB/29.2 GiB (234.6 MiB/s) with 7 file(s) remainingCompleted 5.1 GiB/29.2 GiB (233.6 MiB/s) with 7 file(s) remainingCompleted 5.2 GiB/29.2 GiB (233.1 MiB/s) with 7 file(s) remainingCompleted 5.4 GiB/29.2 GiB (237.6 MiB/s) with 7 file(s) remainingCompleted 5.4 GiB/29.2 GiB (239.3 MiB/s) with 7 file(s) remainingCompleted 5.5 GiB/29.2 GiB (240.3 MiB/s) with 7 file(s) remainingCompleted 5.6 GiB/29.2 GiB (240.9 MiB/s) with 7 file(s) remainingCompleted 5.6 GiB/29.2 GiB (239.8 MiB/s) with 7 file(s) remainingCompleted 5.7 GiB/29.2 GiB (240.1 MiB/s) with 7 file(s) remainingCompleted 5.8 GiB/29.2 GiB (244.5 MiB/s) with 7 file(s) remainingCompleted 5.9 GiB/29.2 GiB (245.6 MiB/s) with 7 file(s) remainingCompleted 5.9 GiB/29.2 GiB (241.6 MiB/s) with 7 file(s) remainingCompleted 6.0 GiB/29.2 GiB (242.8 MiB/s) with 7 file(s) remainingCompleted 6.1 GiB/29.2 GiB (243.8 MiB/s) with 7 file(s) remainingCompleted 6.1 GiB/29.2 GiB (243.2 MiB/s) with 7 file(s) remainingCompleted 6.3 GiB/29.2 GiB (250.6 MiB/s) with 7 file(s) remainingCompleted 6.4 GiB/29.2 GiB (250.4 MiB/s) with 7 file(s) remainingCompleted 6.4 GiB/29.2 GiB (250.5 MiB/s) with 7 file(s) remainingCompleted 6.5 GiB/29.2 GiB (247.8 MiB/s) with 7 file(s) remainingCompleted 6.6 GiB/29.2 GiB (249.5 MiB/s) with 7 file(s) remainingCompleted 6.6 GiB/29.2 GiB (249.9 MiB/s) with 7 file(s) remainingCompleted 6.9 GiB/29.2 GiB (256.9 MiB/s) with 7 file(s) remainingCompleted 6.9 GiB/29.2 GiB (257.7 MiB/s) with 7 file(s) remainingCompleted 7.0 GiB/29.2 GiB (258.4 MiB/s) with 7 file(s) remainingCompleted 7.1 GiB/29.2 GiB (258.0 MiB/s) with 7 file(s) remainingCompleted 7.1 GiB/29.2 GiB (254.9 MiB/s) with 7 file(s) remainingCompleted 7.2 GiB/29.2 GiB (257.1 MiB/s) with 7 file(s) remainingCompleted 7.2 GiB/29.2 GiB (257.2 MiB/s) with 7 file(s) remainingCompleted 7.3 GiB/29.2 GiB (257.0 MiB/s) with 7 file(s) remainingCompleted 7.6 GiB/29.2 GiB (264.7 MiB/s) with 7 file(s) remainingCompleted 7.6 GiB/29.2 GiB (263.3 MiB/s) with 7 file(s) remainingCompleted 7.7 GiB/29.2 GiB (263.5 MiB/s) with 7 file(s) remainingCompleted 7.7 GiB/29.2 GiB (259.6 MiB/s) with 7 file(s) remainingCompleted 7.8 GiB/29.2 GiB (261.4 MiB/s) with 7 file(s) remainingCompleted 7.9 GiB/29.2 GiB (261.2 MiB/s) with 7 file(s) remainingCompleted 8.1 GiB/29.2 GiB (266.7 MiB/s) with 7 file(s) remainingCompleted 8.2 GiB/29.2 GiB (268.2 MiB/s) with 7 file(s) remainingCompleted 8.2 GiB/29.2 GiB (268.3 MiB/s) with 7 file(s) remainingCompleted 8.3 GiB/29.2 GiB (267.8 MiB/s) with 7 file(s) remainingCompleted 8.4 GiB/29.2 GiB (266.4 MiB/s) with 7 file(s) remainingCompleted 8.5 GiB/29.2 GiB (266.3 MiB/s) with 7 file(s) remainingCompleted 8.6 GiB/29.2 GiB (265.8 MiB/s) with 7 file(s) remainingCompleted 8.6 GiB/29.2 GiB (265.4 MiB/s) with 7 file(s) remainingCompleted 8.7 GiB/29.2 GiB (265.1 MiB/s) with 7 file(s) remainingCompleted 8.7 GiB/29.2 GiB (264.6 MiB/s) with 7 file(s) remainingCompleted 8.8 GiB/29.2 GiB (264.4 MiB/s) with 7 file(s) remainingCompleted 8.9 GiB/29.2 GiB (263.1 MiB/s) with 7 file(s) remainingCompleted 8.9 GiB/29.2 GiB (260.1 MiB/s) with 7 file(s) remainingCompleted 9.2 GiB/29.2 GiB (266.7 MiB/s) with 7 file(s) remainingCompleted 9.2 GiB/29.2 GiB (266.2 MiB/s) with 7 file(s) remainingCompleted 9.3 GiB/29.2 GiB (267.3 MiB/s) with 7 file(s) remainingCompleted 9.4 GiB/29.2 GiB (267.3 MiB/s) with 7 file(s) remainingCompleted 9.4 GiB/29.2 GiB (267.0 MiB/s) with 7 file(s) remainingCompleted 9.5 GiB/29.2 GiB (266.7 MiB/s) with 7 file(s) remainingCompleted 9.6 GiB/29.2 GiB (269.6 MiB/s) with 7 file(s) remainingCompleted 9.7 GiB/29.2 GiB (267.7 MiB/s) with 7 file(s) remainingCompleted 9.7 GiB/29.2 GiB (267.7 MiB/s) with 7 file(s) remainingCompleted 9.8 GiB/29.2 GiB (267.8 MiB/s) with 7 file(s) remainingCompleted 10.0 GiB/29.2 GiB (269.5 MiB/s) with 7 file(s) remainingCompleted 10.1 GiB/29.2 GiB (271.1 MiB/s) with 7 file(s) remainingCompleted 10.1 GiB/29.2 GiB (270.7 MiB/s) with 7 file(s) remainingCompleted 10.2 GiB/29.2 GiB (270.0 MiB/s) with 7 file(s) remainingCompleted 10.2 GiB/29.2 GiB (267.5 MiB/s) with 7 file(s) remainingCompleted 10.3 GiB/29.2 GiB (268.9 MiB/s) with 7 file(s) remainingCompleted 10.4 GiB/29.2 GiB (268.7 MiB/s) with 7 file(s) remainingCompleted 10.4 GiB/29.2 GiB (270.2 MiB/s) with 7 file(s) remainingCompleted 10.5 GiB/29.2 GiB (270.0 MiB/s) with 7 file(s) remainingCompleted 10.7 GiB/29.2 GiB (275.8 MiB/s) with 7 file(s) remainingCompleted 10.8 GiB/29.2 GiB (274.7 MiB/s) with 7 file(s) remainingCompleted 10.9 GiB/29.2 GiB (272.3 MiB/s) with 7 file(s) remainingCompleted 10.9 GiB/29.2 GiB (271.8 MiB/s) with 7 file(s) remainingCompleted 11.0 GiB/29.2 GiB (272.4 MiB/s) with 7 file(s) remainingCompleted 11.1 GiB/29.2 GiB (272.6 MiB/s) with 7 file(s) remainingCompleted 11.1 GiB/29.2 GiB (273.2 MiB/s) with 7 file(s) remainingCompleted 11.4 GiB/29.2 GiB (278.3 MiB/s) with 7 file(s) remainingCompleted 11.4 GiB/29.2 GiB (277.6 MiB/s) with 7 file(s) remainingCompleted 11.5 GiB/29.2 GiB (274.9 MiB/s) with 7 file(s) remainingCompleted 11.6 GiB/29.2 GiB (274.7 MiB/s) with 7 file(s) remainingCompleted 11.6 GiB/29.2 GiB (275.7 MiB/s) with 7 file(s) remainingCompleted 11.7 GiB/29.2 GiB (275.7 MiB/s) with 7 file(s) remainingCompleted 11.7 GiB/29.2 GiB (275.7 MiB/s) with 7 file(s) remainingCompleted 12.0 GiB/29.2 GiB (281.5 MiB/s) with 7 file(s) remainingCompleted 12.1 GiB/29.2 GiB (280.5 MiB/s) with 7 file(s) remainingCompleted 12.1 GiB/29.2 GiB (279.2 MiB/s) with 7 file(s) remainingCompleted 12.2 GiB/29.2 GiB (279.0 MiB/s) with 7 file(s) remainingCompleted 12.2 GiB/29.2 GiB (279.7 MiB/s) with 7 file(s) remainingCompleted 12.4 GiB/29.2 GiB (282.6 MiB/s) with 7 file(s) remainingupload: ../opt/train/out/klqat/K24/pruned/model-00001-of-00004.safetensors to s3://aiinfra-moegemma4-d059de86/out/moegemma4/klqat/K24/pruned/model-00001-of-00004.safetensors
+Completed 12.4 GiB/29.2 GiB (282.6 MiB/s) with 6 file(s) remainingCompleted 12.4 GiB/29.2 GiB (281.1 MiB/s) with 6 file(s) remainingCompleted 12.5 GiB/29.2 GiB (281.7 MiB/s) with 6 file(s) remainingCompleted 12.6 GiB/29.2 GiB (281.7 MiB/s) with 6 file(s) remainingCompleted 12.6 GiB/29.2 GiB (276.3 MiB/s) with 6 file(s) remainingCompleted 12.9 GiB/29.2 GiB (280.2 MiB/s) with 6 file(s) remainingCompleted 12.9 GiB/29.2 GiB (280.2 MiB/s) with 6 file(s) remainingCompleted 13.0 GiB/29.2 GiB (281.2 MiB/s) with 6 file(s) remainingCompleted 13.1 GiB/29.2 GiB (280.6 MiB/s) with 6 file(s) remainingCompleted 13.1 GiB/29.2 GiB (281.8 MiB/s) with 6 file(s) remainingCompleted 13.2 GiB/29.2 GiB (280.2 MiB/s) with 6 file(s) remainingCompleted 13.2 GiB/29.2 GiB (275.4 MiB/s) with 6 file(s) remainingCompleted 13.3 GiB/29.2 GiB (276.7 MiB/s) with 6 file(s) remainingCompleted 13.4 GiB/29.2 GiB (276.1 MiB/s) with 6 file(s) remaining

@@ -1,0 +1,24 @@
+{
+ "from_experts": 128,
+ "to_experts": 37,
+ "criterion": "count",
+ "text_only": true,
+ "params_before": 25233141790,
+ "params_after": 8989071220,
+ "params_removed": 16244070570,
+ "params_per_expert_index_all_layers": 178506270,
+ "non_text_params_dropped": 572794416,
+ "shards": [
+  "model-00001-of-00005.safetensors",
+  "model-00002-of-00005.safetensors",
+  "model-00003-of-00005.safetensors",
+  "model-00004-of-00005.safetensors",
+  "model-00005-of-00005.safetensors"
+ ],
+ "layers_pruned": 30,
+ "stats_sha256": "61055446622a91094e48720f9e7bfa053357cf3d7230f8aa1afcc68b6696ec4a",
+ "checks": {
+  "all_layers_have_the_4_tensors": true,
+  "removed_params_divisible_by_dropped_experts": true
+ }
+}

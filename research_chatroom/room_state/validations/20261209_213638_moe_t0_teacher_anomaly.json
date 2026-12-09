@@ -1,0 +1,91 @@
+{
+  "phase": "moe_t0_teacher_anomaly",
+  "goal": "Find why the unpruned Gemma 4 26B-A4B teacher gets WikiText-2 PPL 9686 in our PyTorch harness (healthy ~15-30), and say what cheap experiment discriminates harness bug from real behavior. Report is the first file.",
+  "model": "claude-sonnet-5-5",
+  "files": [
+    "C:/Users/juanp/AppData/Local/Temp/claude/3bc6f55a3bae512a/d1c6cd4f-50aa-5149-8826-dc9ea49c1586/scratchpad/report_t0.md",
+    "b3_8_gemma4_26b_moe_prune/moe_common.py",
+    "b3_8_gemma4_26b_moe_prune/calibrate_and_prune_gemma4_moe.py",
+    "b3_8_gemma4_26b_moe_prune/heal_gemma4_moe.py"
+  ],
+  "outputs": [
+    "b3_1_hadamard_bonsai/.tmp/t0_small/mask_eval.json",
+    "b3_1_hadamard_bonsai/.tmp/t0_small/bpb_eval.json",
+    "b3_1_hadamard_bonsai/.tmp/t0_small/plan_t1.json",
+    "b3_1_hadamard_bonsai/.tmp/t0_small/stages.jsonl",
+    "b3_1_hadamard_bonsai/.tmp/t0_small/run.log",
+    "b3_8_gemma4_26b_moe_prune/artifacts/baselines_table.md"
+  ],
+  "cost_eur": 0.1844,
+  "seconds": 62.7,
+  "session_spent_eur": 23.8003,
+  "session_cap_eur": 40.0,
+  "created": "2026-12-09T21:36:38",
+  "result": {
+    "verdict": "REJECT",
+    "issues": [
+      {
+        "severity": "blocker",
+        "evidence": "bpb_eval.json: teacher wiki PPL 9686, bpb 3.03, against 27.1 / bpb 1.09 for E4B Q4_0. In the same file reap_24 wiki is 3296 and reap_64 is 4311, both below the unpruned teacher. count_24 (17681) is below count_64 (21067).",
+        "why": "Removing 75% of the experts cannot improve PPL on a healthy model, and PPL is not monotone in K. That points to a broken forward that behaves like noise, not to real model behaviour. Every KL, the cache and the K choices built on it are unsupported.",
+        "fix": "Treat all of Tanda 0 as invalid until the teacher forward is reproduced against the official HF path."
+      },
+      {
+        "severity": "blocker",
+        "evidence": "moe_common.py:51 `Gemma4TextConfig.from_dict(dict(tc))`. The report says this drops global_head_dim and num_global_key_value_heads. The strict loader (moe_common.py:72) checks only tensor shapes.",
+        "why": "Config fields that change maths but not shapes can be silently wrong with real weights: rope_parameters per layer type (theta, partial_rotary 0.25, proportional rope), sliding_window, layer_types, query scaling, attention_k_eq_v. A random dummy shares the same config, so it would pass.",
+        "fix": "Build the config through `Gemma4Config.from_pretrained(ckpt).get_text_config()` and diff its `to_dict()` against the harness config. Print layer_types, rope_parameters and sliding_window. This is CPU-only and costs nothing."
+      },
+      {
+        "severity": "major",
+        "evidence": "moe_common.py:76 `missing = sorted(own - seen - {\"lm_head.weight\"})`; `model.tie_weights()` runs at line 79 without checking the result. `tc` is the text_config, while tie_word_embeddings may live at the top level of the checkpoint config.",
+        "why": "If lm_head is not really tied, it stays randomly initialised and nothing raises. Non-persistent buffers (inv_freq, embed_scale) are not in state_dict, so they are never verified either. Both are built under default dtype bf16 (lines 53-56). I cannot verify whether the tie actually held.",
+        "fix": "Assert `model.lm_head.weight.data_ptr() == model.model.embed_tokens.weight.data_ptr()`. Print the rope inv_freq dtype and values and embed_scale for both layer types, and compare them with a fresh fp32 construction."
+      },
+      {
+        "severity": "major",
+        "evidence": "mask_eval.json: teacher_self_kl 0.0367 nats. The cache for the first stats rows comes from the eager ExpertRecorder forward (heal_gemma4_moe.py:195-204). Later rows and mask_eval use the native grouped_mm path. micro_rows also differs between cache and eval.",
+        "why": "The same weights scored against their own cache should give roughly 1e-4. 0.037 means the eager and grouped_mm expert paths disagree, or the forward is very noise-sensitive in bf16. The report only tested grouped_mm vs eager on CPU fp32 with random weights (report line 18).",
+        "fix": "On the H100, compare per-layer outputs for one row with experts_implementation = eager, grouped_mm and batched_mm on real bf16 weights. Compute PPL for 2 chunks with each."
+      },
+      {
+        "severity": "major",
+        "evidence": "Report lines 19 and 24: the evaluator was validated against llama-perplexity only on random weights (0.013% difference).",
+        "why": "That validates the scheme (BOS, slicing, second-half scoring, softcap) but not the model forward. text_nll (calibrate_and_prune...py:336-357) looks correct: BOS at position 0, softcap applied once, tied head in fp32. I found no tokenizer or slicing bug there, so the cause is most likely upstream in model construction.",
+        "fix": "Do not spend effort on text_nll. Compare against an independent reference implementation of the model."
+      },
+      {
+        "severity": "major",
+        "evidence": "Report lines 17-19: all checks were local, on a tiny dummy, with no real-weight forward ever compared to a reference.",
+        "why": "The discriminating experiment is missing. Whether the harness or the weights are at fault is undecided.",
+        "fix": "Run on the H100 in under 10 minutes. (1) Load with the official `AutoModelForCausalLM.from_pretrained(ckpt)` (or Gemma4ForConditionalGeneration), default settings, and compute PPL on 1-2 of the same 512-token chunks. (2) Compare last_hidden_state with the harness model on the same ids. (3) Run `generate` on a chat-template prompt to check for coherent text. If the official path gives roughly 15-40 PPL, it is a harness bug. If the official path also gives ~1e4, the cause is the transformers 5.26 Gemma4 implementation or the torch 2.14 / cu126 stack. A community GGUF of the unpruned model through llama-perplexity would settle that case (availability cannot be verified)."
+      },
+      {
+        "severity": "minor",
+        "evidence": "heal_gemma4_moe.py:186-227 make_cache; stats_rows 256 rows are processed through the eager recorder.",
+        "why": "The cache is consistent with the model structurally (same W, softcap, fp16 cast). That is a different thing from being correct, because the cache is only as good as the broken forward. I found no cache-specific bug.",
+        "fix": "Regenerate the cache only after the teacher forward is fixed. Also confirm that rows.npy starts with BOS (cannot verify)."
+      },
+      {
+        "severity": "minor",
+        "evidence": "summary line, run.log: `FIN rc=0 (tanda 0 completada ...)`; stages.jsonl all rc=0.",
+        "why": "rc=0 shows the code ran, not that the pruned models are valid. The probe KL of 5.1-5.2 held-out nats after 3 steps shows no recovery. The 25-30 GiB of pruned checkpoints were uploaded from a flawed pipeline.",
+        "fix": "Mark the K37 and K24 artifacts as unvalidated and avoid heal spend until the teacher PPL is healthy."
+      }
+    ],
+    "verified": [
+      "text_nll and tokenize_text follow the stated llama-perplexity scheme: BOS at position 0, second half scored, softcap once, fp32 tied head.",
+      "The loader is strict on names and shapes, but explicitly exempts lm_head.weight and checks only state_dict keys (moe_common.py:76).",
+      "PPL ordering across K and criteria in bpb_eval.json is non-monotone and pruned models beat the teacher.",
+      "teacher_self_kl 0.0367 is far above fp16-rounding scale.",
+      "The cache uses the same softcap and tied weight as the evaluator (heal_gemma4_moe.py:190-217)."
+    ],
+    "cannot_verify": [
+      "Actual transformers 5.26 Gemma4 source: rope buffer dtypes, tie_weights behaviour, and whether grouped_mm is correct on H100 bf16.",
+      "Whether the checkpoint config has tie_word_embeddings at the top level only.",
+      "Whether rows.npy has BOS handling consistent with the evaluator.",
+      "Which of the candidate causes is the real one; the evidence only shows the forward is broken."
+    ],
+    "summary": "The teacher PPL of 9686, with pruned models scoring better than the teacher and non-monotone in K, strongly indicates a broken forward, so Tanda 0 results are not trustworthy. text_nll looks correct. The top suspects are the shape-invisible config fields lost in `from_dict` (rope, sliding window, layer_types), an untied or uninitialised lm_head hidden by the lm_head exemption, and eager vs grouped_mm divergence on real bf16 weights, as hinted by the 0.037 self-KL. The cheapest discriminator is to load the same checkpoint through the official HF path on the H100 and compare PPL and hidden states on 1-2 chunks, plus a CPU config diff."
+  }
+}

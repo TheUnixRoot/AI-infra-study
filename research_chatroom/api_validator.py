@@ -97,7 +97,7 @@ def main() -> int:
     t0 = time.time()
     max_tokens, cost, text, resp = 10000, 0.0, "", None
     for attempt in (1, 2):                      # 2o intento solo si la respuesta salio vacia o cortada por max_tokens (el coste de ambos se contabiliza)
-        resp = client.messages.create(model=a.model, max_tokens=max_tokens, system=SYSTEM, messages=[{"role": "user", "content": prompt}])
+        resp = client.messages.create(model=a.model, max_tokens=max_tokens, system=SYSTEM, messages=[{"role": "user", "content": prompt}], timeout=900.0)   # timeout explicito: evita el guard "usa streaming" del SDK
         cost += led.record_usage(resp.usage)
         text = extract_text_blocks(resp.content)
         if parse(text) is not None or led.should_hard_kill() or remaining(led) < est_eur * 2:

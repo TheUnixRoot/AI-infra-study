@@ -1,0 +1,8 @@
+{"stage":"setup","rc":0,"seconds":16,"uptime_min":1}
+{"stage":"download","rc":0,"seconds":107,"uptime_min":3}
+{"stage":"teacher","rc":0,"seconds":1175,"uptime_min":23}
+{"stage":"plans","rc":0,"seconds":13,"uptime_min":23}
+{"stage":"mask_eval","rc":0,"seconds":215,"uptime_min":26}
+{"stage":"prune_37","rc":0,"seconds":14,"uptime_min":27}
+{"stage":"prune_24","rc":0,"seconds":11,"uptime_min":27}
+{"stage":"probe","rc":0,"seconds":242,"uptime_min":31}

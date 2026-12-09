@@ -1,0 +1,4 @@
+{"step":"boot_done","uptime_s":26.09}
+{"step":"inputs_downloaded","uptime_s":35.21}
+{"step":"image_pulled","uptime_s":80.63}
+{"step":"train_done","uptime_s":1886.08}

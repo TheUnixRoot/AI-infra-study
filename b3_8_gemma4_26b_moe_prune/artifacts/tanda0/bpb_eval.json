@@ -1,0 +1,222 @@
+{
+ "teacher": {
+  "wiki": {
+   "ppl": 9686.2246908241,
+   "bpb": 3.0289768584234027,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 1675.2453293224603,
+   "bpb": 2.5856939406947115,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "reap_37": {
+  "wiki": {
+   "ppl": 13825.506294390714,
+   "bpb": 3.1463975964992783,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 5013.124461022186,
+   "bpb": 2.9674675553558254,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "count_37": {
+  "wiki": {
+   "ppl": 21689.95036993871,
+   "bpb": 3.2950119460319427,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 8638.432351409616,
+   "bpb": 3.157000125579802,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "reap_24": {
+  "wiki": {
+   "ppl": 3296.1125477010323,
+   "bpb": 2.6732397451665686,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 1943.6047319103823,
+   "bpb": 2.6374462860958134,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "count_24": {
+  "wiki": {
+   "ppl": 17680.854017532285,
+   "bpb": 3.227569049039366,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 7991.269433102841,
+   "bpb": 3.129877334614498,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "reap_64": {
+  "wiki": {
+   "ppl": 4311.0134233167155,
+   "bpb": 2.7618238854752937,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 1910.157665796377,
+   "bpb": 2.6314002626465354,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "count_64": {
+  "wiki": {
+   "ppl": 21067.31980152009,
+   "bpb": 3.2854000890614183,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 4989.74981916757,
+   "bpb": 2.965839733879616,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "reap_48": {
+  "wiki": {
+   "ppl": 9530.148730637664,
+   "bpb": 3.0236160502594243,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 4984.881662116446,
+   "bpb": 2.965499753711627,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "count_48": {
+  "wiki": {
+   "ppl": 15762.249851590956,
+   "bpb": 3.18966269012212,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 5747.534652758783,
+   "bpb": 3.015084478566188,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "reap_40": {
+  "wiki": {
+   "ppl": 16029.91026716565,
+   "bpb": 3.195219563523363,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 5006.623432448822,
+   "bpb": 2.967015583731358,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ },
+ "count_40": {
+  "wiki": {
+   "ppl": 19722.92529294311,
+   "bpb": 3.2636388372577247,
+   "bytes_per_token": 4.371680396726465,
+   "tokens_total": 295216,
+   "chunks": 32,
+   "scored_tokens": 8160,
+   "ctx": 512
+  },
+  "mix": {
+   "ppl": 9120.493919393652,
+   "bpb": 3.1759139056867367,
+   "bytes_per_token": 4.142082131575333,
+   "tokens_total": 14562,
+   "chunks": 20,
+   "scored_tokens": 5100,
+   "ctx": 512
+  }
+ }
+}
