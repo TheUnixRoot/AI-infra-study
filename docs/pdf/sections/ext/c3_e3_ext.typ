@@ -440,4 +440,10 @@ magnitud. El repositorio lo dice con claridad: sin uno de esos tres cambios, el 
 trabajo. Un resultado negativo bien medido delimita dónde acaba la cuantización sin entrenamiento y dónde empieza el entrenamiento
 consciente, que es una frontera útil para decidir qué medir después.
 
+== Nota posterior · Cierre de B3.8 (poda MoE de Gemma 4 26B-A4B)
+
+Tras documentar `E3` sobre `E2B`, se exploró en `b3_8_gemma4_26b_moe_prune/` la vía de poda estructural de expertos sobre `Gemma 4 26B-A4B-it` (`128` expertos por capa a `37` y `24`). En la Tanda 0 en H100 (`moe_gemma4_t0`), aunque la parte operativa completó los pasos y midió `1.141,7 tok/s` de healing en `K=37` con `25,31 GiB` de VRAM, el profesor sin podar obtuvo una perplejidad anómala de `9.686` en WikiText-2 (veredicto `REJECT`), invalidando la caché KL de destilación; además, el análisis de activaciones mostró que en este MoE conservar `37/128` expertos por frecuencia solo retiene de media el `63,57 %` del routing y que `reap = act/count` cayó al `28,82 %` al premiar expertos raros.
+
+Antes de gastar presupuesto adicional en diagnosticar la divergencia en H100 o repetir la poda y lanzar el healing, se convirtió `K37` a `GGUF Q4_0` en local y se evaluó en `llama.cpp b13098` (CPU, sin red): midió `26.226,50 ± 2.241,52` en `wiki` y `14.485,31 ± 1.624,06` en la mezcla multilingüe (`b3_8_gemma4_26b_moe_prune/artifacts/ppl_gemma4_26b_pruned_k37_unhealed_q4_0.json`). Frente a las referencias ya operativas (`Gemma 4 E4B Q4_0` en `27,08` / `20,54` y `Qwen4-9B-A3B v3 Q4_K_M` en `17,32` / `16,87`), el coste de diagnosticar, corregir y reentrenar no compensaba, por lo que `B3.8` quedó cerrado en este punto y documentado en `b3_8_gemma4_26b_moe_prune/README.md`.
+
 #lecturas("gptq", "quarot", "quipsharp", "llmint8", "bitnet", "efficientqat")

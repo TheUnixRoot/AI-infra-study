@@ -287,7 +287,7 @@ Requisitos:
 *Duración estimada:* \~4 semanas (\~20–24 micro-sprints de 20 min).
 
 #admonicion("tip", [Extensión práctica 0 € (`B3-Edge`, Curso 3)])[
-  Si quieres experimentar cuantización avanzada antes de alquilar `Cloud-3`, el #web-link("docs/temario/03-edge-ai-ternary-playbook.md")[Playbook Edge-AI Sub-2-Bit (`03-edge-ai-ternary-playbook`)] conecta directamente con este bloque: `E0`–`E1` en paralelo a `B2`, `E2`–`E3` (Hadamard + GPTQ ternario `g128` en CPU sobre `Qwen3.5-2B` y `Gemma 4 E2B`) en paralelo a `B3.1`/`B3.4`, y `E4`–`E5` (kernels `__dp4a` CUDA `sm_61` + Vulkan Compute GLSL) tras cerrar `B3`. La línea ternaria PTQ de `E3` quedó cerrada con resultado negativo (#repo-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge/README.md`]).
+  Si quieres experimentar cuantización avanzada antes de alquilar `Cloud-3`, el #web-link("docs/temario/03-edge-ai-ternary-playbook.md")[Playbook Edge-AI Sub-2-Bit (`03-edge-ai-ternary-playbook`)] conecta directamente con este bloque: `E0`–`E1` en paralelo a `B2`, `E2`–`E3` (Hadamard + GPTQ ternario `g128` en CPU sobre `Qwen3.5-2B` y `Gemma 4 E2B`) en paralelo a `B3.1`/`B3.4`, y `E4`–`E5` (kernels `__dp4a` CUDA `sm_61` + Vulkan Compute GLSL) tras cerrar `B3`. La línea ternaria PTQ de `E3` y la poda MoE `B3.8` en Gemma 4 quedaron cerradas (#repo-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge/README.md`], #repo-link("b3_8_gemma4_26b_moe_prune/README.md")[`b3_8_gemma4_26b_moe_prune/README.md`]).
 ]
 
 === `[B3.1]` Fundamentos de Cuantización (PTQ, QAT, FP8, INT4, MXFP4/NVFP4)

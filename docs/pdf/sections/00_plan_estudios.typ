@@ -78,7 +78,7 @@ Es la parte *nueva* del bootcamp: ninguno de los tres cursos tenía troubleshoot
   rows: (
     ([*TC1 Arquitectura GPU y modelo de rendimiento*], [C1 #web-link("docs/campus/curso1/b1-arquitectura-cuda.md")[B1.1 Roofline], #web-link("docs/campus/curso1/b1-arquitectura-cuda.md")[B1.3 Profiling]], [#web-link("b1_1_strides/README.md")[`b1_1_strides`] ✅, #web-link("b1_3_profiling/README.md")[`b1_3_profiling`] 🟡], [Guía 06 (cifras)], [\~4]),
     ([*TC2 Física de la inferencia LLM*], [C1 #web-link("docs/campus/curso1/b2-motores-kv-cache.md")[B2.1 KV-cache y prefill/decode]], [#web-link("b2_1_kv_cache/README.md")[`b2_1_kv_cache`] ✅], [Guía 01 · Gym p29], [\~5]),
-    ([*TC3 Metodología experimental, evals y Pareto*], [C1 #web-link("docs/campus/curso1/b5-cluster-benchmarking.md")[B5.1 Benchmarking] + #web-link("docs/campus/curso1/b3-cuantizacion-pareto.md")[B3.4 Pareto]], [Caso real: #web-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge`] (resultado negativo)], [C2 #web-link("docs/campus/curso2/b2-evals-rag-observabilidad.md")[B2.1 evals]], [\~4]),
+    ([*TC3 Metodología experimental, evals y Pareto*], [C1 #web-link("docs/campus/curso1/b5-cluster-benchmarking.md")[B5.1 Benchmarking] + #web-link("docs/campus/curso1/b3-cuantizacion-pareto.md")[B3.4 Pareto]], [Casos reales: #web-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge`] (negativo) · #web-link("b3_8_gemma4_26b_moe_prune/README.md")[`b3_8_gemma4_26b_moe_prune`] (cerrado)], [C2 #web-link("docs/campus/curso2/b2-evals-rag-observabilidad.md")[B2.1 evals]], [\~4]),
     ([*TC4 Observabilidad, SRE y economía del token*], [C2 #web-link("docs/campus/curso2/b4-sre-slos-multiregion.md")[B4.1 SLOs y capacity] + C2 #web-link("docs/campus/curso2/b2-evals-rag-observabilidad.md")[B2.3 OTel/FinOps]], [—], [Guía 06 · Gym p30, p35], [\~4]),
   ),
 )
@@ -120,7 +120,7 @@ Es la parte *nueva* del bootcamp: ninguno de los tres cursos tenía troubleshoot
   headers: ([Asignatura], [Módulos del playbook], [Horas]),
   rows: (
     ([*C1 Infraestructura edge y energía (`mWh/token`)*], [#web-link("docs/campus/curso3/e0-e1-infra-baseline.md")[E0–E1]], [\~5]),
-    ([*C2 Cuantización extrema sub-2-bit* _(teoría compartida con A3)_], [#web-link("docs/campus/curso3/e2-ptq-hadamard-gptq.md")[E2], #web-link("docs/campus/curso3/e3-gemma4-evals-pareto.md")[E3] — *línea PTQ cerrada* (resultado negativo)], [\~5]),
+    ([*C2 Cuantización extrema sub-2-bit* _(teoría compartida con A3)_], [#web-link("docs/campus/curso3/e2-ptq-hadamard-gptq.md")[E2], #web-link("docs/campus/curso3/e3-gemma4-evals-pareto.md")[E3] — *PTQ Gemma 4 y poda MoE B3.8 cerradas* (ver #web-link("b3_8_gemma4_26b_moe_prune/README.md")[`B3.8`])], [\~5]),
     ([*C3 Kernels portables CUDA `sm_61` ↔ Vulkan* _(continúa A1)_], [#web-link("docs/campus/curso3/e4-kernels-cuda-vulkan.md")[E4]], [\~6]),
     ([*C4 Producto edge y QAT*], [#web-link("docs/campus/curso3/e5-e6-edge-server-logfit-qat.md")[E5–E6] (E5.3 LogFit → Practicum)], [\~4]),
   ),

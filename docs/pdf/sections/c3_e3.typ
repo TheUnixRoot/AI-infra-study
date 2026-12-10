@@ -8,8 +8,9 @@
 
 #pill("[MOB]") #pill("[LOC-PC] CPU + GTX 1050", col: teal) #pill("[LOC-AND] Termux KV q4_0", col: amber) #pill("[AGENT]", col: purple)
 
-#admonicion("failure", [Resultado real de este módulo (ejecutado): negativo])[
-  El PTQ ternario N3A-1.5 sobre `Gemma 4 E2B` dio un `PQ2_0` de `2,62 GiB` con `PPL 71,09` (F16 `38,28`), `KLD 1,106` y `SameTop 56,7 %`, frente al `Q4_0` oficial (`KLD 0,059`, `SameTop 88,0 %`). El hito `H3` no se alcanzó y la línea se cerró. Pipeline, gates (identidad `KLD 4e-6`, paridad coseno `0,9999`), gráficas y lecciones: #repo-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge/README.md`] (incrustado más abajo) · anexo de metodología en el #web-link("docs/temario/03-edge-ai-ternary-playbook.md")[playbook del Curso 3].
+#admonicion("failure", [Resultados reales (líneas cerradas en Gemma 4: `E3` ternario y `B3.8` poda MoE 26B)])[
+  - *`E3` (`Gemma 4 E2B` ternario PTQ N3A-1.5):* dio un `PQ2_0` de `2,62 GiB` con `PPL 71,09` (F16 `38,28`), `KLD 1,106` y `SameTop 56,7 %`, frente al `Q4_0` oficial (`KLD 0,059`, `SameTop 88,0 %`). El hito `H3` no se alcanzó y la línea se cerró. Pipeline, gates (identidad `KLD 4e-6`, paridad coseno `0,9999`), gráficas y lecciones: #repo-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge/README.md`] (incrustado más abajo) · anexo de metodología en el #web-link("docs/temario/03-edge-ai-ternary-playbook.md")[playbook del Curso 3].
+  - *`B3.8` (poda estructural MoE de `Gemma 4 26B-A4B` `128 → 37 / 24`):* en Tanda 0 (`H100`, `rc=0`, `31 min`), el profesor sin podar midió PPL `9.686` (`REJECT` por API), y `K37 Q4_0` en `llama.cpp` dio **`wiki` PPL `26.226,50 ± 2.241,52` y `mix` PPL `14.485,31 ± 1.624,06`** frente a `Gemma 4 E4B Q4_0` (`27,08`) y `Qwen4-9B-A3B v3` (`17,32`). Se cerró el experimento sin gastar GPU adicional (#repo-link("b3_8_gemma4_26b_moe_prune/README.md")[`b3_8_gemma4_26b_moe_prune/README.md`], también incrustado abajo).
 ]
 
 *Objetivo (`H3`):* Trasladar el pipeline Hadamard + GPTQ de `Qwen3.5-2B` a *`Gemma 4 E2B`*, respetando sus capas arquitectónicas críticas (_Per-Layer Embeddings_, torres multimodales y `lm_head`), empaquetar un modelo *`< 1 GB`*, y evaluarlo en la frontera de Pareto real (`KLD`, `GSM8K`, `IFEval`, JSON/`<|think|>`, `mWh/token`).
@@ -72,6 +73,8 @@
 ]
 
 #practica("b3_2_gemma4_edge/README.md", title: [B3.2e · Gemma 4 E2B ternario (PTQ Hadamard + GPTQ, receta N3A-1.5)], estado: [❌ ejecutado, resultado negativo (línea cerrada)])
+
+#practica("b3_8_gemma4_26b_moe_prune/README.md", title: [B3.8 · Poda estructural MoE de Gemma 4 26B-A4B (128 → 37 / 24) + H100], estado: [❌ cerrado tras Tanda 0 y verificación `llama.cpp`])
 
 #ejercicio-box[
   *Ejercicio E3-A (Presupuesto en Móvil):* Si `2.0B` parámetros del *decoder* quedan en `1.725 bpp`, `0.45B` de PLE/embeddings/`lm_head` quedan en `Q4_0` (`4.5 bpp`), y el KV-Cache de `4096` tokens (`L=35, n_kv=2, d_head=256`) usa `q4_0` (`0.5 B/elem`), calcula el tamaño total y qué % ocupan las capas protegidas.

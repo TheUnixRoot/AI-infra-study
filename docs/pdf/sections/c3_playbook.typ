@@ -301,6 +301,8 @@ Crea dos archivos en `quant/`:
 + *Higiene de entorno:* `-ngl 0` no basta para evitar la GPU (`CUDA_VISIBLE_DEVICES=-1`); los binarios del fork enlazan `libggml-cuda` y necesitan `--gpus all` en contenedor aun para tokenizar; redirige todos los temporales a `D:` y borra los intermedios F16 tras empaquetar.
 + *Un resultado negativo bien medido es un entregable válido:* delimita dónde acaba el PTQ y dónde empieza el QAT.
 
+*Seguimiento posterior (`B3.8` · poda estructural MoE de `Gemma 4 26B-A4B`, cerrado):* tras descartar el PTQ ternario en `E2B`, se probó podar expertos en `google/gemma-4-26B-A4B-it` (`128 → 37 / 24`, #repo-link("b3_8_gemma4_26b_moe_prune/README.md")[`b3_8_gemma4_26b_moe_prune/README.md`]). La Tanda 0 en H100 (`moe_gemma4_t0`, `31 min`) midió `1.141,7 tok/s` en healing (`micro_rows=4`, `25,31 GiB`), pero el profesor 26B sin podar obtuvo PPL `9.686` en WikiText-2 (`REJECT` por API), el criterio `reap = act/count` solo retuvo `28,82 %` de activaciones (`count` retuvo `63,57 %` para `K=37`) y la evaluación offline de `K37 Q4_0` en `llama.cpp b13098` dio **`wiki` PPL `26.226,50 ± 2.241,52` y `mix` PPL `14.485,31 ± 1.624,06`**, frente a `Gemma 4 E4B Q4_0` (`27,08` / `20,54`) y `Qwen4-9B-A3B v3 Q4_K_M` (`17,32` / `16,87`). El programa se cerró aquí sin gastar GPU en diagnóstico ni en Tanda 1.
+
 === Módulo E4 — Ingeniería de Kernels: `GEMV` Ternario y Hadamard en CUDA (`sm_61`) y Vulkan Compute (GLSL)
 
 *Objetivo:* Aquí es donde brilla tu perfil del TFG (`LogFit`) y donde pasas de «usuario de herramientas» a «ingeniero de _kernels_». Escribirás los _kernels_ de inferencia desde cero primero en el entorno que ya dominas (CUDA `sm_61`) y luego en un único lenguaje portable (Vulkan Compute GLSL) que corra tanto en tu GTX 1050 como en la GPU con memoria compartida de tu móvil.
@@ -390,6 +392,9 @@ Copia esta tabla al `README.md` de `edge-ternary-lab` y ve completándola al cer
     ([`Qwen3.5-2B` (Tuyo)], [Hadamard + GPTQ `g128`], [`~1.73`], [`~550`], [GTX 1050 / Android], [—], [—], [—], [—], [—], [—], [—]),
     ([`Gemma 4 E2B`], [`Q4_0` (Oficial)], [`~4.50`], [`3.194` (MiB)], [GTX 1050 (`-ngl 99`)], [—], [—], [`40,84` (F16 `38,28`)], [`0,059` (`SameTop 88,0 %`)], [—], [—], [—]),
     ([`Gemma 4 E2B` (Tuyo)], [Hadamard + GPTQ `g128` (N3A-1.5, medido; PLE y embeddings en `Q6_K`)], [`4,83`], [`2.682` (MiB; \~829 MiB de pesos en VRAM + 1.838 MiB de PLE en RAM host)], [GTX 1050 (`-ngl 99`)], [—], [—], [`71,09`], [`1,106` (`SameTop 56,7 %`): *no usable*], [—], [—], [—]),
+    ([`Gemma 4 E4B`], [`Q4_0` (Oficial QAT)], [`~4.50`], [`4.915` (`4,80 GiB`)], [PC CPU `llama.cpp`], [—], [—], [`27,08` (`mix 20,54`)], [—], [—], [—], [—]),
+    ([`Qwen4-9B-A3B v3`], [`Q4_K_M` (Poda 48/256 + KL-heal)], [`~4.80`], [`5.356` (`5,23 GiB`)], [PC CPU `llama.cpp`], [—], [—], [`17,32` (`mix 16,87`)], [—], [—], [—], [—]),
+    ([`Gemma 4 26B→K37` (`B3.8`)], [`Q4_0` (Poda 37/128 sin healing)], [`4,68`], [`5.016` (`4,91 GiB`)], [PC CPU `llama.cpp`], [—], [—], [`26.226` (`mix 14.485`): *cerrado*], [—], [—], [—], [—]),
     ([`Gemma 4 E2B` (Tuyo)], [Tu Kernel Vulkan/CUDA], [`~1.9`\*], [`< 1000`], [GTX 1050 / Android], [—], [—], [—], [—], [—], [—], [—]),
   ),
 )

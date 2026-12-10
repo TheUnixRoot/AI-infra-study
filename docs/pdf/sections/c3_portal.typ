@@ -12,8 +12,9 @@
   Mapa completo, fuente canónica de cada tema y orden de estudio en el #web-link("docs/temario/04-plan-de-estudios-master.md")[Plan de Estudios (Máster)].
 ]
 
-#admonicion("failure", [Estado: la línea de cuantización ternaria PTQ está cerrada])[
-  El módulo `E3` se ejecutó con PTQ N3A-1.5 sobre `Gemma 4 E2B` y dio *resultado negativo* (`KLD 1,106`, `SameTop 56,7 %` frente a `Q4_0` oficial `KLD 0,059`). Datos y lecciones en #repo-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge/README.md`]; no se relanza `E4B` ni N3A con otros hiperparámetros sin QAT/destilación o bits mixtos.
+#admonicion("failure", [Estado: líneas cerradas (`E3` PTQ ternario y `B3.8` poda MoE de Gemma 4 26B-A4B)])[
+  - *`E3` (`Gemma 4 E2B` ternario PTQ N3A-1.5):* dio *resultado negativo* (`KLD 1,106`, `SameTop 56,7 %` frente a `Q4_0` oficial `KLD 0,059`). Datos y lecciones en #repo-link("b3_2_gemma4_edge/README.md")[`b3_2_gemma4_edge/README.md`]; no se relanza `E4B` ni N3A con otros hiperparámetros sin QAT/destilación o bits mixtos.
+  - *`B3.8` (`Gemma 4 26B-A4B` poda estructural MoE `128 → 37 / 24`, cerrado tras Tanda 0):* completó `moe_gemma4_t0` en H100 (`rc=0`, `31 min`, `1.141,7 tok/s`), pero el profesor sin podar obtuvo PPL `9.686` (`REJECT` por API) y la verificación offline de `K37 Q4_0` en `llama.cpp b13098` dio **`wiki` PPL `26.226,50 ± 2.241,52` y `mix` PPL `14.485,31 ± 1.624,06`** frente a `Gemma 4 E4B Q4_0` (`27,08` / `20,54`) y `Qwen4-9B-A3B v3 Q4_K_M` (`17,32` / `16,87`). Cerrado antes de gastar GPU en diagnóstico o healing (#repo-link("b3_8_gemma4_26b_moe_prune/README.md")[`b3_8_gemma4_26b_moe_prune/README.md`]).
 ]
 
 == Grafo de Módulos e Hitos (`edge-ternary-lab`)
