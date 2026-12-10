@@ -1,6 +1,6 @@
 # Gemma 4 26B-A4B → MoE podado: blueprint de la Fase 0 (0 €) y estado de la Fase 1
 
-> **Estado (2026-12-09, tras Tanda 0):** Tanda 0 (`moe_gemma4_t0`) completada operativamente (`rc=0`, 31 min, `1.141,7 tok/s`, `25,3 GiB`), **pero el profesor sin podar obtuvo PPL 9.686 en WikiText-2 (veredicto API `REJECT`).** Caché y podados `K37`/`K24` quedan en cuarentena y la Tanda 1 bloqueada hasta diagnosticar el forward ([`README.md`](README.md), [`ESTADO_Y_PROMPT_MAESTRO.md`](ESTADO_Y_PROMPT_MAESTRO.md)).
+> **Estado (2026-12-10, CERRADO):** Tanda 0 (`moe_gemma4_t0`) completada operativamente (`rc=0`, 31 min, `1.141,7 tok/s`, `25,3 GiB`), **pero el profesor sin podar obtuvo PPL 9.686 en WikiText-2 (veredicto API `REJECT`) y `K37 Q4_0` dio PPL `26.226` en `wiki` / `14.485` en `mix` en `llama.cpp` CPU (`0 EUR`).** Experimento cerrado antes de gastar GPU en diagnóstico o Tanda 1 ([`README.md`](README.md), [`ESTADO_Y_PROMPT_MAESTRO.md`](ESTADO_Y_PROMPT_MAESTRO.md)).
 
 Modelo: `google/gemma-4-26B-A4B-it` (Apache-2.0, sin acceso restringido, comprobado por API). Anatomía y tamaños reproducibles con `python phase0_anatomy.py` (`anatomy_26b_a4b.json`; solo lee
 `config.json`, las cabeceras de los 2 shards por HTTP Range y las cabeceras de GGUF de referencia: **no se ha descargado ningún peso**). Convención de las tablas: **medido** = leído de una

@@ -1,0 +1,20 @@
+{
+ "tag": "k37_pruned_q4_0_c4",
+ "gguf": "k37_pruned_q4_0.gguf",
+ "file_gib": 4.91,
+ "ctx": 512,
+ "binary": "llama.cpp b13098 (CPU, contenedor sin red)",
+ "texts": {
+  "wiki": {
+   "chunks": 4,
+   "bytes": 1290590,
+   "tokens_total": 295216,
+   "ppl": 31486.1778,
+   "ppl_unc": 8222.08942,
+   "seconds": 185,
+   "log_tail": null,
+   "bytes_per_token": 4.371680396726465,
+   "bpb": 3.418006271875274
+  }
+ }
+}

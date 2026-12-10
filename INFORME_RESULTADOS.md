@@ -387,9 +387,9 @@ Preparación y medición locales (`GTX 1050 2 GB`, GPU en P0, binario `43f31f4`,
 
 ---
 
-## 16. B3.8 — Poda de expertos de `Gemma 4 26B-A4B` (`moe_gemma4`): líneas base y anomalía del profesor en Tanda 0 (`H100`, 2026-12-09)
+## 16. B3.8 — Poda de expertos de `Gemma 4 26B-A4B` (`moe_gemma4`): cerrado tras Tanda 0 y diagnóstico offline (`2026-12-09/10`)
 
-> Documentación completa, trazas y plan de diagnóstico: [`b3_8_gemma4_26b_moe_prune/README.md`](b3_8_gemma4_26b_moe_prune/README.md) · Anatomía: [`PRUNING_BLUEPRINT.md`](b3_8_gemma4_26b_moe_prune/PRUNING_BLUEPRINT.md) · Artefactos Tanda 0: [`b3_8_gemma4_26b_moe_prune/artifacts/tanda0/`](b3_8_gemma4_26b_moe_prune/artifacts/tanda0/) · Validación API (**REJECT**): [`20261209_213638_moe_t0_teacher_anomaly.json`](research_chatroom/room_state/validations/20261209_213638_moe_t0_teacher_anomaly.json).
+> Documentación completa, cifras y análisis de cierre: [`b3_8_gemma4_26b_moe_prune/README.md`](b3_8_gemma4_26b_moe_prune/README.md) · Anatomía: [`PRUNING_BLUEPRINT.md`](b3_8_gemma4_26b_moe_prune/PRUNING_BLUEPRINT.md) · Artefactos Tanda 0: [`b3_8_gemma4_26b_moe_prune/artifacts/tanda0/`](b3_8_gemma4_26b_moe_prune/artifacts/tanda0/) · Validación API (**REJECT**): [`20261209_213638_moe_t0_teacher_anomaly.json`](research_chatroom/room_state/validations/20261209_213638_moe_t0_teacher_anomaly.json).
 
 **Objetivo.** Podar estructuralmente los expertos de `google/gemma-4-26B-A4B-it` (`128` expertos/capa, top-8, `25,23 B` texto) a **A (`37` expertos, `8,99 B`, `16,76 GiB` BF16)** y **B (`24` expertos, `6,67 B`, `12,44 GiB` BF16)**, curar con KL-healing y comparar contra los `Q4_0` oficiales de Gemma 4 y `Qwen4-9B v3`.
 
@@ -403,10 +403,10 @@ Protocolo: `ctx=512`, `b=128`, `32` chunks `wiki.test.raw` + `20` chunks mezcla 
 | Gemma 4 E4B oficial | `Q4_0` (QAT) | 4,80 | 27,08 ± 1,13 | 1,089 | 20,54 ± 1,16 | 1,051 |
 | Qwen4-9B-A3B v3 (nuestro) | `Q4_K_M` | 5,23 | 17,32 ± 0,56 | 0,947 | 16,87 ± 0,76 | 0,946 |
 
-### Tanda 0 (`moe_gemma4_t0`, 1× `H100-1-80G` `fr-par-2`, 31 min, `rc=0` operativo)
+### Tanda 0 (`moe_gemma4_t0`, 1× `H100-1-80G` `fr-par-2`, 31 min, `rc=0` operativo) y verificación `llama.cpp`
 
 - **Rendimiento medido de healing (`K=37`, `rows_per_step=16`):** `micro_rows=1` → `550,0 tok/s` (`22,12 GiB`) · `micro_rows=2` → `817,9 tok/s` (`22,53 GiB`) · **`micro_rows=4` → `1.141,7 tok/s`, pico `25,31 GiB` VRAM** ([`plan_t1.json`](b3_8_gemma4_26b_moe_prune/artifacts/tanda0/plan_t1.json)).
-- **Anomalía bloqueante (`bpb_eval.json`, `mask_eval.json`):** el profesor 26B sin podar midió **PPL `9.686,2` (`bpb 3,029`)** en `wiki` y **`1.675,2` (`bpb 2,586`)** en `mix` (esperado sano: ~15–30), `teacher_self_kl = 0,0367` nats, y planes podados al 75–81 % puntuaron mejor que el profesor (`reap_24` `3.296,1`, `reap_64` `4.311,0`).
-- **Veredicto:** **Tanda 0 inválida (`REJECT`, `0,1844 EUR` API).** La caché del profesor, las KL, la selección del criterio (`count`) y los podados `K37`/`K24` quedan en cuarentena; **la Tanda 1 no se lanza**.
-- **Descartado en local a 0 EUR (`transformers 5.26.0`):** config diff (`{}`), RoPE proporcional (`inv_freq` fp32 idéntico), `lm_head` atado, `layer_scalar`, equivalencia de máscaras y dummy CUDA `bf16` (`cos = 1,0`).
-- **Pendiente:** (a) concluir descarga y `-DestroyKeep` + auditoría `0/0/0`; (b) evaluar `K37/pruned` en `llama.cpp` CPU a 0 EUR; (c) con OK explícito, ejecutar la mini-tanda preparada [`moe_gemma4_diag`](infra/scaleway-train/tandas/moe_gemma4_diag.tfvars) (≤20 min, tope `1,50 EUR`) comparando `AutoModelForCausalLM.from_pretrained` oficial vs arnés y `grouped_mm`/`eager`/`batched_mm`.
+- **Anomalía en H100 (`bpb_eval.json`, `mask_eval.json`):** el profesor 26B sin podar midió **PPL `9.686,2` (`bpb 3,029`)** en `wiki` y **`1.675,2` (`bpb 2,586`)** en `mix` (esperado sano: ~15–30), `teacher_self_kl = 0,0367` nats, y planes podados al 75–81 % puntuaron mejor que el profesor (`reap_24` `3.296,1`, `reap_64` `4.311,0`). Veredicto API: **REJECT** (`0,1844 EUR`).
+- **Verificación independiente de `K37` a 0 EUR (`llama.cpp b13098`, CPU):** convertido `K37/pruned` a `Q4_0` (`4,91 GiB`), midió **`wiki` PPL `26.226,50 ± 2.241,52` (`bpb 3,358`)** en 32 chunks y **`mix` PPL `14.485,31 ± 1.624,06` (`bpb 3,333`)** en 20 chunks ([`ppl_gemma4_26b_pruned_k37_unhealed_q4_0.json`](b3_8_gemma4_26b_moe_prune/artifacts/ppl_gemma4_26b_pruned_k37_unhealed_q4_0.json); comprobación adicional de 4 chunks `wiki`: `31.486,18 ± 8.222,09` en [`ppl_k37_pruned_q4_0_c4.json`](b3_8_gemma4_26b_moe_prune/artifacts/ppl_k37_pruned_q4_0_c4.json)), coincidiendo en orden de magnitud con el **`21.690`** del arnés en H100.
+- **Estadísticas de routing (`expert_stats.json`, 256 filas `eager`):** `count` en `K=37` retuvo una media de **63,57 %** de activaciones por capa; `reap = act/count` retuvo solo **28,82 %** (equivalente a aleatorio `37/128`) al premiar expertos raramente activados.
+- **Por qué se abandona aquí:** tras la doble señal negativa (profesor roto en H100 cuya causa raíz queda sin aislar al no gastar GPU en `moe_gemma4_diag`, y `K37` verificado con PPL `26.226` en `wiki` y `14.485` en `mix` en `llama.cpp` frente a `E4B Q4_0` = `27,08` / `20,54` y `Qwen4-9B v3` = `17,32` / `16,87`), continuar requeriría diagnóstico en H100 + corrección (`REAP-total` y validación previa del profesor) + repetir Tanda 0 + pagar ~8–10 EUR de Tanda 1 sin garantía de competitividad. Cómputo de Scaleway destruido (`0/0/0` verificado por API).
