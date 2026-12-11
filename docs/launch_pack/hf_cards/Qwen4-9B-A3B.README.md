@@ -26,7 +26,7 @@ tags:
 # Qwen4-9B-A3B (v3, healed)
 
 <!-- showcase:start -->
-> **Part of the [Edge & MoE Compression Lab collection]({{HF_COLLECTION_URL}})** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
+> **Part of the [Edge & MoE Compression Lab collection](https://huggingface.co/collections/Theunixroot/edge-and-moe-compression-lab-gtx-1050-and-low-budget-h100-6b17ede5715c776528152679)** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
 
 **Same fp32 layer-by-layer harness for every column; 16 held-out chunks x 256 tokens (8 base + 8 extra EN). `Q4_K_M` battery: 12 greedy prompts.**
 
@@ -39,7 +39,7 @@ tags:
 | Size | n/a | n/a | BF16 16.8 GiB · `Q4_K_M` 5.2 GiB |
 | Training cost | n/a | 0 | ≈ 4.6 EUR (1x H100, 84 min, 13.1 M tokens) |
 
-No standard benchmark (MMLU, GSM8K, HumanEval...) was run. English is the weakest domain (3.15x the teacher's PPL on the extra EN chunks). VRAM/RAM and `tok/s` were **not** measured. Needs a `llama.cpp` with the `qwen4exp` architecture (tested with ggml-org/llama.cpp `fda623a`).
+Public BF16 benchmark evaluations (see below): `GPQA Diamond` 0-shot MC `29.29%` (`layer_stream`), `GPQA Diamond` 0-shot CoT with `enable_thinking=True` / `reasoning_effort="high"` (`L40S`, `vLLM`): `21.21%` `lm-eval` `flexible-extract` / `28.28%` with `\boxed{}` offline format rescue (vs `Qwen4-35B-A3B` official `86.9%`), `WikiText-2` PPL `24.38`, `ARC-Challenge` 25-shot `45.05%`. Needs a `llama.cpp` with the `qwen4exp` architecture (tested with ggml-org/llama.cpp `fda623a`).
 
 ```bash
 ./llama-cli -m Qwen4-9B-v3-Q4_K_M.gguf -rea off --temp 0 -n 128 -p "Return only a JSON object with keys city and country for Rome."
@@ -87,7 +87,19 @@ Same fp32 layer-by-layer harness for every column; 16 held-out chunks × 256 tok
 | Python function `is_even` | valid `def is_even(n): …` | ✓ |
 | Eggs: need 4, have 2 | "…you need to buy two more eggs." | ✓ |
 
-No standard benchmark (MMLU, GSM8K, HumanEval…) was run, so none is claimed.
+### Public Standard Benchmarks (BF16 Safetensors)
+
+Measured in native `bfloat16` via the reproducible harness (`b3_4_qwen4_9b_surgery/bench/`): local 2 GB `GTX 1050` (`--backend layer_stream`, 0 EUR) and `NVIDIA L40S 48 GB` (`vLLM 0.35.0`, official Qwen4 Thinking Mode for `gpqa_diamond_cot_zeroshot`: `enable_thinking=True`, `reasoning_effort="high"`, `preserve_thinking=True`, `think_end_token="</think>"`, `temperature=1.0`, `top_p=0.95`, `top_k=20`, `max_gen_toks=32768`, `max_model_len=40960`):
+
+| Benchmark | Setup / Backend | Metric | `Qwen4-9B-A3B` (BF16) | `Qwen4-35B-A3B` (Ref.) |
+| :--- | :--- | :--- | ---: | ---: |
+| `gpqa_diamond_zeroshot` (198) | 0-shot MC, `GTX 1050` `layer_stream` (`1.19 GiB` VRAM) | `acc_norm` | **29.29% ± 3.24%** | 86.9% (CoT) |
+| `gpqa_diamond_cot_zeroshot` (198) | 0-shot CoT (`think=high`, `32K`), `L40S` `vLLM` | `lm-eval` `flexible-extract` | **21.21% ± 2.91%** (`42/198`) | **86.9%** |
+| `gpqa_diamond_cot_zeroshot` (198) | Offline `\boxed{X}` / `(X)` format rescue | Exact Match | **28.28%** (`56/198`) | **86.9%** |
+| `wikitext` (62) | 0-shot, `L40S` `vLLM` | `word_perplexity` | **24.38** | — |
+| `arc_challenge` (1172) | 25-shot, `L40S` `vLLM` | `acc_norm` | **45.05% ± 1.45%** | — |
+
+Format audit note: `Qwen4-9B-A3B` outputs `\boxed{X}` in `147/198` responses rather than `(X)`, causing `lm-eval`'s `strict-match` (`0.00%`) and `flexible-extract` (`52` `[invalid]`) to undercount relative to format-rescued `28.28%` (`5/198` char-repeat loops, `11/198` unextracted). Expect substantially weaker scientific reasoning than the unpruned 35B-A3B teacher.
 
 ## Limitations and methodological reservations
 

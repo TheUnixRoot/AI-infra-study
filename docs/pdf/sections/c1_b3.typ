@@ -145,7 +145,7 @@
 )
 
 #concepto-clave[
-  Optimizar velocidad sin medir degradación de tarea lleva a fallos silenciosos en producción (el modelo cuantizado genera rápido pero rompe esquemas JSON o ignora herramientas). Se combina `lm-evaluation-harness` / *EvalPlus* (`HumanEval+`, `MBPP+`, `gsm8k`) con un suite de validez de *tool-calling* y se construye la *frontera de Pareto* descartando configuraciones estrictamente dominadas.
+  Optimizar velocidad sin medir degradación de tarea lleva a fallos silenciosos en producción (el modelo cuantizado genera rápido pero rompe esquemas JSON o ignora herramientas). Se combina `lm-evaluation-harness` / *EvalPlus* (`HumanEval+`, `MBPP+`, `gsm8k`) con un suite de validez de *tool-calling* y se construye la *frontera de Pareto* descartando configuraciones estrictamente dominadas. En #repo-link("b3_4_qwen4_9b_surgery/bench/README.md")[`b3_4_qwen4_9b_surgery/bench/`] queda medido el caso real `Qwen4-9B-A3B` BF16 vs `Qwen4-35B-A3B`: recuperar PPL (`10,30` base8, `WikiText-2` `24,38`) no evita caer al `29,29 %` MC / `21,21 %` `lm-eval` CoT (`28,28 %` rescatando `\boxed{X}`) en `GPQA Diamond` frente al `86,9 %` oficial del 35B.
 ]
 
 #ejercicio-box[

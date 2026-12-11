@@ -308,3 +308,22 @@ The gain outside the training sources (0.44×) is as large as on the original he
 Un único repo, [`Theunixroot/Qwen4-9B-A3B`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B): `main` = v3 (BF16 + `Q4_K_M`, commit `b73c683`, tag `v3-healed`) y el tag [`v2-zero-train`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B/tree/v2-zero-train) = v2 (commit `6e96068`). Tarjetas en [`hf_cards/`](hf_cards/), script [`scripts/publish_hf.py`](scripts/publish_hf.py) (`--step 1|2`, `--verify`; el token solo se lee del entorno). Verificado por la API: SHA-256 LFS / blob id de cada fichero igual al local, 5 shards v3 sin residuos v2, GGUF solo en `main`. Subida: 6,1 min (paso 1) + 45,6 min (paso 2). El repo se creó con la grafía `Theunixroot` (el token no podía crear `TheUnixRoot`; las URLs no distinguen mayúsculas).
 
 Model card: [`MODEL_CARD_HF.md`](MODEL_CARD_HF.md). Plan: [`qwen4-9B-plan.md`](qwen4-9B-plan.md).
+
+### 8.9 Public standard benchmarks (BF16: GTX 1050 `layer_stream` & Scaleway L40S `vLLM`)
+
+To establish the real downstream gap between `Theunixroot/Qwen4-9B-A3B` and `Qwen/Qwen4-35B-A3B` ([`bench/`](bench/README.md)), the merged BF16 checkpoint (`bc7fad8d…`) was evaluated without re-quantization across two verified harnesses (`14/14` unit tests in [`tests/test_qwen4_bench.py`](../tests/test_qwen4_bench.py)):
+
+1. **Local 2 GB VRAM (`GTX 1050 sm_61`, `--backend layer_stream`, 0 EUR):** layer-by-layer BF16 streaming with CPU-offloaded `DynamicCache` (verified token-identical against full HF forward in `test_layer_stream_parity.py`).
+2. **Scaleway `L40S-1-48G` (`pl-waw-2`, `vLLM 0.35.0`, `Qwen4ExpForCausalLM`):** `qwen4_l40s_gpqa_cot` (`gpqa_diamond_cot_zeroshot` with official Qwen4 Thinking Mode: `enable_thinking=True`, `reasoning_effort="high"`, `preserve_thinking=True`, `think_end_token="</think>"`, `temperature=1.0`, `top_p=0.95`, `top_k=20`, `max_gen_toks=32768`, `max_model_len=40960`, `max_num_seqs=64`) plus partial Phase-1 tasks from `qwen4_l40s_vllm` (`wikitext`, `arc_challenge`, and 7 BF16 `sanity_prompts.json` at `70.6–85.2 tok/s` single-stream).
+
+| Benchmark | Setup / Hardware | Metric | `Qwen4-9B-A3B` (BF16) | `Qwen4-35B-A3B` (Ref.) | Source |
+| :--- | :--- | :--- | ---: | ---: | :--- |
+| `gpqa_diamond_zeroshot` (198) | 0-shot MC, GTX 1050 `layer_stream` (`1.19 GiB` VRAM, `2629.3 s`) | `acc_norm` | **29.29% ± 3.24%** (`58/198`) | 86.9% (CoT) | [`gpqa_diamond_zeroshot/results.json`](bench/results/gpqa_diamond_zeroshot/results.json) |
+| `gpqa_diamond_cot_zeroshot` (198) | 0-shot CoT (`think=high`, `32K`), L40S `vLLM` (`1816.0 s`, up to `1109 tok/s`) | `lm-eval` `flexible-extract` | **21.21% ± 2.91%** (`42/198`) | **86.9%** | [`gpqa_diamond_cot_zeroshot/results.json`](bench/results/gpqa_diamond_cot_zeroshot/results.json) |
+| `gpqa_diamond_cot_zeroshot` (198) | Offline format rescue (`\boxed{X}` / `(X)` / `answer is X`) | Exact Match (rescued) | **28.28%** (`56/198`) | **86.9%** | [`gpqa_cot_format_audit.json`](bench/artifacts/gpqa_cot_format_audit.json) |
+| `wikitext` (62) | 0-shot, L40S `vLLM` (`97.8 s`) | `word_perplexity` | **24.38** (`24.377`) | — | [`wikitext/results.json`](bench/results/wikitext/results.json) |
+| `arc_challenge` (1172) | 25-shot, L40S `vLLM` (`430.1 s`) | `acc_norm` | **45.05% ± 1.45%** (`40.36%` `acc`) | — | [`arc_challenge/results.json`](bench/results/arc_challenge/results.json) |
+
+- **Format & methodology findings:** `lm-eval`'s `strict-match` scored `0.00%` and `flexible-extract` rejected `52/198` answers as `[invalid]` because `Qwen4-9B-A3B` emits `\boxed{X}` (`147/198` responses) instead of `(X)`. Rescuing `\boxed{X}` yields **28.28%** (`56/198`, with `5/198` char-repeat loops and `11/198` unextracted), close to 0-shot MC (`29.29%`) and random baseline (`25.0%`) — confirming that pruning 208/256 experts + 13.1M-token Level-1 healing does not preserve graduate-level reasoning at 35B levels despite recovering perplexity (`10.30` base8).
+- **vLLM GDN+QSA engineering note:** in `vLLM 0.35.0`, aligning QSA attention KV blocks with linear GDN state forces `kv lcm block sizes = 1088` tokens (`worker.log`), preventing prefix-cache reuse on 10-shot prompts shorter than 1088 tokens (`hellaswag` avg ~832 tok/prompt ran full prefill at `~14.4k tok/s`). Conversely, long CoT batch generation (`max_num_seqs=64`) sustained up to **`1,109 output tok/s`** on L40S.
+- **Scaleway closure:** `~2.1 EUR` total across L40S runs (`qwen4_l40s_vllm` + `qwen4_l40s_gpqa_cot`), verified `0` servers / `0` volumes / `0` IPs across all zones (`pl-waw-2`, `fr-par-*`, `nl-ams-*`).

@@ -69,6 +69,10 @@
   - Definir el esquema JSON estándar del Proyecto B y su motor de aserciones (`assert_regression.py`) verificado con tests unitarios locales sobre trazas sintéticas controladas antes de subir a Cloud-5.
 ]
 
+#admonicion("tip", [Caso real dual local/cloud (`B3.4b`: `layer_stream` 2 GB + `L40S` `vLLM`)])[
+  En #repo-link("b3_4_qwen4_9b_surgery/bench/README.md")[`b3_4_qwen4_9b_surgery/bench/`] y #repo-link("infra/scaleway-bench/README.md")[`infra/scaleway-bench/`] se aplicó esta metodología con doble arnés: `layer_stream` BF16 verificado contra HF en `GTX 1050` (`1,19 GiB` VRAM pico, `0 €`, `GPQA` MC `29,29 %`) y runner efímero en `Scaleway L40S` con `vLLM 0.35.0`, `think_end_token="</think>"`, `max_model_len=40960`, sincronización incremental a S3 y auto-destrucción verificada `0/0/0`.
+]
+
 == Unidad B5.2 · Cluster Acceptance Testing y Salud de Hardware (`dcgmi` & Xid)
 
 #unit-header(
