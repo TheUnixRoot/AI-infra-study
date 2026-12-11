@@ -25,6 +25,9 @@ tags:
 
 # Qwen4-9B-A3B (v3, healed)
 
+> [!WARNING]
+> **Status: Closed / Archived Research Experiment** — This checkpoint is an experimental research artifact studying the limits of aggressive MoE expert pruning (`256 → 48` experts/layer) followed by lightweight healing. It is **not recommended for production use, factual QA, or scientific reasoning**. Although Level-1 healing recovers general text fluency and compression, on graduate-level scientific reasoning (`GPQA Diamond`) it performs near the 4-choice random baseline (~`27–29%` vs `86.9%` for `Qwen/Qwen4-35B-A3B`) and enters repetition loops on `17.17%` of long out-of-distribution CoT traces.
+
 <!-- showcase:start -->
 > **Part of the [Edge & MoE Compression Lab collection](https://huggingface.co/collections/Theunixroot/edge-and-moe-compression-lab-gtx-1050-and-low-budget-h100-6b17ede5715c776528152679)** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
 
@@ -36,10 +39,11 @@ tags:
 | PPL, base 8 chunks | 6.92 | 20.77 (3.0x) | **10.30 (1.49x)** |
 | PPL, all 16 chunks | 7.45 | 34.15 | **16.13 (2.17x)** |
 | `Q4_K_M` battery: correct / loops | n/a | 6/12 / 4 | **10/12 / 0** |
+| GPQA Diamond (BF16: MC / CoT clean rescue) | **86.9%** | n/a | **29.29%** / **26.77%** (`21.21%` raw `lm-eval`) |
 | Size | n/a | n/a | BF16 16.8 GiB · `Q4_K_M` 5.2 GiB |
 | Training cost | n/a | 0 | ≈ 4.6 EUR (1x H100, 84 min, 13.1 M tokens) |
 
-Public BF16 benchmark evaluations (see below): `GPQA Diamond` 0-shot MC `29.29%` (`layer_stream`), `GPQA Diamond` 0-shot CoT with `enable_thinking=True` / `reasoning_effort="high"` (`L40S`, `vLLM`): `21.21%` `lm-eval` `flexible-extract` / `28.28%` with `\boxed{}` offline format rescue (vs `Qwen4-35B-A3B` official `86.9%`), `WikiText-2` PPL `24.38`, `ARC-Challenge` 25-shot `45.05%`. Needs a `llama.cpp` with the `qwen4exp` architecture (tested with ggml-org/llama.cpp `fda623a`).
+Standard BF16 evaluations confirm the capability ceiling: `GPQA Diamond` 0-shot MC `29.29% ± 3.24%` (`acc_norm`), `GPQA Diamond` 0-shot CoT with `enable_thinking=True` / `reasoning_effort="high"` (`32K` token cap, L40S `vLLM`): `21.21% ± 2.91%` raw `lm-eval` `flexible-extract` / `26.77%` (`53/198`) with clean offline format rescue vs `Qwen4-35B-A3B` official `86.9%`; `WikiText-2` PPL `24.38`, `ARC-Challenge` 25-shot `45.05% ± 1.45%`. Needs a `llama.cpp` build with the `qwen4exp` architecture (tested with ggml-org/llama.cpp `fda623a`).
 
 ```bash
 ./llama-cli -m Qwen4-9B-v3-Q4_K_M.gguf -rea off --temp 0 -n 128 -p "Return only a JSON object with keys city and country for Rome."
@@ -87,26 +91,42 @@ Same fp32 layer-by-layer harness for every column; 16 held-out chunks × 256 tok
 | Python function `is_even` | valid `def is_even(n): …` | ✓ |
 | Eggs: need 4, have 2 | "…you need to buy two more eggs." | ✓ |
 
-### Public Standard Benchmarks (BF16 Safetensors)
+### GPQA Diamond Evaluation & Forensic Analysis
 
-Measured in native `bfloat16` via the reproducible harness (`b3_4_qwen4_9b_surgery/bench/`): local 2 GB `GTX 1050` (`--backend layer_stream`, 0 EUR) and `NVIDIA L40S 48 GB` (`vLLM 0.35.0`, official Qwen4 Thinking Mode for `gpqa_diamond_cot_zeroshot`: `enable_thinking=True`, `reasoning_effort="high"`, `preserve_thinking=True`, `think_end_token="</think>"`, `temperature=1.0`, `top_p=0.95`, `top_k=20`, `max_gen_toks=32768`, `max_model_len=40960`):
+Evaluated in native `bfloat16` (`lm-eval==0.4.13`) across all `198` GPQA Diamond questions using both direct multiple-choice loglikelihood (2 GB `GTX 1050` with layer-by-layer streaming `--backend layer_stream`, 0 EUR) and full generative Thinking Mode on `NVIDIA L40S 48 GB` (`vLLM 0.35.0`, `1815.96 s`, `enable_thinking=True`, `reasoning_effort="high"`, `preserve_thinking=True`, `think_end_token="</think>"`, `temperature=1.0`, `top_p=0.95`, `top_k=20`, `max_gen_toks=32768`, `max_model_len=40960`):
 
-| Benchmark | Setup / Backend | Metric | `Qwen4-9B-A3B` (BF16) | `Qwen4-35B-A3B` (Ref.) |
-| :--- | :--- | :--- | ---: | ---: |
-| `gpqa_diamond_zeroshot` (198) | 0-shot MC, `GTX 1050` `layer_stream` (`1.19 GiB` VRAM) | `acc_norm` | **29.29% ± 3.24%** | 86.9% (CoT) |
-| `gpqa_diamond_cot_zeroshot` (198) | 0-shot CoT (`think=high`, `32K`), `L40S` `vLLM` | `lm-eval` `flexible-extract` | **21.21% ± 2.91%** (`42/198`) | **86.9%** |
-| `gpqa_diamond_cot_zeroshot` (198) | Offline `\boxed{X}` / `(X)` format rescue | Exact Match | **28.28%** (`56/198`) | **86.9%** |
-| `wikitext` (62) | 0-shot, `L40S` `vLLM` | `word_perplexity` | **24.38** | — |
-| `arc_challenge` (1172) | 25-shot, `L40S` `vLLM` | `acc_norm` | **45.05% ± 1.45%** | — |
+| Benchmark / Scoring Mode (`198` questions) | Setup / Condition | `Qwen4-9B-A3B` (BF16) | `Qwen4-35B-A3B` (Official) | 4-Choice Random |
+| :--- | :--- | ---: | ---: | ---: |
+| `gpqa_diamond_zeroshot` (`acc_norm`) | 0-shot MC loglikelihood, `GTX 1050` `layer_stream` (`1.19 GiB` peak VRAM) | **29.29% ± 3.24%** (`58/198`) | 86.9% | 25.00% |
+| `gpqa_diamond_cot_zeroshot` (`strict-match`) | Generative CoT (`think=high`, `32K`), `L40S` `vLLM` *(template mismatch)* | **0.00%** (`0/198`) | **86.9%** | 25.00% |
+| `gpqa_diamond_cot_zeroshot` (`flexible-extract`) | Same run, `lm-eval` default `(\([A-Z]\))` regex | **21.21% ± 2.91%** (`42/198`) | **86.9%** | 25.00% |
+| `gpqa_diamond_cot_zeroshot` *(clean offline rescue)* | `\boxed{X}` + clean alternative EOS formats *(3 false positives excluded)* | **26.77%** (`53/198`) | **86.9%** | 25.00% |
+| `gpqa_diamond_cot_zeroshot` *(upper bound incl. truncated)* | Same, including `2` tentative matches in length-truncated traces | **27.78%** (`55/198`) | **86.9%** | 25.00% |
 
-Format audit note: `Qwen4-9B-A3B` outputs `\boxed{X}` in `147/198` responses rather than `(X)`, causing `lm-eval`'s `strict-match` (`0.00%`) and `flexible-extract` (`52` `[invalid]`) to undercount relative to format-rescued `28.28%` (`5/198` char-repeat loops, `11/198` unextracted). Expect substantially weaker scientific reasoning than the unpruned 35B-A3B teacher.
+Additional `L40S` `vLLM` Phase-1 tasks completed cleanly in BF16: `wikitext` (62/62, `97.84 s`) = **`24.38` word perplexity**, `arc_challenge` 25-shot (1,172/1,172, `430.06 s`) = **`45.05% ± 1.45%` `acc_norm`** (`40.36%` `acc`).
+
+**Forensic audit across all `198` generative CoT outputs:**
+
+- **Mutually exclusive breakdown (`198`):**
+  - `41` (`20.71%`) correct with strict `\boxed{X}`.
+  - `106` (`53.54%`) wrong letter with well-formed `\boxed{X}` (fluent derivations built on hallucinated premises or equations).
+  - `12` (`6.06%`) truncated at the `32K`-token ceiling (`12/12` failed to close `</think>` and `100%` were stuck in repetition loops or unresolved reasoning doubt).
+  - `39` (`19.70%`) terminated via EOS before `32K` without `\boxed{X}` (`21` closed `</think>`, `18` ended without `</think>`): `37/39` emitted another explicit option format (`The answer is X`, `(X)`, `option X`, `**X**`), recovering **`12` genuine extra hits** (`25` wrong, `2` unextracted prose/loop), bringing clean EOS rescued accuracy from `41/198` to **`53/198` (`26.77%`)**.
+- **Generation stability & option distribution:** `163/198` (`82.32%`) closed `</think>` cleanly, while **`34/198` (`17.17%`)** entered repetition loops (`27` 8-gram repeats, `6` char-repeat tails, `1` line repeat; `0` loops among the `41` `\boxed{X}` hits vs `12/12` in `32K` cutoffs). Predictions showed no single-letter collapse (`D: 51, C: 45, A: 44, B: 44, unextracted: 14` vs ground truth `B: 60, A: 55, C: 46, D: 37`).
+- **Question-level MC vs. CoT overlap:** Comparing direct `acc_norm` (`58/198`) against clean rescued CoT (`53/198`), only **`19/198`** questions were solved by both, vs **`15.5`** expected under statistical independence (`39` MC-only, `34` CoT-only, `106` neither). Enabling long `32K` reasoning does not outperform unreasoned multiple-choice loglikelihood on this pruned checkpoint.
+
+## Key Takeaway & Project Status
+
+- **General-text perplexity does not measure reasoning retention:** In `llama.cpp` (`ctx=512`), `Qwen4-9B-A3B v3` (`Q4_K_M`, `5.23 GiB`) scores **`0.947 bpb`** on WikiText-2 and **`0.946 bpb`** on a multilingual mix (better compression than official Gemma 4 E4B Q4_0 at `1.089` / `1.051 bpb`), yet lands at **`26.77–29.29%`** on GPQA Diamond against `Qwen4-35B-A3B`'s **`86.9%`**.
+- **Mechanical cause:** Structural pruning removed `81.25%` of routed experts (`256 → 48`, retaining only ~`38%` of the teacher's *top-8* activations) and compacted `99.3%` of the PLE n-gram table, stripping long-tail scientific and factual knowledge; Level-1 Cross-Entropy healing (`~13.1M` tokens, `~4.6 EUR`) restores syntax and `<think>` formatting, but cannot rebuild pruned expert capacity.
+- **Experiment closed:** There will be **no further evaluation or retraining rounds** on this checkpoint. The repo remains archived as an open empirical reference of what recovers and what breaks when aggressively pruning `Qwen4-35B-A3B` down to `9B-A3B`.
 
 ## Limitations and methodological reservations
 
 - **`<think>` perplexity (2.18) is below the teacher's (4.64).** A pruned model should not beat the 35B at modelling the same text. The likely cause is adaptation to the OpenR1 distribution and its chat template (20 % of the training mix; the template header and reasoning boilerplate are identical in the training documents and in the held-out `<think>` chunks). It is not evidence of better reasoning, and the gate's base-8 limit is met largely thanks to `<think>` and code.
 - **The 16 gate chunks come from the same kinds of source as the training corpus** (no copied passages, but the same distributions). The out-of-distribution table above is the independent check and agrees in direction and size (0.44× v2's PPL, vs 0.50× on base 8), but it is a small split (24 chunks) and has no teacher reference.
-- **Factual recall is unreliable** (the Don Quixote answer is a hallucination) and English remains ~2.9–3.2× the teacher's perplexity. Expect a much weaker model than the 35B-A3B.
-- **Long reasoning is untested.** The 5 short prompts above answered directly, but prompts that ask for step-by-step reasoning open a reasoning block, and 2 of 3 such runs were still open at a 768-token cap (the content was coherent and self-checking, e.g. 17×23 = 391 verified two ways; termination beyond 768 tokens was not tested). Use `enable_thinking=False` / `-rea off` for short direct answers.
+- **Factual recall and graduate reasoning are weak** (the Don Quixote prompt hallucinates "William Quixote", English held-out PPL remains ~2.9–3.2× the teacher, and GPQA Diamond stays near 4-choice random chance at ~27–29% even with 32K CoT enabled).
+- **Long reasoning behavior at `32K`:** Short prompts often answer directly, while formal reasoning tasks close `</think>` in `82.32%` of GPQA Diamond prompts, enter repetition loops in `17.17%` of cases, and frequently format answers as `\boxed{X}` rather than `(X)`. Use `enable_thinking=False` / `-rea off` for short direct tasks.
 - Chat template note: by default the template ends the generation prompt with `<think>` (reasoning effort high); `enable_thinking=False` ends with `<think></think>`.
 - Research checkpoint: not safety-tuned beyond what the base model provided, and not evaluated for safety.
 
@@ -138,7 +158,7 @@ The Q4_K_M file passes the norm gate (154/154 tensors) and gives 10/12 on the ba
 
 ## Code and full report
 
-Pipeline, training code, per-step logs, all JSON result files and the complete write-up (including the v1 → v2 zero-training history): <https://github.com/TheUnixRoot/AI-infra-study/tree/main/b3_4_qwen4_9b_surgery> (`README.md` §8 for this model). Zero-training baseline and pruning comparisons: tag [`v2-zero-train`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B/tree/v2-zero-train).
+Pipeline, training code, per-step logs, benchmark harness (`b3_4_qwen4_9b_surgery/bench/`) and the complete write-up (including the v1 → v2 zero-training history): <https://github.com/TheUnixRoot/AI-infra-study/tree/main/b3_4_qwen4_9b_surgery> (`README.md` §8 for this model). Zero-training baseline and pruning comparisons: tag [`v2-zero-train`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B/tree/v2-zero-train).
 
 ## License and attribution
 
