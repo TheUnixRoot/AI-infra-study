@@ -1,0 +1,8 @@
+{
+  "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B (score.png)",
+  "note": "Only public text-only benchmarks from Qwen4-35B-A3B score.png are included; multimodal (Chartography, VideoIndex) and closed/sandboxed suites (Work360, Artificial Analysis, Mercor, DeepSWE, NL2Repo) are excluded.",
+  "benchmarks": {
+    "gpqa_diamond_zeroshot": "86.9% (official GPQA CoT)",
+    "gpqa_diamond_cot_zeroshot": "86.9% (official GPQA)"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "task": "gpqa_diamond_zeroshot",
+  "lm_eval_task": "gpqa_diamond_zeroshot",
+  "status": "completed",
+  "smoke_limit": null,
+  "backend": "layer_stream",
+  "vllm_check": "vLLM unavailable or incompatible (No module named 'vllm'); falling back to HF backend",
+  "num_fewshot": 0,
+  "apply_chat_template": false,
+  "thinking_control": {
+    "disable_thinking": false,
+    "enable_thinking": true,
+    "reasoning_effort": "high",
+    "preserve_thinking": false,
+    "rendered_prompt_preview": null
+  },
+  "max_length": 2048,
+  "max_gen_toks": null,
+  "elapsed_seconds": 2629.33,
+  "vram_peak_gb": 1.19,
+  "primary_metric": "acc_norm,none",
+  "results": {
+    "gpqa_diamond_zeroshot": {
+      "name": "gpqa_diamond_zeroshot",
+      "alias": "gpqa_diamond_zeroshot",
+      "sample_len": 198,
+      "acc,none": 0.29292929292929293,
+      "acc_stderr,none": 0.03242497958178815,
+      "acc_norm,none": 0.29292929292929293,
+      "acc_norm_stderr,none": 0.03242497958178815
+    }
+  },
+  "versions": {
+    "gpqa_diamond_zeroshot": 2.2
+  },
+  "n-samples": {
+    "gpqa_diamond_zeroshot": {
+      "original": 198,
+      "effective": 198
+    }
+  },
+  "env": {
+    "timestamp_utc": "2026-12-11T09:03:08.402911+00:00",
+    "python": "3.11.0",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "torch": "2.14.1+cu126",
+    "cuda_version": "12.6",
+    "transformers": "5.26.0",
+    "lm_eval": "0.4.13",
+    "vllm": "not-installed",
+    "accelerate": "1.16.0",
+    "safetensors": "0.8.0",
+    "flash_linear_attention": "not-installed",
+    "flash_attn": "not-installed",
+    "causal_conv1d": "not-installed",
+    "tiktoken": "0.14.0",
+    "model_id": "Theunixroot/Qwen4-9B-A3B",
+    "model_revision": "main",
+    "model_commit_sha": "bc7fad8d9ce46b2229d8031506c2d3c3950fb810",
+    "gpu_name": "NVIDIA GeForce GTX 1050",
+    "gpu_total_vram_gb": 2.0
+  }
+}

@@ -1,0 +1,217 @@
+# Configuration for evaluating Theunixroot/Qwen4-9B-A3B on NVIDIA L4 (24 GB VRAM)
+model:
+  id: "Theunixroot/Qwen4-9B-A3B"
+  revision: "main"
+  architecture: "Qwen4MoeForCausalLM"
+  model_type: "qwen4_moe_text"
+  dtype: "bfloat16"
+  trust_remote_code: true
+  # Verified from HF config.json:
+  # num_hidden_layers=40, num_experts=48, num_experts_per_tok=8, ple_layer_ids=[2], ngram_vocab_size_base=74000
+
+teacher:
+  id: "Qwen/Qwen4-35B-A3B"
+  # Optional path to a JSON file containing verified teacher scores for side-by-side comparison.
+  # Never fabricate scores; leave null/empty if not evaluated or supplied.
+  baseline_json: "teacher_baseline.json"
+
+hardware:
+  target_gpu: "NVIDIA L4 24GB"
+  # BF16 weights occupy ~16.8 GiB (~18 GB), leaving ~5 GiB for KV cache, activations, and 248k-vocab logits.
+  max_length: 2048
+  loglikelihood_batch_size: "auto"
+  loglikelihood_max_batch_size: 2
+  generative_batch_size: "auto"
+  generative_max_batch_size: 2
+  vllm_gpu_memory_utilization: 0.88
+  vllm_max_model_len: 4096
+  vllm_max_num_seqs: 256
+  vllm_enable_prefix_caching: true
+  layer_stream_micro_batch: 4
+  layer_stream_chunk_tokens: 98304
+  layer_stream_gen_batch: 66
+  layer_stream_gen_ckpt_every: 50
+  backend: "auto"  # auto | vllm | hf | layer_stream
+
+thinking_control:
+  # Verified in tokenization_qwen4.py & tokenizer-compat/chat_template.jinja:
+  # Qwen4Tokenizer.apply_chat_template accepts enable_thinking (bool) and reasoning_effort ("xhigh"|"high"|"low"|"off").
+  enable_thinking: false
+  reasoning_effort: "off"
+  preserve_thinking: false
+
+phase0:
+  enabled: true
+  prefill_tokens: 512
+  decode_tokens: 128
+  sanity_prompts:
+    - name: "logic"
+      language: "en"
+      prompt: "If all bloops are razzies and all razzies are lazzies, are all bloops definitely lazzies? Answer concisely in two sentences."
+      max_new_tokens: 128
+    - name: "python"
+      language: "code"
+      prompt: "Write a clean Python function `merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]` that merges overlapping intervals. Return only the code."
+      max_new_tokens: 256
+    - name: "spanish"
+      language: "es"
+      prompt: "Explica brevemente en tres puntos qué ventaja tiene una arquitectura Mixture-of-Experts (MoE) frente a un modelo denso del mismo tamaño total."
+      max_new_tokens: 192
+    # Parity battery from AGofficial/Qwen4-9b-Preview Model Card
+    - name: "preview_fact_gold_oxygen"
+      language: "en"
+      prompt: "What are the chemical symbols for gold and oxygen? Answer concisely."
+      max_new_tokens: 48
+    - name: "preview_math_arith"
+      language: "en"
+      prompt: "Compute 12 + 9 - 4 and 7 * 6. Give the final numbers clearly."
+      max_new_tokens: 64
+    - name: "preview_logic_transitive"
+      language: "en"
+      prompt: "Alice is older than Bob, and Bob is older than Carol. Who is the youngest?"
+      max_new_tokens: 64
+    - name: "preview_python_len"
+      language: "code"
+      prompt: "What does `len([3, 3, 5])` evaluate to in Python? Reply with the value and one short sentence."
+      max_new_tokens: 48
+
+gguf:
+  repo_id: "Theunixroot/Qwen4-9B-A3B"
+  filename: "Qwen4-9B-v3-Q4_K_M.gguf"
+  prompt_tokens: 512
+  gen_tokens: 128
+  llama_bench_bin: "llama-bench"
+
+phases:
+  phase1:
+    - name: "wikitext"
+      task: "wikitext"
+      num_fewshot: 0
+      batch_size: 1
+      max_batch_size: 1
+      apply_chat_template: false
+      disable_thinking: false
+      primary_metric: "word_perplexity,none"
+      description: "WikiText-2 perplexity (post-pruning/healing integrity)"
+    - name: "arc_challenge"
+      task: "arc_challenge"
+      num_fewshot: 25
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: false
+      disable_thinking: false
+      primary_metric: "acc_norm,none"
+      description: "ARC-Challenge 25-shot"
+    - name: "hellaswag"
+      task: "hellaswag"
+      num_fewshot: 10
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: false
+      disable_thinking: false
+      primary_metric: "acc_norm,none"
+      description: "HellaSwag 10-shot"
+    - name: "winogrande"
+      task: "winogrande"
+      num_fewshot: 5
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: false
+      disable_thinking: false
+      primary_metric: "acc,none"
+      description: "WinoGrande 5-shot"
+    - name: "boolq"
+      task: "boolq"
+      num_fewshot: 0
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: false
+      disable_thinking: false
+      primary_metric: "acc,none"
+      description: "BoolQ 0-shot"
+    - name: "piqa"
+      task: "piqa"
+      num_fewshot: 0
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: false
+      disable_thinking: false
+      primary_metric: "acc_norm,none"
+      description: "PIQA 0-shot"
+    - name: "gpqa_diamond_zeroshot"
+      task: "gpqa_diamond_zeroshot"
+      num_fewshot: 0
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: false
+      disable_thinking: false
+      primary_metric: "acc_norm,none"
+      description: "GPQA Diamond 0-shot multiple-choice (Qwen4-35B-A3B public text benchmark)"
+
+  phase2:
+    - name: "mmlu"
+      task: "mmlu"
+      num_fewshot: 5
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: false
+      disable_thinking: false
+      primary_metric: "acc,none"
+      description: "MMLU 5-shot"
+    - name: "gpqa_diamond_cot_zeroshot"
+      task: "gpqa_diamond_cot_zeroshot"
+      num_fewshot: 0
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: true
+      disable_thinking: false
+      reasoning_effort: "high"
+      preserve_thinking: true
+      vllm_max_model_len: 40960
+      vllm_max_num_seqs: 64
+      max_gen_toks: 32768
+      gen_kwargs:
+        do_sample: true
+        temperature: 1.0
+        top_p: 0.95
+        top_k: 20
+        min_p: 0.0
+        presence_penalty: 0.0
+        repetition_penalty: 1.0
+      primary_metric: "exact_match,flexible-extract"
+      description: "GPQA Diamond 0-shot generative CoT (Qwen4 official thinking mode: effort=high, 32K max_gen_toks)"
+    - name: "gsm8k"
+      task: "gsm8k"
+      num_fewshot: 5
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: true
+      disable_thinking: true
+      max_gen_toks: 512
+      primary_metric: "exact_match,strict-match"
+      description: "GSM8K 5-shot generative (thinking disabled)"
+    - name: "ifeval"
+      task: "ifeval"
+      num_fewshot: 0
+      batch_size: "auto"
+      max_batch_size: 2
+      apply_chat_template: true
+      disable_thinking: true
+      max_gen_toks: 1024
+      primary_metric: "prompt_level_strict_acc,none"
+      description: "IFEval 0-shot instruction following (thinking disabled)"
+
+paths:
+  results_dir: "./results"
+  logs_dir: "./logs"
+  artifacts_dir: "./artifacts"
+  cache_dir: "./.cache"
+
+sync:
+  backend: "none"  # none | s3 | r2 | gcs | local | hf (overridden by SYNC_BACKEND env)
+  dest: ""         # s3://bucket/prefix | gs://bucket/prefix | /mnt/vol/bench | user/repo
+  pull_before_run: true
+
+teardown:
+  auto_shutdown: false
+  on_complete_cmd: ""

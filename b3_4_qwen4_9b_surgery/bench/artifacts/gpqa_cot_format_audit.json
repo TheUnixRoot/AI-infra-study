@@ -1,0 +1,21 @@
+{
+  "task": "gpqa_diamond_cot_zeroshot",
+  "total_questions": 198,
+  "lm_eval_strict_match": {
+    "correct": 0,
+    "accuracy": 0.0
+  },
+  "lm_eval_flexible_extract": {
+    "correct": 42,
+    "accuracy": 0.212121,
+    "invalid_regex_count": 52
+  },
+  "offline_format_audit": {
+    "boxed_present": 147,
+    "boxed_correct": 41,
+    "format_rescued_correct": 56,
+    "format_rescued_accuracy": 0.282828,
+    "degenerate_char_repeat_tail": 5,
+    "no_letter_extracted": 11
+  }
+}

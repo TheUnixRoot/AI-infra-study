@@ -1,0 +1,79 @@
+[
+  {
+    "name": "logic",
+    "language": "en",
+    "prompt": "If all bloops are razzies and all razzies are lazzies, are all bloops definitely lazzies? Answer concisely in two sentences.",
+    "prompt_tokens": 58,
+    "generated_tokens": 12,
+    "elapsed_s": 0.17,
+    "tok_per_s": 70.57,
+    "repetition_loop_detected": false,
+    "response": "Yes, all bloops are definitely lazzies."
+  },
+  {
+    "name": "python",
+    "language": "code",
+    "prompt": "Write a clean Python function `merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]` that merges overlapping intervals. Return only the code.",
+    "prompt_tokens": 60,
+    "generated_tokens": 102,
+    "elapsed_s": 1.211,
+    "tok_per_s": 84.24,
+    "repetition_loop_detected": false,
+    "response": "```python\ndef merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]:\n    intervals.sort()\n    merged = []\n    for interval in intervals:\n        if not merged or merged[-1][1] < interval[0]:\n            merged.append(interval)\n        else:\n            merged[-1] = (merged[-1][0], max(merged[-1][1], interval[1]))\n    return merged\n```"
+  },
+  {
+    "name": "spanish",
+    "language": "es",
+    "prompt": "Explica brevemente en tres puntos qué ventaja tiene una arquitectura Mixture-of-Experts (MoE) frente a un modelo denso del mismo tamaño total.",
+    "prompt_tokens": 56,
+    "generated_tokens": 190,
+    "elapsed_s": 2.229,
+    "tok_per_s": 85.24,
+    "repetition_loop_detected": false,
+    "response": "1. La arquitectura MoE permite una mayor especialización y eficiencia en el procesamiento de datos. Cada nodo de la red está especializado en una tarea específica, lo que permite que la red sea más eficiente en el procesamiento de datos y en la realización de tareas específicas.\n\n2. La arquitectura MoE es más escalable y flexible. A medida que se agregan más nodos a la red, la capacidad de procesamiento de datos aumenta sin necesidad de realizar cambios significativos en la arquitectura. Además, la red puede adaptarse fácilmente a diferentes cargas de trabajo y necesidades de procesamiento de datos.\n\n3. La arquitectura MoE es más resiliente a fallos de red. Si un nodo de la red falla, la red puede seguir funcionando sin problemas, ya que los datos se distribuyen a través de múltiples nodos. Esto permite que la red sea más resiliente a fallos de red y que se pueda recuperar rápidamente de cualquier problema."
+  },
+  {
+    "name": "preview_fact_gold_oxygen",
+    "language": "en",
+    "prompt": "What are the chemical symbols for gold and oxygen? Answer concisely.",
+    "prompt_tokens": 38,
+    "generated_tokens": 20,
+    "elapsed_s": 0.266,
+    "tok_per_s": 75.28,
+    "repetition_loop_detected": false,
+    "response": "Gold is represented by the symbol \"G\" and oxygen is represented by the symbol \"O\"."
+  },
+  {
+    "name": "preview_math_arith",
+    "language": "en",
+    "prompt": "Compute 12 + 9 - 4 and 7 * 6. Give the final numbers clearly.",
+    "prompt_tokens": 46,
+    "generated_tokens": 34,
+    "elapsed_s": 0.427,
+    "tok_per_s": 79.59,
+    "repetition_loop_detected": false,
+    "response": "12 + 9 - 4 = 21\n\n7 * 6 = 42\n\nFinal numbers: 21 and 42."
+  },
+  {
+    "name": "preview_logic_transitive",
+    "language": "en",
+    "prompt": "Alice is older than Bob, and Bob is older than Carol. Who is the youngest?",
+    "prompt_tokens": 41,
+    "generated_tokens": 18,
+    "elapsed_s": 0.242,
+    "tok_per_s": 74.52,
+    "repetition_loop_detected": false,
+    "response": "Alice is the oldest, Bob is the middle age, and Carol is the youngest."
+  },
+  {
+    "name": "preview_python_len",
+    "language": "code",
+    "prompt": "What does `len([3, 3, 5])` evaluate to in Python? Reply with the value and one short sentence.",
+    "prompt_tokens": 51,
+    "generated_tokens": 18,
+    "elapsed_s": 0.242,
+    "tok_per_s": 74.35,
+    "repetition_loop_detected": false,
+    "response": "`len([3, 3, 5])` evaluates to 3."
+  }
+]

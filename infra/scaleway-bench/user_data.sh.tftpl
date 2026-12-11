@@ -1,0 +1,123 @@
+#!/bin/bash
+# Scaleway GPU runner for Qwen4-9B-A3B benchmark suite (${tanda}).
+# Hard watchdog + Scaleway API self-terminate + 64MB S3 multipart sync.
+set -uo pipefail
+mkdir -p /opt/bench/in /opt/bench/out /opt/bench/hf /opt/bench/code && cd /opt/bench
+LOG=/opt/bench/out/run.log
+touch "$LOG"
+
+cat > /usr/local/bin/q4-terminate <<'EOF'
+#!/bin/bash
+SERVER_ID=$(curl -s http://169.254.42.42/conf | sed -n 's/^ID=//p')
+curl -s -X POST -H "X-Auth-Token: ${secret_key}" -H "Content-Type: application/json" \
+  -d '{"action":"terminate"}' "https://api.scaleway.com/instance/v1/zones/${zone}/servers/$SERVER_ID/action"
+shutdown -h now
+EOF
+chmod +x /usr/local/bin/q4-terminate
+
+cat > /opt/bench/aws_config <<'EOF'
+[default]
+s3 =
+  multipart_chunksize = 64MB
+  multipart_threshold = 64MB
+  max_concurrent_requests = 10
+EOF
+
+cat > /usr/local/bin/q4-s3 <<'EOF'
+#!/bin/bash
+exec docker run --rm \
+  -e AWS_ACCESS_KEY_ID="${access_key}" \
+  -e AWS_SECRET_ACCESS_KEY="${secret_key}" \
+  -e AWS_DEFAULT_REGION="${region}" \
+  -e AWS_CONFIG_FILE=/opt/bench/aws_config \
+  -v /opt/bench:/opt/bench \
+  amazon/aws-cli --endpoint-url https://s3.${region}.scw.cloud s3 "$@"
+EOF
+chmod +x /usr/local/bin/q4-s3
+
+cat > /usr/local/bin/q4-upload <<'EOF'
+#!/bin/bash
+/usr/local/bin/q4-s3 sync /opt/bench/out/ "s3://${bucket}/out/${tanda}/" --exclude "*.tmp" --exclude "*.part" --only-show-errors
+EOF
+chmod +x /usr/local/bin/q4-upload
+
+# Hard watchdog first
+shutdown -h +${max_minutes} >/dev/null 2>&1 || true
+nohup bash -c 'sleep $(( ${max_minutes} * 60 )); /usr/local/bin/q4-upload; /usr/local/bin/q4-terminate' >/dev/null 2>&1 &
+nohup bash -c 'while true; do sleep ${upload_interval}; /usr/local/bin/q4-upload; done' >/dev/null 2>&1 &
+
+exec > >(tee -a "$LOG") 2>&1
+trap '/usr/local/bin/q4-upload; /usr/local/bin/q4-terminate' EXIT
+
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv > /opt/bench/out/gpu.txt
+/usr/local/bin/q4-s3 cp "s3://${bucket}/input/bench_bundle.zip" /opt/bench/in/bench_bundle.zip
+python3 -c "import zipfile; zipfile.ZipFile('/opt/bench/in/bench_bundle.zip').extractall('/opt/bench/code')"
+
+cat > /opt/bench/run_cmd.sh <<'EOF'
+set -euo pipefail
+cd /opt/bench/code
+export PIP_BREAK_SYSTEM_PACKAGES=1
+export PIP_ROOT_USER_ACTION=ignore
+export PIP_DISABLE_PIP_VERSION_CHECK=1
+export HF_HUB_ENABLE_HF_TRANSFER=1
+export HF_XET_HIGH_PERFORMANCE=1
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export USE_HUB_KERNELS=NO
+export TOKENIZERS_PARALLELISM=false
+export PYTHONUNBUFFERED=1
+export HF_HOME=/opt/bench/hf
+
+# In pytorch/pytorch, `python` is Conda (/opt/conda/bin/python) with torch+CUDA;
+# in vllm/vllm-openai, `python3` is the main interpreter with vllm+torch+CUDA.
+PY=$(command -v python3 || command -v python)
+if ! $PY -c "import torch; assert torch.cuda.is_available()" 2>/dev/null; then
+  PY=$(command -v python || command -v python3)
+fi
+echo "[container] Using interpreter: $PY"
+$PY - <<'PYCHK'
+import torch
+assert torch.cuda.is_available(), "CUDA not available"
+print("torch:", torch.__version__, "cuda:", torch.version.cuda, "gpu:", torch.cuda.get_device_name(0))
+PYCHK
+
+if $PY -c "import vllm" 2>/dev/null; then
+  echo "[container] vLLM preinstalled; installing lightweight eval packages without touching torch/vllm..."
+  $PY -m pip install --no-cache-dir --upgrade-strategy only-if-needed lm-eval datasets tiktoken pyyaml sentencepiece protobuf
+  $PY - <<'VCHK'
+import vllm
+from vllm.model_executor.models import ModelRegistry
+archs = set(ModelRegistry.get_supported_archs())
+print("vLLM version:", getattr(vllm, "__version__", "?"), "Qwen4 archs:", sorted(a for a in archs if "Qwen4" in a))
+assert "Qwen4ExpForCausalLM" in archs or "Qwen4MoeForCausalLM" in archs, "Missing Qwen4 architecture in vLLM registry"
+VCHK
+else
+  $PY -m pip install --no-cache-dir -r requirements.txt
+  $PY -m pip install --no-cache-dir --only-binary=:all: "flash-linear-attention>=0.6.1" || true
+  $PY -m pip install --no-cache-dir --only-binary=:all: flash-attn || true
+  $PY -m pip install --no-cache-dir --only-binary=:all: causal-conv1d || true
+fi
+
+$PY -c "from transformers.models.auto.configuration_auto import CONFIG_MAPPING; assert any(k in CONFIG_MAPPING for k in ('qwen4_moe_text', 'qwen4_exp_text', 'qwen4_exp'))"
+$PY -c "from transformers import AutoTokenizer; tok = AutoTokenizer.from_pretrained('Theunixroot/Qwen4-9B-A3B', trust_remote_code=True); print('Tokenizer OK:', type(tok).__name__)"
+$PY -u run_benchmarks.py ${bench_args}
+EOF
+
+docker pull ${container_image}
+docker run --rm --gpus all --entrypoint "" --user 0:0 --ipc=host --shm-size=8g \
+  -e HF_HOME=/opt/bench/hf \
+  -e SYNC_BACKEND=local \
+  -e SYNC_DEST=/opt/bench/out \
+%{ if hf_token != "" ~}
+  -e HF_TOKEN=${hf_token} \
+%{ endif ~}
+  -v /opt/bench:/opt/bench \
+  -w /opt/bench/code \
+  ${container_image} bash /opt/bench/run_cmd.sh
+RC=$?
+echo "$RC" > /opt/bench/out/exit_code.txt
+mkdir -p /opt/bench/out/results /opt/bench/out/artifacts /opt/bench/out/logs
+cp -a /opt/bench/code/results/. /opt/bench/out/results/ 2>/dev/null || true
+cp -a /opt/bench/code/artifacts/. /opt/bench/out/artifacts/ 2>/dev/null || true
+cp -a /opt/bench/code/logs/. /opt/bench/out/logs/ 2>/dev/null || true
+/usr/local/bin/q4-upload
+exit $RC

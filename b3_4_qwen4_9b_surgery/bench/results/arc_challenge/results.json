@@ -1,0 +1,63 @@
+{
+  "task": "arc_challenge",
+  "lm_eval_task": "arc_challenge",
+  "status": "completed",
+  "smoke_limit": null,
+  "backend": "vllm",
+  "vllm_check": "vLLM 0.35.0 supports Qwen4ExpForCausalLM",
+  "num_fewshot": 25,
+  "apply_chat_template": false,
+  "thinking_control": {
+    "disable_thinking": false,
+    "enable_thinking": true,
+    "reasoning_effort": "high",
+    "preserve_thinking": false,
+    "rendered_prompt_preview": null
+  },
+  "max_length": 2048,
+  "max_gen_toks": null,
+  "elapsed_seconds": 430.06,
+  "vram_peak_gb": 0.0,
+  "primary_metric": "acc_norm,none",
+  "results": {
+    "arc_challenge": {
+      "name": "arc_challenge",
+      "alias": "arc_challenge",
+      "sample_len": 1172,
+      "acc,none": 0.4035836177474403,
+      "acc_stderr,none": 0.014337158914268453,
+      "acc_norm,none": 0.45051194539249145,
+      "acc_norm_stderr,none": 0.01453964609847157
+    }
+  },
+  "versions": {
+    "arc_challenge": 1.0
+  },
+  "n-samples": {
+    "arc_challenge": {
+      "original": 1172,
+      "effective": 1172
+    }
+  },
+  "env": {
+    "timestamp_utc": "2026-12-11T20:04:11.517501+00:00",
+    "python": "3.14.10",
+    "platform": "Linux-5.15.0-198-generic-x86_64-with-glibc2.39",
+    "torch": "2.14.0+cu132",
+    "cuda_version": "13.2",
+    "transformers": "5.25.1",
+    "lm_eval": "0.4.13",
+    "vllm": "0.35.0",
+    "accelerate": "1.16.0",
+    "safetensors": "0.8.0",
+    "flash_linear_attention": "not-installed",
+    "flash_attn": "not-installed",
+    "causal_conv1d": "not-installed",
+    "tiktoken": "0.14.0",
+    "model_id": "Theunixroot/Qwen4-9B-A3B",
+    "model_revision": "main",
+    "model_commit_sha": "bc7fad8d9ce46b2229d8031506c2d3c3950fb810",
+    "gpu_name": "NVIDIA L40S",
+    "gpu_total_vram_gb": 44.392
+  }
+}
