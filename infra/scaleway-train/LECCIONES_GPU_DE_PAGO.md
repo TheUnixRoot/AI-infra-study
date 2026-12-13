@@ -144,3 +144,23 @@ Lecciones:
 - **Subidas multiparte duplicadas:** `Verify` fallo con 4 subidas multiparte sin completar de los shards 1-4 de K37 (iniciadas 19:40:17Z, el mismo minuto que se completaron los objetos): una carrera entre dos subidas del mismo fichero al terminar la instancia. Los objetos estaban completos (tamano + cabecera safetensors + 657 tensores = indice, K37 y K24); se abortaron las subidas colgadas y `Verify` paso. No usar `-Destroy` si `Verify` falla; comprobar integridad y abortar solo los multipart pendientes.
 - La descarga local de 32 GiB tardo ~2 h (~5 MiB/s): para tandas futuras descargar solo lo necesario (`-Fetch` sin `-All`, o solo K elegido) y planificar el disco local.
 - **Cierre definitivo de `moe_gemma4` (2026-12-10):** verificados `67` objetos (`32,12 GiB`), destruido cómputo (`0/0/0`), y evaluado `K37 Q4_0` en `llama.cpp b13098` CPU (`wiki` PPL `26.226,50 ± 2.241,52`, `mix` PPL `14.485,31 ± 1.624,06`, más `31.486,18` en 4 chunks). El usuario decidió abandonar el experimento sin lanzar `moe_gemma4_diag` ni Tanda 1 ([`b3_8_gemma4_26b_moe_prune/README.md`](../../b3_8_gemma4_26b_moe_prune/README.md)).
+
+## Tanda 0 de power-retention-sm61 (`prt0`): `pip` rechazado por PEP 668 (2026-12-13)
+
+Una H100 PCIe en fr-par-2 (stock `scarce`). Proyecto aparte, `D:\APPS\power-retention-sm61`, con infraestructura copiada de esta carpeta. Imagen `pytorch/pytorch@sha256:976e46…`: Python 3.12.3 del sistema, torch 2.14.1+cu126.
+
+Qué pasó:
+- La instancia arrancó en 27 s, bajó las entradas en 44 s y la imagen en 155 s.
+- En el segundo 168, el primer `pip install` falló con `error: externally-managed-environment`.
+- `run_tanda.sh` escribió `final.json` (`rule=error`, `reason=pip`) y el servidor se autodestruyó.
+- Coste aproximado: ~0,2 EUR (unos 4 min de H100).
+
+Causa: el runner nuevo no copió `export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore PIP_DISABLE_PIP_VERSION_CHECK=1`, que todos los `run_*.sh` de esta carpeta llevan para esta imagen.
+
+Lecciones:
+- **Al crear un runner nuevo para una imagen ya usada, copia su bloque de `export` entero.** El preflight de power-retention ahora comprueba que esos exports están en `run_tanda.sh`.
+- **`pip` no puede tocar la torch ni la triton de la imagen.** Se instalan con `-c constraints.txt` (`torch==<la de la imagen>`, `triton==<la de la imagen>`). Así fallan pronto en lugar de reemplazarlas.
+- **Instalación en dos pasos.** Primero el núcleo, que es fatal si falla. Después `lm-eval` aparte, que no es fatal. El log completo va a `out/pip.log`.
+- **`run.ps1 -Destroy` en PowerShell 5.1:** los `-target` con clave `for_each` (`scaleway_object.input["…"]`) pierden las comillas al pasarlos a `terraform.exe`, y la destrucción falla con `Invalid target`.
+  - Arreglo: los `scaleway_object.*` no son cómputo y se excluyen de los targets; caen con el bucket.
+  - La destrucción se repitió al momento. Verificado: state vacío, ningún `train-*` vivo, proyecto y bucket borrados.
