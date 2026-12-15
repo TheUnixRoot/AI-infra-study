@@ -48,8 +48,8 @@ versión vigente antes de una entrevista. Las cuentas de checkpoints son _ilustr
 plataformas de inferencia, pipelines y equipos de producto piden K8s. Muchos AI Clouds ofrecen ambos sobre el mismo hardware; lo
 importante es que el *plano de salud* (XID, DCGM, drenado) y la *topología* sean comunes.
 
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/")[B5.4 · Kubernetes GPU, MIG, time-slicing y cold starts]
-(Curso 1) · #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b3-serving-gitops-crossplane/")[B3 · Serving en K8s (Seldon, Knative, Istio, ArgoCD)] (Curso 2).
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/")[B5.4 · Kubernetes GPU, MIG, time-slicing y cold starts]
+(Curso 1) · #link("https://campus.theunixroot.dev/docs/campus/curso2/b3-serving-gitops-crossplane/")[B3 · Serving en K8s (Seldon, Knative, Istio, ArgoCD)] (Curso 2).
 
 === Autoevaluación
 
@@ -117,7 +117,7 @@ en 1.36, `DRADeviceTaints` Stable en 1.37.
   El scheduler *no soporta preemption para recursos DRA*: un pod de alta prioridad que necesita un dispositivo DRA ocupado
   se queda _Pending_ hasta que el otro termine (#link("https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/")[DRA]).
 ]
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/temario/00-master-playbook/")[B5.4 · GPU Operator, MIG y time-slicing] (Playbook Maestro,
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/temario/00-master-playbook/")[B5.4 · GPU Operator, MIG y time-slicing] (Playbook Maestro,
 sección 6).
 
 === Autoevaluación
@@ -184,7 +184,7 @@ asociar métricas a contenedores* con time-slicing (misma doc).
 Se pueden *combinar* (time-slicing sobre instancias MIG). Regla de entrevista: *multi-tenant con SLA → MIG*; desarrollo y
 cargas pequeñas confiables → time-slicing; modelo grande → GPU completa.
 
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/")[B5.4 · tabla GPU completa / MIG / time-slicing]\.
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/")[B5.4 · tabla GPU completa / MIG / time-slicing]\.
 
 === Autoevaluación
 
@@ -255,8 +255,8 @@ Recuerda la #web-link("ai_infra_bootcamp/00_study_guides_mobile/02_distributed_a
 - *Slurm*: plugins de topología (`tree`, `block`…) y `sbatch --switches=<n>[@max-time]` para limitar el número de switches
   _leaf_ del job (#link("https://slurm.schedmd.com/sbatch.html")[sbatch], #link("https://slurm.schedmd.com/topology.html")[topology]).
 
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/")[B5.4 · Kubernetes GPU] · topología de red en
-#link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/")[B4.4]\.
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/")[B5.4 · Kubernetes GPU] · topología de red en
+#link("https://campus.theunixroot.dev/docs/campus/curso1/b4-paralelismo-moe-nccl/")[B4.4]\.
 
 === Autoevaluación
 
@@ -335,7 +335,7 @@ _ilustrativo_ con el MTBF de Llama 3 (≈3,1 h a 16K GPUs, #web-link("ai_infra_b
 - Síncrono, $C = 60$ s → $tau approx sqrt(2 dot 60 dot 11.135) approx 19$ min.
 - Asíncrono, $C = 5$ s → $tau approx 5","6$ min: checkpoints más frecuentes y menos trabajo perdido por fallo.
 
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/")[B5.4 · cold starts, NVMe local y Lustre pre-hidratado]
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/")[B5.4 · cold starts, NVMe local y Lustre pre-hidratado]
 (carga de pesos en inferencia).
 
 === Autoevaluación

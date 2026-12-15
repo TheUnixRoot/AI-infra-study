@@ -1,16 +1,16 @@
 # AI Infra, Agentic MLOps & Edge-AI · Campus Virtual
 
-> **Sitio Web / Campus Virtual (GitHub Pages):** [`https://theunixroot.github.io/AI-infra-study/`](https://theunixroot.github.io/AI-infra-study/) · [Entrar al Tour del Campus](https://theunixroot.github.io/AI-infra-study/docs/campus/) · [Mi Progreso y Handover (20 min)](docs/campus/progreso.md)
+> **Sitio Web / Campus Virtual (GitHub Pages):** [`https://campus.theunixroot.dev/`](https://campus.theunixroot.dev/) · [Entrar al Tour del Campus](https://campus.theunixroot.dev/docs/campus/) · [Mi Progreso y Handover (20 min)](docs/campus/progreso.md)
 
 Plataforma de aprendizaje técnico de nivel Máster con **tres itinerarios sobre un Tronco Común** de ingeniería de IA, prácticas reproducibles en GPU/local/móvil y manuales editados en **Typst → PDF**:
 
-- 🎓 **Plan de Estudios (Máster): módulos, asignaturas y fuente canónica de cada tema:** [Plan de Estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/) — M0 Nivelación · M1 Tronco · M2–M4 Especialidades (Cursos 1–3) · M5 Practicum (Bootcamp) · TFM
-- 🧭 **Tronco Común (6 Pilares + Lo Común vs. Lo Específico):** [Portal interactivo](https://theunixroot.github.io/AI-infra-study/docs/campus/tronco-comun/) · [Matriz comparativa](https://theunixroot.github.io/AI-infra-study/docs/temario/02-tronco-comun-y-itinerarios/)
-- ⚙️ **Curso 1 · AI Infrastructure & GPU Systems:** [Portal Curso 1](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/) · [Playbook maestro](https://theunixroot.github.io/AI-infra-study/docs/temario/00-master-playbook/) · [PDF Curso 1](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf)
-- 🤖 **Curso 2 · Enterprise MLOps & Agentic Platform:** [Portal Curso 2](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/) · [Playbook maestro](https://theunixroot.github.io/AI-infra-study/docs/temario/01-agentic-mlops-playbook/) · [PDF Curso 2](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf)
-- 📱 **Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables (`B3-Edge`, 0 €):** [Portal Curso 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/) · [Playbook maestro](https://theunixroot.github.io/AI-infra-study/docs/temario/03-edge-ai-ternary-playbook/) · [PDF Curso 3](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf)
-- 📚 **Biblioteca PDF Unificada (Tronco + 3 Cursos):** [Volumen Máster Unificado](https://theunixroot.github.io/AI-infra-study/docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) · [Centro PDF y fuentes Typst](https://theunixroot.github.io/AI-infra-study/docs/campus/biblioteca-pdf/)
-- 🏋️ **Practicum · Bootcamp de entrevistas AI Infra:** [Plan del Bootcamp](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/) · [Coding Gym en vivo](docs/campus/bootcamp/gym.md)
+- 🎓 **Plan de Estudios (Máster): módulos, asignaturas y fuente canónica de cada tema:** [Plan de Estudios](https://campus.theunixroot.dev/docs/temario/04-plan-de-estudios-master/) — M0 Nivelación · M1 Tronco · M2–M4 Especialidades (Cursos 1–3) · M5 Practicum (Bootcamp) · TFM
+- 🧭 **Tronco Común (6 Pilares + Lo Común vs. Lo Específico):** [Portal interactivo](https://campus.theunixroot.dev/docs/campus/tronco-comun/) · [Matriz comparativa](https://campus.theunixroot.dev/docs/temario/02-tronco-comun-y-itinerarios/)
+- ⚙️ **Curso 1 · AI Infrastructure & GPU Systems:** [Portal Curso 1](https://campus.theunixroot.dev/docs/campus/curso1/) · [Playbook maestro](https://campus.theunixroot.dev/docs/temario/00-master-playbook/) · [PDF Curso 1](https://campus.theunixroot.dev/docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf)
+- 🤖 **Curso 2 · Enterprise MLOps & Agentic Platform:** [Portal Curso 2](https://campus.theunixroot.dev/docs/campus/curso2/) · [Playbook maestro](https://campus.theunixroot.dev/docs/temario/01-agentic-mlops-playbook/) · [PDF Curso 2](https://campus.theunixroot.dev/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf)
+- 📱 **Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables (`B3-Edge`, 0 €):** [Portal Curso 3](https://campus.theunixroot.dev/docs/campus/curso3/) · [Playbook maestro](https://campus.theunixroot.dev/docs/temario/03-edge-ai-ternary-playbook/) · [PDF Curso 3](https://campus.theunixroot.dev/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf)
+- 📚 **Biblioteca PDF Unificada (Tronco + 3 Cursos):** [Volumen Máster Unificado](https://campus.theunixroot.dev/docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) · [Centro PDF y fuentes Typst](https://campus.theunixroot.dev/docs/campus/biblioteca-pdf/)
+- 🏋️ **Practicum · Bootcamp de entrevistas AI Infra:** [Plan del Bootcamp](https://campus.theunixroot.dev/ai_infra_bootcamp/) · [Coding Gym en vivo](docs/campus/bootcamp/gym.md)
 - 📊 **Resultados medidos de las prácticas:** [Informe de resultados](INFORME_RESULTADOS.md) · 🐳 [`Dockerfile`](Dockerfile) · 🤖 [`AGENTS.md`](AGENTS.md)
 
 > Todas las cifras de este repositorio proceden de ejecuciones reales (`artifacts/`). Ninguna práctica genera
@@ -32,87 +32,87 @@ Límites de la GTX 1050 (por qué hay unidades de Curso 1 en cloud): sin Triton 
 
 Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lectura/notas, `[LOC]` local, `[LOC-PC]` PC local (`C3`), `[LOC-AND]` Android Termux (`C3`), `[AGENT]` delegación con tests (`C3`), `[PREP]`/`[CLD]` ráfaga cloud, `[LAB]` sandbox 0 €.
 
-### Curso 1 · AI Infrastructure & GPU Systems ([Portal del Curso 1](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/))
+### Curso 1 · AI Infrastructure & GPU Systems ([Portal del Curso 1](https://campus.theunixroot.dev/docs/campus/curso1/))
 
-#### [Bloque 1: Arquitectura GPU, CUDA C++ y Profiling](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b1-arquitectura-cuda/)
+#### [Bloque 1: Arquitectura GPU, CUDA C++ y Profiling](https://campus.theunixroot.dev/docs/campus/curso1/b1-arquitectura-cuda/)
 
 | ID | Unidad | Modo | Estado | Práctica |
 | :--- | :--- | :---: | :---: | :--- |
 | B1.1 | Roofline, strides y `.contiguous()` en PyTorch | `[MOB]` `[LOC]` | ✅ | [`b1_1_strides/`](b1_1_strides/README.md) |
 | B1.2 | CUDA C++: coalescencia, tiling y warp shuffles | `[MOB]` `[LOC]` | ✅ | [`b1_2_cuda_gemm/`](b1_2_cuda_gemm/README.md) |
 | B1.3 | Profiling con `nsys` y `perf` | `[MOB]` `[LOC]` | 🟡 `nsys` real hecho; `perf` pendiente (Linux nativo/cloud) | [`b1_3_profiling/`](b1_3_profiling/README.md) |
-| B1.4 | Triton y Nsight Compute (`ncu`) | `[PREP]` `[CLD]` | ⬜ Cloud-1 | [Unidad B1.4](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b1-arquitectura-cuda/) |
+| B1.4 | Triton y Nsight Compute (`ncu`) | `[PREP]` `[CLD]` | ⬜ Cloud-1 | [Unidad B1.4](https://campus.theunixroot.dev/docs/campus/curso1/b1-arquitectura-cuda/) |
 
-#### [Bloque 2: Motores de inferencia, KV-Cache y cargas agénticas](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/)
+#### [Bloque 2: Motores de inferencia, KV-Cache y cargas agénticas](https://campus.theunixroot.dev/docs/campus/curso1/b2-motores-kv-cache/)
 
 | ID | Unidad | Modo | Estado | Práctica |
 | :--- | :--- | :---: | :---: | :--- |
 | B2.1 | Aritmética del KV-Cache | `[MOB]` `[LOC]` | ✅ | [`b2_1_kv_cache/`](b2_1_kv_cache/README.md) |
 | B2.2 | vLLM vs SGLang y FlashInfer (+ kit cloud con observabilidad y suite `vllm bench serve`) | `[PREP]` ✅ `[CLD]` | 🟡 PREP hecho, Cloud-2 pendiente | [`b2_2_vllm_vs_sglang/`](b2_2_vllm_vs_sglang/README.md) |
-| B2.3 | TensorRT-LLM y NVIDIA Dynamo | `[MOB]` `[LOC]` | ⬜ | [Unidad B2.3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/) |
-| B2.4 | Cargas agénticas (prefix cache + JSON) | `[PREP]` `[CLD]` | ⬜ Cloud-2 | [Unidad B2.4](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/) |
+| B2.3 | TensorRT-LLM y NVIDIA Dynamo | `[MOB]` `[LOC]` | ⬜ | [Unidad B2.3](https://campus.theunixroot.dev/docs/campus/curso1/b2-motores-kv-cache/) |
+| B2.4 | Cargas agénticas (prefix cache + JSON) | `[PREP]` `[CLD]` | ⬜ Cloud-2 | [Unidad B2.4](https://campus.theunixroot.dev/docs/campus/curso1/b2-motores-kv-cache/) |
 
-#### [Bloque 3: Cuantización y aceleración de decode](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/)
+#### [Bloque 3: Cuantización y aceleración de decode](https://campus.theunixroot.dev/docs/campus/curso1/b3-cuantizacion-pareto/)
 
 | ID | Unidad | Modo | Estado | Práctica |
 | :--- | :--- | :---: | :---: | :--- |
-| B3.1 | Teoría de cuantización (FP8/INT4/NVFP4) | \[MOB]\ | ⬜ | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
+| B3.1 | Teoría de cuantización (FP8/INT4/NVFP4) | \[MOB]\ | ⬜ | [Bloque 3](https://campus.theunixroot.dev/docs/campus/curso1/b3-cuantizacion-pareto/) |
 
 | B3.1b | Cuantización extrema con Hadamard: Qwen3.5-2B vs Ternary-Bonsai-2-2B | \[LOC]\ | ✅ Completado (Docker + KV A/B/C) | [\3_1_hadamard_bonsai/\](b3_1_hadamard_bonsai/README.md) |
 
 | B3.1c | Gemma 4 E2B ternario (Hadamard + GPTQ N3A-1.5), PTQ puro | \[LOC]\ | ❌ Resultado negativo documentado (`KLD 1,106`) | [`b3_2_gemma4_edge/`](b3_2_gemma4_edge/README.md) |
-| B3.1d | `Qwen3.5-4B` precisión mixta (`imatrix` + `--tensor-type`, chatroom `0,99 €`) + MTP `blk.32` en 2 GB | \[LOC]\ | ✅ Completado (`KLD 0,438`, `PPL 15,79`, `21,85 tok/s` MTP, en [HF](https://huggingface.co/Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF)) | [`b3_3_qwen35_4b_mix/`](b3_3_qwen35_4b_mix/README.md) · [Informe Typst](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/) |
+| B3.1d | `Qwen3.5-4B` precisión mixta (`imatrix` + `--tensor-type`, chatroom `0,99 €`) + MTP `blk.32` en 2 GB | \[LOC]\ | ✅ Completado (`KLD 0,438`, `PPL 15,79`, `21,85 tok/s` MTP, en [HF](https://huggingface.co/Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF)) | [`b3_3_qwen35_4b_mix/`](b3_3_qwen35_4b_mix/README.md) · [Informe Typst](https://campus.theunixroot.dev/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/) |
 | B3.4 | Optimización kernel CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` (`R=2` + MTP `ncols=2..4`, `Ternary-Bonsai-2-4B`) | \[LOC]\ | ✅ Completado (`tg128 49,29`, `MTP 67,82 dev / 62,87 heldout`) | [`b3_4_pq2_mtp_ncols24/`](b3_4_pq2_mtp_ncols24/README.md) |
 | B3.4b | Cirugía zero-training `Qwen4-35B-A3B` → `Qwen4-9B` (256→48 expertos, PLE compacto; v1 → v2 y cierre) + healing Nivel 1 en H100 + benchmarks públicos BF16 (`GPQA Diamond` vs 35B) | \[LOC\] \[CLD\] | ✅ v3 `COHERENT: true` (`base8 10,30`, `≈ 4,6 €`); benchmarks BF16: `GPQA` MC `29,29 %`, CoT `think=high` `21,21 %` `lm-eval` / `28,28 %` `\boxed{}` (vs `86,9 %` 35B), `WikiText` `24,38`, `ARC` `45,05 %` (`~2,1 €` L40S) | [`b3_4_qwen4_9b_surgery/`](b3_4_qwen4_9b_surgery/README.md) · [`bench/`](b3_4_qwen4_9b_surgery/bench/README.md) · [Diseño healing](infra/scaleway-train/HEALING_N1_DESIGN.md) |
 | B3.8 | Poda de expertos `Gemma 4 26B-A4B` (`128 → 37 / 24`) + KL-healing H100 (`moe_gemma4`) | \[PREP]\ \[CLD]\ | ❌ Cerrado tras Tanda 0 (`1.142 tok/s`, `25,3 GiB`; profesor `PPL 9686`) + `K37 Q4_0` en `llama.cpp` (`wiki 26.226`, `mix 14.485`) | [`b3_8_gemma4_26b_moe_prune/`](b3_8_gemma4_26b_moe_prune/README.md) · [Blueprint](b3_8_gemma4_26b_moe_prune/PRUNING_BLUEPRINT.md) |
-| B3.2 | FP8 vs AWQ + KV-Cache FP8 | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
+| B3.2 | FP8 vs AWQ + KV-Cache FP8 | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://campus.theunixroot.dev/docs/campus/curso1/b3-cuantizacion-pareto/) |
 
-| B3.3 | Speculative decoding | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
+| B3.3 | Speculative decoding | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://campus.theunixroot.dev/docs/campus/curso1/b3-cuantizacion-pareto/) |
 
-| B3.4 | Evals de calidad y frontera de Pareto | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b3-cuantizacion-pareto/) |
+| B3.4 | Evals de calidad y frontera de Pareto | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://campus.theunixroot.dev/docs/campus/curso1/b3-cuantizacion-pareto/) |
 
 
-#### [Bloque 4: Inferencia distribuida, MoE y redes](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/)
+#### [Bloque 4: Inferencia distribuida, MoE y redes](https://campus.theunixroot.dev/docs/campus/curso1/b4-paralelismo-moe-nccl/)
 
 | ID | Unidad | Modo | Estado | Práctica |
 | :--- | :--- | :---: | :---: | :--- |
-| B4.1 | Paralelismo (TP/PP/DP/CP) y NCCL | `[MOB]` | ⬜ | [Bloque 4](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) |
-| B4.2 | MoE y Wide Expert Parallelism | `[MOB]` | ⬜ | [Bloque 4](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) |
-| B4.3 | PDD, LMCache y routing cache-aware | `[PREP]` `[CLD]` | ⬜ Cloud-4 | [Bloque 4](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/) |
+| B4.1 | Paralelismo (TP/PP/DP/CP) y NCCL | `[MOB]` | ⬜ | [Bloque 4](https://campus.theunixroot.dev/docs/campus/curso1/b4-paralelismo-moe-nccl/) |
+| B4.2 | MoE y Wide Expert Parallelism | `[MOB]` | ⬜ | [Bloque 4](https://campus.theunixroot.dev/docs/campus/curso1/b4-paralelismo-moe-nccl/) |
+| B4.3 | PDD, LMCache y routing cache-aware | `[PREP]` `[CLD]` | ⬜ Cloud-4 | [Bloque 4](https://campus.theunixroot.dev/docs/campus/curso1/b4-paralelismo-moe-nccl/) |
 | B4.4 | Interconexiones y `nccl-tests` | `[PREP]` ✅ `[CLD]` | 🟡 kit y parser listos (smoke ✅), Cloud-4 pendiente | [`b4_4_nccl_tests/`](b4_4_nccl_tests/README.md) |
 
-#### [Bloque 5: Benchmarking científico y cluster acceptance](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/)
+#### [Bloque 5: Benchmarking científico y cluster acceptance](https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/)
 
 | ID | Unidad | Modo | Estado | Práctica |
 | :--- | :--- | :---: | :---: | :--- |
-| B5.1 | Metodología de benchmarking reproducible | `[MOB]` `[LOC]` | ⬜ | [Bloque 5](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/) |
-| B5.2 | Cluster acceptance (`dcgmi` + Xid) | `[PREP]` `[CLD]` | ⬜ Cloud-5 | [Bloque 5](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/) |
-| B5.3 | Entrenamiento con Megatron-LM y MFU | `[PREP]` `[CLD]` | ⬜ Cloud-5 | [Bloque 5](https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/) |
+| B5.1 | Metodología de benchmarking reproducible | `[MOB]` `[LOC]` | ⬜ | [Bloque 5](https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/) |
+| B5.2 | Cluster acceptance (`dcgmi` + Xid) | `[PREP]` `[CLD]` | ⬜ Cloud-5 | [Bloque 5](https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/) |
+| B5.3 | Entrenamiento con Megatron-LM y MFU | `[PREP]` `[CLD]` | ⬜ Cloud-5 | [Bloque 5](https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/) |
 | B5.4 | K8s, DCGM y cold starts (+ lab `kind` + KWOK + Kueue + simulador DCGM/XID; lab Slurm) | `[MOB]` `[LOC]` | 🟡 labs listos (smoke ✅), sin ejecutar el clúster | [`b5_4_k8s_gpu_lab/`](b5_4_k8s_gpu_lab/README.md) · [`b5_5_slurm_lab/`](b5_5_slurm_lab/README.md) |
 | B5.6 | Plataforma ML *self-service*: API + SDK, ciclo de vida de jobs, torchrun elástico, Ray Train, RayJob + Kueue (asignatura A6) | `[LOC]` | 🟡 local ✅ (API, DDP en CPU, Ray Train), RayJob en `kind` sin ejecutar | [`b5_6_ml_platform_lab/`](b5_6_ml_platform_lab/README.md) |
 
-### Curso 2 · Enterprise MLOps & Agentic Platform ([Portal del Curso 2](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/))
+### Curso 2 · Enterprise MLOps & Agentic Platform ([Portal del Curso 2](https://campus.theunixroot.dev/docs/campus/curso2/))
 
 | Chat | Bloque y Unidades | Modo | Portal Campus |
 | :--- | :--- | :---: | :--- |
-| `CHAT-B1` | **B1 (`B1.1`–`B1.3`) · Databricks Mosaic AI, MLflow 3 y Unity Catalog** | `[MOB]` `[LOC]` `[LAB]` | [Bloque 1 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b1-databricks-mlflow-uc/) |
-| `CHAT-B2` | **B2 (`B2.1`–`B2.3`) · Agentic Evals (`mlflow.genai.evaluate`), RAG Health y OTel/FinOps** | `[MOB]` `[LOC]` | [Bloque 2 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b2-evals-rag-observabilidad/) |
-| `CHAT-B3` | **B3 (`B3.1`–`B3.3`) · Serving K8s (Seldon/Knative), Istio + ArgoCD y Crossplane** | `[MOB]` `[LOC]` | [Bloque 3 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b3-serving-gitops-crossplane/) |
-| `CHAT-B4` | **B4 (`B4.1`–`B4.3`) · SRE SLOs, GameDay Blameless y Multi-Región UE** | `[MOB]` `[LOC]` | [Bloque 4 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b4-sre-slos-multiregion/) |
+| `CHAT-B1` | **B1 (`B1.1`–`B1.3`) · Databricks Mosaic AI, MLflow 3 y Unity Catalog** | `[MOB]` `[LOC]` `[LAB]` | [Bloque 1 →](https://campus.theunixroot.dev/docs/campus/curso2/b1-databricks-mlflow-uc/) |
+| `CHAT-B2` | **B2 (`B2.1`–`B2.3`) · Agentic Evals (`mlflow.genai.evaluate`), RAG Health y OTel/FinOps** | `[MOB]` `[LOC]` | [Bloque 2 →](https://campus.theunixroot.dev/docs/campus/curso2/b2-evals-rag-observabilidad/) |
+| `CHAT-B3` | **B3 (`B3.1`–`B3.3`) · Serving K8s (Seldon/Knative), Istio + ArgoCD y Crossplane** | `[MOB]` `[LOC]` | [Bloque 3 →](https://campus.theunixroot.dev/docs/campus/curso2/b3-serving-gitops-crossplane/) |
+| `CHAT-B4` | **B4 (`B4.1`–`B4.3`) · SRE SLOs, GameDay Blameless y Multi-Región UE** | `[MOB]` `[LOC]` | [Bloque 4 →](https://campus.theunixroot.dev/docs/campus/curso2/b4-sre-slos-multiregion/) |
 
-### Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables ([Portal del Curso 3](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/))
+### Curso 3 · Edge-AI Sub-2-Bit & Kernels Portables ([Portal del Curso 3](https://campus.theunixroot.dev/docs/campus/curso3/))
 
 Extensión `B3-Edge` (`0 €`, 33 micro-sprints) que construye el repositorio `edge-ternary-lab` y tiende el puente directo desde `LogFit` hacia HPAC/UMA:
 
 | Módulo | Foco principal y entregable (`H0`–`H6`) | Modo | Sprints | Portal Campus |
 | :--- | :--- | :---: | :---: | :--- |
-| `E0` | Infra `llama.cpp`/PrismML + Termux + telemetría `mWh/token` (`H0`) | `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `4` | [Módulos E0–E1 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e0-e1-infra-baseline/) |
-| `E1` | Baseline `Qwen3.5-2B` vs `Ternary Bonsai 2 2B` + Roofline (`H1`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E0–E1 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e0-e1-infra-baseline/) |
-| `E2` | Packing base-3 `TQ1_0`, Hadamard (`FHT`) y `GPTQ` CPU capa a capa (`H2`) | `[MOB]` `[LOC-PC]` `[AGENT]` | `6` | [Módulo E2 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e2-ptq-hadamard-gptq/) |
-| `E3` | Portabilidad a `Gemma 4 E2B` (`< 1 GB`), `GSM8K`/`IFEval` y Pareto (`H3`) · **ejecutado en parte: PTQ N3A-1.5 con resultado negativo** ([resultados](b3_2_gemma4_edge/README.md)) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `5` | [Módulo E3 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e3-gemma4-evals-pareto/) |
-| `E4` | Kernels `GEMV` ternario `__dp4a` (`sm_61`), `FHT 1024` y Vulkan GLSL (`H4`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `7` | [Módulo E4 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e4-kernels-cuda-vulkan/) |
-| `E5` | API doméstica `< 8 W`, *LogFit-Edge* CPU+GPU, `Logfit` + Dossier UMA (`H5`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E5–E6 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e5-e6-edge-server-logfit-qat/) |
-| `E6` | Bonus opcional: QAT mínimo con `STE` + destilación KL en T4 (`H6`) | `[MOB]` `[AGENT]` `[LOC-PC]` | `3` | [Módulos E5–E6 →](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/e5-e6-edge-server-logfit-qat/) |
+| `E0` | Infra `llama.cpp`/PrismML + Termux + telemetría `mWh/token` (`H0`) | `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `4` | [Módulos E0–E1 →](https://campus.theunixroot.dev/docs/campus/curso3/e0-e1-infra-baseline/) |
+| `E1` | Baseline `Qwen3.5-2B` vs `Ternary Bonsai 2 2B` + Roofline (`H1`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E0–E1 →](https://campus.theunixroot.dev/docs/campus/curso3/e0-e1-infra-baseline/) |
+| `E2` | Packing base-3 `TQ1_0`, Hadamard (`FHT`) y `GPTQ` CPU capa a capa (`H2`) | `[MOB]` `[LOC-PC]` `[AGENT]` | `6` | [Módulo E2 →](https://campus.theunixroot.dev/docs/campus/curso3/e2-ptq-hadamard-gptq/) |
+| `E3` | Portabilidad a `Gemma 4 E2B` (`< 1 GB`), `GSM8K`/`IFEval` y Pareto (`H3`) · **ejecutado en parte: PTQ N3A-1.5 con resultado negativo** ([resultados](b3_2_gemma4_edge/README.md)) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `5` | [Módulo E3 →](https://campus.theunixroot.dev/docs/campus/curso3/e3-gemma4-evals-pareto/) |
+| `E4` | Kernels `GEMV` ternario `__dp4a` (`sm_61`), `FHT 1024` y Vulkan GLSL (`H4`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` `[AGENT]` | `7` | [Módulo E4 →](https://campus.theunixroot.dev/docs/campus/curso3/e4-kernels-cuda-vulkan/) |
+| `E5` | API doméstica `< 8 W`, *LogFit-Edge* CPU+GPU, `Logfit` + Dossier UMA (`H5`) | `[MOB]` `[LOC-PC]` `[LOC-AND]` | `4` | [Módulos E5–E6 →](https://campus.theunixroot.dev/docs/campus/curso3/e5-e6-edge-server-logfit-qat/) |
+| `E6` | Bonus opcional: QAT mínimo con `STE` + destilación KL en T4 (`H6`) | `[MOB]` `[AGENT]` `[LOC-PC]` | `3` | [Módulos E5–E6 →](https://campus.theunixroot.dev/docs/campus/curso3/e5-e6-edge-server-logfit-qat/) |
 
 ### Documentos del temario
 
@@ -120,22 +120,22 @@ Los documentos completos del temario se mantienen en Markdown:
 
 | Documento | Unidad |
 | :--- | :--- |
-| [Curso 1 · Master Playbook: AI Infrastructure & GPU Systems](https://theunixroot.github.io/AI-infra-study/docs/temario/00-master-playbook/) | Curso 1 (`B1`–`B5`) |
-| [Curso 2 · Master Playbook: Agentic Platform MLOps](https://theunixroot.github.io/AI-infra-study/docs/temario/01-agentic-mlops-playbook/) | Curso 2 (`B1`–`B4`) |
-| [Tronco común, lo común vs. lo específico y mapa de los tres itinerarios](https://theunixroot.github.io/AI-infra-study/docs/temario/02-tronco-comun-y-itinerarios/) | Base compartida (6 pilares) |
-| [Curso 3 · Master Playbook: Edge-AI Sub-2-Bit & Kernels Portables](https://theunixroot.github.io/AI-infra-study/docs/temario/03-edge-ai-ternary-playbook/) | Curso 3 (`E0`–`E6` · `B3-Edge`) |
+| [Curso 1 · Master Playbook: AI Infrastructure & GPU Systems](https://campus.theunixroot.dev/docs/temario/00-master-playbook/) | Curso 1 (`B1`–`B5`) |
+| [Curso 2 · Master Playbook: Agentic Platform MLOps](https://campus.theunixroot.dev/docs/temario/01-agentic-mlops-playbook/) | Curso 2 (`B1`–`B4`) |
+| [Tronco común, lo común vs. lo específico y mapa de los tres itinerarios](https://campus.theunixroot.dev/docs/temario/02-tronco-comun-y-itinerarios/) | Base compartida (6 pilares) |
+| [Curso 3 · Master Playbook: Edge-AI Sub-2-Bit & Kernels Portables](https://campus.theunixroot.dev/docs/temario/03-edge-ai-ternary-playbook/) | Curso 3 (`E0`–`E6` · `B3-Edge`) |
 
 ### Manuales de nivel Máster (Typst → PDF)
 
-Ediciones autocontenidas con infografías vectoriales, temario extendido, ejercicios resueltos y fuentes primarias en la [Biblioteca PDF](https://theunixroot.github.io/AI-infra-study/docs/campus/biblioteca-pdf/):
+Ediciones autocontenidas con infografías vectoriales, temario extendido, ejercicios resueltos y fuentes primarias en la [Biblioteca PDF](https://campus.theunixroot.dev/docs/campus/biblioteca-pdf/):
 
 | Edición | Fuente Typst | PDF Compilado |
 | :--- | :--- | :--- |
-| **Volumen Máster Unificado** (Tronco Común + Curso 1 + Curso 2 + Curso 3) | [`master_ai_infra_y_mlops.typ`](docs/pdf/master_ai_infra_y_mlops.typ) | [`Master_AI_Infra_y_Agentic_MLOps.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) |
-| **Curso 1:** AI Infrastructure, GPU Systems & Inference Engines | [`curso1_ai_infra.typ`](docs/pdf/curso1_ai_infra.typ) | [`Curso_1_AI_Infrastructure_GPU.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf) |
-| **Curso 2:** Enterprise MLOps & Agentic Platform Engineering | [`curso2_agentic_mlops.typ`](docs/pdf/curso2_agentic_mlops.typ) | [`Curso_2_Agentic_Platform_MLOps.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf) |
-| **Curso 3:** Edge-AI Sub-2-Bit, Kernels Portables & Réplica PrismML | [`curso3_edge_ai.typ`](docs/pdf/curso3_edge_ai.typ) | [`Curso_3_Edge_AI_Sub2Bit_Kernels.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf) |
-| **Practicum:** Bootcamp de entrevistas (guías de estudio, system design y packaging de carrera) | [`practicum_bootcamp.typ`](docs/pdf/practicum_bootcamp.typ) | [`Practicum_Bootcamp_AI_Infra.pdf`](https://theunixroot.github.io/AI-infra-study/docs/pdf/Practicum_Bootcamp_AI_Infra.pdf) |
+| **Volumen Máster Unificado** (Tronco Común + Curso 1 + Curso 2 + Curso 3) | [`master_ai_infra_y_mlops.typ`](docs/pdf/master_ai_infra_y_mlops.typ) | [`Master_AI_Infra_y_Agentic_MLOps.pdf`](https://campus.theunixroot.dev/docs/pdf/Master_AI_Infra_y_Agentic_MLOps.pdf) |
+| **Curso 1:** AI Infrastructure, GPU Systems & Inference Engines | [`curso1_ai_infra.typ`](docs/pdf/curso1_ai_infra.typ) | [`Curso_1_AI_Infrastructure_GPU.pdf`](https://campus.theunixroot.dev/docs/pdf/Curso_1_AI_Infrastructure_GPU.pdf) |
+| **Curso 2:** Enterprise MLOps & Agentic Platform Engineering | [`curso2_agentic_mlops.typ`](docs/pdf/curso2_agentic_mlops.typ) | [`Curso_2_Agentic_Platform_MLOps.pdf`](https://campus.theunixroot.dev/docs/pdf/Curso_2_Agentic_Platform_MLOps.pdf) |
+| **Curso 3:** Edge-AI Sub-2-Bit, Kernels Portables & Réplica PrismML | [`curso3_edge_ai.typ`](docs/pdf/curso3_edge_ai.typ) | [`Curso_3_Edge_AI_Sub2Bit_Kernels.pdf`](https://campus.theunixroot.dev/docs/pdf/Curso_3_Edge_AI_Sub2Bit_Kernels.pdf) |
+| **Practicum:** Bootcamp de entrevistas (guías de estudio, system design y packaging de carrera) | [`practicum_bootcamp.typ`](docs/pdf/practicum_bootcamp.typ) | [`Practicum_Bootcamp_AI_Infra.pdf`](https://campus.theunixroot.dev/docs/pdf/Practicum_Bootcamp_AI_Infra.pdf) |
 
 ## Resultados medidos (GTX 1050)
 

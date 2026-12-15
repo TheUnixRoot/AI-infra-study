@@ -489,7 +489,7 @@ ese desacople permite migrar de PyTorchJob a TrainJob sin romper a nadie.
 - #web-link("ai_infra_bootcamp/07_system_design_nebius/README.md")[System design (cuadernos y rúbrica)]\.
 - Guías: #web-link("ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md")[04 · K8s y Slurm] · #web-link("ai_infra_bootcamp/00_study_guides_mobile/02_distributed_and_nccl.md")[02 · distribuido y NCCL] ·
   #web-link("ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md")[03 · XID y DCGM] · #web-link("ai_infra_bootcamp/00_study_guides_mobile/08_multitenancy_isolation_cost.md")[08 · multi-tenancy y coste]\.
-- Curso 2: #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b3-serving-gitops-crossplane/")[B3 · Serving, GitOps y Crossplane]\.
+- Curso 2: #link("https://campus.theunixroot.dev/docs/campus/curso2/b3-serving-gitops-crossplane/")[B3 · Serving, GitOps y Crossplane]\.
 
 == Fuentes
 

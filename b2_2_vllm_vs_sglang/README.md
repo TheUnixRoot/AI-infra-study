@@ -27,9 +27,9 @@ El dry-run escribe **solo** en `artifacts/b2_2_dryrun/`, marcado `synthetic: tru
 
 ## Kit cloud con observabilidad (Practicum · una tarde en 1× L40S/A100/H100)
 
-Amplía esta práctica con el kit del Bootcamp (asignatura **A2** del [Plan de Estudios](https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/)):
+Amplía esta práctica con el kit del Bootcamp (asignatura **A2** del [Plan de Estudios](https://campus.theunixroot.dev/docs/temario/04-plan-de-estudios-master/)):
 servidor vLLM con *prefix caching*, Prometheus + Grafana con dashboard listo y una suite de carga con `vllm bench serve`
-cuyo informe sirve de pieza de portfolio. Teoría: [ficha 01 · LLM Serving internals](https://theunixroot.github.io/AI-infra-study/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/).
+cuyo informe sirve de pieza de portfolio. Teoría: [ficha 01 · LLM Serving internals](https://campus.theunixroot.dev/ai_infra_bootcamp/00_study_guides_mobile/01_llm_serving_internals/).
 
 | Fichero | Función |
 | :--- | :--- |

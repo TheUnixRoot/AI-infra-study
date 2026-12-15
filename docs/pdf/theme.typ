@@ -363,7 +363,7 @@
 // Sitio publicado (MkDocs, `use_directory_urls`). Para enlazar páginas del campus desde Typst con URL absoluta,
 // válida tanto en el PDF como en la web: #web-link("docs/campus/curso1/b1-arquitectura-cuda.md")[texto].
 // `index.md` y `README.md` son la página índice de su carpeta (MkDocs).
-#let site-url = "https://theunixroot.github.io/AI-infra-study/"
+#let site-url = "https://campus.theunixroot.dev/"
 #let web-link(path, body) = {
   let p = if path.ends-with("index.md") { path.slice(0, path.len() - 8) } else if path.ends-with("README.md") { path.slice(0, path.len() - 9) } else if path.ends-with(".md") { path.slice(0, path.len() - 3) + "/" } else { path }
   link(site-url + p, body)
