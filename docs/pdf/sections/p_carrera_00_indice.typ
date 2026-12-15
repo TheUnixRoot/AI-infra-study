@@ -3,7 +3,7 @@
 = Packaging de carrera (Practicum · P4)
 
 Material para convertir el trabajo del máster en candidatura: asignatura *P4 · Portfolio y candidatura* del
-#link("https://theunixroot.github.io/AI-infra-study/docs/temario/04-plan-de-estudios-master/")[Plan de Estudios]\. Sustituye a la preparación de entrevista del Curso 2 (B4.3) y a la
+#link("https://campus.theunixroot.dev/docs/temario/04-plan-de-estudios-master/")[Plan de Estudios]\. Sustituye a la preparación de entrevista del Curso 2 (B4.3) y a la
 actualización del README de `Logfit` del Curso 3 (E5.3): un único entregable.
 
 #styled-table(

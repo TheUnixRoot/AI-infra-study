@@ -4,7 +4,7 @@ Optimización autónoma de cuantización de **precisión mixta** (`llama-quantiz
 
 > **Artefacto y cierre verificados:** Todos los números proceden de ejecuciones reales en contenedor Docker CUDA `12.6` sobre GTX 1050 (`driver 581.57`) almacenados en [`artifacts/b3_3_qwen35_4b_mix_results.json`](../artifacts/b3_3_qwen35_4b_mix_results.json) y en [`baseline_mix_summary.json`](baseline_mix_summary.json). El campeón evolutivo queda fijado en [`recipe_qwen35_4b_mix.py`](recipe_qwen35_4b_mix.py) (rama `research/champion` @ `243ce1b8`).
 >
-> - **Informe técnico en Typst (fuente única + infografías):** [`docs/pdf/sections/c3_b3_3_qwen35_4b_report.typ`](../docs/pdf/sections/c3_b3_3_qwen35_4b_report.typ) · [Versión web](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/) · [PDF descargable](https://theunixroot.github.io/AI-infra-study/docs/pdf/Qwen35_4B_Mix_MTP_GTX1050_Report.pdf)
+> - **Informe técnico en Typst (fuente única + infografías):** [`docs/pdf/sections/c3_b3_3_qwen35_4b_report.typ`](../docs/pdf/sections/c3_b3_3_qwen35_4b_report.typ) · [Versión web](https://campus.theunixroot.dev/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/) · [PDF descargable](https://campus.theunixroot.dev/docs/pdf/Qwen35_4B_Mix_MTP_GTX1050_Report.pdf)
 > - **Pesos GGUF + Model Card en Hugging Face (`Apache-2.0`):** [`Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF`](https://huggingface.co/Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF) (contiene `Exp 007` sin MTP y `Exp 007-MTP`, `imatrix_qwen35_4b.dat` y `recipe_exp007.json`).
 
 ---
