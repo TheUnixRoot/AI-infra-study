@@ -33,7 +33,7 @@ Plataformas **aprobadas y cerradas**; no se tocan ni ellas ni el alcance:
 |---|---|
 | Gateway y web | Cloudflare, en `moe.theunixroot.dev` |
 | Entrenamiento y servido | Modal, con el crédito Starter de 30 $/mes. Si se acaba, se espera al mes siguiente |
-| Motores | vLLM para lo general; SGLang para CODIFICACION y CIENCIA, sujeto al gate B2.2 |
+| Motores | vLLM para lo general; SGLang para CODIFICACION y CIENCIA, sujeto al gate B2.2 **Actualizado 2026-12-16: SGLang cerrado por G-S0-sglang (no compila su atención de Qwen4 en L40S); todo con vLLM y G-B2.2 no se ejecuta. Ver README, «Decisiones cerradas por medición».** |
 | GGUF y paridad local | Fork de llama.cpp |
 | Datos | Repo + datasets públicos permisivos |
 | Variantes | Todas |
@@ -213,7 +213,7 @@ Cada peldaño se mide igual. Todo va a `ablation_ladder.json`, con tres columnas
 ### Fase 3: servido (topology-moe-gateway; entra en el Mes 3)
 
 1. **`serving/modal_vllm.py`:** imagen `vllm/vllm-openai:qwen4` fijada, `--enable-lora --lora-modules … --max-loras 4 --max-lora-rank 32 --enable-prefix-caching --prefix-match-unit … --quantization fp8`.
-   **`serving/modal_sglang.py`:** imagen `lmsysorg/sglang:qwen4`, `--lora-paths`, radix cache para GDN. Solo si G-B2.2 lo mantiene.
+   ~~**`serving/modal_sglang.py`**~~: descartado por G-S0-sglang (2026-12-16).
    Las dos: L40S, `scaledown_window=90`, `max_containers=1`, Volume de pesos y middleware `X-Gateway-Secret`.
 2. **Gateway:**
    - `Engine` gana `"self_hosted"`. Nuevo `src/engines/self-hosted.ts`, que reutiliza `runExternal` de `transport.ts`.

@@ -1,0 +1,14 @@
+{
+ "probe.sglang.attn.applied": 0.0,
+ "probe.sglang.exps.applied": 0.0,
+ "probe.sglang.mlp_gate.applied": 0.0,
+ "probe.sglang.ple_compact_loaded": 0.0,
+ "probe.sglang.shared.applied": 0.0,
+ "probe.vllm.attn.applied": 1.0,
+ "probe.vllm.exps.applied": 1.0,
+ "probe.vllm.mlp_gate.applied": 0.0,
+ "probe.vllm.ple_compact_loaded": 1.0,
+ "probe.vllm.shared.applied": 1.0,
+ "vram.sglang.kv_free_gb": 13.82,
+ "vram.vllm.kv_free_gb": 27.28
+}
