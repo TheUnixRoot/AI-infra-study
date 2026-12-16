@@ -141,6 +141,14 @@ def verify(orig: Path, served: Path, base: int) -> dict:
             and tc.get(k) != v}
     res["config"] = {"served_model_type": cs.get("model_type"), "served_architectures": cs.get("architectures"),
                      "language_model_only": cs.get("language_model_only"), "text_config_diffs": diff}
+    res["served_file_sha256"] = {}
+    for f in sorted(served.iterdir()):
+        if f.is_file():
+            h = hashlib.sha256()
+            with open(f, "rb") as fh:
+                for b in iter(lambda: fh.read(CHUNK), b""):
+                    h.update(b)
+            res["served_file_sha256"][f.name] = h.hexdigest()
     res["pass"] = (res["bijection"] and not res["mismatches"] and all(
         res["ple"][k] for k in ("vocab_sizes_ok", "offsets_ok", "table_ok", "i64_dtypes_ok"))
         and not diff and cs.get("language_model_only") is True)
