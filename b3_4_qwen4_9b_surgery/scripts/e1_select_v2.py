@@ -9,6 +9,8 @@ Criteria (48 of 256 experts per layer):
   C3b  REAP total = sum  over routed tokens of g*||f||_2
   C4a  domain-balanced hits (each domain's top-8 usage normalised to 1, then summed)
   C4b  max-min greedy: maximise the worst-domain retained fraction of top-8 hits
+  C5   (B3.5) REAP normalised per layer and domain + alpha*backbone, with the backbone top-8 (by hits) always kept.
+       Only when the stats carry a `clean_syntax_backbone` domain; implementation in b3_5_qwen4_ladder/ladder/select_c5.py
 
 Metrics: retention of the TEACHER's top-8 activations on the held-out routing (per domain, never used for selection) and
 leave-one-domain-out retention on the calibration statistics. Writes artifacts/e1_v2.json and the per-criterion keep sets
@@ -16,6 +18,7 @@ to stats_v2/keep_<criterion>.json (consumed by E2 and the writer).
 
   python e1_select_v2.py            # reads stats_v2/layer_*.npz
   python e1_select_v2.py --selftest # fabricated statistics, checks the code path
+  python e1_select_v2.py --k 128 --alpha 0.15 --stats-dir <dir>   # B3.5 (K variable, C5)
 """
 from __future__ import annotations
 
@@ -32,7 +35,10 @@ ROOT = HERE.parent
 ART = ROOT / "artifacts"
 STAT = ROOT / "stats_v2"
 DOMS = ["en", "es", "code", "think", "chat"]
-K = 48
+K = 48                        # b3_4; --k lo cambia (B3.5: 128/144/96/80)
+BACKBONE = "clean_syntax_backbone"
+ALPHA = 0.15
+sys.path.insert(0, str(ROOT.parent / "b3_5_qwen4_ladder"))
 
 
 def load(stat_dir: Path):
@@ -40,15 +46,17 @@ def load(stat_dir: Path):
     z = [np.load(f) for f in files]
     S = {k: np.stack([a[k] for a in z]) for k in ("hits", "gsum", "reap", "fnorm", "mass", "tokens")}
     S["eval_top8"] = np.stack([a["eval_top8"] for a in z])  # [L,16,256,8]
+    S["domains"] = [str(x) for x in z[0]["domains"]] if "domains" in z[0].files else list(DOMS)
     return S
 
 
-def top(v: np.ndarray, k: int = K) -> np.ndarray:
-    return np.sort(np.argsort(-v, kind="stable")[:k])
+def top(v: np.ndarray, k: int | None = None) -> np.ndarray:
+    return np.sort(np.argsort(-v, kind="stable")[:K if k is None else k])
 
 
-def greedy_maxmin(hd: np.ndarray, k: int = K) -> np.ndarray:
+def greedy_maxmin(hd: np.ndarray, k: int | None = None) -> np.ndarray:
     """hd: [D,E] hits per domain. Pick experts maximising min_d retained fraction (ties: mean)."""
+    k = K if k is None else k
     frac = hd / np.maximum(hd.sum(1, keepdims=True), 1)
     chosen, acc = [], np.zeros(frac.shape[0])
     avail = np.ones(frac.shape[1], bool)
@@ -77,39 +85,45 @@ def select_all(S, l: int, doms: list[int]) -> dict[str, np.ndarray]:
     sc = scores(S, l, doms)
     keep = {k: top(v) for k, v in sc.items()}
     keep["C4b"] = greedy_maxmin(S["hits"][l][doms])
+    bb = S["domains"].index(BACKBONE) if BACKBONE in S["domains"] else None
+    if bb is not None:
+        from ladder.select_c5 import select_c5
+        dd = [d for d in doms if d != bb]
+        keep["C5"] = select_c5(S["reap"][l][dd], S["reap"][l][bb], S["hits"][l][bb], K, alpha=ALPHA)
     return keep
 
 
 def run(stat_dir: Path, ev_doms: list[str], out_json: Path | None, keep_dir: Path | None) -> dict:
     S = load(stat_dir)
     L = S["hits"].shape[0]
-    crits = ["C0", "C1", "C2", "C3a", "C3b", "C4a", "C4b"]
-    present = [i for i, d in enumerate(DOMS) if S["tokens"][0][i] > 0]
+    doms_all = S["domains"]
+    present = [i for i, d in enumerate(doms_all) if S["tokens"][0][i] > 0]
+    crits = ["C0", "C1", "C2", "C3a", "C3b", "C4a", "C4b"] + (["C5"] if BACKBONE in doms_all else [])
     ev_groups = {}
     for j, d in enumerate(ev_doms):
         ev_groups.setdefault(d, []).append(j)
     ev_groups["en_extra"] = list(range(8, 16))
     ev_groups["all16"] = list(range(len(ev_doms)))
-    res = {c: {"held_out": {g: [] for g in ev_groups}, "lodo": {DOMS[d]: [] for d in present}, "overlap_C0": []} for c in crits}
+    res = {c: {"held_out": {g: [] for g in ev_groups}, "lodo": {doms_all[d]: [] for d in present}, "overlap_C0": []} for c in crits}
     keeps = {c: [] for c in crits}
     for l in range(L):
         full = select_all(S, l, present)
         t8 = S["eval_top8"][l]                      # [16,T,8]
         for c in crits:
             keep = full[c]; keeps[c].append([int(x) for x in keep])
-            inset = np.zeros(256, bool); inset[keep] = True
+            inset = np.zeros(S["hits"].shape[-1], bool); inset[keep] = True
             hit = inset[t8.astype(np.int64)].mean(axis=(1, 2))       # [16] retained fraction per chunk
             for g, idx in ev_groups.items():
                 res[c]["held_out"][g].append(float(hit[idx].mean()))
             res[c]["overlap_C0"].append(len(set(keep) & set(full["C0"])) / K)
         for d in present:                                    # leave-one-domain-out on calibration hits
             rest = [x for x in present if x != d]
-            if not rest:
+            if not rest or (BACKBONE in doms_all and rest == [doms_all.index(BACKBONE)]):
                 continue
             sel = select_all(S, l, rest)
             hd = S["hits"][l][d]
             for c in crits:
-                res[c]["lodo"][DOMS[d]].append(float(hd[sel[c]].sum() / max(hd.sum(), 1)))
+                res[c]["lodo"][doms_all[d]].append(float(hd[sel[c]].sum() / max(hd.sum(), 1)))
     summary = {}
     for c in crits:
         ho = {g: round(100 * float(np.mean(v)), 2) for g, v in res[c]["held_out"].items()}
@@ -117,7 +131,9 @@ def run(stat_dir: Path, ev_doms: list[str], out_json: Path | None, keep_dir: Pat
         summary[c] = {"held_out_top8_retained_pct": ho, "lodo_top8_retained_pct": lo,
                       "lodo_min_pct": min(lo.values()) if lo else None, "lodo_mean_pct": round(float(np.mean(list(lo.values()))), 2) if lo else None,
                       "overlap_with_C0_pct": round(100 * float(np.mean(res[c]["overlap_C0"])), 1)}
-    out = {"layers": L, "criteria": summary, "domains_calib": [DOMS[d] for d in present], "eval_domains": ev_doms}
+    out = {"layers": L, "criteria": summary, "domains_calib": [doms_all[d] for d in present], "eval_domains": ev_doms}
+    if K != 48 or "C5" in crits:
+        out.update(k=K, alpha_c5=ALPHA if "C5" in crits else None)
     if out_json:
         out_json.write_text(json.dumps(out, indent=1), encoding="utf-8")
     if keep_dir:
@@ -150,19 +166,51 @@ def selftest() -> int:
     c1, c0 = out["criteria"]["C1"], out["criteria"]["C0"]
     ok = c1["held_out_top8_retained_pct"]["en"] > c0["held_out_top8_retained_pct"]["en"] and c1["lodo_mean_pct"] > 0
     print("SELFTEST-E1", "PASS" if ok else "FAIL")
+    return (0 if ok else 1) | selftest_c5(rng)
+
+
+def selftest_c5(rng) -> int:
+    """B3.5: 8 dominios + backbone, K=128. C5 aparece, guarda K expertos y siempre protege los top-8 del backbone."""
+    global K
+    doms = ["NUTRICION", "DEPORTE", "SALUD", "FINANZAS", "LEGAL", "CODIFICACION", "CIENCIA", "ESCRITURA", BACKBONE]
+    d = Path(tempfile.mkdtemp(prefix="e1_selftest_c5_", dir=str(ROOT / ".tmp")))
+    pop = rng.dirichlet(np.ones(256) * 0.3, size=len(doms))
+    for l in range(2):
+        hits = np.stack([rng.multinomial(20000 * 8, pop[i]) for i in range(len(doms))]).astype(float)
+        reap = hits * rng.uniform(0.5, 2.0, size=(1, 256))
+        reap[:-1] *= rng.uniform(1, 50, size=(len(doms) - 1, 1))    # escalas por dominio muy distintas
+        t8 = np.stack([rng.choice(256, size=(256, 8), p=pop[0]) for _ in range(16)]).astype(np.int16)
+        np.savez(d / f"layer_{l:02d}.npz", hits=hits, gsum=hits / 8, reap=reap, fnorm=hits, mass=hits / 8,
+                 tokens=np.full(len(doms), 20000.0), eval_top8=t8, domains=np.asarray(doms))
+    k0, K = K, 128
+    try:
+        out = run(d, ["en"] * 16, None, d)
+    finally:
+        K = k0
+    keep = json.loads((d / "keep_C5.json").read_text(encoding="utf-8"))
+    bb_top8_ok = all(set(np.argsort(-np.load(d / f"layer_{l:02d}.npz")["hits"][-1], kind="stable")[:8].tolist())
+                     <= set(keep["layers"][l]) for l in range(2))
+    ok = "C5" in out["criteria"] and keep["k"] == 128 and all(len(x) == 128 for x in keep["layers"]) and bb_top8_ok
+    print("SELFTEST-E1-C5", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
 
 def main() -> int:
+    global K, ALPHA
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--stats-dir", type=Path, default=STAT)
+    ap.add_argument("--k", type=int, default=K, help="expertos por capa (b3_4 = 48)")
+    ap.add_argument("--alpha", type=float, default=ALPHA, help="peso del backbone en C5 (B3.5: 0,15 o 0,25)")
+    ap.add_argument("--out", type=Path, default=None, help="por defecto artifacts/e1_v2.json (K=48) o e1_v2_k{K}.json")
     a = ap.parse_args()
+    K, ALPHA = a.k, a.alpha
     if a.selftest:
         return selftest()
     hm = json.loads((ART / "eval_heldout_meta.json").read_text(encoding="utf-8"))["chunks"]
     ev_doms = [c["domain"] for c in hm] + ["en"] * 8
-    out = run(a.stats_dir, ev_doms, ART / "e1_v2.json", a.stats_dir)
+    out_f = a.out or ART / ("e1_v2.json" if K == 48 else f"e1_v2_k{K}.json")
+    out = run(a.stats_dir, ev_doms, out_f, a.stats_dir)
     show(out)
     return 0
 

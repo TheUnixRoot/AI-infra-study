@@ -53,7 +53,10 @@ MIRROR = ROOT / "mirror35"
 STAT = ROOT / "stats_v2"
 WORK = TMP / "phase_a"
 MINI = TMP / "ple_calib_minimap_v2.pt"
-DOMS = ["en", "es", "code", "think", "chat"]
+DOMS = ["en", "es", "code", "think", "chat"]   # b3_4. B3.5: 8 dominios + clean_syntax_backbone (--domains)
+DEFAULT_DOMS = list(DOMS)
+CALIB_IDS = DATA2 / "router_calib_v2_ids.npy"
+CALIB_META = DATA2 / "router_calib_v2_meta.json"
 DT = torch.float32
 log = E.log
 NE, TOPK, H4 = 256, 8, 8192
@@ -285,6 +288,21 @@ def selftest_experts(layer_dir: Path | None) -> int:
     return 0 if ok else 1
 
 
+def configure(doms: list[str], calib_ids: Path | None = None, calib_meta: Path | None = None,
+              stats_dir: Path | None = None, minimap: Path | None = None) -> None:
+    """Valores por defecto = b3_4. Con dominios propios, los npz guardan tambien `domains` (los lee e1_select_v2)."""
+    global DOMS, CALIB_IDS, CALIB_META, STAT, MINI, WORK
+    doms = [d.strip() for d in doms if d.strip()]
+    if len(set(doms)) != len(doms) or not doms:
+        raise ValueError(f"dominios vacios o repetidos: {doms}")
+    DOMS = doms
+    CALIB_IDS = calib_ids or CALIB_IDS
+    CALIB_META = calib_meta or CALIB_META
+    if stats_dir is not None:
+        STAT, WORK = stats_dir, TMP / ("phase_a_" + stats_dir.name)
+    MINI = minimap or MINI
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest-experts", action="store_true")
@@ -297,7 +315,14 @@ def main() -> int:
     ap.add_argument("--free-limit-gib", type=float, default=2.5)
     ap.add_argument("--cb", type=int, default=4, help="chunks calibracion por forward")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--domains", default=",".join(DEFAULT_DOMS),
+                    help="dominios de router_cal en orden (B3.5: los 8 + clean_syntax_backbone)")
+    ap.add_argument("--calib-ids", type=Path, default=None, help="ids de router_cal (.npy [N,T]); por defecto el de b3_4")
+    ap.add_argument("--calib-meta", type=Path, default=None, help="meta por chunk con 'domain'")
+    ap.add_argument("--stats-dir", type=Path, default=None, help="salida layer_XX.npz (por defecto stats_v2/)")
+    ap.add_argument("--minimap", type=Path, default=None, help="minimapa PLE (extract_ple_v2 --base/--tau)")
     args = ap.parse_args()
+    configure(args.domains.split(","), args.calib_ids, args.calib_meta, args.stats_dir, args.minimap)
     torch.set_num_threads(args.threads)
     if args.selftest_experts:
         return selftest_experts(args.layer_dir)
@@ -313,14 +338,14 @@ def main() -> int:
                 log(f"espejo capa {l:02d}: {'descargada' if dl else 'ya estaba'} ({wait:.0f}s) | D: libres {free_disk_gib():.1f} GiB")
         return 0
 
-    for p in (MINI, DATA2 / "router_calib_v2_ids.npy", DATA2 / "router_calib_v2_meta.json"):
+    for p in (MINI, CALIB_IDS, CALIB_META):
         if not p.is_file():
             raise SystemExit(f"falta {p} (Fase B / corpus v2)")
     cfg = S.make_cfg(256)
     ck9 = E.Ckpt(ROOT / "out" / "Qwen4-9B-BF16")
     cfg9 = E.load_cfg(ROOT / "out" / "Qwen4-9B-BF16")
-    calib = torch.from_numpy(np.load(DATA2 / "router_calib_v2_ids.npy").astype(np.int64))
-    cmeta = json.loads((DATA2 / "router_calib_v2_meta.json").read_text())
+    calib = torch.from_numpy(np.load(CALIB_IDS).astype(np.int64))
+    cmeta = json.loads(CALIB_META.read_text(encoding="utf-8"))
     cdom = torch.tensor([DOMS.index(m["domain"]) for m in cmeta])
     hm = json.loads((ART / "eval_heldout_meta.json").read_text(encoding="utf-8"))["chunks"]
     ev_doms = [c["domain"] for c in hm] + ["en"] * 8
@@ -393,7 +418,8 @@ def main() -> int:
             toks = torch.bincount(cdom.repeat_interleave(TC), minlength=len(DOMS)).double()
             top8 = torch.cat(st.eval_top8).view(NE_, TE, TOPK).numpy()
             np.savez(STAT / f"layer_{l:02d}.tmp.npz", hits=st.hits.numpy(), gsum=st.gsum.numpy(), reap=st.reap.numpy(),
-                     fnorm=st.fnorm.numpy(), mass=st.mass.numpy(), tokens=toks.numpy(), eval_top8=top8)
+                     fnorm=st.fnorm.numpy(), mass=st.mass.numpy(), tokens=toks.numpy(), eval_top8=top8,
+                     **({} if DOMS == DEFAULT_DOMS else {"domains": np.asarray(DOMS)}))
             os.replace(STAT / f"layer_{l:02d}.tmp.npz", STAT / f"layer_{l:02d}.npz")
             del lay; gc.collect()
             xcn.save(XCn)

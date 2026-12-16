@@ -60,6 +60,10 @@ SEL_JSON = ART / "router_selection_48.json"
 META_SRC = ROOT / "models" / "qwen4_35b_meta"
 
 N_LAYERS, N_CHUNKS, SEQ, HID, HC = 40, 64, 512, 2048, 4
+# B3.5: K, base PLE y seleccion externa configurables. Por defecto (48, 74000, masa del router) = b3_4 bit a bit.
+DEFAULT_K, DEFAULT_PLE_BASE = 48, 74000
+TARGET_K, PLE_BASE = DEFAULT_K, DEFAULT_PLE_BASE
+KEEP_LAYERS: list[list[int]] | None = None   # seleccion externa por capa (p. ej. C5 de b3_5_qwen4_ladder)
 LAYERS_PER_SHARD = 10
 N_SHARDS = N_LAYERS // LAYERS_PER_SHARD + 1
 CB = 4  # calibration chunks per forward batch
@@ -67,6 +71,65 @@ MIN_FREE_START, MIN_FREE_LAYER = 22.0, 10.0
 EXPERT_KEYS = ("mlp.experts.gate_up_proj", "mlp.experts.down_proj", "mlp.gate.weight")
 PLE_PRE = "model.layers.1.ple.ple_embedding."
 DT = {"BF16": torch.bfloat16, "I64": torch.int64}
+
+
+def ple_layout(base: int) -> tuple[list[int], list[int], int, int]:
+    """(tamaños por cabeza, offsets, filas, filas con relleno a 512): 16 primos >= base."""
+    sizes, offs, tot = [], [], 0
+    for h in range(16):
+        s = _find_nth_prime_after(base - 1, h + 1)
+        sizes.append(s)
+        offs.append(tot)
+        tot += s
+    return sizes, offs, tot, math.ceil(tot / 512) * 512
+
+
+def ple_rows() -> int:
+    return 1185792 if PLE_BASE == DEFAULT_PLE_BASE else ple_layout(PLE_BASE)[3]
+
+
+def configure(k: int = DEFAULT_K, ple_base: int = DEFAULT_PLE_BASE, keep_json: Path | None = None,
+              ple_bin: Path | None = None, minimap: Path | None = None, out_dir: Path | None = None) -> None:
+    """Valores por defecto = b3_4. Cualquier otro valor usa rutas propias (estado, stage, OUT, seleccion) para no pisar b3_4."""
+    global TARGET_K, PLE_BASE, KEEP_LAYERS, PLE_BIN, MINIMAP, OUT, SEL_JSON, STATE_P, X_P, X_NEXT_P, S3_P, S4_P, S4_PREV, STAGE
+    if not (8 <= k <= 256):
+        raise ValueError(f"k fuera de rango: {k}")
+    globals().update(_DEFAULT_PATHS)
+    TARGET_K, PLE_BASE = int(k), int(ple_base)
+    KEEP_LAYERS = None
+    if keep_json is not None:
+        d = json.loads(Path(keep_json).read_text(encoding="utf-8"))
+        layers = d["layers"]
+        if len(layers) != N_LAYERS or any(len(set(x)) != TARGET_K or not all(0 <= e < 256 for e in x) for x in layers):
+            raise ValueError(f"{keep_json}: se esperan {N_LAYERS} capas con {TARGET_K} expertos distintos en [0,256)")
+        if "k" in d and int(d["k"]) != TARGET_K:
+            raise ValueError(f"{keep_json}: k={d['k']} != --k {TARGET_K}")
+        KEEP_LAYERS = [sorted(int(e) for e in x) for x in layers]
+    if TARGET_K == DEFAULT_K and PLE_BASE == DEFAULT_PLE_BASE and keep_json is None and out_dir is None:
+        return
+    tag = f"k{TARGET_K}_b{PLE_BASE}" + ("_" + Path(keep_json).stem if keep_json else "")
+    run_tmp = TMP / f"surgery_{tag}"
+    run_tmp.mkdir(parents=True, exist_ok=True)
+    STATE_P, X_P, X_NEXT_P = run_tmp / "surgery_state.json", run_tmp / "calib_state.npy", run_tmp / "calib_state_next.npy"
+    S3_P, S4_P, S4_PREV = run_tmp / "sensor3_state.npz", run_tmp / "sensor4_probe.pt", run_tmp / "sensor4_probe.prev.pt"
+    STAGE = run_tmp / "pruned_stage"
+    SEL_JSON = ART / f"router_selection_{tag}.json"
+    OUT = out_dir or ROOT / "out" / f"Qwen4-{tag}-BF16"
+    if PLE_BASE != DEFAULT_PLE_BASE:
+        if ple_bin is None or minimap is None:
+            raise ValueError("--ple-base distinto de 74000 exige --ple-bin y --ple-minimap (salidas de extract_ple_v2 --base)")
+    PLE_BIN = ple_bin or PLE_BIN
+    MINIMAP = minimap or MINIMAP
+
+
+_DEFAULT_PATHS = dict(PLE_BIN=PLE_BIN, MINIMAP=MINIMAP, OUT=OUT, SEL_JSON=SEL_JSON, STATE_P=STATE_P, X_P=X_P,
+                      X_NEXT_P=X_NEXT_P, S3_P=S3_P, S4_P=S4_P, S4_PREV=S4_PREV, STAGE=STAGE)
+
+
+def select_keep(l: int, mass: np.ndarray) -> list[int]:
+    if KEEP_LAYERS is not None:
+        return KEEP_LAYERS[l]
+    return sorted(int(i) for i in np.argsort(-mass, kind="stable")[:TARGET_K])
 
 
 class Pause(Exception):
@@ -99,7 +162,7 @@ def text_cfg_dict(num_experts: int) -> dict:
     tc = dict(json.loads((META_SRC / "config.json").read_text())["text_config"])
     for k in ("mtp", "mtp_num_hidden_layers", "mtp_use_dedicated_embeddings", "model_type"):
         tc.pop(k, None)
-    tc.update(split_ngram_parts=1, num_experts=num_experts, ngram_vocab_size_base=74000)
+    tc.update(split_ngram_parts=1, num_experts=num_experts, ngram_vocab_size_base=PLE_BASE)
     return tc
 
 
@@ -110,8 +173,8 @@ def make_cfg(num_experts: int) -> Qwen4MoeTextConfig:
 
 
 def meta_expected() -> dict[str, tuple[list[int], str]]:
-    """Exact key/shape/dtype contract from Qwen4MoeForCausalLM on the meta device (48 experts, bf16)."""
-    cfg = make_cfg(48)
+    """Exact key/shape/dtype contract from Qwen4MoeForCausalLM on the meta device (TARGET_K experts, bf16)."""
+    cfg = make_cfg(TARGET_K)
     torch.set_default_dtype(torch.bfloat16)
     try:
         with torch.device("meta"):
@@ -164,25 +227,21 @@ def planned_full_spec(flat: dict, ple_rows: int) -> dict[str, tuple[list[int], s
         shape = list(v["shape"])
         if any(k.endswith(e) for e in EXPERT_KEYS):
             assert shape[0] == 256, (k, shape)
-            shape[0] = 48
+            shape[0] = TARGET_K
         spec[k] = (shape, v["dtype"])
     spec[PLE_PRE + "ngram_embedding.shard_0.weight"] = ([ple_rows, 128], "BF16")
     return spec
 
 
 def ple_i64() -> dict[str, torch.Tensor]:
-    sizes, offs, tot = [], [], 0
-    for h in range(16):
-        s = _find_nth_prime_after(74000 - 1, h + 1)
-        sizes.append(s)
-        offs.append(tot)
-        tot += s
+    sizes, offs, tot, padded = ple_layout(PLE_BASE)
     mult = _build_layer_multipliers(248320, 3, 0, 1234)
-    contract = json.loads((ROOT / "contract_audit.json").read_text())["config_contract"]["ple_compact_layout"]
-    assert sizes == contract["head_vocab_sizes"] and offs == contract["head_offsets"], "I64 layout != contract"
     audit = json.loads((TMP / "i64_audit.json").read_text())
     assert [int(x) for x in mult.tolist()] == audit["layer_multipliers"], "layer_multipliers != audited source"
-    assert math.ceil(tot / 512) * 512 == contract["padded_rows"]
+    if PLE_BASE == DEFAULT_PLE_BASE:
+        contract = json.loads((ROOT / "contract_audit.json").read_text())["config_contract"]["ple_compact_layout"]
+        assert sizes == contract["head_vocab_sizes"] and offs == contract["head_offsets"], "I64 layout != contract"
+        assert padded == contract["padded_rows"]
     return {
         PLE_PRE + "layer_multipliers": mult.to(torch.int64).contiguous(),
         PLE_PRE + "ngram_heads_offsets": torch.tensor(offs, dtype=torch.int64),
@@ -390,9 +449,9 @@ def stage_layer(l: int, man: dict, dest: Path, keep: list[int], expected: dict) 
     if l == 1:
         out.update(ple_i64())
         raw = np.fromfile(PLE_BIN, dtype=np.uint16)
-        assert raw.size == 1185792 * 128
+        assert raw.size == ple_rows() * 128
         out[PLE_PRE + "ngram_embedding.shard_0.weight"] = torch.from_numpy(raw.view(np.int16)).view(
-            torch.bfloat16).reshape(1185792, 128)
+            torch.bfloat16).reshape(ple_rows(), 128)
     for k, t in out.items():
         if t.dtype == torch.bfloat16 and not torch.isfinite(t.float()).all():
             raise Pause(6, f"NaN/Inf in exported tensor {k}")
@@ -503,13 +562,13 @@ def finalize(flat: dict, expected: dict, st: dict, s3_layers: list, s4_layers: l
     jsave(OUT / "model.safetensors.index.json", {"metadata": {"total_size": total}, "weight_map": dict(sorted(wm.items()))})
 
     # clean config.json (text-only Qwen4MoeForCausalLM)
-    cfgd = text_cfg_dict(48)
+    cfgd = text_cfg_dict(TARGET_K)
     cfgd.update(architectures=["Qwen4MoeForCausalLM"], model_type="qwen4_moe_text", tie_word_embeddings=False,
                 dtype="bfloat16", transformers_version=json.loads((META_SRC / "config.json").read_text()).get(
                     "transformers_version", "5.26.0.dev0"))
     jsave(OUT / "config.json", cfgd)
     chk = Qwen4MoeTextConfig(**{k: v for k, v in cfgd.items() if k not in ("architectures", "transformers_version")})
-    assert chk.num_experts == 48 and chk.split_ngram_parts == 1 and chk.ngram_vocab_size_base == 74000
+    assert chk.num_experts == TARGET_K and chk.split_ngram_parts == 1 and chk.ngram_vocab_size_base == PLE_BASE
     for f in ("generation_config.json", "tiktoken.model", "tokenization_qwen4.py", "encoding_qwen4.py",
               "tokenizer_config.json", "README-tokenizer.md"):
         shutil.copy2(META_SRC / f, OUT / f)
@@ -547,10 +606,16 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--resume", action="store_true", required=True)
     ap.add_argument("--max-layers", type=int, required=True)
-    ap.add_argument("--target-experts", type=int, default=48)
+    ap.add_argument("--target-experts", "--k", dest="target_experts", type=int, default=DEFAULT_K,
+                    help="expertos que se conservan por capa (b3_4 = 48; B3.5: 128/144/96/80)")
+    ap.add_argument("--keep-json", type=Path, default=None, help="seleccion externa {k, layers:[[...]]} (p. ej. C5)")
+    ap.add_argument("--ple-base", type=int, default=DEFAULT_PLE_BASE, help="base PLE por cabeza (74000 = b3_4)")
+    ap.add_argument("--ple-bin", type=Path, default=None)
+    ap.add_argument("--ple-minimap", type=Path, default=None)
+    ap.add_argument("--out-dir", type=Path, default=None)
     ap.add_argument("--cleanup-ple", action="store_true", help="also delete .tmp/ple_* (Phase-1 PLE caches)")
     args = ap.parse_args()
-    assert args.target_experts == 48, "this pipeline is contracted for 48 experts"
+    configure(args.target_experts, args.ple_base, args.keep_json, args.ple_bin, args.ple_minimap, args.out_dir)
     torch.set_num_threads(os.cpu_count() or 8)
     try:
         return run(args)
@@ -570,11 +635,11 @@ def run(args) -> int:
     for p in (ROOT / "contract_audit.json", TMP / "i64_audit.json", PLE_BIN, MINIMAP, TMP / "all_shard_headers.json"):
         if not p.is_file():
             raise Pause(6, f"PHASE1_MISSING: {p}")
-    assert PLE_BIN.stat().st_size == 303562752
+    assert PLE_BIN.stat().st_size == ple_rows() * 128 * 2
 
     flat = IO.flat_index(IO.load_headers())
     expected = meta_expected()
-    d = diff_spec(planned_full_spec(flat, 1185792), expected)
+    d = diff_spec(planned_full_spec(flat, ple_rows()), expected)
     jsave(TMP / "meta_diff_report.json", d)
     if not d["ok"]:
         raise Pause(5, f"DIFF_FAIL (meta contract): {json.dumps(d)[:800]}")
@@ -640,7 +705,7 @@ def run(args) -> int:
         t_fwd = time.time() - t1
         # (c) top-48 by retained probability mass + split-half metrics
         mass = tracker.mass_a[l] + tracker.mass_b[l]
-        keep = sorted(int(i) for i in np.argsort(-mass, kind="stable")[:args.target_experts])
+        keep = select_keep(l, mass)
         s3m = tracker.finalize_layer(l, keep)
         hits = tracker.hits_a[l] + tracker.hits_b[l]
         # (d) Sensor 4 on the 4-chunk probe (teacher just computed vs pruned propagation)
@@ -671,7 +736,8 @@ def run(args) -> int:
             "sensor3": s3m, "sensor4": s4m, "compute_dtype": st["compute_dtype"],
             "seconds": {"download": round(t_dl, 1), "forward": round(t_fwd, 1), "total": round(time.time() - t0, 1)}}
         sel.update(target_experts=args.target_experts, experts_original=256, source="Qwen/Qwen4-35B-A3B",
-                   selection="top-48 by summed softmax router probability mass over 64x512 calib tokens",
+                   selection=(f"top-{TARGET_K} by summed softmax router probability mass over 64x512 calib tokens"
+                              if KEEP_LAYERS is None else f"external keep list ({TARGET_K}/layer)"),
                    calib_tokens=N_CHUNKS * SEQ, probe_chunks=probe)
         jsave(SEL_JSON, sel)
         # commit point

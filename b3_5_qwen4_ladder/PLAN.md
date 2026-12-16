@@ -18,8 +18,11 @@
 - `ladder/ladder.py` (validación de `ablation_ladder.json`).
 - `infra/modal-train/`.
 
-**Pendiente para el agente local:** conectar C5 y los parámetros `--k` / `--base` / `--tau` a los scripts de
-`b3_4_qwen4_9b_surgery/scripts/`, validándolo con los datos reales.
+**Conectado (tarea 4 de `HANDOFF_LOCAL.md`):** `extract_ple_v2.py --base --tau`, `e1_select_v2.py --k --alpha` (C5 cuando las
+estadísticas traen `clean_syntax_backbone`), `stream_stats_v2.py --domains --calib-ids --calib-meta --stats-dir --minimap` y
+`stream_surgery_bf16.py --k --keep-json --ple-base --ple-bin --ple-minimap`. Con los valores por defecto reproducen b3_4
+(`tests/test_b3_5_b3_4_params.py` compara con el código anterior). **τ** = apariciones mínimas en `ple_corpus` de la fila teacher
+ganadora para llenar un slot compacto; si no llega, el slot queda a cero (τ=1 es b3_4). Falta validarlo con los datos reales.
 
 
 ## Contexto
