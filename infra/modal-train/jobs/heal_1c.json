@@ -1,0 +1,18 @@
+{
+ "name": "heal_1c",
+ "purpose": "Mes 1 (si G-1c-trigger = run_1c): healing CE con heal_lib sobre healing_train (30-40 % instrucciones + CoT <think>).",
+ "gpu": "H100",
+ "max_minutes": 150,
+ "max_usd": 11.0,
+ "status": "template",
+ "trains": true,
+ "cmd": [
+  "TODO: entrada de healing del 20B basada en b3_4_qwen4_9b_surgery/train/heal_n1.py con --resume desde $JOB_DIR"
+ ],
+ "gate0_local": [
+  "TODO: Gate 0 en CUDA local con train/tiny_model.py"
+ ],
+ "resume_test_local": [
+  "TODO: matar y reanudar en tiny_model"
+ ]
+}

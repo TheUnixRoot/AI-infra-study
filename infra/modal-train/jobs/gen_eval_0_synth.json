@@ -1,0 +1,12 @@
+{
+ "name": "gen_eval_0_synth",
+ "purpose": "Mes 1, sesión H200 única: carril generativo del 35B (FP8 online en vLLM) + generación synth_qa (Q&A/CoT del 35B desde documentos planos).",
+ "gpu": "H200",
+ "max_minutes": 95,
+ "max_usd": 8.0,
+ "status": "template",
+ "trains": false,
+ "cmd": [
+  "TODO: harness del carril generativo (mismo para todos los peldaños) + synth_qa"
+ ]
+}

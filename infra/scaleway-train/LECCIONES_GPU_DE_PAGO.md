@@ -144,3 +144,18 @@ Lecciones:
 - **Subidas multiparte duplicadas:** `Verify` fallo con 4 subidas multiparte sin completar de los shards 1-4 de K37 (iniciadas 19:40:17Z, el mismo minuto que se completaron los objetos): una carrera entre dos subidas del mismo fichero al terminar la instancia. Los objetos estaban completos (tamano + cabecera safetensors + 657 tensores = indice, K37 y K24); se abortaron las subidas colgadas y `Verify` paso. No usar `-Destroy` si `Verify` falla; comprobar integridad y abortar solo los multipart pendientes.
 - La descarga local de 32 GiB tardo ~2 h (~5 MiB/s): para tandas futuras descargar solo lo necesario (`-Fetch` sin `-All`, o solo K elegido) y planificar el disco local.
 - **Cierre definitivo de `moe_gemma4` (2026-12-10):** verificados `67` objetos (`32,12 GiB`), destruido cómputo (`0/0/0`), y evaluado `K37 Q4_0` en `llama.cpp b13098` CPU (`wiki` PPL `26.226,50 ± 2.241,52`, `mix` PPL `14.485,31 ± 1.624,06`, más `31.486,18` en 4 chunks). El usuario decidió abandonar el experimento sin lanzar `moe_gemma4_diag` ni Tanda 1 ([`b3_8_gemma4_26b_moe_prune/README.md`](../../b3_8_gemma4_26b_moe_prune/README.md)).
+
+## Modal (B3.5, desde 2026-12-16)
+
+Por los problemas de stock de Scaleway, los pasos de pago de la escalera B3.5 pasan a Modal, con el crédito Starter de 30 $/mes
+(infraestructura en [`infra/modal-train/`](../modal-train/README.md), regla 10 de AGENTS.md §5). Las lecciones de esta página siguen valiendo:
+
+| Lección de Scaleway | Equivalente en Modal |
+| :-- | :-- |
+| Preflight y Gate 0 antes de pagar | `preflight_modal.py`; `modal_app.py` se niega sin `preflight_ok.json` |
+| `python` es el de Conda en la imagen de PyTorch (incidente 5) | Los jobs invocan `python`; `stdout+stderr` siempre a `/vol/jobs/<job>/worker.log` |
+| `USE_HUB_KERNELS=NO` (incidente 1) | Fijado en la imagen de `modal_app.py` |
+| Guardar el estado siempre (`KEEP_STATE`) | Las GPU de Modal son interrumpibles: checkpoint en el Volume, `commit` cada 5 min, `retries` y prueba local de reanudación |
+| Auto-apagado y destrucción verificada | `timeout` por job y contenedores efímeros; verificar en el panel 0 contenedores activos y anotar `actual_usd` en `ledger.jsonl` |
+
+Incidentes de Modal: ninguno todavía (no se ha lanzado nada).

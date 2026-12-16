@@ -1,0 +1,12 @@
+{
+ "name": "b2_2_full",
+ "purpose": "Mes 2: B2.2 completo (run_load_suite.py) con prompts reales del gateway, prefijos <1088 y >1088 tokens y tráfico multi-LoRA intercalado → G-B2.2.",
+ "gpu": "L40S",
+ "max_minutes": 90,
+ "max_usd": 3.0,
+ "status": "template",
+ "trains": false,
+ "cmd": [
+  "TODO: b2_2_vllm_vs_sglang/run_load_suite.py ampliado"
+ ]
+}

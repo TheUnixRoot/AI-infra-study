@@ -1,0 +1,12 @@
+{
+ "name": "gen_eval_1b",
+ "purpose": "Mes 1: carril generativo de 1b (FP8 online en vLLM, L40S) → G-1c-trigger.",
+ "gpu": "L40S",
+ "max_minutes": 60,
+ "max_usd": 2.0,
+ "status": "template",
+ "trains": false,
+ "cmd": [
+  "TODO: mismo harness generativo que gen_eval_0_synth"
+ ]
+}

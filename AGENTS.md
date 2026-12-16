@@ -18,13 +18,14 @@ Se publica como sitio de GitHub Pages con **MkDocs Material** (ver `mkdocs.yml` 
 | **Cloud** | **L4** | Ada, `sm_89` | 24 GB | B1.4 (Triton + `ncu`), pruebas ligeras |
 | **Cloud** | **L40S** | Ada, `sm_89` | 48 GB | B2.2, B2.4, B3.x (FP8, un solo nodo) |
 | **Cloud** | **H100** (1x, 2x–8x) | Hopper, `sm_90` | 80 GB | B3.x, B4.3, B4.4, B5.2, B5.3 (NVLink, multi-GPU) |
+| **Cloud (Modal)** | **L4 / L40S / H100 / H200** | Ada / Hopper | 24–141 GB | B3.5 (escalera Qwen4): entrenamiento, carril generativo y servido, con el crédito Starter (30 $/mes) |
 
 Reglas que se derivan de esto:
 
 - **Todo lo local debe caber en 2 GB de VRAM.** Tensores < 256 MB (por defecto 2048×2048 FP32 = 16 MiB). No lances nada que haga OOM.
 - La GTX 1050 **no** soporta Triton, `ncu` moderno, FlashAttention/FlashInfer/TensorRT-LLM, FP8 ni multi-GPU (exigen `sm_70`+ según la herramienta; Triton oficial y FlashAttention, `sm_80`+; FP8, `sm_89`+).
   Esas unidades son `[PREP]` (se prepara en local, 0 €) + `[CLD]` (ráfaga en cloud). **No alquiles una GPU sin haber completado su `[PREP]`.**
-- En cloud, lo primero en la VM: `sudo shutdown -h +90` (auto-kill). Nunca dejes una GPU encendida.
+- En cloud, lo primero en la VM: `sudo shutdown -h +90` (auto-kill). Nunca dejes una GPU encendida. En Modal (sin VM) el equivalente es el `timeout` del job y `scaledown_window`.
 - Para compilar para cloud, el runner de B1.2 y el `Dockerfile` aceptan `CUDA_ARCH` (`sm_89` L4/L40S, `sm_90` H100, `sm_61` por defecto).
 
 ## 3. Cómo ejecutar las prácticas
@@ -133,6 +134,7 @@ Si trabajas desde Termux/Android para revisar temario, compilar manuales Typst o
 7. **Commits:** mensajes convencionales (`fix(b1.3): …`, `docs: …`), un commit por tema. No hagas push sin que se pida.
 8. **Fuentes y veracidad del temario (todos los cursos):** toda afirmación técnica con cifras, nombres de API/atributos, privilegios o licencias debe poder rastrearse a documentación oficial enlazada o a una medición en `artifacts/`. Los datos hipotéticos de ejercicios se marcan como *ilustrativos*. Antes de fijar un nombre de API, atributo o versión (MLflow, OpenTelemetry GenAI, Crossplane, Seldon, `llama.cpp`…) comprueba la versión vigente: cambian rápido. Un contenido generado por IA no cuenta como fuente.
 9. **Disciplina de GPU de pago (Scaleway):** un paso de pago a la vez; antes de cada `-Up` ejecutar el preflight gratuito (`python infra/scaleway-train/preflight_paid_run.py`: Gate 0 en CUDA local con backend `torch` y con `fla_stub`, tests y bundle; `run.ps1 -Job klqat -Up` se niega sin el) y leer [`infra/scaleway-train/LECCIONES_GPU_DE_PAGO.md`](infra/scaleway-train/LECCIONES_GPU_DE_PAGO.md). Tras un fallo: destruir primero (0 servidores/volumenes/IPs verificado por API), analizar despues, anotar el incidente en ese documento y pedir OK antes de reintentar. En PowerShell 5.1 no encadenar `2>&1` a `run.ps1`/`terraform`. El estado de entrenamiento se guarda siempre en el bucket (`KEEP_STATE=full` por defecto, con Adam) y `-ClearOut`/`-PurgeBucket` no lo borran sin `-PromoteState` o `-Force`.
+10. **Disciplina de GPU de pago (Modal, B3.5):** las mismas reglas que en Scaleway: un paso de pago a la vez, preflight gratuito antes de cada `modal run` (`python infra/modal-train/preflight_modal.py --job <job>`; `modal_app.py` se niega a lanzar sin `preflight_ok.json` para ese job y ese bundle) y OK explícito del usuario. Solo se gasta el crédito Starter del mes (30 $): el peor caso del job tiene que caber en lo que queda según `infra/modal-train/ledger.jsonl`, y tras cada paso se anota en `actual_usd` el gasto real del panel. Las GPU de Modal son interrumpibles: todo job que entrena guarda checkpoints en el Volume y pasa en local una prueba de reanudación tras matar el proceso. Los incidentes se anotan en `LECCIONES_GPU_DE_PAGO.md`.
 
 ## 6. Cómo añadir una práctica nueva
 
