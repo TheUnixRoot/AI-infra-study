@@ -57,6 +57,7 @@ DOMS = ["en", "es", "code", "think", "chat"]   # b3_4. B3.5: 8 dominios + clean_
 DEFAULT_DOMS = list(DOMS)
 CALIB_IDS = DATA2 / "router_calib_v2_ids.npy"
 CALIB_META = DATA2 / "router_calib_v2_meta.json"
+ART_OUT = ART          # B3.5 (--art-out): dónde se escriben PPL/NLL/H del teacher; las entradas se siguen leyendo de ART
 DT = torch.float32
 log = E.log
 NE, TOPK, H4 = 256, 8, 8192
@@ -321,7 +322,12 @@ def main() -> int:
     ap.add_argument("--calib-meta", type=Path, default=None, help="meta por chunk con 'domain'")
     ap.add_argument("--stats-dir", type=Path, default=None, help="salida layer_XX.npz (por defecto stats_v2/)")
     ap.add_argument("--minimap", type=Path, default=None, help="minimapa PLE (extract_ple_v2 --base/--tau)")
+    ap.add_argument("--art-out", type=Path, default=None, help="salida de PPL/NLL/H del teacher (no pisa artifacts/ de b3_4)")
     args = ap.parse_args()
+    if args.art_out is not None:
+        global ART_OUT
+        ART_OUT = args.art_out
+        ART_OUT.mkdir(parents=True, exist_ok=True)
     configure(args.domains.split(","), args.calib_ids, args.calib_meta, args.stats_dir, args.minimap)
     torch.set_num_threads(args.threads)
     if args.selftest_experts:
@@ -448,7 +454,7 @@ def main() -> int:
         if state["next"] >= 40:
             log("capas completas: PPL del teacher en el held-out")
             h = mixer(xe)
-            np.save(ART / "eval_H_teacher_v2.npy", h.numpy())
+            np.save(ART_OUT / "eval_H_teacher_v2.npy", h.numpy())
             W = ck9.get("lm_head.weight").float()
             nll = torch.zeros(NE_, TE - 1)
             for i in range(NE_):
@@ -456,7 +462,7 @@ def main() -> int:
                     e = min(a + 64, TE - 1)
                     lp = torch.log_softmax(h[i, a:e] @ W.T, dim=-1)
                     nll[i, a:e] = -lp.gather(1, ev_ids[i, a + 1:e + 1].unsqueeze(1)).squeeze(1)
-            np.save(ART / "eval_nll_teacher_v2.npy", nll.numpy())
+            np.save(ART_OUT / "eval_nll_teacher_v2.npy", nll.numpy())
             by = {}
             for d in dict.fromkeys(ev_doms):
                 idx = [i for i, x in enumerate(ev_doms) if x == d]
@@ -464,7 +470,7 @@ def main() -> int:
             res = {"teacher": "Qwen4-35B-A3B BF16 (espejo local, fp32 compute, PLE exacto)", "held_out_chunks": NE_,
                    "global_ppl": round(math.exp(float(nll.mean())), 3), "by_domain": by,
                    "per_chunk_ppl": [round(math.exp(float(nll[i].mean())), 2) for i in range(NE_)], "domains": ev_doms}
-            (ART / "teacher_eval_v2.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+            (ART_OUT / "teacher_eval_v2.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
             log("TEACHER", json.dumps({k: res[k] for k in ("global_ppl", "by_domain")}))
     return 0
 

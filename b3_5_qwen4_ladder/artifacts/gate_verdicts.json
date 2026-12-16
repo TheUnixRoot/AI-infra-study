@@ -1,35 +1,48 @@
 {
  "G0": {
   "gate": "G0",
-  "status": "incomplete",
-  "passed": false,
-  "decision": null,
-  "missing": [
-   "ppl_base8.0"
-  ],
+  "status": "decided",
+  "passed": true,
+  "decision": "continue",
   "checks": [
    {
     "lhs": "ppl_base8.0",
-    "value": null,
+    "value": 6.922,
     "op": ">=",
     "rhs": 6.5,
-    "ok": null
+    "ok": true
    },
    {
     "lhs": "ppl_base8.0",
-    "value": null,
+    "value": 6.922,
     "op": "<=",
     "rhs": 7.5,
-    "ok": null
+    "ok": true
    }
   ]
  },
  "G-PLE": {
   "gate": "G-PLE",
-  "status": "blocked",
+  "status": "incomplete",
   "passed": false,
   "decision": null,
-  "blocked_by": "G0"
+  "missing": [
+   "kl.1a.ple_b74000_t1",
+   "kl.1a.ple_b74000_t2",
+   "kl.1a.ple_b74000_t3",
+   "kl.1a.ple_b250000_t1",
+   "kl.1a.ple_b250000_t2",
+   "kl.1a.ple_b250000_t3",
+   "kl.1a.ple_b500000_t1",
+   "kl.1a.ple_b500000_t2",
+   "kl.1a.ple_b500000_t3",
+   "kl.1a.ple_b1000000_t1",
+   "kl.1a.ple_b1000000_t2",
+   "kl.1a.ple_b1000000_t3",
+   "kl.1a.ple_b1500000_t1",
+   "kl.1a.ple_b1500000_t2",
+   "kl.1a.ple_b1500000_t3"
+  ]
  },
  "G-K": {
   "gate": "G-K",

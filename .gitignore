@@ -118,3 +118,4 @@ b3_8_gemma4_26b_moe_prune/models/
 # compilaciones de evaluacion (llama.cpp b13098) de b3_8: fuente descargada y binarios, regenerables
 b3_8_gemma4_26b_moe_prune/.build/
 b3_4_qwen4_9b_surgery/mirror35/
+b3_5_qwen4_ladder/artifacts/g0/*.npy
