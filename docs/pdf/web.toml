@@ -224,6 +224,10 @@ out = "docs/temario/03-edge-ai-ternary-playbook.md"
 src = "docs/pdf/sections/c3_b3_3_qwen35_4b_report.typ"
 out = "docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe.md"
 
+[[page]]
+src = "docs/pdf/sections/c3_power_retention_fase1.typ"
+out = "docs/campus/curso3/power-retention-vs-gdn-fase1-informe.md"
+
 
 [guard]
 # Carpetas/ficheros cuyo Markdown es temario y debe salir de Typst.
