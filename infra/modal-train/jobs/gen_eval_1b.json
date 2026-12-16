@@ -8,5 +8,9 @@
  "trains": false,
  "cmd": [
   "TODO: mismo harness generativo que gen_eval_0_synth"
+ ],
+ "prechecks": [
+  "KV-20B: S0 corrió sobre el 9B v3; en el primer arranque de este job registrar el KV libre del 20B en FP8/L40S (gate G-S0-vllm exige >= 8 GiB). Si no llega, parar antes de evaluar.",
+  "PLE-RAM y VISION: ver b3_5_qwen4_ladder/artifacts/s0_context.json"
  ]
 }

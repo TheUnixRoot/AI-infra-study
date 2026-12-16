@@ -179,11 +179,11 @@ Cada peldaño se mide igual. Todo va a `ablation_ladder.json`, con tres columnas
 - Carril generativo de 2 → **G-2** (3 $).
 - **0+ (cambio 3):** 35B + LoRA_d en **H200, BF16 nativo**, con la PLE exacta congelada en la RAM del host (≥ 64 GB) y el mismo `heal_lib` y la misma receta que el Paso 2 (unos 10 $). Pilotos primero y después los 6 restantes.
 - Carril analítico de 2 y 0+ a 0 €.
-- **B2.2 completo (cambio 11)**, 3 $:
-  - `run_load_suite.py` con los prompts reales del gateway (bloque de dominio + fichas), en dos regímenes de prefijo: **< 1088 y > 1088 tokens**.
-  - **Tráfico multi-LoRA intercalado**, alternando adaptador en cada petición (con los 8 LoRAs reales del Paso 2).
-  - Se mide también la distribución real de longitudes del prompt de sistema en el gateway.
-  - → G-B2.2.
+- ~~**B2.2 completo (cambio 11)**, 3 $~~ **No se ejecuta** (G-S0-sglang → `all_domains_vllm`, 2026-12-16). Los 3 $ se reasignan:
+  - **2 $ → 0+** (35B + LoRA_d en H200), que estaba ajustado a unos 10 $ para 8 dominios: tope de 12 $.
+  - **1 $ → reserva de relanzamientos** del mes (S0 necesitó 5 intentos antes de medir; ver `LECCIONES_GPU_DE_PAGO.md`).
+  - El TTFT de vLLM con multi-LoRA intercalado y los dos regímenes de prefijo (< 1088 y > 1088) se mide igual dentro del carril
+    generativo de 2 (mismo motor, sin coste extra): sirve para dimensionar el servido aunque ya no haya comparación entre motores.
 
 **Mes 3 (≤ 30 $):**
 - Carril generativo de 0+ (H200, 5 $).
@@ -242,7 +242,7 @@ Cada peldaño se mide igual. Todo va a `ablation_ladder.json`, con tres columnas
 | Mes | Contenido | Estimado |
 |---|---|---|
 | 1 | M0, S0-probe, H200 (0 gen + `synth_qa`), 1b gen, 1c y pilotos | 24–26 $ |
-| 2 | Paso 2, gen de 2, 0+ (8 dominios) y B2.2 | 24–27 $ |
+| 2 | Paso 2, gen de 2 (con TTFT multi-LoRA de vLLM), 0+ (8 dominios, tope 12 $) y 1 $ de reserva; B2.2 no se ejecuta | 24–27 $ |
 | 3 | Gen de 0+, demo y curado de 3A | 20 $ |
 | 4 | LoRAs y gen de 3A, pilotos 3B, control y gen | 22 $ + demo 8 $ |
 | 5+ | 3B con Go (unos 22 $/mes) o solo demo | ≤ 30 $/mes |

@@ -34,16 +34,46 @@ def from_probe(engine: str, r: dict) -> dict[str, float]:
     return m
 
 
+def context(engine: str, r: dict) -> dict:
+    """QUÉ modelo corrió la sonda, en qué dtype quedó la tabla PLE (según el log del motor) y qué queda pendiente."""
+    is_20b = "20B" in r["model"]
+    log_f = ART / f"s0_probe_{engine}_base.log"
+    log = log_f.read_text(encoding="utf-8", errors="replace") if log_f.is_file() else ""
+    if "Falling back to unquantized PLE embedding" in log:
+        ple_dtype = "bf16: vLLM no cuantiza la tabla PLE ('Falling back to unquantized PLE embedding'); ple.kv_proj sí va a FP8"
+    else:
+        ple_dtype = "no determinado en el log" if log else "sin log del motor"
+    ctx = {"model": f"{r['model']}@{r['revision']}",
+           "model_rung": "20B (1b)" if is_20b else "9B v3 (sustituto: el 20B de 1b aún no existía)",
+           "quantization": r.get("quantization"), "ple_table_dtype": ple_dtype,
+           "engram_cpu_offload": "EngramConfig(cpu_offload=True" in log,
+           "vision_tower_instantiated": "visual.blocks" in log, "pending": []}
+    if not is_20b and r["ple"].get("base_load_ok"):
+        ctx["pending"].append("KV-20B: repetir KV libre >= 8 GiB (FP8, L40S) con el 20B de 1b en el primer arranque del carril "
+                              "generativo de 1b (PLE de hasta 6,14 GB y 128-144 expertos frente a 48)")
+    if ctx["engram_cpu_offload"]:
+        ctx["pending"].append("PLE-RAM: confirmar si la tabla PLE vive en RAM del host (EngramConfig cpu_offload=True) o en VRAM")
+    if ctx["vision_tower_instantiated"]:
+        ctx["pending"].append("VISION: vLLM instancia la torre de visión sin pesos aunque language_model_only=true; probar "
+                              "--limit-mm-per-prompt con image/video a 0 en el servido y medir la VRAM recuperada")
+    return ctx
+
+
 def main() -> int:
     out = ART / "measurements.json"
     meas = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
+    ctxs = {}
     for engine in ("vllm", "sglang"):
         f = ART / f"s0_probe_{engine}.json"
         if f.is_file():
-            new = from_probe(engine, json.loads(f.read_text(encoding="utf-8")))
+            r = json.loads(f.read_text(encoding="utf-8"))
+            new = from_probe(engine, r)
             meas.update(new)
+            ctxs[engine] = context(engine, r)
             print(engine, new)
     out.write_text(json.dumps(dict(sorted(meas.items())), indent=1) + "\n", encoding="utf-8", newline="\n")
+    (ART / "s0_context.json").write_text(json.dumps(ctxs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps(ctxs, indent=1, ensure_ascii=False))
     return 0
 
 
