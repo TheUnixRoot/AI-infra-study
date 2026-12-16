@@ -406,7 +406,8 @@ def main() -> int:
     out = Path(os.environ.get("JOB_DIR", "/tmp/s0")) / f"s0_probe_{a.engine}.json"
     out.write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(res.get("gate_inputs", {"ple": res["ple"]}), ensure_ascii=False))
-    return 0
+    # rc != 0 si el motor no arrancó: así `modal run` y el monitor lo ven como fallo (antes salía rc=0 y pasaba inadvertido)
+    return 0 if res["ple"].get("base_load_ok") and (res.get("lora_server") or {}).get("ok") else 3
 
 
 if __name__ == "__main__":
