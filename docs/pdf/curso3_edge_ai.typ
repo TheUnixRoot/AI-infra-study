@@ -69,6 +69,8 @@
 #pagebreak(weak: true)
 #include "sections/c3_e4.typ"
 #pagebreak(weak: true)
+#include "sections/c3_power_retention_fase1.typ"
+#pagebreak(weak: true)
 #include "sections/c3_e5_e6.typ"
 
 #pagebreak(weak: true)
