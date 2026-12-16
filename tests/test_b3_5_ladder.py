@@ -237,7 +237,13 @@ class TestManifest(unittest.TestCase):
         self.assertTrue(manifest.check(bad))
 
     def test_strict_requires_pinning(self):
-        self.assertTrue(any("revisión" in e for e in manifest.check(self.doc, strict=True)))
+        import copy
+        doc = copy.deepcopy(self.doc)
+        tr = next(d for d in doc["datasets"] if "healing_train" in d["use"])
+        tr["revision"], tr["license_verified"] = None, False
+        errs = manifest.check(doc, strict=True)
+        self.assertTrue(any("revisión" in e for e in errs))
+        self.assertTrue(any("licencia sin verificar" in e for e in errs))
 
 
 class TestEscrituraAndLadder(unittest.TestCase):
