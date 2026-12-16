@@ -355,7 +355,8 @@
       "license_verified": false,
       "sha256": null,
       "note": "Mix de healing de v3: auditar fuentes; la parte derivada de Wikipedia/WikiText (CC-BY-SA) se elimina antes de reutilizar.",
-      "audit_required": true
+      "audit_required": true,
+      "license_check": "auditado: 9 pools; se excluyen eswiki_tech (Wikipedia, CC-BY-SA) y codeparrot (codeparrot/codeparrot-clean, sin licencia en la ficha @35a59fb025bc; código de GitHub con licencias mixtas, GPL incluida). Los 7 restantes se reutilizan como pools con su fuente HF verificada (ver entradas data_heal_pool:*). train_ids.npy empaquetado y barajado: no se reutiliza tal cual."
     },
     {
       "id": "BOE (legislación consolidada)",
@@ -737,6 +738,184 @@
       "note": "Acceso restringido; no republicar ejemplos. Diagnóstico, nunca dispara un gate.",
       "gated": true,
       "license_check": "ficha@83022cefff93: ['cc-by-4.0']"
+    },
+    {
+      "id": "HuggingFaceTB/finemath",
+      "license": "odc-by",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594",
+      "license_verified": true,
+      "sha256": null,
+      "license_check": "ficha@e92b25a61673: ['odc-by']",
+      "note": "pool de data_heal v3 (finemath.jsonl)"
+    },
+    {
+      "id": "m-a-p/CodeFeedback-Filtered-Instruction",
+      "license": "apache-2.0",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "a08c213a9748c66c15d0225814be80a2e77adf4a",
+      "license_verified": true,
+      "sha256": null,
+      "license_check": "ficha@a08c213a9748: ['apache-2.0']",
+      "note": "pool de data_heal v3 (codefeedback.jsonl)"
+    },
+    {
+      "id": "HuggingFaceH4/ultrachat_200k",
+      "license": "mit",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
+      "license_verified": true,
+      "sha256": null,
+      "license_check": "ficha@8049631c405a: ['mit']",
+      "note": "pool de data_heal v3 (ultrachat.jsonl)"
+    },
+    {
+      "id": "data_heal_pool:fineweb_edu.jsonl",
+      "license": "odc-by",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool (fuente HuggingFaceFW/fineweb-edu)",
+      "license_verified": true,
+      "sha256": "8639711e96b4b45daf5c1e952a0034689ab6b1eb57d3d5a2ce16dff7cf058705",
+      "license_check": "hereda de HuggingFaceFW/fineweb-edu",
+      "note": "pool auditado de data_heal v3"
+    },
+    {
+      "id": "data_heal_pool:finemath.jsonl",
+      "license": "odc-by",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool (fuente HuggingFaceTB/finemath)",
+      "license_verified": true,
+      "sha256": "0ce360fd012228390b786d7f8b4b76283e8b9858d97bcb7fa182787e521e12ae",
+      "license_check": "hereda de HuggingFaceTB/finemath",
+      "note": "pool auditado de data_heal v3"
+    },
+    {
+      "id": "data_heal_pool:tulu3.jsonl",
+      "license": "odc-by",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool (fuente allenai/tulu-3-sft-mixture)",
+      "license_verified": true,
+      "sha256": "d7b08da68636d6d4ea9e81e35e01893c8bd432bc4dce8ab65296fd9b6429b402",
+      "license_check": "hereda de allenai/tulu-3-sft-mixture",
+      "note": "pool auditado de data_heal v3"
+    },
+    {
+      "id": "data_heal_pool:fineweb2_es.jsonl",
+      "license": "odc-by",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool (fuente HuggingFaceFW/fineweb-2)",
+      "license_verified": true,
+      "sha256": "554a6423f69bf958b6c1442e9c9a81259a481452a0042fa9b207167b94580c10",
+      "license_check": "hereda de HuggingFaceFW/fineweb-2",
+      "note": "pool auditado de data_heal v3"
+    },
+    {
+      "id": "data_heal_pool:codefeedback.jsonl",
+      "license": "apache-2.0",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool (fuente m-a-p/CodeFeedback-Filtered-Instruction)",
+      "license_verified": true,
+      "sha256": "35993bb5c569589f0b9d90471af97689665b4200248e5e9cf77e09539ba1c5c2",
+      "license_check": "hereda de m-a-p/CodeFeedback-Filtered-Instruction",
+      "note": "pool auditado de data_heal v3"
+    },
+    {
+      "id": "data_heal_pool:openr1_think.jsonl",
+      "license": "apache-2.0",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool (fuente open-r1/OpenR1-Math-220k)",
+      "license_verified": true,
+      "sha256": "4805ba9abd83a072a19149cba43ea5473c67a32c4b747965ae4295b282e2b2c9",
+      "license_check": "hereda de open-r1/OpenR1-Math-220k",
+      "note": "pool auditado de data_heal v3"
+    },
+    {
+      "id": "data_heal_pool:ultrachat.jsonl",
+      "license": "mit",
+      "use": [
+        "healing_train"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool (fuente HuggingFaceH4/ultrachat_200k)",
+      "license_verified": true,
+      "sha256": "abea4c18eae66ee29193650370db023caef713266c1ddd4bda2c0417697fe668",
+      "license_check": "hereda de HuggingFaceH4/ultrachat_200k",
+      "note": "pool auditado de data_heal v3"
+    },
+    {
+      "id": "data_heal_pool:eswiki_tech.jsonl",
+      "license": "cc-by-sa-4.0",
+      "use": [
+        "excluded"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool",
+      "license_verified": false,
+      "sha256": "82bf5f922a583d25fa3801fc0ef957ed7dd0fcedbe3be31573a073e44df68d58",
+      "note": "excluido en la auditoría de data_heal"
+    },
+    {
+      "id": "data_heal_pool:codeparrot.jsonl",
+      "license": "other",
+      "use": [
+        "excluded"
+      ],
+      "domains": [
+        "*"
+      ],
+      "revision": "b3_4 .tmp/corpus_heal_pool",
+      "license_verified": false,
+      "sha256": "3425d8f3760a4d29209b683f4e971d97924bca0c5111bb742ff69125a4868563",
+      "note": "excluido en la auditoría de data_heal"
     }
   ]
 }
