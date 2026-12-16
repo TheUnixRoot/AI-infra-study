@@ -90,3 +90,14 @@ class TestContainerImport(unittest.TestCase):
             shutil.copy(src, Path(t) / "modal_app.py")
             r = subprocess.run([sys.executable, "-c", "import modal_app"], cwd=t, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr[-800:])
+
+
+class TestS0Probe(unittest.TestCase):
+    def test_selftest(self):
+        try:
+            import safetensors  # noqa: F401
+        except ImportError:
+            self.skipTest("safetensors no instalado")
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "infra" / "modal-train"))
+        import s0_probe
+        self.assertEqual(s0_probe.selftest(), 0)

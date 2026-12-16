@@ -45,6 +45,20 @@ image = (
     .add_local_dir(str(HERE), "/bundle/infra/modal-train", ignore=["preflight_ok.json", "ledger.jsonl", "__pycache__"])
 )
 
+# Motores de servido (S0-probe, B2.2, carril generativo): imágenes oficiales con soporte Qwen4, fijadas por digest (x86_64).
+VLLM_IMAGE = "vllm/vllm-openai@sha256:5db74326d369be645e368454e81e0fd46e5bc0b383996254838bd776ebcd88ae"   # tag qwen4-x86_64-cu132
+SGLANG_IMAGE = "lmsysorg/sglang@sha256:1a2931d9cb1e2815cc08b05b9c92a83a0e319ccf9519514dc31ccb2affc8165f"  # tag qwen4-amd64
+_ENGINE_ENV = {"PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", "HF_HOME": f"{MNT}/hf", "PIP_BREAK_SYSTEM_PACKAGES": "1"}
+
+
+def _engine_image(ref: str) -> modal.Image:
+    return (modal.Image.from_registry(ref).entrypoint([]).env(_ENGINE_ENV)
+            .add_local_dir(str(HERE), "/bundle/infra/modal-train", ignore=["preflight_ok.json", "ledger.jsonl", "__pycache__"]))
+
+
+vllm_image = _engine_image(VLLM_IMAGE)
+sglang_image = _engine_image(SGLANG_IMAGE)
+
 COMMON = dict(image=image, volumes={MNT: vol}, timeout=24 * 3600, retries=modal.Retries(max_retries=2, initial_delay=10.0),
               max_containers=1)
 
@@ -100,7 +114,22 @@ def run_h200(job: dict) -> dict:
     return _run_job(job)
 
 
-RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200}
+ENGINE_COMMON = dict(volumes={MNT: vol}, timeout=3 * 3600, retries=modal.Retries(max_retries=1, initial_delay=10.0),
+                     max_containers=1)
+
+
+@app.function(gpu="L40S", image=vllm_image, **ENGINE_COMMON)
+def run_l40s_vllm(job: dict) -> dict:
+    return _run_job(job)
+
+
+@app.function(gpu="L40S", image=sglang_image, **ENGINE_COMMON)
+def run_l40s_sglang(job: dict) -> dict:
+    return _run_job(job)
+
+
+RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200,
+           "L40S:vllm": run_l40s_vllm, "L40S:sglang": run_l40s_sglang}
 
 
 @app.local_entrypoint()
@@ -118,4 +147,7 @@ def main(job: str):
                      "worst_case_usd": B.worst_case_usd(spec),
                      "launched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                      "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."})
-    print(RUNNERS[spec["gpu"]].remote(spec))
+    key = spec["gpu"] + (f":{spec['engine']}" if spec.get("engine") else "")
+    if key not in RUNNERS:
+        raise SystemExit(f"NO SE LANZA: no hay runner para {key}")
+    print(RUNNERS[key].remote(spec))
