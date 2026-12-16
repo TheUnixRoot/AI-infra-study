@@ -134,6 +134,7 @@ def export_served(model_dir: Path, out_dir: Path, official_repo: str, official_r
     from safetensors.torch import load_file, save_file
     done = out_dir / "DONE"
     if done.is_file():
+        _official_aux(out_dir, official_repo, official_rev)
         return out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     off = json.loads(Path(hf_hub_download(official_repo, "config.json", revision=official_rev)).read_text(encoding="utf-8"))
@@ -154,8 +155,22 @@ def export_served(model_dir: Path, out_dir: Path, official_repo: str, official_r
             shutil.copy2(f, out_dir / f.name)
         elif f.is_dir():
             shutil.copytree(f, out_dir / f.name, dirs_exist_ok=True)
+    _official_aux(out_dir, official_repo, official_rev)
     done.write_text(json.dumps({"source": str(model_dir), "official": f"{official_repo}@{official_rev}"}))
     return out_dir
+
+
+# Ficheros del procesador que la clase oficial (ConditionalGeneration) carga aunque language_model_only=true (S0, 2026-12-16)
+OFFICIAL_AUX = ("preprocessor_config.json", "processor_config.json", "video_preprocessor_config.json", "processing_qwen4.py",
+                "qwen4_detector.py", "configuration.json", "LICENSE")
+
+
+def _official_aux(out_dir: Path, repo: str, rev: str) -> None:
+    import shutil
+    from huggingface_hub import hf_hub_download
+    for f in OFFICIAL_AUX:
+        if not (out_dir / f).is_file():
+            shutil.copy2(hf_hub_download(repo, f, revision=rev), out_dir / f)
 
 
 # ------------------------------------------------------------------ motor
