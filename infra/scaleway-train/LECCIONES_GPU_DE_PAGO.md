@@ -190,3 +190,12 @@ Incidentes de Modal: ninguno todavía (no se ha lanzado nada).
 - Arreglo: `.env(...)` con esos exports antes de instalar y `-c /constraints.txt` (`torch==2.14.1`, `triton==3.8.0`).
 - Lección: la tabla de equivalencias de arriba vale también para la imagen de Modal; el preflight no construye la imagen, así que un
   error de build solo aparece al lanzar.
+
+### Incidente M0 bis (Modal, 2026-12-16): el contenedor no arranca (`IndexError` en `HERE.parents[1]`)
+
+- Segundo lanzamiento: imagen construida, pero el contenedor `run_l4` fallaba al importar `modal_app.py`. Modal lo copia a
+  `/root/modal_app.py`, y `Path(__file__).parent.parents[1]` no existe ahí. Modal reintentaba el arranque en bucle; se paró la app.
+- Coste: arranques fallidos de L4 de segundos (anotar el importe real del panel en `ledger.jsonl`).
+- Arreglo: `REPO` solo apunta al repo si existe `b3_5_qwen4_ladder/` dos niveles arriba; si no, `/bundle`. Test nuevo
+  `TestContainerImport` que importa `modal_app.py` desde un directorio sin repo; el preflight lo ejecuta en el paso 3.
+- Lección: todo el código a nivel de módulo de `modal_app.py` se ejecuta también dentro del contenedor.

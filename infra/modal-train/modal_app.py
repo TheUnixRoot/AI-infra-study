@@ -24,7 +24,9 @@ MNT = "/vol"
 # Imagen ya usada en Scaleway para el healing de b3_4 (torch 2.14.1+cu126, triton 3.8.0). `python` es el de Conda (lección 5).
 TRAIN_IMAGE = "pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56"
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+# En el contenedor este fichero vive en /root/modal_app.py: no hay repo detrás (incidente M0, 2026-12-16). Las rutas locales
+# solo se usan para construir la imagen en el cliente; dentro, el código está en /bundle.
+REPO = HERE.parents[1] if len(HERE.parents) > 1 and (HERE.parents[1] / "b3_5_qwen4_ladder").is_dir() else Path("/bundle")
 
 app = modal.App(APP_NAME)
 vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)

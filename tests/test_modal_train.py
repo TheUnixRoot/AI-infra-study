@@ -73,3 +73,20 @@ class TestPreflight(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestContainerImport(unittest.TestCase):
+    """Incidente M0 (2026-12-16): en el contenedor modal_app.py vive en /root/ y no hay repo detrás."""
+
+    def test_imports_outside_repo(self):
+        try:
+            import modal  # noqa: F401
+        except ImportError:
+            self.skipTest("modal no instalado")
+        import shutil
+        import subprocess
+        src = Path(__file__).resolve().parents[1] / "infra" / "modal-train" / "modal_app.py"
+        with tempfile.TemporaryDirectory() as t:
+            shutil.copy(src, Path(t) / "modal_app.py")
+            r = subprocess.run([sys.executable, "-c", "import modal_app"], cwd=t, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-800:])
