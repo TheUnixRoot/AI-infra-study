@@ -36,6 +36,10 @@ DATA = ROOT / "data_v2"
 ART = ROOT / "artifacts"
 EVAL_FILES = [ART / "eval_35b_heldout_ids.npy", ART / "eval_en_extra_ids.npy"]
 CKPT = TMP / "ple_stream_ckpt_v2"
+# B3.5: entradas y shards compartidos configurables (por defecto, las de b3_4)
+CORPUS_F = DATA / "ple_freq_v2.txt"
+CALIB_F = DATA / "router_calib_v2_ids.npy"
+SHARD_DIR: Path | None = None      # None = CKPT (b3_4); el barrido multi-base comparte un solo directorio de shards
 for _k, _v in (("HF_HOME", TMP / "hf_cache"), ("HUGGINGFACE_HUB_CACHE", TMP / "hf_cache"), ("TMP", TMP),
                ("TEMP", TMP), ("TMPDIR", TMP)):
     os.environ[_k] = str(_v)
@@ -146,10 +150,23 @@ def head_ids(mix2, mix3, primes, offs):
 
 # ------------------------------------------------------------------ corpus / plan
 def tokenize_corpus(path: Path, cache: Path) -> list[np.ndarray]:
+    """Tokeniza el corpus (documentos separados por SEP). Con un corpus distinto del de b3_4 guarda una caché por sha256 en
+    `cache` para que el barrido multi-base no lo retokenice en cada configuración."""
     from build_calib_corpus import encode, load_tokenizer, SEP
+    raw = path.read_bytes()
+    cf = None
+    if path != DATA / "ple_freq_v2.txt":
+        cf = Path(cache) / f"tok_{hashlib.sha256(raw).hexdigest()[:16]}.npz"
+        if cf.is_file():
+            z = np.load(cf)
+            return np.split(z["ids"], z["cuts"])
     tok = load_tokenizer()
-    docs = path.read_text(encoding="utf-8").split(SEP)
-    return [np.asarray(encode(tok, d), dtype=np.int64) for d in docs if d.strip()]
+    docs = [np.asarray(encode(tok, d), dtype=np.int64) for d in raw.decode("utf-8").split(SEP) if d.strip()]
+    if cf is not None:
+        Path(cache).mkdir(parents=True, exist_ok=True)
+        cuts = np.cumsum([len(d) for d in docs])[:-1]
+        np.savez(cf, ids=np.concatenate(docs), cuts=cuts)
+    return docs
 
 
 def configure(base: int = DEFAULT_BASE, tau: int = 1) -> None:
@@ -162,11 +179,14 @@ def configure(base: int = DEFAULT_BASE, tau: int = 1) -> None:
 
 
 def is_default() -> bool:
-    return NEW_BASE == DEFAULT_BASE and TAU == 1
+    return NEW_BASE == DEFAULT_BASE and TAU == 1 and CORPUS_F == DATA / "ple_freq_v2.txt"
 
 
 def out_suffix() -> str:
-    return "" if is_default() else f"_b{NEW_BASE}_t{TAU}"
+    """'' solo para la configuración de b3_4; con otro corpus (B3.5) siempre lleva base y tau, y el prefijo 'l' (ladder)."""
+    if is_default():
+        return ""
+    return ("_l" if CORPUS_F != DATA / "ple_freq_v2.txt" else "") + f"_b{NEW_BASE}_t{TAU}"
 
 
 def pick_slots(mix: np.ndarray, n_prime: int, o_prime: int, tau: int = 1):
@@ -193,8 +213,8 @@ def pick_slots(mix: np.ndarray, n_prime: int, o_prime: int, tau: int = 1):
 def build_plan(force: bool = False) -> dict:
     CKPT.mkdir(parents=True, exist_ok=True)
     plan_f = CKPT / "plan.npz"
-    corpus_f = DATA / "ple_freq_v2.txt"
-    calib_f = DATA / "router_calib_v2_ids.npy"
+    corpus_f = CORPUS_F
+    calib_f = CALIB_F
     digest = hashlib.sha256(corpus_f.read_bytes() + calib_f.read_bytes() + b"".join(p.read_bytes() for p in EVAL_FILES)).hexdigest()
     if plan_f.is_file() and not force:
         z = np.load(plan_f, allow_pickle=False)
@@ -212,7 +232,7 @@ def build_plan(force: bool = False) -> dict:
         assert (n_total, padded) == (audit["raw_rows"], audit["padded_rows"]) == (1185514, 1185792)
 
     t0 = time.time()
-    docs = tokenize_corpus(corpus_f, CKPT)
+    docs = tokenize_corpus(corpus_f, SHARD_DIR or CKPT)
     n_tok = sum(len(d) for d in docs)
     print(f"[plan] corpus docs={len(docs)} tokens={n_tok} ({time.time()-t0:.0f}s)", flush=True)
     # one stream: docs separated by EOS (identical to per-doc sequences with EOS context)
@@ -502,7 +522,7 @@ def finalize(plan: dict) -> dict:
     mini_seen = np.zeros(mini_rows.size, bool)
     filled = np.zeros(padded, bool)
     for k in range(N_SHARDS):
-        z = np.load(CKPT / f"shard_{k:03d}.npz")
+        z = np.load((SHARD_DIR or CKPT) / f"shard_{k:03d}.npz")
         lr, vv = z["rows"], z["vecs"]
         base = k * SHARD_ROWS
         slots = np.nonzero((sel >= base) & (sel < base + SHARD_ROWS))[0]
@@ -527,7 +547,7 @@ def finalize(plan: dict) -> dict:
         "vectors": torch.from_numpy(mini_vecs.view(np.int16)).view(torch.bfloat16),
         "calib_teacher_ids": torch.from_numpy(cal_orig),     # [64,512,16] rows of the 35B table
         "calib_compact_ids": torch.from_numpy(cal_comp),     # [64,512,16] rows of the 9B compact table
-        "calib_input_ids": torch.from_numpy(np.load(DATA / "router_calib_v2_ids.npy")),
+        "calib_input_ids": torch.from_numpy(np.load(CALIB_F)),
         "eval_teacher_ids": torch.from_numpy(plan["eval_orig"]),   # [16,256,16] rows of the 35B table (8 base + 8 EN extra)
         "eval_compact_ids": torch.from_numpy(plan["eval_comp"]),
         "eval_input_ids": torch.from_numpy(np.concatenate([np.load(p).astype(np.int64) for p in EVAL_FILES])),

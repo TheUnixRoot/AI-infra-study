@@ -93,7 +93,7 @@ def select_all(S, l: int, doms: list[int]) -> dict[str, np.ndarray]:
     return keep
 
 
-def run(stat_dir: Path, ev_doms: list[str], out_json: Path | None, keep_dir: Path | None) -> dict:
+def run(stat_dir: Path, ev_doms: list[str], out_json: Path | None, keep_dir: Path | None, en_extra: bool = True) -> dict:
     S = load(stat_dir)
     L = S["hits"].shape[0]
     doms_all = S["domains"]
@@ -102,7 +102,8 @@ def run(stat_dir: Path, ev_doms: list[str], out_json: Path | None, keep_dir: Pat
     ev_groups = {}
     for j, d in enumerate(ev_doms):
         ev_groups.setdefault(d, []).append(j)
-    ev_groups["en_extra"] = list(range(8, 16))
+    if en_extra:                                                    # hold-out de b3_4 (8 base + 8 EN extra)
+        ev_groups["en_extra"] = list(range(8, 16))
     ev_groups["all16"] = list(range(len(ev_doms)))
     res = {c: {"held_out": {g: [] for g in ev_groups}, "lodo": {doms_all[d]: [] for d in present}, "overlap_C0": []} for c in crits}
     keeps = {c: [] for c in crits}
@@ -202,15 +203,20 @@ def main() -> int:
     ap.add_argument("--stats-dir", type=Path, default=STAT)
     ap.add_argument("--k", type=int, default=K, help="expertos por capa (b3_4 = 48)")
     ap.add_argument("--alpha", type=float, default=ALPHA, help="peso del backbone en C5 (B3.5: 0,15 o 0,25)")
+    ap.add_argument("--eval-meta", type=Path, default=None, help="eval_meta.json de B3.5 (dominio.idioma por trozo)")
+    ap.add_argument("--keep-dir", type=Path, default=None, help="dónde escribir keep_<criterio>.json (por defecto, --stats-dir)")
     ap.add_argument("--out", type=Path, default=None, help="por defecto artifacts/e1_v2.json (K=48) o e1_v2_k{K}.json")
     a = ap.parse_args()
     K, ALPHA = a.k, a.alpha
     if a.selftest:
         return selftest()
-    hm = json.loads((ART / "eval_heldout_meta.json").read_text(encoding="utf-8"))["chunks"]
-    ev_doms = [c["domain"] for c in hm] + ["en"] * 8
+    if a.eval_meta:
+        ev_doms = [f"{c['domain']}.{c['lang']}" for c in json.loads(a.eval_meta.read_text(encoding="utf-8"))["chunks"]]
+    else:
+        hm = json.loads((ART / "eval_heldout_meta.json").read_text(encoding="utf-8"))["chunks"]
+        ev_doms = [c["domain"] for c in hm] + ["en"] * 8
     out_f = a.out or ART / ("e1_v2.json" if K == 48 else f"e1_v2_k{K}.json")
-    out = run(a.stats_dir, ev_doms, out_f, a.stats_dir)
+    out = run(a.stats_dir, ev_doms, out_f, a.keep_dir or a.stats_dir, en_extra=a.eval_meta is None)
     show(out)
     return 0
 

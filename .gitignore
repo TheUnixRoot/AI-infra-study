@@ -119,3 +119,5 @@ b3_8_gemma4_26b_moe_prune/models/
 b3_8_gemma4_26b_moe_prune/.build/
 b3_4_qwen4_9b_surgery/mirror35/
 b3_5_qwen4_ladder/artifacts/g0/*.npy
+b3_5_qwen4_ladder/.tmp/
+b3_5_qwen4_ladder/artifacts/pass_a/*.npy

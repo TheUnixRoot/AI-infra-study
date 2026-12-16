@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Carril analítico de la escalera (1a y 1b): KL(35B ‖ corriente) por dominio × idioma sobre el eval_holdout, en UNA pasada por el
+espejo local del 35B (generaliza b3_4 e2_eval_v2.py a K y PLE variables).
+
+Cada capa del 35B (fp32, desde mirror35/) se aplica a la corriente del teacher y a cada corriente candidata:
+  keep  "ALL" (256 expertos, 1a) o un keep_*.json {k, layers} (1b: C5 con K y α), recortando expertos y filas del router en memoria;
+  ple   "exact" (tabla del teacher) o un .bin compacto con su base por cabeza (1a: barrido base × τ).
+Tras la capa 39: PPL, KL(teacher‖corriente) y SameTop-1 por dominio×idioma, y la caché de logits top-64 del teacher (para los
+peldaños que se evalúan fuera de este arnés). Reanudable cada --ckpt-every capas.
+
+  python scripts/ladder_eval.py --spec specs/1a.json --eval-ids data/ladder/eval_ids.npy --eval-meta data/ladder/eval_meta.json \
+      --minimap <ple_calib_minimap_*.pt con las filas exactas del eval> --out artifacts/ladder_eval_1a.json --measure-prefix kl.1a
+  spec: {"streams": [{"name": "ple_b74000_t1", "keep": "ALL", "ple": {"bin": "...bin", "base": 74000}}, ...]}
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import gc
+import hashlib
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+B34 = HERE.parent / "b3_4_qwen4_9b_surgery" / "scripts"
+sys.path.insert(0, str(B34))
+import stream_stats_v2 as SS  # noqa: E402
+import eval_9b_local as E  # noqa: E402
+import extract_ple_bf16 as PB  # noqa: E402
+import stream_surgery_bf16 as S  # noqa: E402
+
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+
+DT = torch.float32
+log = E.log
+TOPK = 64
+
+
+def compact_embedding(cfg9, bin_path: Path, base: int):
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextNGramEmbedding
+    c = copy.deepcopy(cfg9)
+    c.ngram_vocab_size_base = base
+    emb = E._new(Qwen4MoeTextNGramEmbedding, c, c.ple_embed_dim, 1, 0)
+    raw = np.fromfile(bin_path, dtype=np.uint16).reshape(-1, 128)
+    w = torch.from_numpy(raw.view(np.int16)).view(torch.bfloat16)
+    if tuple(w.shape) != tuple(emb.ngram_embedding.weight.shape):
+        raise SystemExit(f"{bin_path.name}: forma {tuple(w.shape)} != {tuple(emb.ngram_embedding.weight.shape)} (base {base})")
+    with torch.no_grad():
+        emb.ngram_embedding.weight.copy_(w)
+    return emb.eval().requires_grad_(False).float()
+
+
+def load_keep(spec) -> np.ndarray | None:
+    if spec == "ALL":
+        return None
+    d = json.loads(Path(spec).read_text(encoding="utf-8"))
+    arr = np.asarray(d["layers"], dtype=np.int64)
+    if arr.shape[0] != 40:
+        raise SystemExit(f"{spec}: {arr.shape[0]} capas")
+    return arr
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--spec", type=Path, required=True)
+    ap.add_argument("--eval-ids", type=Path, required=True)
+    ap.add_argument("--eval-meta", type=Path, required=True)
+    ap.add_argument("--minimap", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--measure-prefix", default=None, help="si se da, fusiona '<prefijo>.<stream>' = KL medio en measurements.json")
+    ap.add_argument("--work", type=Path, default=None)
+    ap.add_argument("--topk-cache", type=Path, default=None, help="guarda logits top-64 del teacher (.npz)")
+    ap.add_argument("--ckpt-every", type=int, default=5)
+    ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--dry-layers", type=int, default=0)
+    a = ap.parse_args()
+    torch.set_num_threads(a.threads)
+    spec = json.loads(a.spec.read_text(encoding="utf-8"))["streams"]
+    names = [s["name"] for s in spec]
+    if len(set(names)) != len(names) or "teacher" in names:
+        raise SystemExit("nombres de corriente repetidos o reservados")
+    work = a.work or (SS.TMP / f"ladder_eval_{a.spec.stem}")
+    work.mkdir(parents=True, exist_ok=True)
+
+    import _surgery_io as IO
+    mir = SS.Mirror(IO.flat_index(IO.load_headers()))
+    missing = [l for l in range(a.dry_layers or 40) if not mir.complete(l)]
+    if missing:
+        raise SystemExit(f"espejo incompleto: faltan capas {missing[:8]}")
+    cfg = S.make_cfg(256)
+    m9 = SS.ROOT / "out" / "Qwen4-9B-BF16"          # embed, mixer HC y lm_head: copias literales del 35B en la cirugía
+    ck9, cfg9 = E.Ckpt(m9), E.load_cfg(m9)
+    meta = json.loads(a.eval_meta.read_text(encoding="utf-8"))["chunks"]
+    ev_ids = torch.from_numpy(np.load(a.eval_ids).astype(np.int64))
+    NC, T = ev_ids.shape
+    if len(meta) != NC:
+        raise SystemExit("eval_meta y eval_ids no casan")
+    mini = torch.load(a.minimap, weights_only=False)
+    if not torch.equal(mini["eval_input_ids"].long(), ev_ids):
+        raise SystemExit("el minimapa no corresponde a este eval_holdout (eval_input_ids distintos)")
+    ple_ev = SS.teacher_ple(mini, "eval_teacher_ids", mini["orig_rows"].numpy(), mini["vectors"], 0, NC)
+    del mini; gc.collect()
+
+    keeps = {s["name"]: load_keep(s["keep"]) for s in spec}
+    ples = {}
+    for s in spec:
+        p = s["ple"]
+        ples[s["name"]] = "exact" if p == "exact" else compact_embedding(cfg9, Path(p["bin"]), int(p["base"]))
+    emb = ck9.get("model.embed_tokens.weight")
+    x0 = emb[ev_ids].to(DT).repeat(1, 1, cfg.hc_count); del emb; gc.collect()
+    keys = ["teacher"] + names
+    ck_p = work / "ckpt.pt"
+    if ck_p.is_file():
+        ck = torch.load(ck_p, weights_only=False)
+        if list(ck["X"]) != keys:
+            raise SystemExit(f"checkpoint de otras corrientes: borra {ck_p}")
+        X, start, cos_log = ck["X"], ck["next"], ck["cos"]
+        log(f"reanudando en la capa {start}")
+    else:
+        X, start, cos_log = {k: x0.clone() for k in keys}, 0, {k: [] for k in names}
+    rot = E.Qwen4MoeTextRotaryEmbedding(cfg).eval()
+    pe, im, lm, _ = SS.aux(cfg, rot, NC, T)
+    holder = {"emb": None}
+
+    with PB._KeepAwake():
+        for l in range(start, a.dry_layers or 40):
+            t0 = time.perf_counter()
+            man = json.loads((mir.dest(l) / "manifest.json").read_text())
+            lay = S.build_layer(cfg, l, man, mir.dest(l), DT, holder)
+            gate, ex = lay.mlp.gate, lay.mlp.experts
+            w_g, w_gu, w_dn = gate.weight.data, ex.gate_up_proj.data, ex.down_proj.data
+            exact_mod = lay.ple.ple_embedding if lay.ple is not None else None
+            if l == 1:
+                holder["emb"] = ple_ev
+            kw = dict(position_embeddings=pe, attention_mask=im, conv_mask=lm, ple_input_ids=ev_ids)
+            with torch.no_grad():
+                X["teacher"] = lay(X["teacher"], **kw)
+                for n in names:
+                    kp = keeps[n]
+                    if kp is not None:
+                        kt = torch.from_numpy(kp[l])
+                        gate.weight.data, ex.gate_up_proj.data, ex.down_proj.data = w_g[kt], w_gu[kt], w_dn[kt]
+                        gate.num_experts = ex.num_experts = len(kt)
+                    if l == 1 and ples[n] != "exact":
+                        lay.ple.ple_embedding = ples[n]
+                    X[n] = lay(X[n], **kw)
+                    if l == 1:
+                        lay.ple.ple_embedding = exact_mod
+                    if kp is not None:
+                        gate.weight.data, ex.gate_up_proj.data, ex.down_proj.data = w_g, w_gu, w_dn
+                        gate.num_experts = ex.num_experts = 256
+                    ta, sb = X["teacher"].reshape(-1, X["teacher"].shape[-1]), X[n].reshape(-1, X[n].shape[-1])
+                    cos_log[n].append(round(float(torch.nn.functional.cosine_similarity(ta, sb, dim=-1).mean()), 5))
+            del lay, w_g, w_gu, w_dn; gc.collect()
+            log(f"L{l:02d} {time.perf_counter() - t0:.0f}s | cos min {min(v[-1] for v in cos_log.values()):.3f} "
+                f"max {max(v[-1] for v in cos_log.values()):.3f}")
+            if (l + 1) % a.ckpt_every == 0 and l < 39:
+                torch.save({"X": X, "next": l + 1, "cos": cos_log}, ck_p.with_suffix(".part"))
+                ck_p.with_suffix(".part").replace(ck_p)
+        if a.dry_layers:
+            log(f"DRY-RUN OK ({a.dry_layers} capas)")
+            return 0
+
+        mixer = E._new(SS.Qwen4MoeTextGatedResidual, cfg9, use_combine=False)
+        mixer.load_state_dict({k: ck9.get("model.hyper_connection_mixer." + k) for k in mixer.state_dict()}, strict=True)
+        mixer = mixer.eval().requires_grad_(False).float()
+        W = ck9.get("lm_head.weight").float()
+        H = {k: mixer(x) for k, x in X.items()}
+        del X; gc.collect()
+        nll_t = torch.zeros(NC, T - 1)
+        nll = {k: torch.zeros(NC, T - 1) for k in names}
+        kld = {k: torch.zeros(NC, T - 1) for k in names}
+        same1 = {k: torch.zeros(NC, T - 1) for k in names}
+        top_v = torch.zeros(NC, T - 1, TOPK, dtype=torch.float16)
+        top_i = torch.zeros(NC, T - 1, TOPK, dtype=torch.int32)
+        with torch.no_grad():
+            for i in range(NC):
+                for s0 in range(0, T - 1, 64):
+                    e = min(s0 + 64, T - 1)
+                    tgt = ev_ids[i, s0 + 1:e + 1].unsqueeze(1)
+                    lt = torch.log_softmax(H["teacher"][i, s0:e] @ W.T, -1)
+                    nll_t[i, s0:e] = -lt.gather(1, tgt).squeeze(1)
+                    tv, ti = lt.topk(TOPK, -1)
+                    top_v[i, s0:e], top_i[i, s0:e] = tv.half(), ti.int()
+                    pt, t1 = lt.exp(), lt.argmax(-1)
+                    for k in names:
+                        ls = torch.log_softmax(H[k][i, s0:e] @ W.T, -1)
+                        nll[k][i, s0:e] = -ls.gather(1, tgt).squeeze(1)
+                        kld[k][i, s0:e] = (pt * (lt - ls)).sum(-1)
+                        same1[k][i, s0:e] = (ls.argmax(-1) == t1).float()
+
+    groups = {"all": list(range(NC))}
+    for i, m in enumerate(meta):
+        groups.setdefault(f"{m['domain']}.{m['lang']}", []).append(i)
+        groups.setdefault(m["domain"], []).append(i)
+        groups.setdefault(f"lang.{m['lang']}", []).append(i)
+
+    def ppl(t, idx):
+        return round(math.exp(float(t[idx].mean())), 4)
+    res = {"eval_ids_sha256": hashlib.sha256(a.eval_ids.read_bytes()).hexdigest(), "spec": spec, "groups": groups,
+           "teacher_ppl": {g: ppl(nll_t, idx) for g, idx in groups.items()}, "streams": {}}
+    for k in names:
+        res["streams"][k] = {
+            "kl": {g: round(float(kld[k][idx].mean()), 5) for g, idx in groups.items()},
+            "ppl": {g: ppl(nll[k], idx) for g, idx in groups.items()},
+            "same_top1_pct": round(100 * float(same1[k].mean()), 2),
+            "cos_final": cos_log[k][-1], "cos_per_layer": cos_log[k]}
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    a.out.write_text(json.dumps(res, indent=1), encoding="utf-8")
+    if a.topk_cache:
+        a.topk_cache.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(a.topk_cache, values=top_v.numpy(), indices=top_i.numpy(), eval_ids=ev_ids.numpy())
+        res["topk_cache_sha256"] = hashlib.sha256(a.topk_cache.read_bytes()).hexdigest()
+        a.out.write_text(json.dumps(res, indent=1), encoding="utf-8")
+    if a.measure_prefix:
+        mf = HERE / "artifacts" / "measurements.json"
+        meas = json.loads(mf.read_text(encoding="utf-8")) if mf.is_file() else {}
+        for k in names:
+            meas[f"{a.measure_prefix}.{k}"] = res["streams"][k]["kl"]["all"]
+        mf.write_text(json.dumps(dict(sorted(meas.items())), indent=1) + "\n", encoding="utf-8", newline="\n")
+    log("TEACHER ppl all=" + str(res["teacher_ppl"]["all"]))
+    for k, v in res["streams"].items():
+        log(f"{k:>28} KL={v['kl']['all']:.4f} ppl={v['ppl']['all']:.3f} top1={v['same_top1_pct']:.1f}%")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

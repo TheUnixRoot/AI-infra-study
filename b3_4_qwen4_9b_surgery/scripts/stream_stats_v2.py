@@ -57,6 +57,8 @@ DOMS = ["en", "es", "code", "think", "chat"]   # b3_4. B3.5: 8 dominios + clean_
 DEFAULT_DOMS = list(DOMS)
 CALIB_IDS = DATA2 / "router_calib_v2_ids.npy"
 CALIB_META = DATA2 / "router_calib_v2_meta.json"
+EVAL_IDS: Path | None = None   # B3.5 (--eval-ids/--eval-meta): eval_holdout propio; None = hold-out de 16 trozos de b3_4
+EVAL_META: Path | None = None
 ART_OUT = ART          # B3.5 (--art-out): dónde se escriben PPL/NLL/H del teacher; las entradas se siguen leyendo de ART
 DT = torch.float32
 log = E.log
@@ -323,7 +325,12 @@ def main() -> int:
     ap.add_argument("--stats-dir", type=Path, default=None, help="salida layer_XX.npz (por defecto stats_v2/)")
     ap.add_argument("--minimap", type=Path, default=None, help="minimapa PLE (extract_ple_v2 --base/--tau)")
     ap.add_argument("--art-out", type=Path, default=None, help="salida de PPL/NLL/H del teacher (no pisa artifacts/ de b3_4)")
+    ap.add_argument("--eval-ids", type=Path, default=None)
+    ap.add_argument("--eval-meta", type=Path, default=None)
     args = ap.parse_args()
+    if args.eval_ids is not None:
+        global EVAL_IDS, EVAL_META
+        EVAL_IDS, EVAL_META = args.eval_ids, args.eval_meta
     if args.art_out is not None:
         global ART_OUT
         ART_OUT = args.art_out
@@ -353,9 +360,13 @@ def main() -> int:
     calib = torch.from_numpy(np.load(CALIB_IDS).astype(np.int64))
     cmeta = json.loads(CALIB_META.read_text(encoding="utf-8"))
     cdom = torch.tensor([DOMS.index(m["domain"]) for m in cmeta])
-    hm = json.loads((ART / "eval_heldout_meta.json").read_text(encoding="utf-8"))["chunks"]
-    ev_doms = [c["domain"] for c in hm] + ["en"] * 8
-    ev_ids = torch.from_numpy(np.concatenate([np.load(ART / "eval_35b_heldout_ids.npy"), np.load(ART / "eval_en_extra_ids.npy")]).astype(np.int64))
+    if EVAL_IDS is None:
+        hm = json.loads((ART / "eval_heldout_meta.json").read_text(encoding="utf-8"))["chunks"]
+        ev_doms = [c["domain"] for c in hm] + ["en"] * 8
+        ev_ids = torch.from_numpy(np.concatenate([np.load(ART / "eval_35b_heldout_ids.npy"), np.load(ART / "eval_en_extra_ids.npy")]).astype(np.int64))
+    else:
+        ev_doms = [f"{c['domain']}.{c['lang']}" for c in json.loads(EVAL_META.read_text(encoding="utf-8"))["chunks"]]
+        ev_ids = torch.from_numpy(np.load(EVAL_IDS).astype(np.int64))
     NC, TC = calib.shape
     NE_, TE = ev_ids.shape
     mini = torch.load(MINI, weights_only=False)
