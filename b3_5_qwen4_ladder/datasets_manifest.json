@@ -1,0 +1,698 @@
+{
+ "schema": 1,
+ "note": "Licencias tomadas de la etiqueta de Hugging Face el 2026-12-16 (license_verified=false). Antes de descargar: fijar 'revision', comprobar la licencia EN ESA REVISIÓN, poner license_verified=true y rellenar sha256. `python3 scripts/check_manifest.py --strict` lo exige. Política: ladder/manifest.py.",
+ "datasets": [
+  {
+   "id": "HuggingFaceFW/fineweb-2",
+   "license": "odc-by",
+   "use": [
+    "ple_corpus",
+    "router_cal",
+    "healing_train"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Solo subconjunto spa_Latn; clean_syntax_backbone ES."
+  },
+  {
+   "id": "HuggingFaceFW/fineweb-edu",
+   "license": "odc-by",
+   "use": [
+    "ple_corpus",
+    "router_cal",
+    "healing_train"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Prosa EN; clean_syntax_backbone EN."
+  },
+  {
+   "id": "HuggingFaceFW/finepdfs",
+   "license": "odc-by",
+   "use": [
+    "ple_corpus",
+    "healing_train"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Sustituye a Wikipedia como prosa larga ES/EN."
+  },
+  {
+   "id": "allenai/peS2o",
+   "license": "odc-by",
+   "use": [
+    "ple_corpus",
+    "healing_train"
+   ],
+   "domains": [
+    "ciencia",
+    "deporte",
+    "longevidad",
+    "nutricion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Documentos planos: nunca en lora_train (cambio 8). Biomecánica filtrada de aquí."
+  },
+  {
+   "id": "JanosAudran/financial-reports-sec",
+   "license": "apache-2.0",
+   "use": [
+    "ple_corpus",
+    "healing_train"
+   ],
+   "domains": [
+    "finanzas"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Documentos planos: nunca en lora_train."
+  },
+  {
+   "id": "OpenAssistant/oasst2",
+   "license": "apache-2.0",
+   "use": [
+    "lora_train",
+    "healing_train"
+   ],
+   "domains": [
+    "escritura",
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Filtrar por idioma y dominio."
+  },
+  {
+   "id": "CohereLabs/aya_dataset",
+   "license": "apache-2.0",
+   "use": [
+    "lora_train",
+    "healing_train"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Fuente principal de la mitad ES pública."
+  },
+  {
+   "id": "CohereLabs/aya_collection",
+   "license": "apache-2.0",
+   "use": [
+    "lora_train"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Comprobar la licencia de cada subconjunto incluido."
+  },
+  {
+   "id": "allenai/tulu-3-sft-mixture",
+   "license": "odc-by",
+   "use": [
+    "healing_train"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Mezcla: excluir subconjuntos cuya licencia propia no sea permisiva."
+  },
+  {
+   "id": "open-r1/OpenR1-Math-220k",
+   "license": "apache-2.0",
+   "use": [
+    "healing_train",
+    "router_cal",
+    "lora_train"
+   ],
+   "domains": [
+    "ciencia"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Trazas <think>."
+  },
+  {
+   "id": "open-thoughts/OpenThoughts3-1.2M",
+   "license": "apache-2.0",
+   "use": [
+    "healing_train",
+    "router_cal",
+    "lora_train"
+   ],
+   "domains": [
+    "ciencia",
+    "codificacion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Trazas <think>."
+  },
+  {
+   "id": "nvidia/OpenMathReasoning",
+   "license": "cc-by-4.0",
+   "use": [
+    "healing_train"
+   ],
+   "domains": [
+    "ciencia"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Trazas <think>; atribución en la model card."
+  },
+  {
+   "id": "nvidia/OpenCodeReasoning",
+   "license": "cc-by-4.0",
+   "use": [
+    "healing_train",
+    "router_cal",
+    "lora_train"
+   ],
+   "domains": [
+    "codificacion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Trazas <think>; atribución en la model card."
+  },
+  {
+   "id": "HiTZ/MedExpQA",
+   "license": "cc-by-4.0",
+   "use": [
+    "lora_train"
+   ],
+   "domains": [
+    "longevidad",
+    "nutricion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "ES/EN. Al usarse en entrenamiento NO entra en evaluación."
+  },
+  {
+   "id": "HiTZ/casimedicos-exp",
+   "license": "cc-by-4.0",
+   "use": [
+    "lora_train"
+   ],
+   "domains": [
+    "longevidad",
+    "nutricion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "ES/EN."
+  },
+  {
+   "id": "FreedomIntelligence/medical-o1-reasoning-SFT",
+   "license": "apache-2.0",
+   "use": [
+    "lora_train",
+    "healing_train"
+   ],
+   "domains": [
+    "longevidad",
+    "nutricion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Trazas de razonamiento médico."
+  },
+  {
+   "id": "euclaise/writingprompts",
+   "license": "mit",
+   "use": [
+    "lora_train"
+   ],
+   "domains": [
+    "escritura"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Origen Reddit: revisar contenido antes de usar."
+  },
+  {
+   "id": "topology-moe-gateway:data/synthetic-pilot-a",
+   "license": "own",
+   "use": [
+    "lora_train"
+   ],
+   "domains": [
+    "*"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "400 filas sintéticas propias (ES). Máximo 3 épocas."
+  },
+  {
+   "id": "topology-moe-gateway:data/domain-facts(backlog SFT)",
+   "license": "own",
+   "use": [
+    "lora_train"
+   ],
+   "domains": [
+    "*"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "310 filas propias (ES). Máximo 3 épocas."
+  },
+  {
+   "id": "topology-moe-gateway:data/fact-answers",
+   "license": "own",
+   "use": [
+    "lora_train"
+   ],
+   "domains": [
+    "*"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "2.293 respuestas generadas con Gemma 4 en Workers AI, filtradas contra los 409 hechos verificados. Verificar los términos de uso de salidas de Gemma antes de entrenar. Máximo 3 épocas."
+  },
+  {
+   "id": "qwen4-35b-a3b:synth_qa",
+   "license": "own",
+   "use": [
+    "lora_train",
+    "healing_train"
+   ],
+   "domains": [
+    "*"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Q&A/CoT generados por el 35B a partir de los documentos planos (Mes 1). Verificar la licencia del modelo Qwen4-35B-A3B para uso de salidas."
+  },
+  {
+   "id": "b3_4_qwen4_9b_surgery:data_heal",
+   "license": "mixed",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Mix de healing de v3: auditar fuentes; la parte derivada de Wikipedia/WikiText (CC-BY-SA) se elimina antes de reutilizar.",
+   "audit_required": true
+  },
+  {
+   "id": "BOE (legislación consolidada)",
+   "license": "pending",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "legal"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Candidata a ple_corpus/healing_train si se confirma el art. 13 LPI (textos legales sin propiedad intelectual) y las condiciones de reutilización del BOE."
+  },
+  {
+   "id": "EUR-Lex",
+   "license": "pending",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "legal"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Candidata si se confirma la reutilización de la Decisión 2011/833/UE para este uso."
+  },
+  {
+   "id": "wikimedia/wikipedia",
+   "license": "cc-by-sa-3.0",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "CC-BY-SA: fuera de entrenamiento (cambio 10). Solo OOD de evaluación."
+  },
+  {
+   "id": "SINAI/ALIA-es-legal-administrative",
+   "license": "cc-by-sa-4.0",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "legal"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "CC-BY-SA: NO apto para pesos publicados bajo Apache-2.0 (cambio 10)."
+  },
+  {
+   "id": "allenai/sciq",
+   "license": "cc-by-nc-3.0",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "ciencia"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "No comercial."
+  },
+  {
+   "id": "pile-of-law/pile-of-law",
+   "license": "cc-by-nc-sa-4.0",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "legal"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "No comercial y ShareAlike."
+  },
+  {
+   "id": "joelniklaus/Multi_Legal_Pile",
+   "license": "cc-by-nc-sa-4.0",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "legal"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "No comercial y ShareAlike."
+  },
+  {
+   "id": "PatronusAI/financebench",
+   "license": "cc-by-nc-4.0",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "finanzas"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "No comercial."
+  },
+  {
+   "id": "somosnlp/somos-clean-alpaca-es",
+   "license": "unknown",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Sin etiqueta de licencia."
+  },
+  {
+   "id": "bigcode/the-stack-v2",
+   "license": "other",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "codificacion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Acceso restringido y licencias por fichero.",
+   "gated": true
+  },
+  {
+   "id": "nvidia/Nemotron-Post-Training-Dataset-v2",
+   "license": "cc-by-4.0",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "general"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Acceso restringido: excluido hasta revisar sus términos.",
+   "gated": true
+  },
+  {
+   "id": "free-law/Caselaw_Access_Project",
+   "license": "cc0-1.0",
+   "use": [
+    "excluded"
+   ],
+   "domains": [
+    "legal"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "CC0 pero con acceso restringido: excluido hasta revisar sus términos.",
+   "gated": true
+  },
+  {
+   "id": "topology-moe-gateway:data/benchmark-v2",
+   "license": "own",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "*"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "226 ítems, 48 familias reservadas: hold-out forzado."
+  },
+  {
+   "id": "b3_5_qwen4_ladder:eval/escritura_prompts.jsonl",
+   "license": "own",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "escritura"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "48 prompts fijos (24 ES + 24 EN)."
+  },
+  {
+   "id": "dvilares/head_qa",
+   "license": "mit",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "longevidad",
+    "nutricion",
+    "ciencia"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "ES."
+  },
+  {
+   "id": "li-lab/MMLU-ProX",
+   "license": "mit",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "*"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "ES/EN."
+  },
+  {
+   "id": "CohereLabs/Global-MMLU",
+   "license": "apache-2.0",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "*"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "ES."
+  },
+  {
+   "id": "openai/MMMLU",
+   "license": "mit",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "*"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "ES."
+  },
+  {
+   "id": "qiaojin/PubMedQA",
+   "license": "mit",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "longevidad",
+    "nutricion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": ""
+  },
+  {
+   "id": "openlifescienceai/medmcqa",
+   "license": "apache-2.0",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "longevidad",
+    "nutricion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": ""
+  },
+  {
+   "id": "ibm-research/finqa",
+   "license": "cc-by-4.0",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "finanzas"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": ""
+  },
+  {
+   "id": "nguha/legalbench",
+   "license": "cc-by-4.0",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "legal"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Licencias por tarea: usar solo tareas sin NC."
+  },
+  {
+   "id": "openai/openai_humaneval",
+   "license": "mit",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "codificacion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": ""
+  },
+  {
+   "id": "google-research-datasets/mbpp",
+   "license": "cc-by-4.0",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "codificacion"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": ""
+  },
+  {
+   "id": "Idavidrein/gpqa",
+   "license": "cc-by-4.0",
+   "use": [
+    "eval"
+   ],
+   "domains": [
+    "ciencia"
+   ],
+   "revision": null,
+   "license_verified": false,
+   "sha256": null,
+   "note": "Acceso restringido; no republicar ejemplos. Diagnóstico, nunca dispara un gate.",
+   "gated": true
+  }
+ ]
+}
