@@ -43,6 +43,9 @@ MAX_TOKENS = 32
 RANK = 8
 CLASSES = ("attn", "exps", "shared", "mlp_gate")
 PORT = 8000
+# El backend por defecto de SGLang (FlashAttention CuTe) no compila en L40S/sm_89 con Qwen4: MLIRError en pack_gqa.store_O al
+# capturar el CUDA graph de decode (S0 SGLang, 2026-12-16). Triton es el backend portátil.
+SGLANG_ATTN = "triton"
 
 
 # ------------------------------------------------------------------ adaptadores
@@ -184,7 +187,7 @@ def engine_cmd(engine: str, model_dir: Path, adapters: dict[str, Path], max_len:
         return cmd
     cmd = [sys.executable, "-m", "sglang.launch_server", "--model-path", str(model_dir), "--port", str(PORT),
            "--quantization", "fp8", "--trust-remote-code", "--context-length", str(max_len), "--mem-fraction-static", "0.85",
-           "--served-model-name", "base"]
+           "--served-model-name", "base", "--attention-backend", SGLANG_ATTN]
     if adapters:
         cmd += ["--enable-lora", "--max-lora-rank", str(max(RANK, 16)), "--lora-paths"]
         cmd += [f"{n}={p}" for n, p in adapters.items()]
@@ -301,7 +304,7 @@ def run(a) -> dict:
     shapes = read_shapes(model_dir)          # nombres originales -> los adaptadores usan los del checkpoint servido abajo
     shapes = {official_name(k): v for k, v in shapes.items()}
     model_dir = served
-    res = {"engine": a.engine, "model": a.model, "revision": a.revision, "quantization": "fp8", "max_model_len": a.max_len,
+    res = {"engine": a.engine, "engine_flags": {"sglang_attention_backend": SGLANG_ATTN} if a.engine == "sglang" else {}, "model": a.model, "revision": a.revision, "quantization": "fp8", "max_model_len": a.max_len,
            "rank": RANK, "prompts": PROMPTS, "max_tokens": MAX_TOKENS, "classes": {}, "ple": {}, "vram": {}}
     ple = {k: v for k, v in shapes.items() if ".ple." in k}
     res["ple"]["tensors"] = {k: v for k, v in ple.items() if "shard" in k or "vocab_sizes" in k}

@@ -199,3 +199,17 @@ Incidentes de Modal: ninguno todavía (no se ha lanzado nada).
 - Arreglo: `REPO` solo apunta al repo si existe `b3_5_qwen4_ladder/` dos niveles arriba; si no, `/bundle`. Test nuevo
   `TestContainerImport` que importa `modal_app.py` desde un directorio sin repo; el preflight lo ejecuta en el paso 3.
 - Lección: todo el código a nivel de módulo de `modal_app.py` se ejecuta también dentro del contenedor.
+
+### S0-probe (Modal, 2026-12-16): cinco fallos antes de medir
+
+| # | Síntoma | Causa | Arreglo |
+| :-- | :-- | :-- | :-- |
+| 1 | `ConflictError`: Modal no determina la versión de Python | Las imágenes de vLLM/SGLang solo traen `python3` | `RUN ln -sf $(command -v python3) /usr/local/bin/python` |
+| 2 | `ImageBuildError ... external shut-down` | `modal run` construía también la imagen de SGLang (decenas de GB) al lanzar vLLM | Runner de motor solo si `LADDER_ENGINE` lo pide |
+| 3 | vLLM: `model type qwen4_moe_text` no reconocido | La cirugía exporta `Qwen4MoeForCausalLM`; el formato oficial es `qwen4_moe` / `ConditionalGeneration` con `model.language_model.*` | `export_served` a `/vol/served/` con la config oficial |
+| 4 | vLLM: falta `preprocessor_config.json` | La clase oficial carga el procesador aunque `language_model_only=true` | Copiar los ficheros del procesador del repo oficial |
+| 5 | SGLang: `MLIRError` en FlashAttention CuTe al capturar el CUDA graph de decode | Ese backend no compila en L40S/sm_89 con Qwen4 | `--attention-backend triton` |
+
+Además, el monitor solo leía el log de `modal run`, que daba `rc=0` aunque el motor muriera: ahora `watch_job.sh` lee los logs del
+motor en el Volume y `s0_probe.py` sale con `rc!=0`. Con `rc!=0`, los `retries` del runner relanzaron la sonda rota: los runners de
+motor pasan a `retries=0`.

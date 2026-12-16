@@ -121,7 +121,7 @@ def run_h200(job: dict) -> dict:
     return _run_job(job)
 
 
-ENGINE_COMMON = dict(volumes={MNT: vol}, timeout=3 * 3600, memory=49152, retries=modal.Retries(max_retries=1, initial_delay=10.0),
+ENGINE_COMMON = dict(volumes={MNT: vol}, timeout=3 * 3600, memory=49152, retries=0,  # sondas sin estado: un fallo no se repite a ciegas
                      max_containers=1)
 
 
