@@ -1,2 +1,3 @@
 {"month": "2026-12", "job": "m0_smoke", "gpu": "L4", "worst_case_usd": 0.18, "launched": "2026-12-16T09:58:47+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
 {"month": "2026-12", "job": "m0_smoke", "gpu": "L4", "worst_case_usd": 0.18, "launched": "2026-12-16T10:24:00+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
+{"month": "2026-12", "job": "s0_probe_vllm", "gpu": "L40S", "worst_case_usd": 1.33, "launched": "2026-12-16T11:01:42+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}

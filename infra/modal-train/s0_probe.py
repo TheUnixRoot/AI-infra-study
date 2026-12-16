@@ -104,6 +104,60 @@ def write_adapter(out_dir: Path, targets: dict[str, tuple[int, int]], mode: str,
     return len(targets)
 
 
+# ------------------------------------------------------------------ formato oficial
+def official_config(ours: dict, official: dict) -> dict:
+    """Config de servido: la oficial del 35B (qwen4_moe / Qwen4MoeForConditionalGeneration) con NUESTRO text_config y solo texto.
+    Los checkpoints de la cirugía salen como qwen4_moe_text / Qwen4MoeForCausalLM, que vLLM no reconoce (S0, 2026-12-16)."""
+    cfg = json.loads(json.dumps(official))
+    tc = dict(cfg["text_config"])
+    for k, v in ours.items():
+        if k not in ("architectures", "model_type", "transformers_version", "auto_map"):
+            tc[k] = v
+    cfg["text_config"] = tc
+    cfg["language_model_only"] = True
+    cfg["tie_word_embeddings"] = ours.get("tie_word_embeddings", cfg.get("tie_word_embeddings", False))
+    return cfg
+
+
+def official_name(k: str) -> str:
+    if k == "lm_head.weight" or k.startswith("model.language_model."):
+        return k
+    if k.startswith("model."):
+        return "model.language_model." + k[len("model."):]
+    raise ValueError(f"tensor inesperado: {k}")
+
+
+def export_served(model_dir: Path, out_dir: Path, official_repo: str, official_rev: str) -> Path:
+    """Copia el checkpoint al formato oficial en out_dir (idempotente: si existe DONE, lo reutiliza)."""
+    import shutil
+    from huggingface_hub import hf_hub_download
+    from safetensors.torch import load_file, save_file
+    done = out_dir / "DONE"
+    if done.is_file():
+        return out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    off = json.loads(Path(hf_hub_download(official_repo, "config.json", revision=official_rev)).read_text(encoding="utf-8"))
+    ours = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
+    (out_dir / "config.json").write_text(json.dumps(official_config(ours, off), indent=2), encoding="utf-8")
+    wm = {}
+    for f in sorted(model_dir.glob("*.safetensors")):
+        t = load_file(str(f))
+        t = {official_name(k): v for k, v in t.items()}
+        save_file(t, str(out_dir / f.name), metadata={"format": "pt"})
+        wm.update({k: f.name for k in t})
+        del t
+    idx = json.loads((model_dir / "model.safetensors.index.json").read_text(encoding="utf-8"))
+    idx["weight_map"] = dict(sorted(wm.items()))
+    (out_dir / "model.safetensors.index.json").write_text(json.dumps(idx, indent=1), encoding="utf-8")
+    for f in model_dir.iterdir():
+        if f.is_file() and f.suffix != ".safetensors" and f.name not in ("config.json", "model.safetensors.index.json"):
+            shutil.copy2(f, out_dir / f.name)
+        elif f.is_dir():
+            shutil.copytree(f, out_dir / f.name, dirs_exist_ok=True)
+    done.write_text(json.dumps({"source": str(model_dir), "official": f"{official_repo}@{official_rev}"}))
+    return out_dir
+
+
 # ------------------------------------------------------------------ motor
 def engine_cmd(engine: str, model_dir: Path, adapters: dict[str, Path], max_len: int) -> list[str]:
     if engine == "vllm":
@@ -227,7 +281,11 @@ def run(a) -> dict:
     job_dir.mkdir(parents=True, exist_ok=True)
     model_dir = Path(snapshot_download(a.model, revision=a.revision, allow_patterns=["*.json", "*.safetensors", "*.py",
                                                                                     "*.model", "*.jinja", "*.txt"]))
-    shapes = read_shapes(model_dir)
+    served = export_served(model_dir, Path(os.environ.get("VOL", "/tmp")) / "served" / f"{a.model.replace('/', '--')}@{a.revision[:12]}",
+                           a.official, a.official_revision)
+    shapes = read_shapes(model_dir)          # nombres originales -> los adaptadores usan los del checkpoint servido abajo
+    shapes = {official_name(k): v for k, v in shapes.items()}
+    model_dir = served
     res = {"engine": a.engine, "model": a.model, "revision": a.revision, "quantization": "fp8", "max_model_len": a.max_len,
            "rank": RANK, "prompts": PROMPTS, "max_tokens": MAX_TOKENS, "classes": {}, "ple": {}, "vram": {}}
     ple = {k: v for k, v in shapes.items() if ".ple." in k}
@@ -304,6 +362,12 @@ def selftest() -> int:
         ok &= lora_targets(shapes, "exps")["model.layers.3.mlp.experts.2.down_proj"] == (32, 8)
     ok &= parse_kv("Available KV cache memory: 12.5 GiB\nGPU KV cache size: 1,234 tokens") == {"kv_gib": 12.5, "kv_tokens": 1234}
     ok &= verdict(["a"], ["a"], ["b"]) == "applied" and verdict(["a"], ["a"], ["a"]) == "ignored"
+    ok &= official_name("model.layers.3.mlp.gate.weight") == "model.language_model.layers.3.mlp.gate.weight"
+    ok &= official_name("lm_head.weight") == "lm_head.weight"
+    cfg = official_config({"model_type": "qwen4_moe_text", "num_experts": 48, "architectures": ["X"]},
+                          {"model_type": "qwen4_moe", "architectures": ["Qwen4MoeForConditionalGeneration"],
+                           "text_config": {"model_type": "qwen4_moe_text", "num_experts": 256}, "language_model_only": False})
+    ok &= cfg["text_config"]["num_experts"] == 48 and cfg["language_model_only"] and cfg["model_type"] == "qwen4_moe"
     print("SELFTEST-S0", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
@@ -314,6 +378,8 @@ def main() -> int:
     ap.add_argument("--engine", choices=["vllm", "sglang"])
     ap.add_argument("--model", default="Theunixroot/Qwen4-9B-A3B")
     ap.add_argument("--revision", default=None)
+    ap.add_argument("--official", default="Qwen/Qwen4-35B-A3B", help="repo cuya config oficial se usa para servir")
+    ap.add_argument("--official-revision", default="c93e56b88723044caa5fb44d752795e41f7a0cc8")
     ap.add_argument("--max-len", type=int, default=8192)
     ap.add_argument("--start-timeout", type=int, default=900)
     a = ap.parse_args()

@@ -51,13 +51,20 @@ SGLANG_IMAGE = "lmsysorg/sglang@sha256:1a2931d9cb1e2815cc08b05b9c92a83a0e319ccf9
 _ENGINE_ENV = {"PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", "HF_HOME": f"{MNT}/hf", "PIP_BREAK_SYSTEM_PACKAGES": "1"}
 
 
-def _engine_image(ref: str) -> modal.Image:
-    return (modal.Image.from_registry(ref).entrypoint([]).env(_ENGINE_ENV)
+# `modal run` construye las imágenes de TODAS las funciones del app. Las de los motores pesan decenas de GB, así que solo se
+# define el runner del motor pedido con LADDER_ENGINE (variable que también va dentro de su imagen para que el contenedor
+# vea la misma función). Incidente S0: la imagen de SGLang se construía al lanzar vLLM y Modal la cortó.
+ENGINE = os.environ.get("LADDER_ENGINE", "")
+
+
+def _engine_image(ref: str, engine: str) -> modal.Image:
+    # Modal detecta la versión con `python`; estas imágenes solo traen `python3` (ConflictError en el primer S0, 2026-12-16)
+    return (modal.Image.from_registry(ref).entrypoint([])
+            .dockerfile_commands(["RUN ln -sf \"$(command -v python3)\" /usr/local/bin/python && python --version"])
+            .env({**_ENGINE_ENV, "LADDER_ENGINE": engine})
             .add_local_dir(str(HERE), "/bundle/infra/modal-train", ignore=["preflight_ok.json", "ledger.jsonl", "__pycache__"]))
 
 
-vllm_image = _engine_image(VLLM_IMAGE)
-sglang_image = _engine_image(SGLANG_IMAGE)
 
 COMMON = dict(image=image, volumes={MNT: vol}, timeout=24 * 3600, retries=modal.Retries(max_retries=2, initial_delay=10.0),
               max_containers=1)
@@ -114,22 +121,24 @@ def run_h200(job: dict) -> dict:
     return _run_job(job)
 
 
-ENGINE_COMMON = dict(volumes={MNT: vol}, timeout=3 * 3600, retries=modal.Retries(max_retries=1, initial_delay=10.0),
+ENGINE_COMMON = dict(volumes={MNT: vol}, timeout=3 * 3600, memory=49152, retries=modal.Retries(max_retries=1, initial_delay=10.0),
                      max_containers=1)
 
 
-@app.function(gpu="L40S", image=vllm_image, **ENGINE_COMMON)
-def run_l40s_vllm(job: dict) -> dict:
-    return _run_job(job)
+RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200}
 
+if ENGINE == "vllm":
+    @app.function(gpu="L40S", image=_engine_image(VLLM_IMAGE, "vllm"), **ENGINE_COMMON)
+    def run_l40s_vllm(job: dict) -> dict:
+        return _run_job(job)
 
-@app.function(gpu="L40S", image=sglang_image, **ENGINE_COMMON)
-def run_l40s_sglang(job: dict) -> dict:
-    return _run_job(job)
+    RUNNERS["L40S:vllm"] = run_l40s_vllm
+elif ENGINE == "sglang":
+    @app.function(gpu="L40S", image=_engine_image(SGLANG_IMAGE, "sglang"), **ENGINE_COMMON)
+    def run_l40s_sglang(job: dict) -> dict:
+        return _run_job(job)
 
-
-RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200,
-           "L40S:vllm": run_l40s_vllm, "L40S:sglang": run_l40s_sglang}
+    RUNNERS["L40S:sglang"] = run_l40s_sglang
 
 
 @app.local_entrypoint()
@@ -147,6 +156,8 @@ def main(job: str):
                      "worst_case_usd": B.worst_case_usd(spec),
                      "launched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                      "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."})
+    if spec.get("engine") and spec["engine"] != ENGINE:
+        raise SystemExit(f"NO SE LANZA: el job usa {spec['engine']}; lanza con LADDER_ENGINE={spec['engine']} modal run ...")
     key = spec["gpu"] + (f":{spec['engine']}" if spec.get("engine") else "")
     if key not in RUNNERS:
         raise SystemExit(f"NO SE LANZA: no hay runner para {key}")
