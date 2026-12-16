@@ -1,0 +1,18 @@
+{
+ "input": 2868,
+ "duplicates": 0,
+ "holdout": 739,
+ "train_docs": 0,
+ "train_pairs": {
+  "CIENCIA": 251,
+  "CODIFICACION": 251,
+  "DEPORTE": 246,
+  "ESCRITURA": 247,
+  "FINANZAS": 307,
+  "LEGAL": 299,
+  "LONGEVIDAD": 273,
+  "NUTRICION": 255
+ },
+ "dropped": 0,
+ "dropped_reasons": []
+}
