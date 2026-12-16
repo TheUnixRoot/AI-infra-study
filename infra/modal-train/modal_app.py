@@ -125,7 +125,12 @@ ENGINE_COMMON = dict(volumes={MNT: vol}, timeout=3 * 3600, memory=49152, retries
                      max_containers=1)
 
 
-RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200}
+@app.function(cpu=2.0, memory=4096, image=image, volumes={MNT: vol}, timeout=20 * 60, retries=0, max_containers=1)
+def run_cpu(job: dict) -> dict:                     # sin GPU: verificaciones y conversiones sobre el Volume
+    return _run_job(job)
+
+
+RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200, "CPU": run_cpu}
 
 if ENGINE == "vllm":
     @app.function(gpu="L40S", image=_engine_image(VLLM_IMAGE, "vllm"), **ENGINE_COMMON)

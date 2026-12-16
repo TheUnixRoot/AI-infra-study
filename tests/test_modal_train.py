@@ -101,3 +101,10 @@ class TestS0Probe(unittest.TestCase):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "infra" / "modal-train"))
         import s0_probe
         self.assertEqual(s0_probe.selftest(), 0)
+
+
+class TestVerifyServed(unittest.TestCase):
+    def test_selftest(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "infra" / "modal-train"))
+        import verify_served
+        self.assertEqual(verify_served.selftest(), 0)
