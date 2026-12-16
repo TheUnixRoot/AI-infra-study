@@ -11,7 +11,8 @@ from pathlib import Path
 
 TRAIN_SETS = {"ple_corpus", "router_cal", "healing_train", "lora_train"}
 EVAL_SETS = {"eval"}
-PERMISSIVE = {"cc0-1.0", "odc-by", "cc-by-4.0", "apache-2.0", "mit", "own"}
+PERMISSIVE = {"cc0-1.0", "odc-by", "cc-by-4.0", "apache-2.0", "mit", "own",
+              "boe-reutilizacion-2024"}  # licencia tipo AEBOE 2024: comercial y obras derivadas, con atribución (PLAN §1)
 FORBIDDEN_MARKERS = ("-sa", "-nc", "nc-", "gpl")
 
 

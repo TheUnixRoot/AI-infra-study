@@ -31,7 +31,11 @@ vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 
 image = (
     modal.Image.from_registry(TRAIN_IMAGE)
-    .pip_install_from_requirements(str(REPO / "b3_4_qwen4_9b_surgery" / "train" / "requirements.txt"))
+    # Python 3.12 del sistema (PEP 668): mismos exports que los run_*.sh de Scaleway (lección prt0, 2026-12-13)
+    .env({"PIP_BREAK_SYSTEM_PACKAGES": "1", "PIP_ROOT_USER_ACTION": "ignore", "PIP_DISABLE_PIP_VERSION_CHECK": "1"})
+    .add_local_file(str(HERE / "constraints.txt"), "/constraints.txt", copy=True)
+    .pip_install_from_requirements(str(REPO / "b3_4_qwen4_9b_surgery" / "train" / "requirements.txt"),
+                                   extra_options="-c /constraints.txt")
     .env({"USE_HUB_KERNELS": "NO", "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", "HF_HOME": f"{MNT}/hf",
           "TOKENIZERS_PARALLELISM": "false"})
     .add_local_dir(str(REPO / "b3_4_qwen4_9b_surgery" / "train"), "/bundle/b3_4_qwen4_9b_surgery/train")

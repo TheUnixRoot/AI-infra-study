@@ -360,7 +360,7 @@
     },
     {
       "id": "BOE (legislación consolidada)",
-      "license": "pending",
+      "license": "boe-reutilizacion-2024",
       "use": [
         "excluded"
       ],
@@ -368,9 +368,10 @@
         "legal"
       ],
       "revision": null,
-      "license_verified": false,
+      "license_verified": true,
       "sha256": null,
-      "note": "Candidata a ple_corpus/healing_train si se confirma el art. 13 LPI (textos legales sin propiedad intelectual) y las condiciones de reutilización del BOE."
+      "note": "Apta para ple_corpus/healing_train/lora_train (LEGAL ES). Se activa al descargar por la API de datos abiertos con fecha de corte fijada como revisión. Obligación: atribución y aviso de 'texto consolidado informativo' en la model card.",
+      "license_check": "https://www.boe.es/informacion/aviso_legal/index.php (licencia tipo, Resolución AEBOE 27-06-2024): reutilización comercial y no comercial, incluidas obras derivadas (Tercera 1-3). Condiciones (Cuarta): no desnaturalizar; citar 'Basado en datos de la Agencia Estatal Boletín Oficial del Estado' con enlace a https://www.boe.es; indicar que el texto consolidado es meramente informativo y su fecha de actualización; sin aval del BOE. Excluida la Biblioteca Jurídica Digital (CC BY-NC-ND 4.0)."
     },
     {
       "id": "EUR-Lex",
@@ -384,7 +385,8 @@
       "revision": null,
       "license_verified": false,
       "sha256": null,
-      "note": "Candidata si se confirma la reutilización de la Decisión 2011/833/UE para este uso."
+      "note": "Candidata si se confirma la reutilización de la Decisión 2011/833/UE para este uso.",
+      "license_check": "NO verificado: eur-lex.europa.eu (aviso legal, Decisión 2011/833/UE y 2019/1372) devolvió 202 vacío al consultarlo el 2026-12-16. op.europa.eu declara CC BY 4.0 para su contenido editorial, pero remite al aviso propio de EUR-Lex. Sigue excluido."
     },
     {
       "id": "wikimedia/wikipedia",

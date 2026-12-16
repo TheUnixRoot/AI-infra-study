@@ -179,3 +179,14 @@ Por los problemas de stock de Scaleway, los pasos de pago de la escalera B3.5 pa
 | Auto-apagado y destrucción verificada | `timeout` por job y contenedores efímeros; verificar en el panel 0 contenedores activos y anotar `actual_usd` en `ledger.jsonl` |
 
 Incidentes de Modal: ninguno todavía (no se ha lanzado nada).
+
+### Incidente M0 (Modal, 2026-12-16): la imagen no se construye por PEP 668
+
+- Primer `modal run --job m0_smoke`: la capa base se copió bien, pero `pip_install_from_requirements` falló con
+  `externally-managed-environment` (Python 3.12 del sistema en `pytorch/pytorch@sha256:1262abc8…`). No llegó a arrancar ninguna GPU;
+  solo hubo CPU de build de imagen.
+- Causa: la misma de `prt0`. `modal_app.py` no copió los exports `PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore
+  PIP_DISABLE_PIP_VERSION_CHECK=1` ni el `constraints.txt` de torch/triton.
+- Arreglo: `.env(...)` con esos exports antes de instalar y `-c /constraints.txt` (`torch==2.14.1`, `triton==3.8.0`).
+- Lección: la tabla de equivalencias de arriba vale también para la imagen de Modal; el preflight no construye la imagen, así que un
+  error de build solo aparece al lanzar.
