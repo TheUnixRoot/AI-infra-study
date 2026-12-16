@@ -1,0 +1,352 @@
+{
+  "schema": 1,
+  "status": "preregistered",
+  "preregistered_on": "2026-12-16",
+  "note": "Preregistro de la escalera B3.5. Se congela con este commit, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Evaluación: ladder/gates.py.",
+  "definitions": {
+    "kl": "Media por token de KL(P_35B || P_peldaño) sobre eval_holdout (8 dominios ES/EN), logits top-64 del 35B BF16 cacheados una vez + masa residual; carril analítico BF16 (CPU/1050).",
+    "ppl_base8": "PPL sobre los 8 chunks base del harness de b3_4 (eval_9b_local.py); el teacher midió 6,92.",
+    "macro_qa": "Media con igual peso, en puntos, de HEAD-QA, MedMCQA, FinQA, LegalBench (tareas sin NC), HumanEval/MBPP, MMLU-ProX ES/EN y benchmark-v2; carril generativo FP8 (vLLM, imagen fijada, mismo muestreo en todos los peldaños).",
+    "macro_qa_d": "Igual que macro_qa restringido a los benchmarks del dominio d (ESCRITURA: juez ciego pareado + distinct-n y repetición).",
+    "macro_qa.delta.A-B": "macro_qa(A) - macro_qa(B), en puntos.",
+    "macro_qa.ci95_low.A-B / ci95_high": "Límites del IC95 de Δ por bootstrap pareado estratificado por benchmark (10.000 remuestreos, semilla 1234): ladder/paired_stats.py.",
+    "retention_macro_qa.A/B": "macro_qa(A) / macro_qa(B).",
+    "gpqa_diamond.significantly_worse.A-B": "1 si McNemar exacto (alpha 0,05) indica que A acierta significativamente menos que B en GPQA-diamond; 0 en otro caso. GPQA es DIAGNÓSTICO: nunca dispara un gate por sí solo (SE ≈ 2,5–3,5 puntos con 198 ítems).",
+    "probe.E.M.applied": "1 si en el motor E (vllm|sglang) el adaptador sintético sobre el módulo M (attn|exps|mlp_gate) cumple base = zero ≠ noise a T=0 (scripts/probe-lora del gateway adaptado a Qwen4).",
+    "vram.E.kv_free_gb": "GiB libres para KV en la L40S tras cargar el 20B con --quantization fp8 y la PLE compacta elegida.",
+    "ttft_p50_gain_pct.sglang_vs_vllm.R": "100·(TTFT_p50_vllm − TTFT_p50_sglang)/TTFT_p50_vllm en el régimen R (lt1088 | gt1088 | real_regime) con tráfico multi-LoRA intercalado; real_regime = el régimen que contiene la mediana de longitud del prompt de sistema real del gateway.",
+    "macro_mc": "Carril ANALÍTICO (BF16, CPU/1050, 0 €): media con igual peso, en puntos, de la exactitud por log-probabilidad de opción en 300 ítems fijos (semilla 1234) de HEAD-QA, MedMCQA y MMLU-ProX ES/EN. Se usa en las decisiones de la Fase 0, que no tienen carril generativo.",
+    "macro_mc.ci95_low.A-B / ci95_high": "Igual que macro_qa.ci95_*, sobre macro_mc."
+  },
+  "gates": {
+    "G0": {
+      "when": "Fase 0 (Mes 0)",
+      "type": "check",
+      "rule": "Cordura del teacher (lección B3.8): PPL base8 del 35B en [6,5; 7,5] con el harness de b3_4.",
+      "checks": [
+        {
+          "lhs": "ppl_base8.0",
+          "op": ">=",
+          "rhs": 6.5
+        },
+        {
+          "lhs": "ppl_base8.0",
+          "op": "<=",
+          "rhs": 7.5
+        }
+      ],
+      "on_pass": "continue",
+      "on_fail": "stop: harness o teacher roto; no medir nada más"
+    },
+    "G-PLE": {
+      "when": "Fase 0 (Mes 0)",
+      "type": "selection_ple",
+      "requires": [
+        "G0"
+      ],
+      "rule": "Mínimo (B_c, tau), B_c = base POR CABEZA, cuyo KL de 1a quede a <= 10 % del mejor medido; desempate por tamaño; tabla BF16 <= 6,144 GB para caber en L40S.",
+      "params": {
+        "bases": [
+          74000,
+          250000,
+          500000,
+          1000000,
+          1500000
+        ],
+        "taus": [
+          1,
+          2,
+          3
+        ],
+        "kl_tolerance_rel": 0.1,
+        "max_bf16_gb": 6.144,
+        "key": "kl.1a.ple_b{base}_t{tau}"
+      }
+    },
+    "G-K": {
+      "when": "Fase 0 (Mes 0)",
+      "type": "check",
+      "requires": [
+        "G-PLE"
+      ],
+      "rule": "K=128 salvo que KL(128) > 1,15·KL(144) o que el IC95 de Δmacro-MC(128 − 144) (carril analítico) quede entero por debajo de 0 (máscara −inf, sin materializar).",
+      "checks": [
+        {
+          "lhs": "kl.1b_k128",
+          "op": "<=",
+          "rhs": {
+            "ref": "kl.1b_k144",
+            "mul": 1.15
+          }
+        },
+        {
+          "lhs": "macro_mc.ci95_high.1b_k128-1b_k144",
+          "op": ">=",
+          "rhs": 0
+        }
+      ],
+      "on_pass": "K=128",
+      "on_fail": "K=144"
+    },
+    "G-1c-trigger": {
+      "when": "Mes 1",
+      "type": "check",
+      "requires": [
+        "G-K"
+      ],
+      "rule": "NO curar si KL(1b) <= 2·KL(1a) Y el límite inferior del IC95 de Δmacro-QA(1b − 0) >= −2 puntos. GPQA no dispara.",
+      "checks": [
+        {
+          "lhs": "kl.1b",
+          "op": "<=",
+          "rhs": {
+            "ref": "kl.1a",
+            "mul": 2.0
+          }
+        },
+        {
+          "lhs": "macro_qa.ci95_low.1b-0",
+          "op": ">=",
+          "rhs": -2.0
+        }
+      ],
+      "on_pass": "skip_1c: el tronco del Paso 2 es 1b",
+      "on_fail": "run_1c: healing con healing_train (30–40 % instrucciones + CoT <think>)"
+    },
+    "G-1c-accept": {
+      "when": "Mes 1 (solo si se ejecutó 1c)",
+      "type": "check",
+      "rule": "1c reduce el KL y NO empeora frente a 1b: Δmacro-QA(1c − 1b) >= 0 con límite inferior del IC95 >= −1; battery y bucles no peores; GPQA no significativamente peor (McNemar).",
+      "checks": [
+        {
+          "lhs": "kl.1c",
+          "op": "<",
+          "rhs": {
+            "ref": "kl.1b"
+          }
+        },
+        {
+          "lhs": "macro_qa.delta.1c-1b",
+          "op": ">=",
+          "rhs": 0.0
+        },
+        {
+          "lhs": "macro_qa.ci95_low.1c-1b",
+          "op": ">=",
+          "rhs": -1.0
+        },
+        {
+          "lhs": "battery.1c",
+          "op": ">=",
+          "rhs": {
+            "ref": "battery.1b"
+          }
+        },
+        {
+          "lhs": "loops.1c",
+          "op": "<=",
+          "rhs": {
+            "ref": "loops.1b"
+          }
+        },
+        {
+          "lhs": "gpqa_diamond.significantly_worse.1c-1b",
+          "op": "==",
+          "rhs": 0
+        }
+      ],
+      "on_pass": "trunk=1c",
+      "on_fail": "trunk=1b (1c se documenta como negativo)"
+    },
+    "G-S0-vllm": {
+      "when": "Mes 1, tras M0 y ANTES del Paso 2",
+      "type": "check",
+      "rule": "vLLM carga el 20B podado con la PLE compacta, aplica LoRA de atención y deja >= 8 GiB de KV en L40S con FP8.",
+      "checks": [
+        {
+          "lhs": "probe.vllm.ple_compact_loaded",
+          "op": "==",
+          "rhs": 1
+        },
+        {
+          "lhs": "probe.vllm.attn.applied",
+          "op": "==",
+          "rhs": 1
+        },
+        {
+          "lhs": "vram.vllm.kv_free_gb",
+          "op": ">=",
+          "rhs": 8.0
+        }
+      ],
+      "on_pass": "vllm_ok",
+      "on_fail": "stop: no se entrena el Paso 2 hasta resolver el servido (PR upstream o cambio de cuantización)"
+    },
+    "G-S0-sglang": {
+      "when": "Mes 1, tras M0 y ANTES del Paso 2",
+      "type": "check",
+      "rule": "Igual que G-S0-vllm para SGLang. Si falla, CODIFICACION y CIENCIA van también a vLLM (la decisión de plataforma lo prevé).",
+      "checks": [
+        {
+          "lhs": "probe.sglang.ple_compact_loaded",
+          "op": "==",
+          "rhs": 1
+        },
+        {
+          "lhs": "probe.sglang.attn.applied",
+          "op": "==",
+          "rhs": 1
+        },
+        {
+          "lhs": "vram.sglang.kv_free_gb",
+          "op": ">=",
+          "rhs": 8.0
+        }
+      ],
+      "on_pass": "sglang_ok",
+      "on_fail": "all_domains_vllm"
+    },
+    "G-S0-exps": {
+      "when": "Mes 1, ANTES del Paso 2",
+      "type": "check",
+      "requires": [
+        "G-S0-vllm"
+      ],
+      "rule": "El LoRA sobre *_exps se aplica en vLLM (y en SGLang si G-S0-sglang pasó: el orquestador añade su clave).",
+      "checks": [
+        {
+          "lhs": "probe.vllm.exps.applied",
+          "op": "==",
+          "rhs": 1
+        }
+      ],
+      "on_pass": "paso2_modules=attn+exps",
+      "on_fail": "paso2_modules=attn+shared_expert"
+    },
+    "G-S0-gate": {
+      "when": "Mes 1, ANTES del Paso 2",
+      "type": "check",
+      "requires": [
+        "G-S0-vllm"
+      ],
+      "rule": "El LoRA sobre mlp.gate (router) se aplica en servido. Si no, el Paso 2 no entrena mlp.gate y el router solo se descongela en la pasada de concentración previa a la Rama 3B (que se fusiona en pesos).",
+      "checks": [
+        {
+          "lhs": "probe.vllm.mlp_gate.applied",
+          "op": "==",
+          "rhs": 1
+        }
+      ],
+      "on_pass": "paso2_train_mlp_gate",
+      "on_fail": "mlp_gate_only_in_3B_concentration_pass"
+    },
+    "G-2": {
+      "when": "Mes 2",
+      "type": "check",
+      "for_each": [
+        "ciencia",
+        "nutricion",
+        "deporte",
+        "longevidad",
+        "legal",
+        "finanzas",
+        "codificacion",
+        "escritura"
+      ],
+      "rule": "20B + LoRA_d es candidato de producción si, en cada dominio, el límite inferior del IC95 de Δmacro-QA_d(2 − 0) >= −2 y Δ(2 − 0+) >= −3 puntos.",
+      "checks": [
+        {
+          "lhs": "macro_qa_d.ci95_low.2-0.{d}",
+          "op": ">=",
+          "rhs": -2.0
+        },
+        {
+          "lhs": "macro_qa_d.delta.2-0plus.{d}",
+          "op": ">=",
+          "rhs": -3.0
+        }
+      ],
+      "on_pass": "production_candidate",
+      "on_fail": "experimental_only (se publica igual con su escalera)"
+    },
+    "G-B2.2": {
+      "when": "Mes 2",
+      "type": "check",
+      "requires": [
+        "G-S0-sglang"
+      ],
+      "rule": "SGLang se mantiene para CODIFICACION/CIENCIA si mejora el TTFT p50 >= 15 % frente a vLLM (--prefix-match-unit) en el régimen de prefijo real del gateway, con tráfico multi-LoRA intercalado; ambos regímenes (<1088 y >1088 tokens) deben estar medidos.",
+      "required_keys": [
+        "ttft_p50_gain_pct.sglang_vs_vllm.lt1088",
+        "ttft_p50_gain_pct.sglang_vs_vllm.gt1088"
+      ],
+      "checks": [
+        {
+          "lhs": "ttft_p50_gain_pct.sglang_vs_vllm.real_regime",
+          "op": ">=",
+          "rhs": 15.0
+        }
+      ],
+      "on_pass": "sglang_for_codificacion_ciencia",
+      "on_fail": "all_domains_vllm"
+    },
+    "G-3A": {
+      "when": "Mes 4",
+      "type": "check",
+      "rule": "El 14B (K=96/80) se acepta si retiene >= 95 % del macro-QA de 20B + LoRA_d (pareado).",
+      "checks": [
+        {
+          "lhs": "retention_macro_qa.3A/2",
+          "op": ">=",
+          "rhs": 0.95
+        }
+      ],
+      "on_pass": "accept_3A",
+      "on_fail": "close_3A (resultado negativo documentado)"
+    },
+    "G-3B-go": {
+      "when": "Mes 4, tras los 2 pilotos en K=48",
+      "type": "check",
+      "for_each": [
+        "codificacion",
+        "ciencia"
+      ],
+      "rule": "Go solo si en LOS DOS pilotos el 9B_d supera al control b3_4 + LoRA_d (límite inferior del IC95 de Δmacro-QA_d > 0) Y retiene >= 90 % del macro-QA_d de 20B + LoRA_d.",
+      "checks": [
+        {
+          "lhs": "macro_qa_d.ci95_low.3B48-control.{d}",
+          "op": ">",
+          "rhs": 0.0
+        },
+        {
+          "lhs": "retention_macro_qa_d.3B48/2.{d}",
+          "op": ">=",
+          "rhs": 0.9
+        }
+      ],
+      "on_pass": "go: escalar K=48 a los 6 dominios restantes",
+      "on_fail": "no-go: cerrar la Rama 3B y documentarla"
+    },
+    "G-3B-k32": {
+      "when": "Tras G-3B-go",
+      "type": "check",
+      "requires": [
+        "G-3B-go"
+      ],
+      "for_each": [
+        "codificacion",
+        "ciencia"
+      ],
+      "rule": "K=32 (7B) solo con Go y retención en K=48 >= 95 % en ambos pilotos.",
+      "checks": [
+        {
+          "lhs": "retention_macro_qa_d.3B48/2.{d}",
+          "op": ">=",
+          "rhs": 0.95
+        }
+      ],
+      "on_pass": "try_k32 (pilotos primero)",
+      "on_fail": "no_k32"
+    }
+  }
+}

@@ -350,7 +350,7 @@ Evaluación en BF16 nativo (`Theunixroot/Qwen4-9B-A3B`, commit `bc7fad8d…`) en
 ### Estado y siguiente paso
 
 - **Línea zero-training cerrada** (v1, v2: no coherentes). `out/Qwen4-9B-v2-BF16` (16,79 GiB) queda **intacto y en solo lectura** (idéntico a su manifiesto SHA-256, `artifacts/v2_manifest.json`); v1 también.
-- **v3 es un checkpoint de investigación local, no se publica.** Conservados: `out/Qwen4-9B-v3-BF16`, `out/gguf/Qwen4-9B-v3-Q4_K_M.gguf` y el estado entrenado (`heal_state_last.safetensors`, 1,42 GB, SHA-256 `d2f1f613…`).
+- **v3 empezó como checkpoint de investigación local; después se publicó en HF** (`Theunixroot/Qwen4-9B-A3B`, ver [§8.8 de B3.4b](b3_4_qwen4_9b_surgery/README.md)). Conservados: `out/Qwen4-9B-v3-BF16`, `out/gguf/Qwen4-9B-v3-Q4_K_M.gguf` y el estado entrenado (`heal_state_last.safetensors`, 1,42 GB, SHA-256 `d2f1f613…`).
 - Siguiente práctica: `Qwen3.5-2B` (`N3A-1` KL-QAT).
 
 ## 14. `Qwen3.5-2B N3A-1` → KL-QAT (Fase 1): paridad de la línea base y datos verificados (0 €, sin entrenar)

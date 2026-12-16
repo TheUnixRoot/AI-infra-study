@@ -164,3 +164,18 @@ Lecciones:
 - **`run.ps1 -Destroy` en PowerShell 5.1:** los `-target` con clave `for_each` (`scaleway_object.input["…"]`) pierden las comillas al pasarlos a `terraform.exe`, y la destrucción falla con `Invalid target`.
   - Arreglo: los `scaleway_object.*` no son cómputo y se excluyen de los targets; caen con el bucket.
   - La destrucción se repitió al momento. Verificado: state vacío, ningún `train-*` vivo, proyecto y bucket borrados.
+
+## Modal (B3.5, desde 2026-12-16)
+
+Por los problemas de stock de Scaleway, los pasos de pago de la escalera B3.5 pasan a Modal, con el crédito Starter de 30 $/mes
+(infraestructura en [`infra/modal-train/`](../modal-train/README.md), regla 10 de AGENTS.md §5). Las lecciones de esta página siguen valiendo:
+
+| Lección de Scaleway | Equivalente en Modal |
+| :-- | :-- |
+| Preflight y Gate 0 antes de pagar | `preflight_modal.py`; `modal_app.py` se niega sin `preflight_ok.json` |
+| `python` es el de Conda en la imagen de PyTorch (incidente 5) | Los jobs invocan `python`; `stdout+stderr` siempre a `/vol/jobs/<job>/worker.log` |
+| `USE_HUB_KERNELS=NO` (incidente 1) | Fijado en la imagen de `modal_app.py` |
+| Guardar el estado siempre (`KEEP_STATE`) | Las GPU de Modal son interrumpibles: checkpoint en el Volume, `commit` cada 5 min, `retries` y prueba local de reanudación |
+| Auto-apagado y destrucción verificada | `timeout` por job y contenedores efímeros; verificar en el panel 0 contenedores activos y anotar `actual_usd` en `ledger.jsonl` |
+
+Incidentes de Modal: ninguno todavía (no se ha lanzado nada).

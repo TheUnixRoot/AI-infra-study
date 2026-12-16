@@ -1,0 +1,17 @@
+{
+ "name": "m0_smoke",
+ "purpose": "M0 (Mes 1): Volume, checkpoint, preemption simulada y reanudado en L4.",
+ "gpu": "L4",
+ "max_minutes": 15,
+ "max_usd": 0.5,
+ "status": "ready",
+ "trains": false,
+ "cmd": [
+  "python",
+  "/bundle/infra/modal-train/m0_smoke.py",
+  "--steps",
+  "20",
+  "--kill-at",
+  "7"
+ ]
+}

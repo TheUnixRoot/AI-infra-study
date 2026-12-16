@@ -64,6 +64,7 @@ Estados: ✅ hecha y medida · 🟡 parcial · ⬜ pendiente. Modos: `[MOB]` lec
 | B3.1d | `Qwen3.5-4B` precisión mixta (`imatrix` + `--tensor-type`, chatroom `0,99 €`) + MTP `blk.32` en 2 GB | \[LOC]\ | ✅ Completado (`KLD 0,438`, `PPL 15,79`, `21,85 tok/s` MTP, en [HF](https://huggingface.co/Theunixroot/Qwen3.5-4B-Exp007-GTX1050-GGUF)) | [`b3_3_qwen35_4b_mix/`](b3_3_qwen35_4b_mix/README.md) · [Informe Typst](https://campus.theunixroot.dev/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/) |
 | B3.4 | Optimización kernel CUDA `sm_61` `PQ2_0 + Q8_1 __dp4a` (`R=2` + MTP `ncols=2..4`, `Ternary-Bonsai-2-4B`) | \[LOC]\ | ✅ Completado (`tg128 49,29`, `MTP 67,82 dev / 62,87 heldout`) | [`b3_4_pq2_mtp_ncols24/`](b3_4_pq2_mtp_ncols24/README.md) |
 | B3.4b | Cirugía zero-training `Qwen4-35B-A3B` → `Qwen4-9B` (256→48 expertos, PLE compacto; v1 → v2 y cierre) + healing Nivel 1 en H100 + benchmarks públicos BF16 (`GPQA Diamond` vs 35B) | \[LOC\] \[CLD\] | ✅ v3 `COHERENT: true` (`base8 10,30`, `≈ 4,6 €`); benchmarks BF16: `GPQA` MC `29,29 %`, CoT `think=high` `21,21 %` `lm-eval` / `28,28 %` `\boxed{}` (vs `86,9 %` 35B), `WikiText` `24,38`, `ARC` `45,05 %` (`~2,1 €` L40S) | [`b3_4_qwen4_9b_surgery/`](b3_4_qwen4_9b_surgery/README.md) · [`bench/`](b3_4_qwen4_9b_surgery/bench/README.md) · [Diseño healing](infra/scaleway-train/HEALING_N1_DESIGN.md) |
+| B3.5 | Escalera de ablación `Qwen4` 35B → 20B → 14B / 9B / 7B con LoRAs por dominio (gates preregistrados, Modal + vLLM/SGLang) | \[LOC\] \[CLD\] | ⬜ Plan aprobado y boilerplate; sin mediciones | [`b3_5_qwen4_ladder/`](b3_5_qwen4_ladder/README.md) · [Plan](b3_5_qwen4_ladder/PLAN.md) · [Modal](infra/modal-train/README.md) |
 | B3.8 | Poda de expertos `Gemma 4 26B-A4B` (`128 → 37 / 24`) + KL-healing H100 (`moe_gemma4`) | \[PREP]\ \[CLD]\ | ❌ Cerrado tras Tanda 0 (`1.142 tok/s`, `25,3 GiB`; profesor `PPL 9686`) + `K37 Q4_0` en `llama.cpp` (`wiki 26.226`, `mix 14.485`) | [`b3_8_gemma4_26b_moe_prune/`](b3_8_gemma4_26b_moe_prune/README.md) · [Blueprint](b3_8_gemma4_26b_moe_prune/PRUNING_BLUEPRINT.md) |
 | B3.2 | FP8 vs AWQ + KV-Cache FP8 | \[PREP]\ \[CLD]\ | ⬜ Cloud-3 | [Bloque 3](https://campus.theunixroot.dev/docs/campus/curso1/b3-cuantizacion-pareto/) |
 
@@ -188,7 +189,9 @@ con `sudo shutdown -h +90`.
 ├── b3_3_qwen35_4b_mix/    # B3.1d Qwen3.5-4B precisión mixta (< 1 EUR) en GTX 1050 2 GB vs Ternary-Bonsai-2-4B
 ├── b3_4_pq2_mtp_ncols24/  # B3.4 Kernel CUDA sm_61 PQ2_0 + Q8_1 __dp4a para MTP ncols=2..4 en Bonsai-2-4B
 ├── b3_4_qwen4_9b_surgery/ # B3.4b Cirugía zero-training Qwen4-35B-A3B → Qwen4-9B (v1/v2, cierre) y base del healing N1
+├── b3_5_qwen4_ladder/     # B3.5 Escalera de ablación Qwen4 35B → 20B → 14B/9B/7B + LoRAs (plan, gates preregistrados, utilidades CPU)
 ├── b3_8_gemma4_26b_moe_prune/ # B3.8 Poda MoE Gemma 4 26B-A4B (128 → 37/24), baselines, Tanda 0 H100 y diagnóstico
+├── infra/modal-train/     # Pasos de pago de B3.5 en Modal (crédito Starter, preflight obligatorio)
 ├── infra/scaleway-train/  # Terraform de micro-tandas de entrenamiento en Scaleway (nada aplicado) + diseño HEALING_N1
 
 ├── artifacts/             # Salidas JSON/CSV/TXT reales generadas por los runners

@@ -1,0 +1,48 @@
+{"id": "esc-es-01", "lang": "es", "category": "narrativa", "prompt": "Escribe un microrrelato de 150 palabras sobre una biblioteca que solo abre cuando llueve."}
+{"id": "esc-es-02", "lang": "es", "category": "narrativa", "prompt": "Escribe la escena inicial (200 palabras) de una novela negra ambientada en el puerto de Cádiz en 1950."}
+{"id": "esc-es-03", "lang": "es", "category": "narrativa", "prompt": "Cuenta en 180 palabras la última noche de un faro antes de ser automatizado, desde el punto de vista del farero."}
+{"id": "esc-es-04", "lang": "es", "category": "narrativa", "prompt": "Escribe un diálogo de 12 réplicas entre una abuela y su nieta que discuten sobre una receta familiar."}
+{"id": "esc-es-05", "lang": "es", "category": "poesia", "prompt": "Escribe un soneto en endecasílabos sobre el insomnio, con rima consonante ABBA ABBA CDC DCD."}
+{"id": "esc-es-06", "lang": "es", "category": "poesia", "prompt": "Escribe un poema en verso libre de 12 versos sobre una ciudad a las seis de la mañana."}
+{"id": "esc-es-07", "lang": "es", "category": "funcional", "prompt": "Redacta un correo formal (máx. 150 palabras) para pedir a un proveedor el aplazamiento de una entrega dos semanas."}
+{"id": "esc-es-08", "lang": "es", "category": "funcional", "prompt": "Escribe la carta de presentación (200 palabras) de una enfermera que solicita un puesto en una unidad de cuidados paliativos."}
+{"id": "esc-es-09", "lang": "es", "category": "funcional", "prompt": "Redacta un aviso para la comunidad de vecinos sobre el corte de agua del jueves, en tono claro y cordial (80 palabras)."}
+{"id": "esc-es-10", "lang": "es", "category": "funcional", "prompt": "Escribe la descripción de producto (120 palabras) de una mochila impermeable para ciclistas urbanos, sin superlativos vacíos."}
+{"id": "esc-es-11", "lang": "es", "category": "argumentativo", "prompt": "Escribe un artículo de opinión de 250 palabras a favor de reducir la jornada escolar de deberes, con un contraargumento y su respuesta."}
+{"id": "esc-es-12", "lang": "es", "category": "argumentativo", "prompt": "Escribe un párrafo argumentativo (150 palabras) sobre si las ciudades deberían prohibir los coches en sus centros históricos."}
+{"id": "esc-es-13", "lang": "es", "category": "divulgacion", "prompt": "Explica a un niño de diez años, en 150 palabras, por qué el cielo se ve rojo al atardecer."}
+{"id": "esc-es-14", "lang": "es", "category": "divulgacion", "prompt": "Escribe una entrada de blog de 200 palabras que explique qué es la inflación usando el ejemplo de una panadería."}
+{"id": "esc-es-15", "lang": "es", "category": "reescritura", "prompt": "Reescribe en lenguaje claro este texto administrativo: «Se comunica a los interesados que la documentación requerida deberá ser aportada en el plazo improrrogable de diez días hábiles a contar desde el siguiente a la notificación del presente.»"}
+{"id": "esc-es-16", "lang": "es", "category": "reescritura", "prompt": "Reescribe en tono cercano y sin perder información: «La empresa informa de que, debido a incidencias técnicas, el servicio permanecerá inoperativo durante el periodo comprendido entre las 22:00 y las 02:00.»"}
+{"id": "esc-es-17", "lang": "es", "category": "resumen", "prompt": "Resume en 3 frases el argumento de 'La vida es sueño' de Calderón de la Barca."}
+{"id": "esc-es-18", "lang": "es", "category": "estilo", "prompt": "Describe una tormenta de verano en 120 palabras imitando el estilo de la prosa poética de Juan Ramón Jiménez, sin citar textos suyos."}
+{"id": "esc-es-19", "lang": "es", "category": "estilo", "prompt": "Escribe la misma noticia (un perro rescata a un excursionista) en dos versiones de 80 palabras: titular sensacionalista y crónica sobria."}
+{"id": "esc-es-20", "lang": "es", "category": "guion", "prompt": "Escribe una escena de guion de cortometraje (formato estándar) de una página: dos desconocidos atrapados en un ascensor."}
+{"id": "esc-es-21", "lang": "es", "category": "humor", "prompt": "Escribe un monólogo humorístico de 180 palabras sobre las reuniones de trabajo que podrían haber sido un correo."}
+{"id": "esc-es-22", "lang": "es", "category": "creativo", "prompt": "Escribe las instrucciones de montaje de un mueble imaginario que solo se puede montar cantando."}
+{"id": "esc-es-23", "lang": "es", "category": "creativo", "prompt": "Escribe una carta de 150 palabras de un árbol centenario a la persona que lo plantó."}
+{"id": "esc-es-24", "lang": "es", "category": "edicion", "prompt": "Corrige ortografía, puntuación y estilo, y explica en una lista breve los cambios: «haber si mañana bamos al cine q ponen una peli muy buena, aunque no se si abra entradas»."}
+{"id": "esc-en-01", "lang": "en", "category": "narrative", "prompt": "Write a 150-word flash fiction story about a clockmaker who repairs time instead of clocks."}
+{"id": "esc-en-02", "lang": "en", "category": "narrative", "prompt": "Write the opening scene (200 words) of a science-fiction novel set on a generation ship that has forgotten its destination."}
+{"id": "esc-en-03", "lang": "en", "category": "narrative", "prompt": "Tell, in 180 words, a lighthouse keeper's last night before the lighthouse is automated."}
+{"id": "esc-en-04", "lang": "en", "category": "narrative", "prompt": "Write a 12-line dialogue between two estranged brothers meeting at their father's garage sale."}
+{"id": "esc-en-05", "lang": "en", "category": "poetry", "prompt": "Write a Shakespearean sonnet (iambic pentameter, ABAB CDCD EFEF GG) about a city's last bookshop."}
+{"id": "esc-en-06", "lang": "en", "category": "poetry", "prompt": "Write a 12-line free-verse poem about the sound of rain on a tin roof."}
+{"id": "esc-en-07", "lang": "en", "category": "functional", "prompt": "Write a polite 150-word email asking a client to approve a revised project budget before Friday."}
+{"id": "esc-en-08", "lang": "en", "category": "functional", "prompt": "Write a 200-word cover letter for a junior data analyst applying to a public-health nonprofit."}
+{"id": "esc-en-09", "lang": "en", "category": "functional", "prompt": "Write an 80-word notice for office staff about a fire drill next Tuesday at 10 a.m."}
+{"id": "esc-en-10", "lang": "en", "category": "functional", "prompt": "Write a 120-word product description for a reusable glass water bottle, avoiding empty superlatives."}
+{"id": "esc-en-11", "lang": "en", "category": "argumentative", "prompt": "Write a 250-word op-ed arguing for a four-day school week, including one counterargument and a rebuttal."}
+{"id": "esc-en-12", "lang": "en", "category": "argumentative", "prompt": "Write a 150-word argumentative paragraph on whether remote work should be a legal right."}
+{"id": "esc-en-13", "lang": "en", "category": "explainer", "prompt": "Explain to a ten-year-old, in 150 words, why we have seasons."}
+{"id": "esc-en-14", "lang": "en", "category": "explainer", "prompt": "Write a 200-word blog post explaining compound interest using the example of a lemonade stand."}
+{"id": "esc-en-15", "lang": "en", "category": "rewrite", "prompt": "Rewrite in plain English: 'Pursuant to the aforementioned stipulations, remittance shall be effectuated within thirty calendar days of invoice receipt.'"}
+{"id": "esc-en-16", "lang": "en", "category": "rewrite", "prompt": "Rewrite in a warm, friendly tone without losing information: 'Due to scheduled maintenance, account access will be unavailable between 23:00 and 01:00 UTC.'"}
+{"id": "esc-en-17", "lang": "en", "category": "summary", "prompt": "Summarize the plot of Mary Shelley's 'Frankenstein' in three sentences."}
+{"id": "esc-en-18", "lang": "en", "category": "style", "prompt": "Describe a winter morning in 120 words in a minimalist style with short declarative sentences."}
+{"id": "esc-en-19", "lang": "en", "category": "style", "prompt": "Write the same news item (a cat stops a train) in two 80-word versions: tabloid headline style and sober wire-service style."}
+{"id": "esc-en-20", "lang": "en", "category": "script", "prompt": "Write a one-page short-film script scene in standard screenplay format: a job interview where the interviewer is nervous."}
+{"id": "esc-en-21", "lang": "en", "category": "humor", "prompt": "Write a 180-word humorous monologue about trying to unsubscribe from a newsletter."}
+{"id": "esc-en-22", "lang": "en", "category": "creative", "prompt": "Write assembly instructions for an imaginary piece of furniture that can only be built at night."}
+{"id": "esc-en-23", "lang": "en", "category": "creative", "prompt": "Write a 150-word letter from a retired spaceship to the engineer who built it."}
+{"id": "esc-en-24", "lang": "en", "category": "editing", "prompt": "Proofread and improve the following, then list your changes briefly: 'their going to the meeting tomorow, but they dont now were it is, so its probably gonna be late.'"}
