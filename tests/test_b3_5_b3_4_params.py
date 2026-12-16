@@ -93,8 +93,10 @@ class ExtractPleParams(unittest.TestCase):
     def test_tau_filters_rare_rows(self):
         rng = np.random.default_rng(1)
         mix = np.concatenate([rng.integers(0, 10**9, size=20_000), np.repeat(np.arange(50), 3)])
-        c1, o1, t1 = self.P.pick_slots(mix, 997, 1_000_003, 1)
-        c3, o3, t3 = self.P.pick_slots(mix, 997, 1_000_003, 3)
+        c1, o1, t1, w1 = self.P.pick_slots(mix, 997, 1_000_003, 1)
+        c3, o3, t3, w3 = self.P.pick_slots(mix, 997, 1_000_003, 3)
+        self.assertTrue((w3 >= 3).all())                           # criterio: count(slot, ganador) >= tau
+        self.assertTrue((w1 <= t1[c1]).all())
         np.testing.assert_array_equal(t1, t3)                      # las apariciones por slot no cambian
         self.assertLess(c3.size, c1.size)
         self.assertTrue(set(zip(c3.tolist(), o3.tolist())) <= set(zip(c1.tolist(), o1.tolist())))

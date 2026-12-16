@@ -170,8 +170,9 @@ def out_suffix() -> str:
 
 
 def pick_slots(mix: np.ndarray, n_prime: int, o_prime: int, tau: int = 1):
-    """Para una cabeza: (slot compacto, fila teacher elegida, apariciones por slot). El slot se llena con la fila teacher mas
-    frecuente que cae en el (empate: fila menor) solo si esa fila aparece >= tau veces."""
+    """Para una cabeza: (slot compacto, fila teacher elegida, apariciones por slot, apariciones de cada ganador elegido).
+    El slot se llena con la fila teacher mas frecuente que cae en el (empate: fila menor) solo si count(slot, ganador) >= tau
+    (no la suma total del slot). tau=1 = b3_4."""
     u, cnt = np.unique(mix, return_counts=True)
     c = u % n_prime
     o = u % o_prime
@@ -182,9 +183,11 @@ def pick_slots(mix: np.ndarray, n_prime: int, o_prime: int, tau: int = 1):
     order = np.lexsort((kc_o, -kc, kc_c))  # slot asc, count desc, teacher row asc
     first = np.unique(kc_c[order], return_index=True)[1]
     pick = order[first]
+    occupied_winners = kc[pick]
     pick = pick[kc[pick] >= tau]
     tot = np.bincount(kc_c, weights=kc, minlength=n_prime).astype(np.int64)
-    return kc_c[pick], kc_o[pick], tot
+    pick_slots.last_all_winner_counts = occupied_winners      # para el informe (incluye slots que tau deja vacios)
+    return kc_c[pick], kc_o[pick], tot, kc[pick]
 
 
 def build_plan(force: bool = False) -> dict:
@@ -219,12 +222,17 @@ def build_plan(force: bool = False) -> dict:
         parts.append(np.asarray([EOS], np.int64))
     stream = np.concatenate(parts)
     mix2, mix3 = mixed_ids(stream, mult)
+    purity_stats = []
     sel = np.full(padded, -1, np.int64)
     hits = np.zeros(padded, np.int64)
     for h in range(N_HEADS):
         mix = mix2 if h < HEADS_PER_NGRAM else mix3
-        pc, po, tot = pick_slots(mix, n_primes[h], o_primes[h], TAU)
+        pc, po, tot, wc = pick_slots(mix, n_primes[h], o_primes[h], TAU)
         sel[pc + n_offs[h]] = po + o_offs[h]
+        occ = int((tot > 0).sum())
+        win_all = int(pick_slots.last_all_winner_counts.sum())
+        purity_stats.append((occ, int(pc.size), int(tot.sum()), win_all, int(wc.sum()),
+                             float(np.mean(pick_slots.last_all_winner_counts / tot[tot > 0])) if occ else 0.0))
         hits[n_offs[h]:n_offs[h] + n_primes[h]] = tot
     assert (sel[n_total:] == -1).all()
 
@@ -248,7 +256,16 @@ def build_plan(force: bool = False) -> dict:
                 n_primes=np.asarray(n_primes), n_offs=np.asarray(n_offs))
     np.savez(plan_f, **plan)
     filled = int((sel >= 0).sum())
-    rep = {"base_per_head": NEW_BASE, "tau": TAU, "corpus_tokens": int(n_tok), "slots_total_raw": n_total, "slots_filled": filled,
+    occ_t, fill_t, occ_n, win_n, kept_n = (sum(x[i] for x in purity_stats) for i in range(5))
+    purity = {
+        "slots_occupied_raw": occ_t, "slots_filled_pct_of_raw": round(100 * fill_t / n_total, 3),
+        "slots_filled_pct_of_occupied": round(100 * fill_t / max(occ_t, 1), 3),
+        "slots_dropped_by_tau": occ_t - fill_t,
+        "winner_purity_token_weighted": round(win_n / max(occ_n, 1), 5),      # apariciones del ganador / del slot
+        "winner_purity_mean_per_slot": round(float(np.average([x[5] for x in purity_stats], weights=[x[0] for x in purity_stats])), 5),
+        "corpus_occurrences_served_exactly_pct": round(100 * kept_n / max(occ_n, 1), 3),
+    }
+    rep = {"base_per_head": NEW_BASE, "tau": TAU, **purity, "corpus_tokens": int(n_tok), "slots_total_raw": n_total, "slots_filled": filled,
            "slots_empty_raw": n_total - filled, "fill_ratio": round(filled / n_total, 4),
            "calib_unique_teacher_rows": int(np.unique(cal_orig).size),
            "calib_rows_covered_by_chosen_teacher_row": float((np.isin(cal_comp, np.nonzero(sel >= 0)[0])).mean())}
