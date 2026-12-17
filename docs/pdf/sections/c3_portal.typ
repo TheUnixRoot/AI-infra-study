@@ -17,8 +17,13 @@
   - *`B3.8` (`Gemma 4 26B-A4B` poda estructural MoE `128 → 37 / 24`, cerrado tras Tanda 0):* completó `moe_gemma4_t0` en H100 (`rc=0`, `31 min`, `1.141,7 tok/s`), pero el profesor sin podar obtuvo PPL `9.686` (`REJECT` por API) y la verificación offline de `K37 Q4_0` en `llama.cpp b13098` dio **`wiki` PPL `26.226,50 ± 2.241,52` y `mix` PPL `14.485,31 ± 1.624,06`** frente a `Gemma 4 E4B Q4_0` (`27,08` / `20,54`) y `Qwen4-9B-A3B v3 Q4_K_M` (`17,32` / `16,87`). Cerrado antes de gastar GPU en diagnóstico o healing (#repo-link("b3_8_gemma4_26b_moe_prune/README.md")[`b3_8_gemma4_26b_moe_prune/README.md`]).
 ]
 
-#admonicion("success", [Estado: Fase 1 cerrada (Power Retention frente a Gated DeltaNet, `Qwen3-0.6B-Base`)])[
-  Las 28 capas de atención se sustituyen por un estado O(1) y se reentrenan con 40 M de _tokens_ (~18,2 EUR en H100). Resultado: calidad para PR (PPL held-out `17,2` frente a `24,1`) y coste para GDN (estado de `14 MiB`, `489 MiB` a 64K en la GTX 1050); ninguno recupera contexto largo. Detalle en el #web-link("docs/campus/curso3/power-retention-vs-gdn-fase1-informe.md")[informe técnico]. Pesos en Hugging Face (`Theunixroot/Qwen3-0.6B-Base-PowerRetention-100` y `Theunixroot/Qwen3-0.6B-Base-GatedDeltaNet-100`). La Fase 2 (híbridos 3:1) está preparada y pendiente de stock de H100.
+#admonicion("success", [Estado: estudio cerrado (Power Retention frente a Gated DeltaNet en `Qwen3-0.6B-Base`, Fases 1 y 2)])[
+  La atención se sustituye por un estado O(1) en las 28 capas o en 21 de ellas (híbridos 3:1), con 40 M de _tokens_ por variante y ~31,3 EUR de H100 en total.
+  - Los modelos 100 % O(1) no recuperan contexto largo.
+  - El *híbrido GDN 3:1* llega a passkey `93 %` (`73 %` a 32K) con el decode más rápido a 128K (`41,4 tok/s`).
+  - `gdn_100` cabe en 2 GB hasta 64K con `489 MiB`.
+
+  Detalle en el #web-link("docs/campus/curso3/power-retention-vs-gdn-fase1-informe.md")[informe técnico]. Los cuatro modelos están en Hugging Face (`Theunixroot/Qwen3-0.6B-Base-*`).
 ]
 
 == Grafo de Módulos e Hitos (`edge-ternary-lab`)
