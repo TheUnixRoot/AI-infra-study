@@ -918,6 +918,37 @@
       "license_verified": false,
       "sha256": "3425d8f3760a4d29209b683f4e971d97924bca0c5111bb742ff69125a4868563",
       "note": "excluido en la auditoría de data_heal"
+    },
+    {
+      "id": "EleutherAI/headqa",
+      "license": "mit",
+      "use": [
+        "eval"
+      ],
+      "domains": [
+        "LONGEVIDAD",
+        "CIENCIA"
+      ],
+      "revision": "3860ebd7b109f45dfa97a9c8cb31b564165ca0f1",
+      "license_verified": true,
+      "sha256": null,
+      "license_check": "espejo parquet de dvilares/head_qa (licencia original MIT; la ficha del espejo dice 'other'). Solo evaluación: nunca entra en pesos.",
+      "note": "dvilares/head_qa usa un script de carga que datasets 5 no ejecuta."
+    },
+    {
+      "id": "bevaya/FinQA",
+      "license": "cc-by-4.0",
+      "use": [
+        "eval"
+      ],
+      "domains": [
+        "FINANZAS"
+      ],
+      "revision": "3d6a736bc67e06bc15fbf3618d88204a57c5b25e",
+      "license_verified": true,
+      "sha256": null,
+      "license_check": "espejo parquet de ibm-research/finqa (original CC-BY-4.0; la ficha del espejo dice 'mit'). Solo evaluación.",
+      "note": "ibm-research/finqa usa un script de carga que datasets 5 no ejecuta."
     }
   ]
 }
