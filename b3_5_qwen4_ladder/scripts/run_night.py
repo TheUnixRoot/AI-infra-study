@@ -101,10 +101,20 @@ def main() -> int:
     spec_dir.mkdir(parents=True, exist_ok=True)
     spec1a = {"streams": [{"name": f"ple_b{b}_t{t}", "keep": "ALL",
                            "ple": {"bin": str(TMP34 / f"ple_compact_v2_l_b{b}_t{t}_bf16.bin"), "base": b}} for b in BASES for t in TAUS]}
-    (spec_dir / "1a.json").write_text(json.dumps(spec1a, indent=1), encoding="utf-8")
-    run("eval_1a", [PY, s / "ladder_eval.py", "--spec", spec_dir / "1a.json", "--eval-ids", DATA / "eval_ids.npy",
-                    "--eval-meta", DATA / "eval_meta.json", "--minimap", minimap_any(), "--out", ART / "ladder_eval_1a.json",
-                    "--measure-prefix", "kl.1a", "--topk-cache", HERE / ".tmp" / "logits_top64_35b.npz", "--threads", "4"])
+    # En tandas de BATCH corrientes: 16 corrientes fp32 + la capa del 35B en fp32 no caben en 16 GB con otros procesos vivos
+    # (OOM al cargar la capa 0, 2026-12-17). La caché top-64 del teacher sale de la primera tanda.
+    BATCH = 5
+    streams_1a = spec1a["streams"]
+    for i in range(0, len(streams_1a), BATCH):
+        part = i // BATCH
+        sp = spec_dir / f"1a_p{part}.json"
+        sp.write_text(json.dumps({"streams": streams_1a[i:i + BATCH]}, indent=1), encoding="utf-8")
+        cmd = [PY, s / "ladder_eval.py", "--spec", sp, "--eval-ids", DATA / "eval_ids.npy", "--eval-meta", DATA / "eval_meta.json",
+               "--minimap", minimap_any(), "--out", ART / f"ladder_eval_1a_p{part}.json", "--measure-prefix", "kl.1a",
+               "--threads", "4"]
+        if part == 0:
+            cmd += ["--topk-cache", HERE / ".tmp" / "logits_top64_35b.npz"]
+        run(f"eval_1a_p{part}", cmd)
     run("gates_1a", [PY, s / "eval_gates.py", "--measurements", ART / "measurements.json", "--out", ART / "gate_verdicts.json"])
     v = json.loads((ART / "gate_verdicts.json").read_text(encoding="utf-8"))["G-PLE"]
     if v.get("status") != "decided":
