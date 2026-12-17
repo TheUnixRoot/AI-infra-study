@@ -96,7 +96,12 @@ def main() -> int:
                   f"D: {P.free_gib():.1f} GiB", flush=True)
     for b, t in cfgs:
         P.configure(b, t)
-        rep = P.finalize(plans[(b, t)])
+        rep_f = P.TMP / f"ple_extract_report_v2{P.out_suffix()}.json"
+        bin_f = P.TMP / f"ple_compact_v2{P.out_suffix()}_bf16.bin"
+        if rep_f.is_file() and bin_f.is_file() and json.loads(rep_f.read_text())["compact_bytes"] == bin_f.stat().st_size:
+            rep = json.loads(rep_f.read_text())          # reanudación: esta configuración ya se finalizó
+        else:
+            rep = P.finalize(plans[(b, t)])
         plan_rep = json.loads((P.CKPT / "plan_report.json").read_text())
         out["configs"].append({"base": b, "tau": t, **{k: plan_rep[k] for k in plan_rep if k != "corpus_tokens"},
                                "compact_bytes": rep["compact_bytes"], "rows_nonzero": rep["rows_nonzero"],

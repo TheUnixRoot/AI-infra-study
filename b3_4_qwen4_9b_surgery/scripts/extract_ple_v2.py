@@ -540,7 +540,14 @@ def finalize(plan: dict) -> dict:
             mini_seen[idx] = True
     assert mini_seen.all(), "calib rows missing"
     mm.flush()
-    nz = (np.asarray(mm).reshape(padded, HEAD_DIM) != 0).any(axis=1)
+    # Por bloques: con 24 M filas (base 1,5 M) el array booleano completo no cabe en 16 GB de RAM (noche B3.5, 2026-12-17).
+    nz = np.zeros(padded, bool)
+    nan_inf = 0
+    for r0 in range(0, padded, 1 << 21):
+        blk = np.asarray(mm[r0:r0 + (1 << 21)])
+        nz[r0:r0 + blk.shape[0]] = (blk != 0).any(axis=1)
+        nan_inf += int(((blk & 0x7F80) == 0x7F80).any(axis=1).sum())
+        del blk
     import torch
     mini = {
         "orig_rows": torch.from_numpy(mini_rows),
@@ -567,7 +574,7 @@ def finalize(plan: dict) -> dict:
         "rows_raw": n_total, "raw_row_coverage": round(float(nz[:n_total].sum()) / n_total, 4),
         "padding_rows_all_zero": bool(pad_zero),
         "minimap_unique_rows": int(mini_rows.size), "minimap_bytes": (TMP / f"ple_calib_minimap_v2{out_suffix()}.pt").stat().st_size,
-        "nan_inf_rows_in_compact": int((((np.asarray(mm) & 0x7F80) == 0x7F80).any(axis=1)).sum()),
+        "nan_inf_rows_in_compact": nan_inf,
     }
     (TMP / f"ple_extract_report_v2{out_suffix()}.json").write_text(json.dumps(rep, indent=1))
     print("[finalize]", json.dumps(rep), flush=True)
