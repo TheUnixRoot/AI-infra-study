@@ -1,0 +1,8 @@
+{
+ "alpha": 0.15,
+ "rule": "α con mayor retención top-8 leave-one-domain-out sobre router_cal (calibración) en K=128; decidido antes de medir KL (no toca el hold-out)",
+ "lodo_mean_pct_k128": {
+  "0.15": 87.79,
+  "0.25": 87.65
+ }
+}
