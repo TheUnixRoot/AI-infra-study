@@ -40,18 +40,40 @@ log = E.log
 TOPK = 64
 
 
+class MemmapEmbedding(torch.nn.Module):
+    """Sustituye a nn.Embedding de la PLE: lee las filas pedidas de la tabla compacta en disco (memmap, BF16 -> fp32).
+    Cargar las 15 tablas en RAM (hasta 6 GB BF16 / 12 GB fp32 cada una) agotaba los 16 GB del equipo (noche B3.5, 2026-12-17)."""
+
+    def __init__(self, path: Path, rows: int, dim: int = 128):
+        super().__init__()
+        self.mm = np.memmap(path, dtype=np.uint16, mode="r", shape=(rows, dim))
+        self.dim = dim
+        self.weight = torch.zeros(1)          # solo para .device en Qwen4MoeTextNGramEmbedding.forward
+
+    def forward(self, ids: torch.Tensor) -> torch.Tensor:
+        idx = ids.reshape(-1).cpu().numpy()
+        v = torch.from_numpy(np.ascontiguousarray(self.mm[idx]).view(np.int16)).view(torch.bfloat16).to(DT)
+        return v.reshape(*ids.shape, self.dim)
+
+
 def compact_embedding(cfg9, bin_path: Path, base: int):
-    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextNGramEmbedding
+    """Módulo PLE real de Qwen4 con base por cabeza `base`, construido en meta (sin reservar la tabla) y con la tabla en memmap."""
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextNGramEmbedding, _build_layer_multipliers
     c = copy.deepcopy(cfg9)
     c.ngram_vocab_size_base = base
-    emb = E._new(Qwen4MoeTextNGramEmbedding, c, c.ple_embed_dim, 1, 0)
-    raw = np.fromfile(bin_path, dtype=np.uint16).reshape(-1, 128)
-    w = torch.from_numpy(raw.view(np.int16)).view(torch.bfloat16)
-    if tuple(w.shape) != tuple(emb.ngram_embedding.weight.shape):
-        raise SystemExit(f"{bin_path.name}: forma {tuple(w.shape)} != {tuple(emb.ngram_embedding.weight.shape)} (base {base})")
-    with torch.no_grad():
-        emb.ngram_embedding.weight.copy_(w)
-    return emb.eval().requires_grad_(False).float()
+    with torch.device("meta"):
+        emb = Qwen4MoeTextNGramEmbedding(c, c.ple_embed_dim, 1, 0)
+    sizes, offs, _tot, padded = S.ple_layout(base)
+    if list(emb.head_vocab_sizes) != sizes or list(emb.head_offsets) != offs:
+        raise SystemExit(f"layout PLE del módulo != ple_layout({base})")
+    rows = bin_path.stat().st_size // (128 * 2)
+    if rows != padded:
+        raise SystemExit(f"{bin_path.name}: {rows} filas != {padded} (base {base})")
+    emb.layer_multipliers = torch.as_tensor(_build_layer_multipliers(c.vocab_size, c.ngram_size, 0, c.seed), dtype=torch.long)
+    emb.ngram_heads_vocab_sizes = torch.tensor(sizes, dtype=torch.long)
+    emb.ngram_heads_offsets = torch.tensor(offs, dtype=torch.long)
+    emb.ngram_embedding = MemmapEmbedding(bin_path, rows)
+    return emb.eval().requires_grad_(False)
 
 
 def load_keep(spec) -> np.ndarray | None:
