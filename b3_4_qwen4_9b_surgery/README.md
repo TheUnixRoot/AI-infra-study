@@ -305,7 +305,7 @@ The gain outside the training sources (0.44×) is as large as on the original he
 
 ### 8.8 Publicación en Hugging Face (hecha)
 
-Un único repo, [`Theunixroot/Qwen4-9B-A3B`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B): `main` = v3 (BF16 + `Q4_K_M`, commit `b73c683`, tag `v3-healed`) y el tag [`v2-zero-train`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B/tree/v2-zero-train) = v2 (commit `6e96068`). Tarjetas en [`hf_cards/`](hf_cards/), script [`scripts/publish_hf.py`](scripts/publish_hf.py) (`--step 1|2`, `--verify`; el token solo se lee del entorno). Verificado por la API: SHA-256 LFS / blob id de cada fichero igual al local, 5 shards v3 sin residuos v2, GGUF solo en `main`. Subida: 6,1 min (paso 1) + 45,6 min (paso 2). El repo se creó con la grafía `Theunixroot` (el token no podía crear `TheUnixRoot`; las URLs no distinguen mayúsculas).
+Un único repo, [`Theunixroot/Qwen4-9B-A3B`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B): `main` = v3 (BF16 + `Q4_K_M`, commit `b73c683`, tag `v3-healed`) y el tag [`v2-zero-train`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B/tree/v2-zero-train) = v2 (commit `6e96068`). Tarjetas en [`hf_cards/README_v3.md`](hf_cards/README_v3.md) ([`v2`](hf_cards/README_v2.md)), script [`scripts/publish_hf.py`](scripts/publish_hf.py) (`--step 1|2`, `--verify`; el token solo se lee del entorno). Verificado por la API: SHA-256 LFS / blob id de cada fichero igual al local, 5 shards v3 sin residuos v2, GGUF solo en `main`. Subida: 6,1 min (paso 1) + 45,6 min (paso 2). El repo se creó con la grafía `Theunixroot` (el token no podía crear `TheUnixRoot`; las URLs no distinguen mayúsculas).
 
 Model card: [`MODEL_CARD_HF.md`](MODEL_CARD_HF.md). Plan: [`qwen4-9B-plan.md`](qwen4-9B-plan.md).
 
