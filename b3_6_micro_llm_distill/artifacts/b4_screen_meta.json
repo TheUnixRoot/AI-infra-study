@@ -1,0 +1,15 @@
+{
+  "schema": "b3_6.b4_screen_loras.v1",
+  "timestamp_utc": "2026-12-18T08:02:44.588632+00:00",
+  "gpu": "L4",
+  "rate_usd_h": 0.74,
+  "max_loras": 8,
+  "load_s": 296.843,
+  "eval_s": 337.558,
+  "completion_tokens": 153459,
+  "tok_per_s": 454.62,
+  "peak_vram_gib": 0.0,
+  "container_wall_s": 635.395,
+  "est_usd": 0.1306,
+  "sha256": "a4715bdd5f39962d692cefcacd3bd85d29f4cc9ba1a5f73aaa7838e8a2f6ecf6"
+}

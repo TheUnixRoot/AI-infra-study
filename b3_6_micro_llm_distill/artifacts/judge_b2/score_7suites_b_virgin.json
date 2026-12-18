@@ -1,0 +1,259 @@
+{
+ "items_in_pack": 2195,
+ "missing_predictions": 0,
+ "suites_pct": {
+  "benchmark_v2": 39.38,
+  "finqa": 15.33,
+  "headqa_es": 78.5,
+  "humaneval": 84.15,
+  "mbpp": 71.21,
+  "medmcqa": 59.25,
+  "mmlu_prox_es": 40.5
+ },
+ "suites_n": {
+  "benchmark_v2": 226,
+  "finqa": 300,
+  "headqa_es": 400,
+  "humaneval": 164,
+  "mbpp": 257,
+  "medmcqa": 400,
+  "mmlu_prox_es": 400
+ },
+ "macro_qa": 55.474,
+ "macro_qa_suites": [
+  "benchmark_v2",
+  "finqa",
+  "headqa_es",
+  "humaneval",
+  "mbpp",
+  "medmcqa",
+  "mmlu_prox_es"
+ ],
+ "benchmark_v2_pending_judge": false,
+ "by_domain_macro_qa": {
+  "CIENCIA": 54.513,
+  "CODIFICACION": 57.627,
+  "DEPORTE": 37.931,
+  "ESCRITURA": 34.483,
+  "FINANZAS": 26.837,
+  "LEGAL": 37.353,
+  "LONGEVIDAD": 65.69,
+  "NUTRICION": 39.286
+ },
+ "writing_auto": {
+  "n": 48,
+  "distinct_1": 0.4063,
+  "distinct_2": 0.8809,
+  "repetition_rate_4_mean": 0.0014,
+  "repetition_rate_4_max": 0.0125,
+  "loops_gt_02": 0
+ },
+ "ref": {
+  "items_in_pack": 2195,
+  "missing_predictions": 0,
+  "suites_pct": {
+   "benchmark_v2": 39.38,
+   "finqa": 15.33,
+   "headqa_es": 78.5,
+   "humaneval": 84.15,
+   "mbpp": 71.21,
+   "medmcqa": 59.25,
+   "mmlu_prox_es": 40.5
+  },
+  "suites_n": {
+   "benchmark_v2": 226,
+   "finqa": 300,
+   "headqa_es": 400,
+   "humaneval": 164,
+   "mbpp": 257,
+   "medmcqa": 400,
+   "mmlu_prox_es": 400
+  },
+  "macro_qa": 55.474,
+  "macro_qa_suites": [
+   "benchmark_v2",
+   "finqa",
+   "headqa_es",
+   "humaneval",
+   "mbpp",
+   "medmcqa",
+   "mmlu_prox_es"
+  ],
+  "benchmark_v2_pending_judge": false,
+  "by_domain_macro_qa": {
+   "CIENCIA": 54.513,
+   "CODIFICACION": 57.627,
+   "DEPORTE": 37.931,
+   "ESCRITURA": 34.483,
+   "FINANZAS": 26.837,
+   "LEGAL": 37.353,
+   "LONGEVIDAD": 65.69,
+   "NUTRICION": 39.286
+  },
+  "writing_auto": {
+   "n": 48,
+   "distinct_1": 0.4063,
+   "distinct_2": 0.8809,
+   "repetition_rate_4_mean": 0.0014,
+   "repetition_rate_4_max": 0.0125,
+   "loops_gt_02": 0
+  }
+ },
+ "paired": {
+  "suites_compared": [
+   "headqa_es",
+   "medmcqa",
+   "finqa",
+   "humaneval",
+   "mbpp",
+   "mmlu_prox_es",
+   "benchmark_v2"
+  ],
+  "mcnemar": {
+   "headqa_es": {
+    "n01": 0,
+    "n10": 0,
+    "p": 1.0
+   },
+   "medmcqa": {
+    "n01": 0,
+    "n10": 0,
+    "p": 1.0
+   },
+   "finqa": {
+    "n01": 0,
+    "n10": 0,
+    "p": 1.0
+   },
+   "humaneval": {
+    "n01": 0,
+    "n10": 0,
+    "p": 1.0
+   },
+   "mbpp": {
+    "n01": 0,
+    "n10": 0,
+    "p": 1.0
+   },
+   "mmlu_prox_es": {
+    "n01": 0,
+    "n10": 0,
+    "p": 1.0
+   },
+   "benchmark_v2": {
+    "n01": 0,
+    "n10": 0,
+    "p": 1.0
+   }
+  },
+  "macro_qa_paired": {
+   "delta": 0.0,
+   "ci_low": 0.0,
+   "ci_high": 0.0,
+   "resamples": 10000,
+   "ci": 0.95,
+   "benchmarks": [
+    "benchmark_v2",
+    "finqa",
+    "headqa_es",
+    "humaneval",
+    "mbpp",
+    "medmcqa",
+    "mmlu_prox_es"
+   ]
+  },
+  "by_domain_paired": {
+   "ciencia": {
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "benchmark_v2",
+     "headqa_es",
+     "mmlu_prox_es"
+    ]
+   },
+   "codificacion": {
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "benchmark_v2",
+     "humaneval",
+     "mbpp",
+     "mmlu_prox_es"
+    ]
+   },
+   "deporte": {
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "benchmark_v2"
+    ]
+   },
+   "escritura": {
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "benchmark_v2"
+    ]
+   },
+   "finanzas": {
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "benchmark_v2",
+     "finqa",
+     "mmlu_prox_es"
+    ]
+   },
+   "legal": {
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "benchmark_v2",
+     "mmlu_prox_es"
+    ]
+   },
+   "longevidad": {
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "benchmark_v2",
+     "headqa_es",
+     "medmcqa",
+     "mmlu_prox_es"
+    ]
+   },
+   "nutricion": {
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "benchmark_v2"
+    ]
+   }
+  }
+ }
+}

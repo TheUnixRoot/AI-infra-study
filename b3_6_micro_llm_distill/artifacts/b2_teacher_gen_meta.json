@@ -1,0 +1,115 @@
+{
+  "schema": "b3_6.b2_gen_and_pack_6domains.v1",
+  "timestamp_utc": "2026-12-18T07:13:28.888564+00:00",
+  "gpu": "H200",
+  "rate_usd_h": 4.99,
+  "load_s": 176.261,
+  "gen_s": 275.883,
+  "pack_s": 21.236,
+  "total_teacher_ctok": 2770461,
+  "tok_per_s": 10042.16,
+  "pt_size_mib": 20.38,
+  "post_gen_filtered_leaks": 0,
+  "domains": {
+    "CIENCIA": {
+      "raw_total": 2000,
+      "generated_n": 1707,
+      "teacher_ctok": 399908,
+      "gen_s": 44.48,
+      "clean_kept": 1681,
+      "train_n": 1598,
+      "val_n": 83,
+      "train_asst_tokens": 318416,
+      "val_asst_tokens": 16103,
+      "gold_checked_n": 343,
+      "dropped": {
+        "gold_numeric_mismatch": 182,
+        "rep4_gt_04": 118,
+        "too_short_non_gold": 19
+      }
+    },
+    "LEGAL": {
+      "raw_total": 1949,
+      "generated_n": 1485,
+      "teacher_ctok": 321959,
+      "gen_s": 35.2,
+      "clean_kept": 1838,
+      "train_n": 1746,
+      "val_n": 92,
+      "train_asst_tokens": 368046,
+      "val_asst_tokens": 18585,
+      "gold_checked_n": 0,
+      "dropped": {
+        "rep4_gt_04": 97,
+        "too_short_non_gold": 14
+      }
+    },
+    "LONGEVIDAD": {
+      "raw_total": 2100,
+      "generated_n": 1816,
+      "teacher_ctok": 363501,
+      "gen_s": 38.27,
+      "clean_kept": 1993,
+      "train_n": 1894,
+      "val_n": 99,
+      "train_asst_tokens": 355009,
+      "val_asst_tokens": 19213,
+      "gold_checked_n": 0,
+      "dropped": {
+        "too_short_non_gold": 11,
+        "rep4_gt_04": 96
+      }
+    },
+    "NUTRICION": {
+      "raw_total": 1917,
+      "generated_n": 1505,
+      "teacher_ctok": 470772,
+      "gen_s": 42.06,
+      "clean_kept": 1869,
+      "train_n": 1776,
+      "val_n": 93,
+      "train_asst_tokens": 508292,
+      "val_asst_tokens": 24417,
+      "gold_checked_n": 46,
+      "dropped": {
+        "rep4_gt_04": 38,
+        "too_short_non_gold": 6,
+        "gold_numeric_mismatch": 4
+      }
+    },
+    "DEPORTE": {
+      "raw_total": 1970,
+      "generated_n": 1565,
+      "teacher_ctok": 537662,
+      "gen_s": 48.93,
+      "clean_kept": 1927,
+      "train_n": 1831,
+      "val_n": 96,
+      "train_asst_tokens": 571683,
+      "val_asst_tokens": 29929,
+      "gold_checked_n": 0,
+      "dropped": {
+        "rep4_gt_04": 24,
+        "too_short_non_gold": 19
+      }
+    },
+    "ESCRITURA": {
+      "raw_total": 2100,
+      "generated_n": 1882,
+      "teacher_ctok": 676659,
+      "gen_s": 66.79,
+      "clean_kept": 2023,
+      "train_n": 1922,
+      "val_n": 101,
+      "train_asst_tokens": 623115,
+      "val_asst_tokens": 33924,
+      "gold_checked_n": 0,
+      "dropped": {
+        "too_short_non_gold": 18,
+        "escritura_rep4_gt_025": 59
+      }
+    }
+  },
+  "container_wall_s": 481.226,
+  "est_usd": 0.667
+}

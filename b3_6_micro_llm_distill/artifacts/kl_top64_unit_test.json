@@ -1,0 +1,95 @@
+{
+  "schema": "b3_6.kl_top64_unit_test.v1",
+  "pass": true,
+  "prompt_offset_enable_thinking_false_q4_minus_q35": 11,
+  "alignment_examples": [
+    {
+      "idx": 0,
+      "prompt_len_q4": 52,
+      "prompt_len_q35": 41,
+      "delta": 11,
+      "assistant_len": 52,
+      "exact_shift_match": true
+    },
+    {
+      "idx": 1,
+      "prompt_len_q4": 47,
+      "prompt_len_q35": 36,
+      "delta": 11,
+      "assistant_len": 41,
+      "exact_shift_match": true
+    },
+    {
+      "idx": 2,
+      "prompt_len_q4": 37,
+      "prompt_len_q35": 26,
+      "delta": 11,
+      "assistant_len": 23,
+      "exact_shift_match": true
+    },
+    {
+      "idx": 3,
+      "prompt_len_q4": 62,
+      "prompt_len_q35": 51,
+      "delta": 11,
+      "assistant_len": 40,
+      "exact_shift_match": true
+    }
+  ],
+  "zero_kl_check": {
+    "ce_loss": 19.094684600830078,
+    "kl_loss_raw": 5.140155963090365e-07,
+    "kl_loss_scaled": 2.056062385236146e-06,
+    "total_loss": 2.056062385236146e-06,
+    "student_topk_mass": 1.0,
+    "teacher_entropy": 1.4556562900543213,
+    "n_tokens": 8
+  },
+  "extreme_logits_check": {
+    "ce_loss": 74.49435424804688,
+    "kl_loss_raw": 32.9669075012207,
+    "kl_loss_scaled": 131.8676300048828,
+    "total_loss": 103.18099212646484,
+    "student_topk_mass": 2.5189979169226717e-07,
+    "teacher_entropy": 1.4556562900543213,
+    "n_tokens": 8
+  },
+  "empty_mask_check": {
+    "ce_loss": 0.0,
+    "kl_loss_raw": 0.0,
+    "kl_loss_scaled": 0.0,
+    "total_loss": 0.0,
+    "student_topk_mass": 0.0,
+    "teacher_entropy": 0.0,
+    "n_tokens": 0
+  },
+  "lora_bf16_optim_losses": [
+    16.4002,
+    16.3838,
+    16.3445,
+    16.2783,
+    16.1832,
+    16.057,
+    15.8969,
+    15.6983,
+    15.4561,
+    15.1623,
+    14.8048,
+    14.372
+  ],
+  "lora_bf16_grad_norms": [
+    0.0821,
+    0.1435,
+    0.2737,
+    0.4061,
+    0.5433,
+    0.6862,
+    0.8387,
+    1.0051,
+    1.1921,
+    1.4088,
+    1.6619,
+    1.954
+  ],
+  "loss_dropped": 2.0282
+}

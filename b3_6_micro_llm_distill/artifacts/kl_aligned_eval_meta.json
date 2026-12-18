@@ -1,0 +1,15 @@
+{
+  "schema": "b3_6.b1_kl_aligned_eval.v1",
+  "timestamp_utc": "2026-12-18T06:50:20.641056+00:00",
+  "rung": "lora_finanzas_kl_aligned",
+  "gpu": "L4",
+  "rate_usd_h": 0.74,
+  "items": 912,
+  "completion_tokens": 95255,
+  "load_s": 291.058,
+  "eval_s": 196.127,
+  "tok_per_s": 485.68,
+  "container_wall_s": 488.921,
+  "est_usd": 0.1005,
+  "sha256": "facfea729f425a7f2e4f2beba9b3e4eb91e5bfa72f819618eb221b51b3282db9"
+}

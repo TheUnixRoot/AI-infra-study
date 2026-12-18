@@ -1,0 +1,37 @@
+{
+  "schema": "b3_6.gen_meta.v1",
+  "timestamp_utc": "2026-12-17T20:27:58.094633+00:00",
+  "rung": "b_virgin",
+  "model_id": "Qwen/Qwen3.5-4B",
+  "model_dir": "/vol/b3_6/models/Qwen3.5-4B",
+  "gpu": "L4",
+  "rate_usd_h": 0.74,
+  "quantization": "fp8",
+  "enable_prefix_caching": true,
+  "batch_size": 256,
+  "vllm_version": "0.1.dev26393+gf247de72b",
+  "torch_version": "2.14.0+cu132",
+  "transformers_version": "5.24.1",
+  "vllm_image": "vllm/vllm-openai@sha256:5db74326d369be645e368454e81e0fd46e5bc0b383996254838bd776ebcd88ae",
+  "pack_sha256": "b3aa135ccb2af1f081659cd782bb951daaca90f520e7bd7d3b6b7f7336511a41",
+  "items": 2195,
+  "pred_sha256": "dc7eeaf5f61dd936284413fe6fc59c288aefe976ee907a850bc7a9660bfa1feb",
+  "download_info": {
+    "already_cached": true,
+    "download_s": 0.001,
+    "model_dir": "/vol/b3_6/models/Qwen3.5-4B"
+  },
+  "load_s": 233.435,
+  "gen_s": 320.452,
+  "container_wall_s": 554.07,
+  "est_usd": 0.1139,
+  "prompt_tokens_total": 579751,
+  "completion_tokens_total": 243160,
+  "agg_gen_tok_per_s": 758.8,
+  "vram_after_load": {
+    "gpu_name": "NVIDIA L4",
+    "used_mib": 18797,
+    "free_mib": 3818,
+    "total_mib": 23034
+  }
+}
