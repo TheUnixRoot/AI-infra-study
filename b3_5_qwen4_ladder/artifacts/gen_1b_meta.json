@@ -1,0 +1,40 @@
+{
+ "rung": "1b",
+ "model": "/vol/models/qwen4_20b_1b",
+ "revision": null,
+ "lora": null,
+ "quantization": "fp8",
+ "max_model_len": 8192,
+ "gpu_memory_utilization": 0.9,
+ "limit_mm_per_prompt": {
+  "image": 0,
+  "video": 0
+ },
+ "limit_mm_applied": true,
+ "pack_sha256": "b3aa135ccb2af1f081659cd782bb951daaca90f520e7bd7d3b6b7f7336511a41",
+ "load_s": 215.1,
+ "kv": {
+  "kv_gib": 16.82,
+  "kv_tokens": 263314
+ },
+ "kv_free_gb": 16.82,
+ "kv_min_gib": 8.0,
+ "vram_before_mib": 6,
+ "vram_after_mib": 39630,
+ "host_mem_before_mib": {
+  "MemTotal": 924571,
+  "MemAvailable": 920221,
+  "SwapTotal": 0,
+  "SwapFree": 0
+ },
+ "host_mem_after_mib": {
+  "MemTotal": 924571,
+  "MemAvailable": 907966,
+  "SwapTotal": 0,
+  "SwapFree": 0
+ },
+ "host_mem_delta_mib": 12255,
+ "vllm_version": "0.1.dev26393+gf247de72b",
+ "gen_s": 467.34,
+ "generated_this_run": 2195
+}

@@ -153,6 +153,31 @@ class TestGates(unittest.TestCase):
         m["kl.1b"] = 0.25
         self.assertTrue(gates.evaluate(self.doc, "G-1c-trigger", m, {"G-K": {"passed": True}})["decision"].startswith("run_1c"))
 
+    def test_ab_choice_gate_decided_unlocks_and_resolves_winner_keys(self):
+        m = {
+            "kl.1a.ple_b1500000_t1": 0.15724,
+            "kl.1b_k128": 0.3401,
+            "kl.1b_k144": 0.27399,
+            "macro_mc.ci95_high.1b_k128-1b_k144": 2.333,
+            "macro_qa.ci95_low.1b-0": -0.5,
+        }
+        prior = {
+            "G-PLE": {"status": "decided", "passed": True, "winner": {"base": 1500000, "tau": 1}},
+            "G-K": {"status": "decided", "passed": False, "decision": "K=144"},
+        }
+        v = gates.evaluate(self.doc, "G-1c-trigger", m, prior)
+        self.assertEqual(v["status"], "decided")
+        self.assertTrue(v["passed"])
+        self.assertTrue(v["decision"].startswith("skip_1c"))
+        # También resuelve claves etiquetadas con 1b_k144 y bloquea cuando el upstream es go/no-go real
+        m2 = dict(m)
+        del m2["macro_qa.ci95_low.1b-0"]
+        m2["macro_qa.ci95_low.1b_k144-0"] = -2.5
+        v2 = gates.evaluate(self.doc, "G-1c-trigger", m2, prior)
+        self.assertTrue(v2["decision"].startswith("run_1c"))
+        self.assertEqual(gates.evaluate(self.doc, "G-B2.2", {}, {"G-S0-sglang": {"status": "decided", "passed": False}})["status"], "blocked")
+        self.assertEqual(gates.evaluate(self.doc, "G-3B-k32", {}, {"G-3B-go": {"status": "decided", "passed": False}})["status"], "blocked")
+
     def test_for_each_3b(self):
         m = {}
         for d in ("codificacion", "ciencia"):

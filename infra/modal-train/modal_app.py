@@ -42,6 +42,7 @@ image = (
           "TOKENIZERS_PARALLELISM": "false"})
     .add_local_dir(str(REPO / "b3_4_qwen4_9b_surgery" / "train"), "/bundle/b3_4_qwen4_9b_surgery/train")
     .add_local_dir(str(REPO / "b3_5_qwen4_ladder" / "ladder"), "/bundle/b3_5_qwen4_ladder/ladder")
+    .add_local_dir(str(REPO / "b3_5_qwen4_ladder" / "train"), "/bundle/b3_5_qwen4_ladder/train", ignore=["__pycache__"])
     .add_local_dir(str(HERE), "/bundle/infra/modal-train", ignore=["preflight_ok.json", "ledger.jsonl", "__pycache__"])
 )
 
@@ -130,14 +131,25 @@ def run_cpu(job: dict) -> dict:                     # sin GPU: verificaciones y 
     return _run_job(job)
 
 
-RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200, "CPU": run_cpu}
+@app.function(cpu=4.0, memory=16384, image=image, volumes={MNT: vol}, timeout=90 * 60, retries=0, max_containers=1)
+def run_cpu_big(job: dict) -> dict:                 # CPU 16 GiB: materializacion BF16 del 20B desde HF sobre /vol
+    return _run_job(job)
+
+
+RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200, "CPU": run_cpu, "CPU-16G": run_cpu_big}
 
 if ENGINE == "vllm":
     @app.function(gpu="L40S", image=_engine_image(VLLM_IMAGE, "vllm"), **ENGINE_COMMON)
     def run_l40s_vllm(job: dict) -> dict:
         return _run_job(job)
 
+    @app.function(gpu="H200", image=_engine_image(VLLM_IMAGE, "vllm"), volumes={MNT: vol}, timeout=3 * 3600,
+                  memory=98304, retries=0, max_containers=1)
+    def run_h200_vllm(job: dict) -> dict:
+        return _run_job(job)
+
     RUNNERS["L40S:vllm"] = run_l40s_vllm
+    RUNNERS["H200:vllm"] = run_h200_vllm
 elif ENGINE == "sglang":
     @app.function(gpu="L40S", image=_engine_image(SGLANG_IMAGE, "sglang"), **ENGINE_COMMON)
     def run_l40s_sglang(job: dict) -> dict:

@@ -2,11 +2,14 @@
  "name": "gen_eval_0_synth",
  "purpose": "Mes 1, sesión H200 única: carril generativo del 35B (FP8 online en vLLM) + generación synth_qa (Q&A/CoT del 35B desde documentos planos).",
  "gpu": "H200",
+ "engine": "vllm",
  "max_minutes": 95,
  "max_usd": 8.0,
- "status": "template",
+ "status": "ready",
  "trains": false,
  "cmd": [
-  "TODO: harness del carril generativo (mismo para todos los peldaños) + synth_qa"
+  "bash",
+  "-ec",
+  "DEADLINE=$(($(date +%s) + 88 * 60)); python /bundle/infra/modal-train/gen_eval.py --model Qwen/Qwen4-35B-A3B --revision c93e56b88723044caa5fb44d752795e41f7a0cc8 --rung 0 --pack /vol/data/gen_pack.jsonl --header /vol/data/gen_pack_header.json --quantization fp8 --kv-min-gib 8.0 && python /bundle/infra/modal-train/synth_qa.py --model Qwen/Qwen4-35B-A3B --revision c93e56b88723044caa5fb44d752795e41f7a0cc8 --docs /vol/data/synth_docs.jsonl --quantization fp8 --pairs-per-doc 3 --deadline-unix \"$DEADLINE\""
  ]
 }

@@ -20,6 +20,7 @@ import gc
 import hashlib
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -56,8 +57,62 @@ class MemmapEmbedding(torch.nn.Module):
         return v.reshape(*ids.shape, self.dim)
 
 
-def compact_embedding(cfg9, bin_path: Path, base: int):
-    """Módulo PLE real de Qwen4 con base por cabeza `base`, construido en meta (sin reservar la tabla) y con la tabla en memmap."""
+class _SeqMemmapGather(torch.nn.Module):
+    """Plan B (pre-carga de eval): lee solo las filas unicas de eval por streaming secuencial en bloques de 64 MiB (sin seeks aleatorios en HDD)."""
+
+    def __init__(self, path: Path, rows: int, dim: int = 128):
+        super().__init__()
+        self.path, self.rows, self.dim = path, rows, dim
+        self.weight = torch.zeros(1)
+
+    def forward(self, ids: torch.Tensor) -> torch.Tensor:
+        idx = ids.reshape(-1).cpu().numpy()
+        uniq, inv = np.unique(idx, return_inverse=True)
+        out_u16 = np.empty((uniq.size, self.dim), dtype=np.uint16)
+        if uniq.size:
+            row_bytes = self.dim * 2
+            chunk_rows = max(1, (64 << 20) // row_bytes)
+            buf = np.empty(chunk_rows * self.dim, dtype=np.uint16)
+            max_row = min(self.rows, int(uniq[-1]) + 1)
+            pos = 0
+            with open(self.path, "rb") as fh:
+                for r0 in range(0, max_row, chunk_rows):
+                    r1 = min(r0 + chunk_rows, max_row)
+                    n_read = r1 - r0
+                    lo = pos
+                    hi = int(np.searchsorted(uniq, r1, side="left"))
+                    if hi == lo:
+                        fh.seek(n_read * row_bytes, os.SEEK_CUR)
+                        continue
+                    n_bytes = n_read * row_bytes
+                    mv = memoryview(buf).cast("B")[:n_bytes]
+                    got = 0
+                    while got < n_bytes:
+                        k = fh.readinto(mv[got:])
+                        if not k:
+                            raise IOError(f"EOF inesperado leyendo {self.path}")
+                        got += k
+                    chunk_view = buf[:n_read * self.dim].reshape(n_read, self.dim)
+                    out_u16[lo:hi] = chunk_view[uniq[lo:hi] - r0]
+                    pos = hi
+        gathered = out_u16[inv]
+        v = torch.from_numpy(gathered.view(np.int16)).view(torch.bfloat16)
+        return v.reshape(*ids.shape, self.dim)
+
+
+class PrecomputedPLE(torch.nn.Module):
+    """Devuelve el tensor PLE pre-extraido para eval_ids (bit a bit igual que MemmapEmbedding, ~33,5 MB BF16 por corriente)."""
+
+    def __init__(self, emb_bf16: torch.Tensor):
+        super().__init__()
+        self.emb = emb_bf16
+
+    def forward(self, input_ids, cache=None, **kw):
+        return self.emb.to(DT)
+
+
+def compact_embedding(cfg9, bin_path: Path, base: int, eval_ids: torch.Tensor | None = None):
+    """Módulo PLE real de Qwen4 con base por cabeza `base`. Con `eval_ids`, pre-extrae las ~131k filas antes de L00 y cierra el memmap."""
     from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextNGramEmbedding, _build_layer_multipliers
     c = copy.deepcopy(cfg9)
     c.ngram_vocab_size_base = base
@@ -72,8 +127,69 @@ def compact_embedding(cfg9, bin_path: Path, base: int):
     emb.layer_multipliers = torch.as_tensor(_build_layer_multipliers(c.vocab_size, c.ngram_size, 0, c.seed), dtype=torch.long)
     emb.ngram_heads_vocab_sizes = torch.tensor(sizes, dtype=torch.long)
     emb.ngram_heads_offsets = torch.tensor(offs, dtype=torch.long)
+    if eval_ids is not None:
+        emb.ngram_embedding = _SeqMemmapGather(bin_path, rows)
+        with torch.no_grad():
+            pre = emb(eval_ids, cache=None)
+        del emb
+        return PrecomputedPLE(pre)
     emb.ngram_embedding = MemmapEmbedding(bin_path, rows)
     return emb.eval().requires_grad_(False)
+
+
+def build_layer_fp32(cfg, l: int, man: dict, dest: Path, holder: dict):
+    """Construye la capa directo en fp32 y copia tensores BF16 por bloques sin duplicar BF16+fp32 ni reservar PLE temporal."""
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextDecoderLayer
+    c_l = cfg
+    if l + 1 in getattr(cfg, "ple_layer_ids", ()):
+        c_l = copy.copy(cfg)
+        c_l.ngram_vocab_size_base = 2
+    torch.set_default_dtype(DT)
+    try:
+        layer = Qwen4MoeTextDecoderLayer(c_l, l)
+    finally:
+        torch.set_default_dtype(torch.float32)
+    if layer.ple is not None:
+        layer.ple.ple_embedding = S.MiniMapEmbedding(holder)
+    params = dict(layer.named_parameters())
+    rels = set(man["tensors"])
+    assert set(params) == rels, sorted(set(params) ^ rels)[:6]
+    with torch.no_grad():
+        for rel, info in man["tensors"].items():
+            p = params[rel]
+            shape = tuple(info["shape"])
+            assert tuple(p.shape) == shape, rel
+            fpath = dest / info["file"]
+            with open(fpath, "rb") as fh:
+                if len(shape) >= 2 and shape[0] > 1:
+                    row_elems = int(math.prod(shape[1:]))
+                    step = max(1, (64 << 20) // max(1, row_elems * 2))
+                    buf = np.empty(min(shape[0], step) * row_elems, dtype=np.uint16)
+                    for i0 in range(0, shape[0], step):
+                        i1 = min(i0 + step, shape[0])
+                        n_el = (i1 - i0) * row_elems
+                        mv = memoryview(buf).cast("B")[: n_el * 2]
+                        got = 0
+                        while got < n_el * 2:
+                            k = fh.readinto(mv[got:])
+                            if not k:
+                                raise IOError(f"EOF inesperado leyendo {fpath}")
+                            got += k
+                        blk = torch.from_numpy(buf[:n_el].view(np.int16)).view(torch.bfloat16).reshape(i1 - i0, *shape[1:])
+                        p.data[i0:i1].copy_(blk)
+                else:
+                    n_el = int(math.prod(shape))
+                    buf = np.empty(n_el, dtype=np.uint16)
+                    mv = memoryview(buf).cast("B")
+                    got = 0
+                    while got < n_el * 2:
+                        k = fh.readinto(mv[got:])
+                        if not k:
+                            raise IOError(f"EOF inesperado leyendo {fpath}")
+                        got += k
+                    blk = torch.from_numpy(buf.view(np.int16)).view(torch.bfloat16).reshape(shape)
+                    p.data.copy_(blk)
+    return layer.eval().requires_grad_(False)
 
 
 def load_keep(spec) -> np.ndarray | None:
@@ -121,19 +237,7 @@ def main() -> int:
     NC, T = ev_ids.shape
     if len(meta) != NC:
         raise SystemExit("eval_meta y eval_ids no casan")
-    mini = torch.load(a.minimap, weights_only=False)
-    if not torch.equal(mini["eval_input_ids"].long(), ev_ids):
-        raise SystemExit("el minimapa no corresponde a este eval_holdout (eval_input_ids distintos)")
-    ple_ev = SS.teacher_ple(mini, "eval_teacher_ids", mini["orig_rows"].numpy(), mini["vectors"], 0, NC)
-    del mini; gc.collect()
-
     keeps = {s["name"]: load_keep(s["keep"]) for s in spec}
-    ples = {}
-    for s in spec:
-        p = s["ple"]
-        ples[s["name"]] = "exact" if p == "exact" else compact_embedding(cfg9, Path(p["bin"]), int(p["base"]))
-    emb = ck9.get("model.embed_tokens.weight")
-    x0 = emb[ev_ids].to(DT).repeat(1, 1, cfg.hc_count); del emb; gc.collect()
     keys = ["teacher"] + names
     ck_p = work / "ckpt.pt"
     if ck_p.is_file():
@@ -143,7 +247,28 @@ def main() -> int:
         X, start, cos_log = ck["X"], ck["next"], ck["cos"]
         log(f"reanudando en la capa {start}")
     else:
-        X, start, cos_log = {k: x0.clone() for k in keys}, 0, {k: [] for k in names}
+        emb = ck9.get("model.embed_tokens.weight")
+        x0 = emb[ev_ids].to(DT).repeat(1, 1, cfg.hc_count)
+        del emb; gc.collect()
+        X = {k: x0.clone() for k in keys[:-1]}
+        X[keys[-1]] = x0
+        del x0; gc.collect()
+        start, cos_log = 0, {k: [] for k in names}
+    ple_ev, ples = None, {}
+    if start <= 1 and (a.dry_layers == 0 or a.dry_layers > 1):
+        mini = torch.load(a.minimap, weights_only=False)
+        if not torch.equal(mini["eval_input_ids"].long(), ev_ids):
+            raise SystemExit("el minimapa no corresponde a este eval_holdout (eval_input_ids distintos)")
+        ple_ev = SS.teacher_ple(mini, "eval_teacher_ids", mini["orig_rows"].numpy(), mini["vectors"], 0, NC)
+        del mini; gc.collect()
+        for s in spec:
+            p = s["ple"]
+            if p == "exact":
+                ples[s["name"]] = "exact"
+            else:
+                tp = time.perf_counter()
+                ples[s["name"]] = compact_embedding(cfg9, Path(p["bin"]), int(p["base"]), eval_ids=ev_ids)
+                log(f"PLE {s['name']} pre-extraida en {time.perf_counter() - tp:.1f}s")
     rot = E.Qwen4MoeTextRotaryEmbedding(cfg).eval()
     pe, im, lm, _ = SS.aux(cfg, rot, NC, T)
     holder = {"emb": None}
@@ -152,7 +277,7 @@ def main() -> int:
         for l in range(start, a.dry_layers or 40):
             t0 = time.perf_counter()
             man = json.loads((mir.dest(l) / "manifest.json").read_text())
-            lay = S.build_layer(cfg, l, man, mir.dest(l), DT, holder)
+            lay = build_layer_fp32(cfg, l, man, mir.dest(l), holder)
             gate, ex = lay.mlp.gate, lay.mlp.experts
             w_g, w_gu, w_dn = gate.weight.data, ex.gate_up_proj.data, ex.down_proj.data
             exact_mod = lay.ple.ple_embedding if lay.ple is not None else None
@@ -177,6 +302,10 @@ def main() -> int:
                         gate.num_experts = ex.num_experts = 256
                     ta, sb = X["teacher"].reshape(-1, X["teacher"].shape[-1]), X[n].reshape(-1, X[n].shape[-1])
                     cos_log[n].append(round(float(torch.nn.functional.cosine_similarity(ta, sb, dim=-1).mean()), 5))
+            if l == 1:
+                holder["emb"] = None
+                ple_ev = None
+                ples.clear()
             del lay, w_g, w_gu, w_dn; gc.collect()
             log(f"L{l:02d} {time.perf_counter() - t0:.0f}s | cos min {min(v[-1] for v in cos_log.values()):.3f} "
                 f"max {max(v[-1] for v in cos_log.values()):.3f}")

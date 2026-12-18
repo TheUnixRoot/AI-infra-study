@@ -51,9 +51,10 @@ class TestBudget(unittest.TestCase):
             self.assertEqual(B.credit_check(job, "2027-01", led), [])
             for _ in range(3):
                 B.ledger_append({"month": "2027-01", "worst_case_usd": 7.5}, led)
-            self.assertTrue(B.credit_check(job, "2027-01", led))          # 22,5 + 9,98 > 30
+            self.assertTrue(B.credit_check(job, "2027-01", led))          # 22,5 + 9,98 > 28
             B.ledger_append({"month": "2027-01", "worst_case_usd": 10.0, "actual_usd": 1.0}, led)
             self.assertAlmostEqual(B.committed_usd("2027-01", led), 23.5)  # cuenta el gasto real, no el peor caso
+            self.assertTrue(B.credit_check({"gpu": "L40S", "max_minutes": 180}, "2027-01", led))  # 23,5 + 5,97 = 29,47 > tope 28
             self.assertEqual(B.credit_check(job, "2027-02", led), [])      # el crédito es mensual
 
 
@@ -108,3 +109,91 @@ class TestVerifyServed(unittest.TestCase):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "infra" / "modal-train"))
         import verify_served
         self.assertEqual(verify_served.selftest(), 0)
+
+
+class TestNewModalHarnesses(unittest.TestCase):
+    def test_gen_eval_and_synth_qa_selftests(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "infra" / "modal-train"))
+        import gen_eval
+        import synth_qa
+        self.assertEqual(gen_eval.selftest(), 0)
+        self.assertEqual(synth_qa.selftest(), 0)
+
+    def test_cpu_surgery_selftest(self):
+        try:
+            import safetensors  # noqa: F401
+            import torch  # noqa: F401
+        except ImportError:
+            self.skipTest("torch/safetensors no instalado")
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "infra" / "modal-train"))
+        import cpu_surgery
+        self.assertEqual(cpu_surgery.selftest(), 0)
+
+    def test_cpu_surgery_with_option_a_plan_and_gen_eval_suites(self):
+        try:
+            import numpy as np
+            import torch
+            from safetensors import safe_open
+            from safetensors.torch import save_file
+        except ImportError:
+            self.skipTest("torch/safetensors/numpy no instalado")
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "infra" / "modal-train"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "b3_5_qwen4_ladder"))
+        import cpu_surgery
+        import gen_eval
+        from ladder import surgery_plan
+
+        # Test filter_pack_suites
+        items = [{"id": "1", "suite": "humaneval"}, {"id": "2", "suite": "headqa_es"}, {"id": "3", "suite": "mbpp"}]
+        sub = gen_eval.filter_pack_suites(items, "humaneval,mbpp")
+        self.assertEqual([x["id"] for x in sub], ["1", "3"])
+
+        # Test materialize_served con surgery_plan (keep + scales + fusion + gate_scales)
+        torch.manual_seed(0)
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            src, out = t / "src", t / "out"
+            src.mkdir()
+            base = 101
+            padded = cpu_surgery.table_size(base)["rows_padded"]
+            ple_bin = t / "ple.bin"
+            ple_bin.write_bytes(bytes(padded * 128 * 2))
+            sd = {
+                "model.language_model.embed_tokens.weight": torch.randn(16, 8, dtype=torch.bfloat16),
+                "lm_head.weight": torch.randn(16, 8, dtype=torch.bfloat16),
+                "model.language_model.layers.0.mlp.gate.weight": torch.randn(8, 8, dtype=torch.bfloat16),
+                "model.language_model.layers.0.mlp.experts.gate_up_proj": torch.randn(8, 12, 8, dtype=torch.bfloat16),
+                "model.language_model.layers.0.mlp.experts.down_proj": torch.randn(8, 8, 6, dtype=torch.bfloat16),
+                "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_0.weight": torch.zeros(16, 128, dtype=torch.bfloat16),
+            }
+            save_file(sd, str(src / "model-00001-of-00001.safetensors"))
+            (src / "config.json").write_text(json.dumps({
+                "architectures": ["Qwen4MoeForConditionalGeneration"], "model_type": "qwen4_moe",
+                "text_config": {"vocab_size": 16, "ngram_size": 3, "seed": 1234, "num_experts": 8, "num_hidden_layers": 1},
+            }), encoding="utf-8")
+            keep = np.array([[0, 2, 4, 6]], dtype=np.int64)
+            scales = np.array([[1.25, 1.0, 0.75, 1.0]], dtype=np.float32)
+            gs = np.array([[1.1, 1.0, 0.9, 1.0]], dtype=np.float32)
+            perm = np.array([5, 4, 3, 2, 1, 0], dtype=np.uint16)
+            clusters = [[{"pivot_pos": 0, "pivot_expert": 0, "w_i": 0.6, "members": [{"drop_expert": 1, "cos": 0.9, "w_j": 0.4, "perm": perm}]}]]
+            surgery_plan.save_surgery_plan(t / "plan.npz", t / "plan.json", keep, scales, gs, clusters, {"variant": "test"})
+            pl = surgery_plan.load_surgery_plan(t / "plan.npz")
+            rep = cpu_surgery.materialize_served(src, keep.tolist(), ple_bin, base, out, max_shard_bytes=1 << 20, surgery_plan=pl)
+            self.assertEqual(rep["k"], 4)
+            wm = json.loads((out / "model.safetensors.index.json").read_text())["weight_map"]
+            g_exp, gu_exp, dn_exp = surgery_plan.apply_plan_to_layer_tensors(
+                0,
+                sd["model.language_model.layers.0.mlp.gate.weight"],
+                sd["model.language_model.layers.0.mlp.experts.gate_up_proj"],
+                sd["model.language_model.layers.0.mlp.experts.down_proj"],
+                pl,
+            )
+            with safe_open(str(out / wm["model.language_model.layers.0.mlp.experts.down_proj"]), "pt") as f:
+                dn_got = f.get_tensor("model.language_model.layers.0.mlp.experts.down_proj").clone()
+            with safe_open(str(out / wm["model.language_model.layers.0.mlp.experts.gate_up_proj"]), "pt") as f:
+                gu_got = f.get_tensor("model.language_model.layers.0.mlp.experts.gate_up_proj").clone()
+            with safe_open(str(out / wm["model.language_model.layers.0.mlp.gate.weight"]), "pt") as f:
+                g_got = f.get_tensor("model.language_model.layers.0.mlp.gate.weight").clone()
+            self.assertTrue(torch.equal(dn_got, dn_exp))
+            self.assertTrue(torch.equal(gu_got, gu_exp))
+            self.assertTrue(torch.equal(g_got, g_exp))

@@ -1,0 +1,34 @@
+{
+ "streams": {
+  "1b_k128": {
+   "macro_mc": 53.667,
+   "by_suite_pct": {
+    "headqa_es": 76.0,
+    "medmcqa": 46.0,
+    "mmlu_prox": 39.0
+   }
+  },
+  "1b_k144": {
+   "macro_mc": 56.667,
+   "by_suite_pct": {
+    "headqa_es": 66.0,
+    "medmcqa": 56.0,
+    "mmlu_prox": 48.0
+   }
+  }
+ },
+ "paired": {
+  "1b_k128-1b_k144": {
+   "delta": -3.0,
+   "ci_low": -8.333333333333334,
+   "ci_high": 2.3333333333333335,
+   "resamples": 10000,
+   "ci": 0.95,
+   "benchmarks": [
+    "headqa_es",
+    "medmcqa",
+    "mmlu_prox"
+   ]
+  }
+ }
+}

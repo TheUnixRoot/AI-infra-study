@@ -202,5 +202,73 @@ class SensorAndSurgeryParams(unittest.TestCase):
             self.assertEqual((S.OUT, S.STATE_P, S.SEL_JSON, S.PLE_BIN), base_paths)
 
 
+class LadderEvalOptimizations(unittest.TestCase):
+    def test_precomputed_ple_bit_exact_with_memmap(self):
+        import gc
+        sys.path.insert(0, str(REPO_ROOT / "b3_5_qwen4_ladder" / "scripts"))
+        sys.path.insert(0, str(REPO_ROOT / "b3_4_qwen4_9b_surgery" / "train"))
+        import torch
+        import ladder_eval as LE
+        import stream_surgery_bf16 as S
+        from tiny_model import tiny_config
+
+        cfg = tiny_config()
+        cfg.ple_embed_dim = 16 * 128
+        base = 101
+        _, _, _, padded = S.ple_layout(base)
+        torch.manual_seed(7)
+        raw_u16 = torch.randn((padded, 128), dtype=torch.bfloat16).view(torch.int16).numpy().view(np.uint16)
+        with tempfile.TemporaryDirectory() as t:
+            bp = Path(t) / "ple_test.bin"
+            raw_u16.tofile(bp)
+            ev_ids = torch.randint(0, cfg.vocab_size, (4, 16), dtype=torch.long)
+            m_mem = LE.compact_embedding(cfg, bp, base, eval_ids=None)
+            m_pre = LE.compact_embedding(cfg, bp, base, eval_ids=ev_ids)
+            with torch.no_grad():
+                out_mem = m_mem(ev_ids, cache=None)
+                out_pre = m_pre(ev_ids, cache=None)
+            if getattr(m_mem.ngram_embedding.mm, "_mmap", None) is not None:
+                m_mem.ngram_embedding.mm._mmap.close()
+            del m_mem
+            gc.collect()
+            self.assertTrue(torch.equal(out_mem, out_pre))
+            self.assertEqual(m_pre.emb.dtype, torch.bfloat16)
+
+    def test_build_layer_fp32_matches_b3_4_build_layer(self):
+        sys.path.insert(0, str(REPO_ROOT / "b3_5_qwen4_ladder" / "scripts"))
+        sys.path.insert(0, str(REPO_ROOT / "b3_4_qwen4_9b_surgery" / "train"))
+        import torch
+        import ladder_eval as LE
+        import stream_surgery_bf16 as S
+        from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextDecoderLayer
+        from tiny_model import tiny_config
+
+        cfg = tiny_config()
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            for l in (0, 1):
+                torch.manual_seed(l + 10)
+                torch.set_default_dtype(torch.bfloat16)
+                try:
+                    src = Qwen4MoeTextDecoderLayer(cfg, l)
+                finally:
+                    torch.set_default_dtype(torch.float32)
+                tensors = {}
+                for idx, (k, p) in enumerate(src.named_parameters()):
+                    if "ple_embedding." in k:
+                        continue
+                    fn = f"t{idx:03d}.bin"
+                    arr = p.detach().contiguous().view(torch.int16).numpy().view(np.uint16)
+                    arr.tofile(d / fn)
+                    tensors[k] = {"file": fn, "shape": list(p.shape), "bytes": int(arr.nbytes)}
+                man = {"layer": l, "complete": True, "tensors": tensors}
+                h1, h2 = {"emb": None}, {"emb": None}
+                l_ref = S.build_layer(cfg, l, man, d, torch.float32, h1)
+                l_new = LE.build_layer_fp32(cfg, l, man, d, h2)
+                for (k1, p1), (k2, p2) in zip(l_ref.named_parameters(), l_new.named_parameters()):
+                    self.assertEqual(k1, k2)
+                    self.assertTrue(torch.equal(p1, p2), k1)
+
+
 if __name__ == "__main__":
     unittest.main()

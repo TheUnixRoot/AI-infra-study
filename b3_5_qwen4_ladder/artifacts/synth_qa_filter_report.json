@@ -1,0 +1,8 @@
+{
+ "input_docs": 718,
+ "parsed_pairs": 1159,
+ "dropped_dup": 0,
+ "dropped_word_contam": 0,
+ "dropped_tok_contam": 0,
+ "kept": 1159
+}
