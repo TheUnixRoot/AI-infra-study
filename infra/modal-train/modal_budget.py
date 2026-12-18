@@ -19,9 +19,10 @@ JOBS = HERE / "jobs"
 LEDGER = HERE / "ledger.jsonl"
 PREFLIGHT = HERE / "preflight_ok.json"
 MONTHLY_CREDIT_USD = 30.0
+WORKSPACE_CAP_USD = 28.0
 # Catálogo de modal.com/pricing consultado el 2026-12-16 (USD/h; se recalcula por segundo). Revisar antes de cada mes.
-RATE_USD_H = {"L4": 0.74, "L40S": 1.99, "A100-80GB": 2.69, "H100": 4.29, "H200": 4.99, "CPU": 0.10}
-BUNDLE_DIRS = ["b3_4_qwen4_9b_surgery/train", "b3_5_qwen4_ladder/ladder", "infra/modal-train"]
+RATE_USD_H = {"L4": 0.74, "L40S": 1.99, "A100-80GB": 2.69, "H100": 4.29, "H200": 4.99, "CPU": 0.10, "CPU-16G": 0.40}
+BUNDLE_DIRS = ["b3_4_qwen4_9b_surgery/train", "b3_5_qwen4_ladder/ladder", "b3_5_qwen4_ladder/train", "infra/modal-train"]
 BUNDLE_EXCLUDE = {"__pycache__", "preflight_ok.json", "ledger.jsonl"}
 JOB_KEYS = {"name", "gpu", "max_minutes", "max_usd", "status", "cmd", "purpose"}
 
@@ -72,10 +73,15 @@ def committed_usd(month: str, path: Path = LEDGER) -> float:
     return round(tot, 2)
 
 
+def effective_limit_usd() -> float:
+    return min(MONTHLY_CREDIT_USD, WORKSPACE_CAP_USD)
+
+
 def credit_check(job: dict, month: str, path: Path = LEDGER) -> list[str]:
-    left = MONTHLY_CREDIT_USD - committed_usd(month, path)
+    lim = effective_limit_usd()
+    left = round(lim - committed_usd(month, path), 2)
     wc = worst_case_usd(job)
-    return [] if wc <= left else [f"peor caso {wc:.2f} $ > crédito restante del mes {month} ({left:.2f} $): esperar al mes siguiente"]
+    return [] if wc <= left else [f"peor caso {wc:.2f} $ > saldo efectivo restante del mes {month} ({left:.2f} $, tope {lim:.2f} $): parar"]
 
 
 def bundle_sha(repo: Path = REPO) -> str:

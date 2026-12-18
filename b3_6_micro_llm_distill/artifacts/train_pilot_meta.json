@@ -1,0 +1,513 @@
+{
+  "schema": "b3_6.train_pilot_meta.v1",
+  "timestamp_utc": "2026-12-17T23:15:01.538062+00:00",
+  "student_model": "Qwen/Qwen3.5-4B",
+  "gpu": "L40S",
+  "rate_usd_h": 1.99,
+  "r": 32,
+  "lora_alpha": 64,
+  "n_lora_modules": 248,
+  "load_s": 3.851,
+  "container_wall_s": 2415.513,
+  "est_usd": 1.3352,
+  "runs": {
+    "lora_finanzas_sft": {
+      "run_name": "lora_finanzas_sft",
+      "domain": "FINANZAS",
+      "mode": "sft",
+      "alpha_kl": 0.0,
+      "temp_kl": 2.0,
+      "epochs": 2,
+      "opt_steps": 273,
+      "examples": 2181,
+      "assistant_tokens_seen": 468572,
+      "train_s": 429.049,
+      "asst_tok_per_s": 1092.1,
+      "peak_vram_gib": 13.54,
+      "curve": [
+        {
+          "step": 1,
+          "lr": 1.25e-05,
+          "ce_loss": 0.7714,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.7714,
+          "grad_norm": 2.8281,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 25,
+          "lr": 0.0001995,
+          "ce_loss": 0.677,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.677,
+          "grad_norm": 0.8281,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 50,
+          "lr": 0.0001924,
+          "ce_loss": 0.7397,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.7397,
+          "grad_norm": 1.2812,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 75,
+          "lr": 0.0001771,
+          "ce_loss": 0.3426,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.3426,
+          "grad_norm": 0.6172,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 100,
+          "lr": 0.0001552,
+          "ce_loss": 0.2528,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.2528,
+          "grad_norm": 0.9062,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 125,
+          "lr": 0.0001286,
+          "ce_loss": 0.1862,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.1862,
+          "grad_norm": 0.7031,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 150,
+          "lr": 9.98e-05,
+          "ce_loss": 0.6048,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.6048,
+          "grad_norm": 0.9062,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 175,
+          "lr": 7.15e-05,
+          "ce_loss": 0.2497,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.2497,
+          "grad_norm": 1.2578,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 200,
+          "lr": 4.63e-05,
+          "ce_loss": 0.1346,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.1346,
+          "grad_norm": 0.7148,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 225,
+          "lr": 2.65e-05,
+          "ce_loss": 0.4357,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.4357,
+          "grad_norm": 0.6328,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 250,
+          "lr": 1.41e-05,
+          "ce_loss": 0.1392,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.1392,
+          "grad_norm": 0.7422,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 273,
+          "lr": 1e-05,
+          "ce_loss": 0.4158,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.4158,
+          "grad_norm": 0.5273,
+          "s_topk_mass": 0.0
+        }
+      ],
+      "saved": {
+        "dir": "/vol/b3_6/loras/lora_finanzas_sft",
+        "n_tensors": 496,
+        "size_mib": 123.92
+      }
+    },
+    "lora_finanzas_kl": {
+      "run_name": "lora_finanzas_kl",
+      "domain": "FINANZAS",
+      "mode": "kl",
+      "alpha_kl": 0.5,
+      "temp_kl": 2.0,
+      "epochs": 2,
+      "opt_steps": 273,
+      "examples": 2181,
+      "assistant_tokens_seen": 468572,
+      "train_s": 437.399,
+      "asst_tok_per_s": 1071.3,
+      "peak_vram_gib": 14.97,
+      "curve": [
+        {
+          "step": 1,
+          "lr": 1.25e-05,
+          "ce_loss": 0.7714,
+          "kl_loss_raw": 1.0346,
+          "total_loss": 2.4549,
+          "grad_norm": 7.5625,
+          "s_topk_mass": 0.6321
+        },
+        {
+          "step": 25,
+          "lr": 0.0001995,
+          "ce_loss": 0.8526,
+          "kl_loss_raw": 0.5354,
+          "total_loss": 1.4971,
+          "grad_norm": 1.2344,
+          "s_topk_mass": 0.97
+        },
+        {
+          "step": 50,
+          "lr": 0.0001924,
+          "ce_loss": 0.9575,
+          "kl_loss_raw": 0.6501,
+          "total_loss": 1.7789,
+          "grad_norm": 1.7188,
+          "s_topk_mass": 0.6878
+        },
+        {
+          "step": 75,
+          "lr": 0.0001771,
+          "ce_loss": 0.397,
+          "kl_loss_raw": 0.306,
+          "total_loss": 0.8106,
+          "grad_norm": 0.8242,
+          "s_topk_mass": 0.7823
+        },
+        {
+          "step": 100,
+          "lr": 0.0001552,
+          "ce_loss": 0.3549,
+          "kl_loss_raw": 0.2856,
+          "total_loss": 0.7486,
+          "grad_norm": 1.2422,
+          "s_topk_mass": 0.786
+        },
+        {
+          "step": 125,
+          "lr": 0.0001286,
+          "ce_loss": 0.2378,
+          "kl_loss_raw": 0.141,
+          "total_loss": 0.4009,
+          "grad_norm": 1.0,
+          "s_topk_mass": 0.9829
+        },
+        {
+          "step": 150,
+          "lr": 9.98e-05,
+          "ce_loss": 0.9602,
+          "kl_loss_raw": 0.6982,
+          "total_loss": 1.8765,
+          "grad_norm": 1.2969,
+          "s_topk_mass": 0.7629
+        },
+        {
+          "step": 175,
+          "lr": 7.15e-05,
+          "ce_loss": 0.4485,
+          "kl_loss_raw": 0.4159,
+          "total_loss": 1.0561,
+          "grad_norm": 0.9648,
+          "s_topk_mass": 0.9806
+        },
+        {
+          "step": 200,
+          "lr": 4.63e-05,
+          "ce_loss": 0.3718,
+          "kl_loss_raw": 0.3593,
+          "total_loss": 0.9045,
+          "grad_norm": 1.1328,
+          "s_topk_mass": 0.9838
+        },
+        {
+          "step": 225,
+          "lr": 2.65e-05,
+          "ce_loss": 0.6356,
+          "kl_loss_raw": 0.4347,
+          "total_loss": 1.1871,
+          "grad_norm": 0.7461,
+          "s_topk_mass": 0.8882
+        },
+        {
+          "step": 250,
+          "lr": 1.41e-05,
+          "ce_loss": 0.4788,
+          "kl_loss_raw": 0.3986,
+          "total_loss": 1.0365,
+          "grad_norm": 1.0547,
+          "s_topk_mass": 0.9837
+        },
+        {
+          "step": 273,
+          "lr": 1e-05,
+          "ce_loss": 0.5721,
+          "kl_loss_raw": 0.358,
+          "total_loss": 1.002,
+          "grad_norm": 0.4629,
+          "s_topk_mass": 0.8477
+        }
+      ],
+      "saved": {
+        "dir": "/vol/b3_6/loras/lora_finanzas_kl",
+        "n_tensors": 496,
+        "size_mib": 123.92
+      }
+    },
+    "lora_codificacion_kl": {
+      "run_name": "lora_codificacion_kl",
+      "domain": "CODIFICACION",
+      "mode": "kl",
+      "alpha_kl": 0.5,
+      "temp_kl": 2.0,
+      "epochs": 2,
+      "opt_steps": 238,
+      "examples": 1900,
+      "assistant_tokens_seen": 1349310,
+      "train_s": 720.19,
+      "asst_tok_per_s": 1873.5,
+      "peak_vram_gib": 20.64,
+      "curve": [
+        {
+          "step": 1,
+          "lr": 1.43e-05,
+          "ce_loss": 0.8314,
+          "kl_loss_raw": 1.1213,
+          "total_loss": 2.6583,
+          "grad_norm": 5.0,
+          "s_topk_mass": 0.6758
+        },
+        {
+          "step": 25,
+          "lr": 0.0001991,
+          "ce_loss": 0.7488,
+          "kl_loss_raw": 0.5086,
+          "total_loss": 1.3915,
+          "grad_norm": 0.8672,
+          "s_topk_mass": 0.7566
+        },
+        {
+          "step": 50,
+          "lr": 0.0001887,
+          "ce_loss": 0.6005,
+          "kl_loss_raw": 0.3674,
+          "total_loss": 1.0351,
+          "grad_norm": 0.668,
+          "s_topk_mass": 0.867
+        },
+        {
+          "step": 75,
+          "lr": 0.000168,
+          "ce_loss": 0.7592,
+          "kl_loss_raw": 0.5221,
+          "total_loss": 1.4237,
+          "grad_norm": 1.6562,
+          "s_topk_mass": 0.9187
+        },
+        {
+          "step": 100,
+          "lr": 0.0001396,
+          "ce_loss": 0.7119,
+          "kl_loss_raw": 0.3809,
+          "total_loss": 1.1178,
+          "grad_norm": 0.5859,
+          "s_topk_mass": 0.878
+        },
+        {
+          "step": 125,
+          "lr": 0.000107,
+          "ce_loss": 0.5903,
+          "kl_loss_raw": 0.4802,
+          "total_loss": 1.2555,
+          "grad_norm": 1.3516,
+          "s_topk_mass": 0.9681
+        },
+        {
+          "step": 150,
+          "lr": 7.41e-05,
+          "ce_loss": 0.2155,
+          "kl_loss_raw": 0.1853,
+          "total_loss": 0.4784,
+          "grad_norm": 0.4453,
+          "s_topk_mass": 0.9815
+        },
+        {
+          "step": 175,
+          "lr": 4.5e-05,
+          "ce_loss": 0.3331,
+          "kl_loss_raw": 0.2949,
+          "total_loss": 0.7565,
+          "grad_norm": 0.5625,
+          "s_topk_mass": 0.897
+        },
+        {
+          "step": 200,
+          "lr": 2.33e-05,
+          "ce_loss": 0.2452,
+          "kl_loss_raw": 0.2103,
+          "total_loss": 0.5433,
+          "grad_norm": 0.6328,
+          "s_topk_mass": 0.9802
+        },
+        {
+          "step": 225,
+          "lr": 1.16e-05,
+          "ce_loss": 0.4942,
+          "kl_loss_raw": 0.3175,
+          "total_loss": 0.8821,
+          "grad_norm": 0.457,
+          "s_topk_mass": 0.8891
+        },
+        {
+          "step": 238,
+          "lr": 1e-05,
+          "ce_loss": 0.3646,
+          "kl_loss_raw": 0.2923,
+          "total_loss": 0.7669,
+          "grad_norm": 0.332,
+          "s_topk_mass": 0.9413
+        }
+      ],
+      "saved": {
+        "dir": "/vol/b3_6/loras/lora_codificacion_kl",
+        "n_tensors": 496,
+        "size_mib": 123.92
+      }
+    },
+    "lora_codificacion_sft": {
+      "run_name": "lora_codificacion_sft",
+      "domain": "CODIFICACION",
+      "mode": "sft",
+      "alpha_kl": 0.0,
+      "temp_kl": 2.0,
+      "epochs": 2,
+      "opt_steps": 238,
+      "examples": 1900,
+      "assistant_tokens_seen": 1349310,
+      "train_s": 690.431,
+      "asst_tok_per_s": 1954.3,
+      "peak_vram_gib": 17.8,
+      "curve": [
+        {
+          "step": 1,
+          "lr": 1.43e-05,
+          "ce_loss": 0.8314,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.8314,
+          "grad_norm": 3.3281,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 25,
+          "lr": 0.0001991,
+          "ce_loss": 0.6436,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.6436,
+          "grad_norm": 0.5547,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 50,
+          "lr": 0.0001887,
+          "ce_loss": 0.5177,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.5177,
+          "grad_norm": 0.3926,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 75,
+          "lr": 0.000168,
+          "ce_loss": 0.5879,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.5879,
+          "grad_norm": 1.2344,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 100,
+          "lr": 0.0001396,
+          "ce_loss": 0.6263,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.6263,
+          "grad_norm": 0.4531,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 125,
+          "lr": 0.000107,
+          "ce_loss": 0.4121,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.4121,
+          "grad_norm": 1.0703,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 150,
+          "lr": 7.41e-05,
+          "ce_loss": 0.1839,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.1839,
+          "grad_norm": 0.3867,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 175,
+          "lr": 4.5e-05,
+          "ce_loss": 0.2296,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.2296,
+          "grad_norm": 0.4922,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 200,
+          "lr": 2.33e-05,
+          "ce_loss": 0.1786,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.1786,
+          "grad_norm": 0.4551,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 225,
+          "lr": 1.16e-05,
+          "ce_loss": 0.3947,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.3947,
+          "grad_norm": 0.4531,
+          "s_topk_mass": 0.0
+        },
+        {
+          "step": 238,
+          "lr": 1e-05,
+          "ce_loss": 0.3243,
+          "kl_loss_raw": 0.0,
+          "total_loss": 0.3243,
+          "grad_norm": 0.2832,
+          "s_topk_mass": 0.0
+        }
+      ],
+      "saved": {
+        "dir": "/vol/b3_6/loras/lora_codificacion_sft",
+        "n_tensors": 496,
+        "size_mib": 123.92
+      }
+    }
+  }
+}

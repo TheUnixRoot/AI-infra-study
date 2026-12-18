@@ -1,0 +1,10 @@
+{
+  "FINANZAS": "lora_finanzas_sft",
+  "CODIFICACION": "base",
+  "CIENCIA": "base",
+  "LEGAL": "base",
+  "LONGEVIDAD": "base",
+  "NUTRICION": "base",
+  "DEPORTE": "base",
+  "ESCRITURA": "base"
+}

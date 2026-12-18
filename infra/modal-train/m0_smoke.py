@@ -20,6 +20,8 @@ jd = Path(os.environ.get("JOB_DIR", ".tmp/m0"))
 jd.mkdir(parents=True, exist_ok=True)
 state_p = jd / "state.json"
 st = json.loads(state_p.read_text()) if state_p.exists() else {"step": 0, "attempts": 0, "resumed_from": []}
+if st.get("step", 0) >= a.steps:
+    st = {"step": 0, "attempts": 0, "resumed_from": []}
 st["attempts"] += 1
 if st["step"]:
     st["resumed_from"].append(st["step"])

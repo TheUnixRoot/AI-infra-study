@@ -1,0 +1,97 @@
+{
+  "schema": "b3_6.pilot_data_report.v1",
+  "forbidden_index": {
+    "gen_pack_rows": 2195,
+    "holdout_rows": 739,
+    "eval_ids_rows": 32,
+    "windows_total": 480552
+  },
+  "pinned_hf_revisions": {
+    "openai/gsm8k": {
+      "license": "mit",
+      "revision": "740312add88f781978c0658806c59bc2815b9866"
+    },
+    "m-a-p/CodeFeedback-Filtered-Instruction": {
+      "license": "apache-2.0",
+      "revision": "a08c213a9748c66c15d0225814be80a2e77adf4a"
+    },
+    "open-thoughts/OpenThoughts3-1.2M": {
+      "license": "apache-2.0",
+      "revision": "61bcf9d4eb38b30295efc2021227a63cc5bb34c8"
+    },
+    "JanosAudran/financial-reports-sec": {
+      "license": "apache-2.0",
+      "revision": "5da7e3c8b920a586b8c36eecba4aaa0152a59a52"
+    }
+  },
+  "FINANZAS": {
+    "domain": "FINANZAS",
+    "kept_total": 2350,
+    "needs_teacher_gen": 1884,
+    "already_answered": 466,
+    "dropped_reasons": {
+      "inline_think_tag": 58
+    },
+    "by_lang": {
+      "es": 954,
+      "en": 1396
+    },
+    "by_license": {
+      "own": 466,
+      "apache-2.0": 1029,
+      "mit": 855
+    },
+    "by_source": {
+      "topology-moe-gateway:data/domain-facts(backlog SFT)": 36,
+      "topology-moe-gateway:data/fact-answers": 242,
+      "own:qwen4-35b:synth_qa_clean": 188,
+      "own:finstmt_synth_v1": 1029,
+      "openai/gsm8k": 855
+    },
+    "by_task_style": {
+      "own_fact_sft": 278,
+      "own_synth_qa_35b": 188,
+      "fin_table_numeric": 620,
+      "fin_mc": 409,
+      "gsm8k_fin_numeric": 855
+    },
+    "post_audit_sha_hits": 0,
+    "post_audit_qwen4_32tok_window_hits": 0
+  },
+  "CODIFICACION": {
+    "domain": "CODIFICACION",
+    "kept_total": 2350,
+    "needs_teacher_gen": 1948,
+    "already_answered": 402,
+    "dropped_reasons": {
+      "inline_think_tag": 46,
+      "shared_32tok_window": 4
+    },
+    "by_lang": {
+      "es": 659,
+      "en": 1691
+    },
+    "by_license": {
+      "own": 402,
+      "apache-2.0": 1948
+    },
+    "by_source": {
+      "topology-moe-gateway:data/domain-facts(backlog SFT)": 9,
+      "topology-moe-gateway:data/fact-answers": 218,
+      "own:qwen4-35b:synth_qa_clean": 175,
+      "own:codsynth_es_v1": 318,
+      "m-a-p/CodeFeedback-Filtered-Instruction": 1297,
+      "open-thoughts/OpenThoughts3-1.2M": 333
+    },
+    "by_task_style": {
+      "own_fact_sft": 227,
+      "own_synth_qa_35b": 175,
+      "python_fn_es": 180,
+      "cs_mc_es": 138,
+      "python_instruct": 1297,
+      "python_algo": 333
+    },
+    "post_audit_sha_hits": 0,
+    "post_audit_qwen4_32tok_window_hits": 0
+  }
+}

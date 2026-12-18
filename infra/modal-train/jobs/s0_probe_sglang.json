@@ -1,0 +1,11 @@
+{
+ "name": "s0_probe_sglang",
+ "purpose": "S0-probe en sglang (Mes 1): adaptadores zero/noise por clase (attn, exps, shared, mlp_gate), arranque con la PLE compacta y KV libre con --quantization fp8 en L40S. Modelo: 9B v3 publicado (el 20B de 1b aún no existe; PLAN §4 Mes 1.2).",
+ "gpu": "L40S",
+ "engine": "sglang",
+ "max_minutes": 40,
+ "max_usd": 1.5,
+ "status": "ready",
+ "trains": false,
+ "cmd": ["python3", "/bundle/infra/modal-train/s0_probe.py", "--engine", "sglang", "--model", "Theunixroot/Qwen4-9B-A3B", "--revision", "3cec23b4338aebbc78381891aac5423bcc6a228d"]
+}

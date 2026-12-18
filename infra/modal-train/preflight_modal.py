@@ -59,7 +59,7 @@ def main() -> int:
     month = B.month_key()
     errs = B.credit_check(job, month)
     step("6 presupuesto", not errs, "; ".join(errs) or f"peor caso {B.worst_case_usd(job):.2f} $, "
-         f"comprometido en {month}: {B.committed_usd(month):.2f} / {B.MONTHLY_CREDIT_USD:.0f} $")
+         f"comprometido en {month}: {B.committed_usd(month):.2f} / {B.effective_limit_usd():.2f} $ (crédito {B.MONTHLY_CREDIT_USD:.0f} $, tope workspace {B.WORKSPACE_CAP_USD:.0f} $)")
     sha = B.bundle_sha()
     B.PREFLIGHT.write_text(json.dumps({"job": job["name"], "bundle_sha": sha, "worst_case_usd": B.worst_case_usd(job),
                                        "created": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),

@@ -1,0 +1,205 @@
+{
+ "items_in_pack": 2195,
+ "missing_predictions": 0,
+ "suites_pct": {
+  "finqa": 55.0,
+  "headqa_es": 79.0,
+  "humaneval": 84.76,
+  "mbpp": 71.21,
+  "medmcqa": 59.75,
+  "mmlu_prox_es": 49.0
+ },
+ "suites_n": {
+  "finqa": 300,
+  "headqa_es": 400,
+  "humaneval": 164,
+  "mbpp": 257,
+  "medmcqa": 400,
+  "mmlu_prox_es": 400
+ },
+ "macro_qa": 66.452,
+ "macro_qa_suites": [
+  "finqa",
+  "headqa_es",
+  "humaneval",
+  "mbpp",
+  "medmcqa",
+  "mmlu_prox_es"
+ ],
+ "benchmark_v2_pending_judge": true,
+ "by_domain_macro_qa": {
+  "CIENCIA": 67.472,
+  "CODIFICACION": 72.277,
+  "FINANZAS": 53.668,
+  "LEGAL": 31.373,
+  "LONGEVIDAD": 61.686
+ },
+ "writing_auto": {
+  "n": 48,
+  "distinct_1": 0.3994,
+  "distinct_2": 0.8811,
+  "repetition_rate_4_mean": 0.0078,
+  "repetition_rate_4_max": 0.3193,
+  "loops_gt_02": 1
+ },
+ "ref": {
+  "items_in_pack": 2195,
+  "missing_predictions": 0,
+  "suites_pct": {
+   "finqa": 46.67,
+   "headqa_es": 83.25,
+   "humaneval": 92.07,
+   "mbpp": 83.66,
+   "medmcqa": 56.75,
+   "mmlu_prox_es": 49.5
+  },
+  "suites_n": {
+   "finqa": 300,
+   "headqa_es": 400,
+   "humaneval": 164,
+   "mbpp": 257,
+   "medmcqa": 400,
+   "mmlu_prox_es": 400
+  },
+  "macro_qa": 68.65,
+  "macro_qa_suites": [
+   "finqa",
+   "headqa_es",
+   "humaneval",
+   "mbpp",
+   "medmcqa",
+   "mmlu_prox_es"
+  ],
+  "benchmark_v2_pending_judge": true,
+  "by_domain_macro_qa": {
+   "CIENCIA": 72.159,
+   "CODIFICACION": 74.519,
+   "FINANZAS": 45.763,
+   "LEGAL": 47.059,
+   "LONGEVIDAD": 65.175
+  },
+  "writing_auto": {
+   "n": 48,
+   "distinct_1": 0.4057,
+   "distinct_2": 0.8863,
+   "repetition_rate_4_mean": 0.0067,
+   "repetition_rate_4_max": 0.0976,
+   "loops_gt_02": 0
+  }
+ },
+ "paired": {
+  "suites_compared": [
+   "headqa_es",
+   "medmcqa",
+   "finqa",
+   "humaneval",
+   "mbpp",
+   "mmlu_prox_es"
+  ],
+  "mcnemar": {
+   "headqa_es": {
+    "n01": 50,
+    "n10": 33,
+    "p": 0.07841962481580761
+   },
+   "medmcqa": {
+    "n01": 72,
+    "n10": 84,
+    "p": 0.3785370170481047
+   },
+   "finqa": {
+    "n01": 34,
+    "n10": 59,
+    "p": 0.012400602797937595
+   },
+   "humaneval": {
+    "n01": 20,
+    "n10": 8,
+    "p": 0.03569813817739487
+   },
+   "mbpp": {
+    "n01": 42,
+    "n10": 10,
+    "p": 9.063271916964766e-06
+   },
+   "mmlu_prox_es": {
+    "n01": 72,
+    "n10": 70,
+    "p": 0.9331607923848083
+   }
+  },
+  "macro_qa_paired": {
+   "delta": -2.1975169508504426,
+   "ci_low": -4.529722973542964,
+   "ci_high": 0.18925907911802833,
+   "resamples": 10000,
+   "ci": 0.95,
+   "benchmarks": [
+    "finqa",
+    "headqa_es",
+    "humaneval",
+    "mbpp",
+    "medmcqa",
+    "mmlu_prox_es"
+   ]
+  },
+  "by_domain_paired": {
+   "ciencia": {
+    "delta": -4.6875,
+    "ci_low": -10.014204545454545,
+    "ci_high": 0.7102272727272728,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "headqa_es",
+     "mmlu_prox_es"
+    ]
+   },
+   "codificacion": {
+    "delta": -2.241652259188808,
+    "ci_low": -10.087469551738318,
+    "ci_high": 5.502177970519342,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "humaneval",
+     "mbpp",
+     "mmlu_prox_es"
+    ]
+   },
+   "finanzas": {
+    "delta": 7.904984423676012,
+    "ci_low": 1.1308411214953271,
+    "ci_high": 14.646417445482864,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "finqa",
+     "mmlu_prox_es"
+    ]
+   },
+   "legal": {
+    "delta": -15.686274509803921,
+    "ci_low": -31.372549019607842,
+    "ci_high": 0.0,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "mmlu_prox_es"
+    ]
+   },
+   "longevidad": {
+    "delta": -3.488714090287278,
+    "ci_low": -9.607686388508892,
+    "ci_high": 2.4260658914728643,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "headqa_es",
+     "medmcqa",
+     "mmlu_prox_es"
+    ]
+   }
+  }
+ }
+}

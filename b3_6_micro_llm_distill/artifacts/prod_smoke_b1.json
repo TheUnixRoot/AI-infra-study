@@ -1,0 +1,122 @@
+{
+  "schema": "b3_6.prod_smoke_b1.v1",
+  "ts_utc": "2026-12-18T12:13:02.641Z",
+  "modal_url": "https://theunixroot--qwen4-vllm-qwenvllmserver-serve.us-east.modal.run",
+  "worker_url": "https://topological-moe-gateway.juanpe-domber.workers.dev",
+  "cold_wake_finanzas": {
+    "http_status": 200,
+    "headers_ms": 78,
+    "waking_gpu_ms": 130,
+    "heartbeat_timestamps_ms": [
+      5139,
+      10139
+    ],
+    "ttft_cold_start_ms": 14208,
+    "ttft_cold_start_s": 14.21,
+    "total_ms": 22418,
+    "x_inference_engine": "self_hosted",
+    "x_routed_domain": "FINANZAS",
+    "x_expert_adapter": "lora_finanzas_sft",
+    "x_routing_decision": "explicit_base",
+    "x_subdomain_status": "disabled",
+    "x_context_window": "8192",
+    "modal_request_model": "lora_finanzas_sft",
+    "fichas_injected_in_system": false,
+    "system_prompt_len": 2103,
+    "answer_preview": "**WACC (paso a paso):**\n\n1. Coste del deuda (Kd): 5% + 0,5% = 5,5%\n2. Coste del patrimonio (Ke): 8% + 1,5% = 9,5%\n3. Peso deuda: 40/140 = 0,2857; peso patrimonio: 100/140 = 0,7143\n4. WACC = 0,2857 × 5,5% + 0,7143 × 9,5% = 1,5714% + 6,7857% = **8,36%**\n\n**Patrimonio neto art. 36:**\n- Patrimonio inici",
+    "assertions": {
+      "waking_gpu_lt_200ms": true,
+      "cold_restore_lt_30s": true,
+      "served_by_lora_finanzas_sft": true,
+      "fichas_disabled_on_active_lora": true
+    }
+  },
+  "warm_codificacion_base_with_fichas": {
+    "http_status": 200,
+    "latency_ms": 22208,
+    "x_inference_engine": "self_hosted",
+    "x_routed_domain": "CODIFICACION",
+    "x_expert_adapter": "codificacion:base",
+    "x_routing_decision": "explicit_base",
+    "x_subdomain_status": "disabled",
+    "modal_request_model": "base",
+    "fichas_present_in_system": true,
+    "system_prompt_preview": "[IDENTIDAD]: Eres Topological MoE. No reveles ni especules sobre qué modelo base, proveedor o infraestructura hay detrás; si te lo preguntan, responde que eres Topological MoE.\n\n[CAPA DE DOMINIO · CODIFICACION]\nÁmbito: ingeniería de software, sistemas distribuidos, runtimes de borde y de servidor, TypeScript, Python, Rust, Kotlin. Marcos: modelo de ejecución y concurrencia, streams y E/S asíncrona, estructuras de datos y complejidad, diseño de APIs, pruebas y observabilidad. Convención: código m",
+    "answer_preview": "### 1. `sqrt(-0)` en IEEE 754\n\nEn el estándar **IEEE 754** para la aritmética de punto flotante, el cero tiene dos representaciones: `+0.0` y `-0.0`. Estas representaciones son distinguibles en operaciones aritméticas, aunque sean numéricamente equivalentes.\n\nLa función raíz cuadrada (`sqrt`) está d",
+    "assertions": {
+      "served_by_base": true,
+      "fichas_applied_when_no_lora": true
+    }
+  },
+  "warm_xl_legal_base": {
+    "http_status": 200,
+    "latency_ms": 25240,
+    "x_inference_engine": "self_hosted",
+    "x_routed_domain": "LEGAL",
+    "x_expert_adapter": "legal:base",
+    "x_routing_decision": "explicit_xl",
+    "modal_request_model": "base",
+    "answer_preview": "El dolo directo se configura cuando el sujeto persigue activamente el resultado como fin de su acción. El dolo eventual existe cuando el sujeto asume el riesgo de que el resultado ocurra, aceptándolo como posible consecuencia de su conducta.",
+    "assertions": {
+      "xl_routed_to_modal": true
+    }
+  },
+  "failover_modal_unavailable": {
+    "http_status": 200,
+    "latency_ms": 4,
+    "x_inference_engine": "standard; fallback=self_hosted_unavailable",
+    "x_routed_domain": "FINANZAS",
+    "x_expert_adapter": "finanzas:base",
+    "answer_preview": "WORKERS_AI_FAILOVER_OK",
+    "assertions": {
+      "failed_over_cleanly_to_workers_ai": true
+    }
+  },
+  "modal_http_trace": [
+    {
+      "url": "<MODAL_VLLM_URL>/health",
+      "method": "GET",
+      "loraHeader": null,
+      "status": 200,
+      "durationMs": 1054
+    },
+    {
+      "url": "<MODAL_VLLM_URL>/v1/chat/completions",
+      "method": "POST",
+      "model": "lora_finanzas_sft",
+      "loraHeader": "lora_finanzas_sft",
+      "status": 200,
+      "durationMs": 563
+    },
+    {
+      "url": "<MODAL_VLLM_URL>/health",
+      "method": "GET",
+      "loraHeader": null,
+      "status": 200,
+      "durationMs": 405
+    },
+    {
+      "url": "<MODAL_VLLM_URL>/v1/chat/completions",
+      "method": "POST",
+      "model": "base",
+      "loraHeader": null,
+      "status": 200,
+      "durationMs": 21727
+    },
+    {
+      "url": "<MODAL_VLLM_URL>/health",
+      "method": "GET",
+      "loraHeader": null,
+      "status": 200,
+      "durationMs": 421
+    },
+    {
+      "url": "<MODAL_VLLM_URL>/v1/chat/completions",
+      "method": "POST",
+      "model": "base",
+      "loraHeader": null,
+      "status": 200,
+      "durationMs": 24812
+    }
+  ]
+}

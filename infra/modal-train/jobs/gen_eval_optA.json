@@ -1,0 +1,26 @@
+{
+ "name": "gen_eval_optA",
+ "purpose": "Opcion A (si pasa Gate en CPU): carril generativo del 20B ganador en FP8 vLLM (L40S) sobre gen_pack (2.195 items).",
+ "gpu": "L40S",
+ "engine": "vllm",
+ "max_minutes": 60,
+ "max_usd": 2.0,
+ "status": "template",
+ "trains": false,
+ "cmd": [
+  "python",
+  "/bundle/infra/modal-train/gen_eval.py",
+  "--model",
+  "/vol/models/qwen4_20b_optA",
+  "--rung",
+  "1b_optA",
+  "--pack",
+  "/vol/data/gen_pack.jsonl",
+  "--header",
+  "/vol/data/gen_pack_header.json",
+  "--quantization",
+  "fp8",
+  "--kv-min-gib",
+  "8.0"
+ ]
+}

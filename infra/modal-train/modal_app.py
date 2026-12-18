@@ -24,20 +24,48 @@ MNT = "/vol"
 # Imagen ya usada en Scaleway para el healing de b3_4 (torch 2.14.1+cu126, triton 3.8.0). `python` es el de Conda (lección 5).
 TRAIN_IMAGE = "pytorch/pytorch@sha256:1262abc856a428933c0477b4be87079173a0b087b7691c47fcb396b7b5775c56"
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+# En el contenedor este fichero vive en /root/modal_app.py: no hay repo detrás (incidente M0, 2026-12-16). Las rutas locales
+# solo se usan para construir la imagen en el cliente; dentro, el código está en /bundle.
+REPO = HERE.parents[1] if len(HERE.parents) > 1 and (HERE.parents[1] / "b3_5_qwen4_ladder").is_dir() else Path("/bundle")
 
 app = modal.App(APP_NAME)
 vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 
 image = (
     modal.Image.from_registry(TRAIN_IMAGE)
-    .pip_install_from_requirements(str(REPO / "b3_4_qwen4_9b_surgery" / "train" / "requirements.txt"))
+    # Python 3.12 del sistema (PEP 668): mismos exports que los run_*.sh de Scaleway (lección prt0, 2026-12-13)
+    .env({"PIP_BREAK_SYSTEM_PACKAGES": "1", "PIP_ROOT_USER_ACTION": "ignore", "PIP_DISABLE_PIP_VERSION_CHECK": "1"})
+    .add_local_file(str(HERE / "constraints.txt"), "/constraints.txt", copy=True)
+    .pip_install_from_requirements(str(REPO / "b3_4_qwen4_9b_surgery" / "train" / "requirements.txt"),
+                                   extra_options="-c /constraints.txt")
     .env({"USE_HUB_KERNELS": "NO", "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", "HF_HOME": f"{MNT}/hf",
           "TOKENIZERS_PARALLELISM": "false"})
     .add_local_dir(str(REPO / "b3_4_qwen4_9b_surgery" / "train"), "/bundle/b3_4_qwen4_9b_surgery/train")
     .add_local_dir(str(REPO / "b3_5_qwen4_ladder" / "ladder"), "/bundle/b3_5_qwen4_ladder/ladder")
+    .add_local_dir(str(REPO / "b3_5_qwen4_ladder" / "train"), "/bundle/b3_5_qwen4_ladder/train", ignore=["__pycache__"])
     .add_local_dir(str(HERE), "/bundle/infra/modal-train", ignore=["preflight_ok.json", "ledger.jsonl", "__pycache__"])
 )
+
+# Motores de servido (S0-probe, B2.2, carril generativo): imágenes oficiales con soporte Qwen4, fijadas por digest (x86_64).
+VLLM_IMAGE = "vllm/vllm-openai@sha256:5db74326d369be645e368454e81e0fd46e5bc0b383996254838bd776ebcd88ae"   # tag qwen4-x86_64-cu132
+SGLANG_IMAGE = "lmsysorg/sglang@sha256:1a2931d9cb1e2815cc08b05b9c92a83a0e319ccf9519514dc31ccb2affc8165f"  # tag qwen4-amd64
+_ENGINE_ENV = {"PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", "HF_HOME": f"{MNT}/hf", "PIP_BREAK_SYSTEM_PACKAGES": "1"}
+
+
+# `modal run` construye las imágenes de TODAS las funciones del app. Las de los motores pesan decenas de GB, así que solo se
+# define el runner del motor pedido con LADDER_ENGINE (variable que también va dentro de su imagen para que el contenedor
+# vea la misma función). Incidente S0: la imagen de SGLang se construía al lanzar vLLM y Modal la cortó.
+ENGINE = os.environ.get("LADDER_ENGINE", "")
+
+
+def _engine_image(ref: str, engine: str) -> modal.Image:
+    # Modal detecta la versión con `python`; estas imágenes solo traen `python3` (ConflictError en el primer S0, 2026-12-16)
+    return (modal.Image.from_registry(ref).entrypoint([])
+            .dockerfile_commands(["RUN ln -sf \"$(command -v python3)\" /usr/local/bin/python && python --version"])
+            .env({**_ENGINE_ENV, "LADDER_ENGINE": engine})
+            .add_local_dir(str(HERE), "/bundle/infra/modal-train", ignore=["preflight_ok.json", "ledger.jsonl", "__pycache__"]))
+
+
 
 COMMON = dict(image=image, volumes={MNT: vol}, timeout=24 * 3600, retries=modal.Retries(max_retries=2, initial_delay=10.0),
               max_containers=1)
@@ -94,7 +122,40 @@ def run_h200(job: dict) -> dict:
     return _run_job(job)
 
 
-RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200}
+ENGINE_COMMON = dict(volumes={MNT: vol}, timeout=3 * 3600, memory=49152, retries=0,  # sondas sin estado: un fallo no se repite a ciegas
+                     max_containers=1)
+
+
+@app.function(cpu=2.0, memory=4096, image=image, volumes={MNT: vol}, timeout=20 * 60, retries=0, max_containers=1)
+def run_cpu(job: dict) -> dict:                     # sin GPU: verificaciones y conversiones sobre el Volume
+    return _run_job(job)
+
+
+@app.function(cpu=4.0, memory=16384, image=image, volumes={MNT: vol}, timeout=90 * 60, retries=0, max_containers=1)
+def run_cpu_big(job: dict) -> dict:                 # CPU 16 GiB: materializacion BF16 del 20B desde HF sobre /vol
+    return _run_job(job)
+
+
+RUNNERS = {"L4": run_l4, "L40S": run_l40s, "H100": run_h100, "H200": run_h200, "CPU": run_cpu, "CPU-16G": run_cpu_big}
+
+if ENGINE == "vllm":
+    @app.function(gpu="L40S", image=_engine_image(VLLM_IMAGE, "vllm"), **ENGINE_COMMON)
+    def run_l40s_vllm(job: dict) -> dict:
+        return _run_job(job)
+
+    @app.function(gpu="H200", image=_engine_image(VLLM_IMAGE, "vllm"), volumes={MNT: vol}, timeout=3 * 3600,
+                  memory=98304, retries=0, max_containers=1)
+    def run_h200_vllm(job: dict) -> dict:
+        return _run_job(job)
+
+    RUNNERS["L40S:vllm"] = run_l40s_vllm
+    RUNNERS["H200:vllm"] = run_h200_vllm
+elif ENGINE == "sglang":
+    @app.function(gpu="L40S", image=_engine_image(SGLANG_IMAGE, "sglang"), **ENGINE_COMMON)
+    def run_l40s_sglang(job: dict) -> dict:
+        return _run_job(job)
+
+    RUNNERS["L40S:sglang"] = run_l40s_sglang
 
 
 @app.local_entrypoint()
@@ -112,4 +173,9 @@ def main(job: str):
                      "worst_case_usd": B.worst_case_usd(spec),
                      "launched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                      "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."})
-    print(RUNNERS[spec["gpu"]].remote(spec))
+    if spec.get("engine") and spec["engine"] != ENGINE:
+        raise SystemExit(f"NO SE LANZA: el job usa {spec['engine']}; lanza con LADDER_ENGINE={spec['engine']} modal run ...")
+    key = spec["gpu"] + (f":{spec['engine']}" if spec.get("engine") else "")
+    if key not in RUNNERS:
+        raise SystemExit(f"NO SE LANZA: no hay runner para {key}")
+    print(RUNNERS[key].remote(spec))

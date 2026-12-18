@@ -1,0 +1,45 @@
+{
+ "items_in_pack": 2195,
+ "missing_predictions": 0,
+ "suites_pct": {
+  "finqa": 46.67,
+  "headqa_es": 83.25,
+  "humaneval": 92.07,
+  "mbpp": 83.66,
+  "medmcqa": 56.75,
+  "mmlu_prox_es": 49.5
+ },
+ "suites_n": {
+  "finqa": 300,
+  "headqa_es": 400,
+  "humaneval": 164,
+  "mbpp": 257,
+  "medmcqa": 400,
+  "mmlu_prox_es": 400
+ },
+ "macro_qa": 68.65,
+ "macro_qa_suites": [
+  "finqa",
+  "headqa_es",
+  "humaneval",
+  "mbpp",
+  "medmcqa",
+  "mmlu_prox_es"
+ ],
+ "benchmark_v2_pending_judge": true,
+ "by_domain_macro_qa": {
+  "CIENCIA": 72.159,
+  "CODIFICACION": 74.519,
+  "FINANZAS": 45.763,
+  "LEGAL": 47.059,
+  "LONGEVIDAD": 65.175
+ },
+ "writing_auto": {
+  "n": 48,
+  "distinct_1": 0.4057,
+  "distinct_2": 0.8863,
+  "repetition_rate_4_mean": 0.0067,
+  "repetition_rate_4_max": 0.0976,
+  "loops_gt_02": 0
+ }
+}

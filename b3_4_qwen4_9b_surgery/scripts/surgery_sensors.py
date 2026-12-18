@@ -698,18 +698,20 @@ class Sensor3SplitHalfTracker:
         total_sum = float(tot_mass.sum()) + 1e-12
         retained_mass = float(tot_mass[chosen_top48].sum() / total_sum)
 
-        rank_all = np.argsort(-tot_mass, kind="stable")[:48]
-        rank_a = np.argsort(-self.mass_a[layer_idx], kind="stable")[:48]
-        rank_b = np.argsort(-self.mass_b[layer_idx], kind="stable")[:48]
+        k = len(chosen_top48)            # b3_4: 48; B3.5 pasa K variable (las claves conservan el nombre top48)
+        t0 = (2 * k) // 3                # cola = ultimo tercio (b3_4: 32..48)
+        rank_all = np.argsort(-tot_mass, kind="stable")[:k]
+        rank_a = np.argsort(-self.mass_a[layer_idx], kind="stable")[:k]
+        rank_b = np.argsort(-self.mass_b[layer_idx], kind="stable")[:k]
         set_a, set_b = set(rank_a.tolist()), set(rank_b.tolist())
         inter = len(set_a & set_b)
         union = len(set_a | set_b)
         jaccard = inter / union if union else 0.0
-        overlap_pct = (inter / 48.0) * 100.0
+        overlap_pct = (inter / float(k)) * 100.0
 
-        tail_a = set(rank_a[32:48].tolist())
-        tail_b = set(rank_b[32:48].tolist())
-        tail_pct = (len(tail_a & tail_b) / 16.0) * 100.0
+        tail_a = set(rank_a[t0:k].tolist())
+        tail_b = set(rank_b[t0:k].tolist())
+        tail_pct = (len(tail_a & tail_b) / float(k - t0)) * 100.0
 
         p_norm = tot_mass / total_sum
         nz = p_norm[p_norm > 0]

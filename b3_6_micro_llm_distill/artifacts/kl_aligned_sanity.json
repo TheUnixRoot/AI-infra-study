@@ -1,0 +1,895 @@
+{
+  "schema": "b3_6.kl_aligned_sanity.v1",
+  "timestamp_utc": "2026-12-18T06:27:52.212153+00:00",
+  "paris_shift_check": {
+    "pass": true,
+    "paris_id": 11751,
+    "top1_at_paris_pos": 11751
+  },
+  "summary_10_examples": {
+    "n_examples": 10,
+    "avg_seq_nll_with_sys_fin": 0.4845,
+    "avg_seq_nll_without_sys_fin": 1.0309,
+    "nll_improved_by_sys_fin": 0.5464,
+    "avg_top64_recall_with_sys_fin": 1.0,
+    "avg_top64_recall_without_sys_fin": 1.0,
+    "gen_subset_avg_t0_target_prob_with_sys_fin": 0.7294,
+    "gen_subset_avg_t0_target_prob_without_sys_fin": 0.4534,
+    "alignment_assertion_pass": true,
+    "own_subset_nll_sys": 1.72,
+    "own_subset_nll_nosys": 1.7269,
+    "use_sys_on_own": true
+  },
+  "examples": [
+    {
+      "id": "finstmt:en:tbl:0000",
+      "task_style": "fin_table_numeric",
+      "needs_teacher_gen": true,
+      "with_sys_fin": {
+        "t0_target_id": 94721,
+        "t0_target_tok": "Revenue",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.663,
+        "t0_top5": [
+          {
+            "id": 94721,
+            "tok": "Revenue",
+            "prob": 0.663,
+            "lp": -0.411
+          },
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.2152,
+            "lp": -1.536
+          },
+          {
+            "id": 1206,
+            "tok": "To",
+            "prob": 0.0897,
+            "lp": -2.411
+          },
+          {
+            "id": 34972,
+            "tok": "Percentage",
+            "prob": 0.0227,
+            "lp": -3.786
+          },
+          {
+            "id": 27775,
+            "tok": "Based",
+            "prob": 0.0035,
+            "lp": -5.661
+          }
+        ],
+        "mean_nll": 0.082,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 94721,
+        "t0_target_tok": "Revenue",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.0,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.9565,
+            "lp": -0.0445
+          },
+          {
+            "id": 18,
+            "tok": "3",
+            "prob": 0.042,
+            "lp": -3.1695
+          },
+          {
+            "id": 80838,
+            "tok": "**(",
+            "prob": 0.0006,
+            "lp": -7.4195
+          },
+          {
+            "id": 17,
+            "tok": "2",
+            "prob": 0.0004,
+            "lp": -7.9195
+          },
+          {
+            "id": 8263,
+            "tok": "$(",
+            "prob": 0.0002,
+            "lp": -8.7945
+          }
+        ],
+        "mean_nll": 0.366,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": 0.663,
+      "mean_nll_reduction": 0.284
+    },
+    {
+      "id": "finstmt:en:tbl:0003",
+      "task_style": "fin_table_numeric",
+      "needs_teacher_gen": true,
+      "with_sys_fin": {
+        "t0_target_id": 20439,
+        "t0_target_tok": "Segment",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.6221,
+        "t0_top5": [
+          {
+            "id": 20439,
+            "tok": "Segment",
+            "prob": 0.6221,
+            "lp": -0.4747
+          },
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.1573,
+            "lp": -1.8497
+          },
+          {
+            "id": 27775,
+            "tok": "Based",
+            "prob": 0.1081,
+            "lp": -2.2247
+          },
+          {
+            "id": 1206,
+            "tok": "To",
+            "prob": 0.0579,
+            "lp": -2.8497
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.0213,
+            "lp": -3.8497
+          }
+        ],
+        "mean_nll": 0.1053,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 20439,
+        "t0_target_tok": "Segment",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.0,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.9789,
+            "lp": -0.0213
+          },
+          {
+            "id": 19,
+            "tok": "4",
+            "prob": 0.0123,
+            "lp": -4.3963
+          },
+          {
+            "id": 27775,
+            "tok": "Based",
+            "prob": 0.0045,
+            "lp": -5.3963
+          },
+          {
+            "id": 3,
+            "tok": "$",
+            "prob": 0.0017,
+            "lp": -6.3963
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.0008,
+            "lp": -7.1463
+          }
+        ],
+        "mean_nll": 0.5025,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": 0.6221,
+      "mean_nll_reduction": 0.3972
+    },
+    {
+      "id": "finstmt:en:tbl:0006",
+      "task_style": "fin_table_numeric",
+      "needs_teacher_gen": true,
+      "with_sys_fin": {
+        "t0_target_id": 38,
+        "t0_target_tok": "G",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.7619,
+        "t0_top5": [
+          {
+            "id": 38,
+            "tok": "G",
+            "prob": 0.7619,
+            "lp": -0.272
+          },
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.1926,
+            "lp": -1.647
+          },
+          {
+            "id": 17,
+            "tok": "2",
+            "prob": 0.0295,
+            "lp": -3.522
+          },
+          {
+            "id": 23658,
+            "tok": "GP",
+            "prob": 0.0035,
+            "lp": -5.647
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.0035,
+            "lp": -5.647
+          }
+        ],
+        "mean_nll": 0.0406,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 38,
+        "t0_target_tok": "G",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.0,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.9964,
+            "lp": -0.0036
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.0009,
+            "lp": -7.0036
+          },
+          {
+            "id": 172064,
+            "tok": "**-",
+            "prob": 0.0006,
+            "lp": -7.3786
+          },
+          {
+            "id": 17,
+            "tok": "2",
+            "prob": 0.0006,
+            "lp": -7.3786
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.0005,
+            "lp": -7.6286
+          }
+        ],
+        "mean_nll": 0.1572,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": 0.7619,
+      "mean_nll_reduction": 0.1166
+    },
+    {
+      "id": "finstmt:es:mc:0000",
+      "task_style": "fin_mc",
+      "needs_teacher_gen": true,
+      "with_sys_fin": {
+        "t0_target_id": 33,
+        "t0_target_tok": "B",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.4342,
+        "t0_top5": [
+          {
+            "id": 33,
+            "tok": "B",
+            "prob": 0.4342,
+            "lp": -0.8343
+          },
+          {
+            "id": 37,
+            "tok": "F",
+            "prob": 0.2324,
+            "lp": -1.4593
+          },
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.141,
+            "lp": -1.9593
+          },
+          {
+            "id": 21825,
+            "tok": "Break",
+            "prob": 0.0666,
+            "lp": -2.7093
+          },
+          {
+            "id": 48542,
+            "tok": "Bre",
+            "prob": 0.0519,
+            "lp": -2.9593
+          }
+        ],
+        "mean_nll": 0.9661,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 33,
+        "t0_target_tok": "B",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.0006,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.996,
+            "lp": -0.004
+          },
+          {
+            "id": 37,
+            "tok": "F",
+            "prob": 0.0019,
+            "lp": -6.254
+          },
+          {
+            "id": 34,
+            "tok": "C",
+            "prob": 0.0013,
+            "lp": -6.629
+          },
+          {
+            "id": 33,
+            "tok": "B",
+            "prob": 0.0006,
+            "lp": -7.379
+          },
+          {
+            "id": 32,
+            "tok": "A",
+            "prob": 0.0001,
+            "lp": -9.004
+          }
+        ],
+        "mean_nll": 5.0371,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": 0.4336,
+      "mean_nll_reduction": 4.071
+    },
+    {
+      "id": "finstmt:es:mc:0001",
+      "task_style": "fin_mc",
+      "needs_teacher_gen": true,
+      "with_sys_fin": {
+        "t0_target_id": 332,
+        "t0_target_tok": "**",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.9199,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.9199,
+            "lp": -0.0835
+          },
+          {
+            "id": 54,
+            "tok": "W",
+            "prob": 0.0588,
+            "lp": -2.8335
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.0131,
+            "lp": -4.3335
+          },
+          {
+            "id": 1596,
+            "tok": "We",
+            "prob": 0.0062,
+            "lp": -5.0835
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.0007,
+            "lp": -7.3335
+          }
+        ],
+        "mean_nll": 0.0428,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 332,
+        "t0_target_tok": "**",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.9931,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.9931,
+            "lp": -0.0069
+          },
+          {
+            "id": 47,
+            "tok": "P",
+            "prob": 0.0028,
+            "lp": -5.8819
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.0025,
+            "lp": -6.0069
+          },
+          {
+            "id": 54,
+            "tok": "W",
+            "prob": 0.0008,
+            "lp": -7.1319
+          },
+          {
+            "id": 2,
+            "tok": "#",
+            "prob": 0.0007,
+            "lp": -7.2569
+          }
+        ],
+        "mean_nll": 0.0956,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": -0.0732,
+      "mean_nll_reduction": 0.0528
+    },
+    {
+      "id": "finstmt:es:mc:0003",
+      "task_style": "fin_mc",
+      "needs_teacher_gen": true,
+      "with_sys_fin": {
+        "t0_target_id": 332,
+        "t0_target_tok": "**",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.5357,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.5357,
+            "lp": -0.6243
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.2867,
+            "lp": -1.2493
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.1739,
+            "lp": -1.7493
+          },
+          {
+            "id": 8046,
+            "tok": "Step",
+            "prob": 0.0016,
+            "lp": -6.4368
+          },
+          {
+            "id": 1206,
+            "tok": "To",
+            "prob": 0.0005,
+            "lp": -7.6868
+          }
+        ],
+        "mean_nll": 0.0808,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 332,
+        "t0_target_tok": "**",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.9981,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.9981,
+            "lp": -0.0019
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.0012,
+            "lp": -6.7519
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.0004,
+            "lp": -7.8769
+          },
+          {
+            "id": 49,
+            "tok": "R",
+            "prob": 0.0002,
+            "lp": -8.3769
+          },
+          {
+            "id": 36,
+            "tok": "E",
+            "prob": 0.0001,
+            "lp": -9.7519
+          }
+        ],
+        "mean_nll": 0.2647,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": -0.4624,
+      "mean_nll_reduction": 0.1839
+    },
+    {
+      "id": "gsm8k_fin:01925",
+      "task_style": "gsm8k_fin_numeric",
+      "needs_teacher_gen": true,
+      "with_sys_fin": {
+        "t0_target_id": 332,
+        "t0_target_tok": "**",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.9603,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.9603,
+            "lp": -0.0405
+          },
+          {
+            "id": 8046,
+            "tok": "Step",
+            "prob": 0.029,
+            "lp": -3.5405
+          },
+          {
+            "id": 41212,
+            "tok": "Half",
+            "prob": 0.0039,
+            "lp": -5.5405
+          },
+          {
+            "id": 30828,
+            "tok": "Ty",
+            "prob": 0.0021,
+            "lp": -6.1655
+          },
+          {
+            "id": 20,
+            "tok": "5",
+            "prob": 0.0013,
+            "lp": -6.6655
+          }
+        ],
+        "mean_nll": 0.0482,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 332,
+        "t0_target_tok": "**",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.9935,
+        "t0_top5": [
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.9935,
+            "lp": -0.0065
+          },
+          {
+            "id": 20,
+            "tok": "5",
+            "prob": 0.0022,
+            "lp": -6.1315
+          },
+          {
+            "id": 78486,
+            "tok": "Lake",
+            "prob": 0.0019,
+            "lp": -6.2565
+          },
+          {
+            "id": 8046,
+            "tok": "Step",
+            "prob": 0.0008,
+            "lp": -7.1315
+          },
+          {
+            "id": 12,
+            "tok": "-",
+            "prob": 0.0003,
+            "lp": -8.0065
+          }
+        ],
+        "mean_nll": 0.1175,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": -0.0332,
+      "mean_nll_reduction": 0.0693
+    },
+    {
+      "id": "gsm8k_fin:02418",
+      "task_style": "gsm8k_fin_numeric",
+      "needs_teacher_gen": true,
+      "with_sys_fin": {
+        "t0_target_id": 45736,
+        "t0_target_tok": "Ly",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.9383,
+        "t0_top5": [
+          {
+            "id": 45736,
+            "tok": "Ly",
+            "prob": 0.9383,
+            "lp": -0.0637
+          },
+          {
+            "id": 20,
+            "tok": "5",
+            "prob": 0.0321,
+            "lp": -3.4387
+          },
+          {
+            "id": 3,
+            "tok": "$",
+            "prob": 0.0134,
+            "lp": -4.3137
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.0092,
+            "lp": -4.6887
+          },
+          {
+            "id": 14508,
+            "tok": "Cost",
+            "prob": 0.0016,
+            "lp": -6.4387
+          }
+        ],
+        "mean_nll": 0.0393,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 45736,
+        "t0_target_tok": "Ly",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.6419,
+        "t0_top5": [
+          {
+            "id": 45736,
+            "tok": "Ly",
+            "prob": 0.6419,
+            "lp": -0.4433
+          },
+          {
+            "id": 16,
+            "tok": "1",
+            "prob": 0.3032,
+            "lp": -1.1933
+          },
+          {
+            "id": 3,
+            "tok": "$",
+            "prob": 0.0249,
+            "lp": -3.6933
+          },
+          {
+            "id": 23,
+            "tok": "8",
+            "prob": 0.0092,
+            "lp": -4.6933
+          },
+          {
+            "id": 7354,
+            "tok": "Total",
+            "prob": 0.0049,
+            "lp": -5.3183
+          }
+        ],
+        "mean_nll": 0.3142,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": 0.2964,
+      "mean_nll_reduction": 0.2749
+    },
+    {
+      "id": "backlog:qa_018_FINANZAS#q08",
+      "task_style": "own_fact_sft",
+      "needs_teacher_gen": false,
+      "with_sys_fin": {
+        "t0_target_id": 8482,
+        "t0_target_tok": "La",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.0021,
+        "t0_top5": [
+          {
+            "id": 6374,
+            "tok": "El",
+            "prob": 0.8097,
+            "lp": -0.211
+          },
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.0665,
+            "lp": -2.711
+          },
+          {
+            "id": 29220,
+            "tok": "Para",
+            "prob": 0.0277,
+            "lp": -3.586
+          },
+          {
+            "id": 51253,
+            "tok": "Dur",
+            "prob": 0.0168,
+            "lp": -4.086
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.0131,
+            "lp": -4.336
+          }
+        ],
+        "mean_nll": 2.1257,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 8482,
+        "t0_target_tok": "La",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.0001,
+        "t0_top5": [
+          {
+            "id": 2,
+            "tok": "#",
+            "prob": 0.9941,
+            "lp": -0.0059
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.0046,
+            "lp": -5.3809
+          },
+          {
+            "id": 6374,
+            "tok": "El",
+            "prob": 0.0008,
+            "lp": -7.1934
+          },
+          {
+            "id": 97149,
+            "tok": "根据",
+            "prob": 0.0001,
+            "lp": -8.8809
+          },
+          {
+            "id": 8482,
+            "tok": "La",
+            "prob": 0.0001,
+            "lp": -9.7559
+          }
+        ],
+        "mean_nll": 2.3007,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": 0.002,
+      "mean_nll_reduction": 0.175
+    },
+    {
+      "id": "backlog:qa_018_FINANZAS#q09",
+      "task_style": "own_fact_sft",
+      "needs_teacher_gen": false,
+      "with_sys_fin": {
+        "t0_target_id": 8482,
+        "t0_target_tok": "La",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.5164,
+        "t0_top5": [
+          {
+            "id": 8482,
+            "tok": "La",
+            "prob": 0.5164,
+            "lp": -0.6608
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.148,
+            "lp": -1.9108
+          },
+          {
+            "id": 45,
+            "tok": "N",
+            "prob": 0.148,
+            "lp": -1.9108
+          },
+          {
+            "id": 332,
+            "tok": "**",
+            "prob": 0.0792,
+            "lp": -2.5358
+          },
+          {
+            "id": 2,
+            "tok": "#",
+            "prob": 0.0699,
+            "lp": -2.6608
+          }
+        ],
+        "mean_nll": 1.3142,
+        "top64_recall": 1.0
+      },
+      "without_sys_fin": {
+        "t0_target_id": 8482,
+        "t0_target_tok": "La",
+        "t0_target_in_top64": true,
+        "t0_target_prob": 0.0003,
+        "t0_top5": [
+          {
+            "id": 2,
+            "tok": "#",
+            "prob": 0.9899,
+            "lp": -0.0101
+          },
+          {
+            "id": 550,
+            "tok": "##",
+            "prob": 0.0097,
+            "lp": -4.6351
+          },
+          {
+            "id": 8482,
+            "tok": "La",
+            "prob": 0.0003,
+            "lp": -8.1351
+          },
+          {
+            "id": 43,
+            "tok": "L",
+            "prob": 0.0,
+            "lp": -12.5101
+          },
+          {
+            "id": 16390,
+            "tok": "+#",
+            "prob": 0.0,
+            "lp": -12.6976
+          }
+        ],
+        "mean_nll": 1.1532,
+        "top64_recall": 1.0
+      },
+      "t0_prob_gain": 0.5161,
+      "mean_nll_reduction": -0.161
+    }
+  ]
+}

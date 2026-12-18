@@ -1,0 +1,51 @@
+{
+  "schema": "b3_6.b4_eval_ab.v1",
+  "timestamp_utc": "2026-12-17T23:33:37.120029+00:00",
+  "phase": "ab",
+  "gpu": "L4",
+  "rate_usd_h": 0.74,
+  "quantization": "fp8",
+  "available_loras": [
+    "lora_codificacion_kl",
+    "lora_codificacion_sft",
+    "lora_finanzas_kl",
+    "lora_finanzas_sft"
+  ],
+  "load_s": 279.944,
+  "container_wall_s": 1030.821,
+  "est_usd": 0.2119,
+  "evals": {
+    "lora_finanzas_sft": {
+      "rung": "lora_finanzas_sft",
+      "items": 912,
+      "completion_tokens": 96642,
+      "eval_s": 195.136,
+      "tok_per_s": 495.25,
+      "sha256": "7d23541e35078172551c9c41fcdbd428a93aa306fbdf7615b7d4c47223f94743"
+    },
+    "lora_finanzas_kl": {
+      "rung": "lora_finanzas_kl",
+      "items": 912,
+      "completion_tokens": 103772,
+      "eval_s": 205.895,
+      "tok_per_s": 504.0,
+      "sha256": "d31b41888107f19760aab4c09c22ea02f8ea37f75a438b405ffcbba4f2a72eb5"
+    },
+    "lora_codificacion_sft": {
+      "rung": "lora_codificacion_sft",
+      "items": 1169,
+      "completion_tokens": 64995,
+      "eval_s": 160.947,
+      "tok_per_s": 403.83,
+      "sha256": "8c4d5dbeaa9cd1a94aca4820964e995b8a765b7eb8014333f2b3e71832be87f4"
+    },
+    "lora_codificacion_kl": {
+      "rung": "lora_codificacion_kl",
+      "items": 1169,
+      "completion_tokens": 71644,
+      "eval_s": 187.286,
+      "tok_per_s": 382.54,
+      "sha256": "e03b3337c8f84ce003874947c7809047e2830f94a1ba7d795fdbaf813707df7b"
+    }
+  }
+}

@@ -179,3 +179,37 @@ Por los problemas de stock de Scaleway, los pasos de pago de la escalera B3.5 pa
 | Auto-apagado y destrucción verificada | `timeout` por job y contenedores efímeros; verificar en el panel 0 contenedores activos y anotar `actual_usd` en `ledger.jsonl` |
 
 Incidentes de Modal: ninguno todavía (no se ha lanzado nada).
+
+### Incidente M0 (Modal, 2026-12-16): la imagen no se construye por PEP 668
+
+- Primer `modal run --job m0_smoke`: la capa base se copió bien, pero `pip_install_from_requirements` falló con
+  `externally-managed-environment` (Python 3.12 del sistema en `pytorch/pytorch@sha256:1262abc8…`). No llegó a arrancar ninguna GPU;
+  solo hubo CPU de build de imagen.
+- Causa: la misma de `prt0`. `modal_app.py` no copió los exports `PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore
+  PIP_DISABLE_PIP_VERSION_CHECK=1` ni el `constraints.txt` de torch/triton.
+- Arreglo: `.env(...)` con esos exports antes de instalar y `-c /constraints.txt` (`torch==2.14.1`, `triton==3.8.0`).
+- Lección: la tabla de equivalencias de arriba vale también para la imagen de Modal; el preflight no construye la imagen, así que un
+  error de build solo aparece al lanzar.
+
+### Incidente M0 bis (Modal, 2026-12-16): el contenedor no arranca (`IndexError` en `HERE.parents[1]`)
+
+- Segundo lanzamiento: imagen construida, pero el contenedor `run_l4` fallaba al importar `modal_app.py`. Modal lo copia a
+  `/root/modal_app.py`, y `Path(__file__).parent.parents[1]` no existe ahí. Modal reintentaba el arranque en bucle; se paró la app.
+- Coste: arranques fallidos de L4 de segundos (anotar el importe real del panel en `ledger.jsonl`).
+- Arreglo: `REPO` solo apunta al repo si existe `b3_5_qwen4_ladder/` dos niveles arriba; si no, `/bundle`. Test nuevo
+  `TestContainerImport` que importa `modal_app.py` desde un directorio sin repo; el preflight lo ejecuta en el paso 3.
+- Lección: todo el código a nivel de módulo de `modal_app.py` se ejecuta también dentro del contenedor.
+
+### S0-probe (Modal, 2026-12-16): cinco fallos antes de medir
+
+| # | Síntoma | Causa | Arreglo |
+| :-- | :-- | :-- | :-- |
+| 1 | `ConflictError`: Modal no determina la versión de Python | Las imágenes de vLLM/SGLang solo traen `python3` | `RUN ln -sf $(command -v python3) /usr/local/bin/python` |
+| 2 | `ImageBuildError ... external shut-down` | `modal run` construía también la imagen de SGLang (decenas de GB) al lanzar vLLM | Runner de motor solo si `LADDER_ENGINE` lo pide |
+| 3 | vLLM: `model type qwen4_moe_text` no reconocido | La cirugía exporta `Qwen4MoeForCausalLM`; el formato oficial es `qwen4_moe` / `ConditionalGeneration` con `model.language_model.*` | `export_served` a `/vol/served/` con la config oficial |
+| 4 | vLLM: falta `preprocessor_config.json` | La clase oficial carga el procesador aunque `language_model_only=true` | Copiar los ficheros del procesador del repo oficial |
+| 5 | SGLang: `MLIRError` en FlashAttention CuTe al capturar el CUDA graph de decode | Ese backend no compila en L40S/sm_89 con Qwen4 | `--attention-backend triton` |
+
+Además, el monitor solo leía el log de `modal run`, que daba `rc=0` aunque el motor muriera: ahora `watch_job.sh` lee los logs del
+motor en el Volume y `s0_probe.py` sale con `rc!=0`. Con `rc!=0`, los `retries` del runner relanzaron la sonda rota: los runners de
+motor pasan a `retries=0`.

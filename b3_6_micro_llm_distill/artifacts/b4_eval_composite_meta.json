@@ -1,0 +1,27 @@
+{
+  "schema": "b3_6.b4_eval_composite.v1",
+  "timestamp_utc": "2026-12-17T23:54:55.355228+00:00",
+  "phase": "composite",
+  "gpu": "L4",
+  "rate_usd_h": 0.74,
+  "quantization": "fp8",
+  "available_loras": [
+    "lora_codificacion_kl",
+    "lora_codificacion_sft",
+    "lora_finanzas_kl",
+    "lora_finanzas_sft"
+  ],
+  "load_s": 286.121,
+  "container_wall_s": 653.592,
+  "est_usd": 0.1343,
+  "evals": {
+    "b1_pilot": {
+      "rung": "b1_pilot",
+      "items": 2195,
+      "completion_tokens": 228009,
+      "eval_s": 365.662,
+      "tok_per_s": 623.55,
+      "sha256": "56b36b8a234302ba0ae19aa1c6f391cba49843aa54635c812358f21bf9eacaf6"
+    }
+  }
+}

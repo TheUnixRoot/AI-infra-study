@@ -1,0 +1,28 @@
+{
+ "name": "cpu_surgery_20b",
+ "purpose": "Mes 1: materializar en streaming BF16 el 20B ganador de 1b (K=144, α=0.15 + PLE b=1500000 τ=1) sobre /vol/models/qwen4_20b_1b usando CPU 16 GiB.",
+ "gpu": "CPU-16G",
+ "max_minutes": 90,
+ "max_usd": 0.7,
+ "status": "ready",
+ "trains": false,
+ "note": "Configurado para el ganador decidido por G-PLE (B_c=1500000, tau=1) y G-K (K=144, alpha=0.15). Antes de pasar a ready, subir /vol/data/keep_C5_k144_a015.json y /vol/data/ple_compact_v2_l_b1500000_t1_bf16.bin.",
+ "cmd": [
+  "python",
+  "/bundle/infra/modal-train/cpu_surgery.py",
+  "--source",
+  "Qwen/Qwen4-35B-A3B",
+  "--revision",
+  "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "--k",
+  "144",
+  "--keep-json",
+  "/vol/data/keep_C5_k144_a015.json",
+  "--ple-base",
+  "1500000",
+  "--ple-bin",
+  "/vol/data/ple_compact_v2_l_b1500000_t1_bf16.bin",
+  "--out",
+  "/vol/models/qwen4_20b_1b"
+ ]
+}

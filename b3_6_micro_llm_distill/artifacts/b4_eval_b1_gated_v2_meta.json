@@ -1,0 +1,74 @@
+{
+  "schema": "b3_6.b1_gated_v2_eval.v2",
+  "timestamp_utc": "2026-12-18T08:31:37.877946+00:00",
+  "gpu": "L4",
+  "rate_usd_h": 0.74,
+  "max_loras": 8,
+  "all_loras_registered": [
+    "lora_ciencia",
+    "lora_finanzas_sft",
+    "lora_nutricion"
+  ],
+  "load_s": 315.221,
+  "runs": {
+    "strict": {
+      "rung": "b1_gated_v2",
+      "routing_map": {
+        "FINANZAS": "lora_finanzas_sft",
+        "CODIFICACION": "base",
+        "CIENCIA": "base",
+        "LEGAL": "base",
+        "LONGEVIDAD": "base",
+        "NUTRICION": "base",
+        "DEPORTE": "base",
+        "ESCRITURA": "base"
+      },
+      "active_loras_in_route": [
+        "lora_finanzas_sft"
+      ],
+      "items": 2195,
+      "completion_tokens": 255170,
+      "eval_s": 390.041,
+      "tok_per_s": 654.21,
+      "routed_counts": {
+        "base": 1761,
+        "lora_finanzas_sft": 434
+      },
+      "sha256": "f3cbe3002ac89b70d753d85e5b4df52a129ac7ec323c7428f86968cc364af7be"
+    },
+    "domain_routed": {
+      "rung": "b1_domain_v2",
+      "routing_map": {
+        "FINANZAS": "lora_finanzas_sft",
+        "CIENCIA": "lora_ciencia",
+        "NUTRICION": "lora_nutricion",
+        "CODIFICACION": "base",
+        "LEGAL": "base",
+        "LONGEVIDAD": "base",
+        "DEPORTE": "base",
+        "ESCRITURA": "base"
+      },
+      "active_loras_in_route": [
+        "lora_ciencia",
+        "lora_finanzas_sft",
+        "lora_nutricion"
+      ],
+      "items": 2195,
+      "completion_tokens": 248450,
+      "eval_s": 384.455,
+      "tok_per_s": 646.24,
+      "routed_counts": {
+        "base": 1402,
+        "lora_ciencia": 331,
+        "lora_finanzas_sft": 434,
+        "lora_nutricion": 28
+      },
+      "sha256": "b2b78c90936db03b3e998b455bf2c88937e79bf15fe499b6cdafd1c867590b47"
+    }
+  },
+  "peak_vram_gib": 0.0,
+  "cuda_free_gib_end": 1.43,
+  "cuda_total_gib": 22.08,
+  "container_wall_s": 1091.354,
+  "est_usd": 0.2243
+}
