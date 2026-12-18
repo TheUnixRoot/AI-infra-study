@@ -403,7 +403,7 @@ Preparación y medición locales (`GTX 1050 2 GB`, GPU en P0, binario `43f31f4`,
 
 ## 16. B3.8 — Poda de expertos de `Gemma 4 26B-A4B` (`moe_gemma4`): cerrado tras Tanda 0 y diagnóstico offline (`2026-12-09/10`)
 
-> Documentación completa, cifras y análisis de cierre: [`b3_8_gemma4_26b_moe_prune/README.md`](b3_8_gemma4_26b_moe_prune/README.md) · Anatomía: [`PRUNING_BLUEPRINT.md`](b3_8_gemma4_26b_moe_prune/PRUNING_BLUEPRINT.md) · Artefactos Tanda 0: [`b3_8_gemma4_26b_moe_prune/artifacts/tanda0/`](b3_8_gemma4_26b_moe_prune/artifacts/tanda0/) · Validación API (**REJECT**): [`20261209_213638_moe_t0_teacher_anomaly.json`](research_chatroom/room_state/validations/20261209_213638_moe_t0_teacher_anomaly.json).
+> Documentación completa, cifras y análisis de cierre: [`b3_8_gemma4_26b_moe_prune/README.md`](b3_8_gemma4_26b_moe_prune/README.md) · Anatomía: [`PRUNING_BLUEPRINT.md`](b3_8_gemma4_26b_moe_prune/PRUNING_BLUEPRINT.md) · Artefactos Tanda 0: [`b3_8_gemma4_26b_moe_prune/artifacts/tanda0/summary.json`](b3_8_gemma4_26b_moe_prune/artifacts/tanda0/summary.json) · Validación API (**REJECT**): [`20261209_213638_moe_t0_teacher_anomaly.json`](research_chatroom/room_state/validations/20261209_213638_moe_t0_teacher_anomaly.json).
 
 **Objetivo.** Podar estructuralmente los expertos de `google/gemma-4-26B-A4B-it` (`128` expertos/capa, top-8, `25,23 B` texto) a **A (`37` expertos, `8,99 B`, `16,76 GiB` BF16)** y **B (`24` expertos, `6,67 B`, `12,44 GiB` BF16)**, curar con KL-healing y comparar contra los `Q4_0` oficiales de Gemma 4 y `Qwen4-9B v3`.
 

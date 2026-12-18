@@ -18,7 +18,7 @@ tags:
 # Qwen3.5-2B · ternary `PQ2_0` (Hadamard-512 + GPTQ + KL-QAT)
 
 <!-- showcase:start -->
-> **Part of the [Edge & MoE Compression Lab collection]({{HF_COLLECTION_URL}})** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
+> **Part of the [Edge & MoE Compression Lab collection](https://huggingface.co/collections/Theunixroot/edge-and-moe-compression-lab-gtx-1050-and-low-budget-h100-6b17ede5715c776528152679)** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
 
 **Measured on WikiText-2 test, 32 chunks x 512 tokens, reference = F16 Qwen3.5-2B (PPL 10.65); GTX 1050 2 GB, GPU in P0. The three models are `PQ2_0`, 493.3 MiB.**
 
