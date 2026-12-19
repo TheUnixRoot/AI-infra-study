@@ -1,10 +1,12 @@
-# B3.9 · Plan: ventana de contexto larga para `Qwen3.5-4B` + Multi-LoRA (TD-1), precios por tramos y diseño de caché
+# B3.9 · Plan: ventana de contexto larga para `Qwen3.5-4B` + Multi-LoRA (TD-1), precios por tramos (sin definir) y diseño de caché
 
 > **Estado (2026-12-19): plan propuesto, sin ejecutar y sin commit.** Ninguna cifra de este documento es un resultado de B3.9.
 > Las cifras **medidas** salen de ficheros del repo (citados) y las de **catálogo** de fuentes web (citadas, con fecha). Lo que es
 > estimación propia va marcado como **supuesto** y se sustituye por la medición en cuanto exista. Los umbrales están preregistrados
 > en [`gates.json`](gates.json) (formato y evaluador de [`b3_5_qwen4_ladder/ladder/gates.py`](../b3_5_qwen4_ladder/ladder/gates.py)) y se
 > congelan con el commit que apruebe el operador, **antes** de la primera medición (AGENTS.md §5.1).
+> **Revisión del operador (2026-12-19):** (1) las fases se aprueban tal cual; (2) los **tramos de precio quedan SIN DEFINIR** (la propuesta anterior se descarta, ver §6); (3) los SLO pasan a ser **por perfil** (§2.1);
+> (4) el TPOT de cada perfil y la economía de la caché de prefijo se **investigan** (§12); (5) los **gates los verifica el agente de handover** antes de congelarlos (§12), no se dan por buenos.
 > Disciplina de gasto: AGENTS.md §5.10 e [`infra/modal-train/README.md`](../infra/modal-train/README.md): un paso de pago cada vez, preflight
 > gratuito antes, OK explícito del operador en cada lanzamiento, parar tras un fallo y anotar en el ledger.
 
@@ -85,6 +87,23 @@ Sin TTFT medido (TD-3), las estimaciones de este plan usan un modelo de FLOPs ex
 
 Lectura: incluso si 262k cabe en memoria, **la ventana útil de producción en la L4 la limita el TTFT**, no la VRAM. Por eso G3-128K exige
 TTFT p95 ≤ 60 s y G3-262K es solo un encaje técnico.
+
+### 2.1 SLO objetivo por perfil (decisión del operador, 2026-12-19)
+
+| Perfil | TTFT objetivo | TPOT objetivo | Estado |
+|---|---|---|---|
+| **Chat** | **1 s** con un primer prompt (prefill) de **80.000 tokens** | **por investigar** (umbral de "chat fluido", R1 de §12) | objetivo, sin medir |
+| **Agente** | **~45 a ~120 s** | **por investigar** (uso agéntico habitual en la industria, R2 de §12) | objetivo, sin medir |
+
+Consecuencias para este plan (todo **supuesto** hasta medir):
+- **80k tokens obligan a una ventana ≥ 131.072**: el escalón de 32k de la Fase 2 ya no es el objetivo del perfil de chat, solo un primer paso de sonda.
+- **Viabilidad del TTFT de 1 s a 80k:** con el modelo de §2 el prefill de 80k en la L4 son **~19 s** (interpolado entre 64k = 13,6 s y 128k = 41 s) y en una
+  H100 **~2 a 4 s** (5 a 10 veces más rápida). Un TTFT de 1 s equivale a ~80.000 tok/s de prefill y **no se alcanza en frío con ninguna de las dos GPU** según este
+  modelo. Solo sería posible con **caché de prefijo** (el prefijo de 80k ya calculado, de modo que solo se procesan los tokens nuevos), con paralelismo
+  entre GPU o con prefill troceado más especulación. **Es el resultado más importante que debe confirmar o refutar el agente de handover (R4 de §12)**; si
+  se refuta, el SLO de chat a 80k debe reformularse (p. ej. TTFT 1 s solo con caché caliente y un valor mayor en frío).
+- **Perfil de agente (45 a 120 s):** el prefill en frío a 128k en la L4 (~41 s, supuesto) cabe; a 262k (~139 s) queda fuera de rango incluso para el agente.
+- Los umbrales de latencia de `gates.json` (G2-LAT, G3-64K, G3-128K, G3-262K, 20/40/60/180 s) son **provisionales** y se sustituyen por estos SLO cuando R1 a R4 concluyan.
 
 ## 3. `gates.json` (resumen; preregistrado)
 
@@ -282,7 +301,11 @@ Fase 4 también pasa a enero. Nada se paga fuera del crédito.
 `b3_9_long_context` a `BUNDLE_DIRS` de `modal_budget.py`) en lugar de abrir un tercer ledger. Así `preflight_modal.py` aplica el control de
 crédito existente. Pendiente de decisión (§9).
 
-## 6. Precios por tramos de contexto (diseño, no implementación)
+## 6. Precios por tramos de contexto: referencias y costes (**tramos SIN DEFINIR**)
+
+> **Decisión del operador (2026-12-19): los tramos y multiplicadores propuestos en la primera versión de este plan se descartan; quedan sin definir.**
+> Lo que sigue (referencias de la industria y coste por banda de longitud) es solo material de entrada para una decisión futura. Las "bandas" T0 a T4 de la tabla de costes
+> describen **coste de servir**, no son bandas de precio.
 
 **Referencias (consultadas el 2026-12-19):**
 
@@ -309,41 +332,7 @@ pequeño (Haiku 5.5) lo mantiene alto, porque su coste por token es pequeño y e
 
 Workers AI (Gemma-4, hasta 248k) cobra plano ($0,10 / $0,30 / caché $0,05 por M), así que el recargo solo refleja coste propio cuando sirve Modal.
 
-**Propuesta de tramos y multiplicadores (sobre los créditos, apilados con el tier):**
-
-| Tramo (tokens de prompt, cacheados incluidos) | Mult. entrada (fresca y cacheada) | Mult. salida |
-|---|---:|---:|
-| T0 ≤ 8.192 | 1,0 | 1,0 |
-| T1 8.193–32.768 | 1,0 | 1,25 |
-| T2 32.769–131.072 | 1,5 | 2,0 |
-| T3 131.073–262.144 | 2,0 | 3,0 |
-| T4 > 262.144 (solo `xxl`) | 3,0 | 5,0 |
-
-Créditos de una petición = `[(fresca × 1 + cacheada × 0,1) × m_entrada(tramo) + salida × 3 × m_salida(tramo)] × m_tier`. Igual que Anthropic y Google,
-toda la petición se factura en el tramo de su prompt y la caché se multiplica igual que la entrada. Los límites coinciden con las ventanas candidatas
-(8k hoy, 32k de la Fase 2, 128k de la Fase 3, 262k nativo) para que cada tramo corresponda a un escalón real de coste.
-
-**Margen bruto resultante por petición típica** (`base` salvo T4 = `xxl`, prompt en el límite superior del tramo, 500 tokens de salida, u = 100 %,
-mismas hipótesis que §7 de SERVING_MATRIX: 0,92 €/$, valor del crédito de pago por uso 1,80 €/M, bolsa 1,00, Profesional 0,24 y Corporativo 0,09 con el
-tope consumido). **Sin validar con usuarios reales (TD-5); costes de §2 supuestos.** Formato: sin tramos → con tramos.
-
-| Tramo | Caché | Pago por uso | Bolsa 200M | Profesional | Corporativo |
-|---|---|---|---|---|---|
-| T0 8k | 0 % | 98 → 98 % | 97 → 97 % | 86 → 86 % | 63 → 63 % |
-| T1 32k | 0 % | 97 → 97 % | 95 → 95 % | 78 → 79 % | 42 → 43 % |
-| T2 128k | 0 % | 95 → 97 % | 92 → 95 % | 66 → 77 % | 8 → 39 % |
-| T3 262k | 0 % | 93 → 97 % | 88 → 94 % | 50 → 75 % | −33 → 34 % |
-| T4 1M, H100 | 0 % | 94 → 98 % | 88 → 96 % | 52 → 84 % | −29 → 57 % |
-| T4 1M, Nebius | 0 % | 94 → 98 % | 89 → 96 % | 54 → 85 % | −23 → 59 % |
-| T1 32k (agente) | 90 % | 93 → 94 % | 88 → 89 % | 50 → 53 % | −32 → −26 % |
-| T2 128k (agente) | 90 % | 92 → 95 % | 85 → 90 % | 38 → 59 % | −65 → −8 % |
-| T3 262k (agente) | 90 % | 91 → 96 % | 85 → 92 % | 36 → 69 % | −70 → 16 % |
-
-Lectura: (1) en pago por uso no hace falta recargo; los tramos protegen sobre todo las suscripciones al tope. (2) Con agentes (90 % cacheado) el
-Corporativo sigue en pérdida en T1–T2 incluso con tramos: la palanca es el peso 0,1 del token cacheado (hallazgo 7.3-3 de SERVING_MATRIX), no el tramo.
-(3) Con u = 40 % los costes de Modal se multiplican por 2,5 y la salida de T2–T3 en la L4 pierde dinero incluso con tramos: el contexto largo en
-Modal solo se sostiene con utilización alta. (4) Decisiones abiertas para el operador: si el tramo se aplica siempre (predecible, como Anthropic y
-Google) o solo cuando sirve Modal (alineado con el coste); y si T1 encarece prompts que hoy se sirven en Workers AI a tarifa plana.
+**Tramos y multiplicadores de precio: SIN DEFINIR.** No hay propuesta vigente, ni tabla de márgenes por tramo. Antes de definir nada hacen falta: las medidas de las Fases 2 a 5, datos de uso reales (TD-5) y la decisión sobre el peso del token cacheado (R3 de §12).
 **No se modifica `src/usage.ts` ni `src/plans.ts`**: la implementación espera a las medidas de las Fases 2–3 y a datos de uso.
 
 ## 7. Caché (la otra mitad de TD-4): solo diseño
@@ -361,8 +350,7 @@ Google) o solo cuando sirve Modal (alineado con el coste); y si T1 encarece prom
 - **Interacción con la ventana larga:** cada token cacheado ocupa KV igual que uno fresco. Con 128k en la L4 caben ~1,7 contextos llenos; un *system prompt*
   común de 8k compartido por todas las sesiones cuesta 8k una sola vez (bloques compartidos), pero los historiales por sesión no se comparten. La
   ventana larga y la caché compiten por los mismos 12,69 GiB: subir la ventana reduce cuántas sesiones calientes caben.
-- **Interacción con los tramos:** el tramo se decide por el prompt total (cacheado incluido), como Anthropic y Google; el peso 0,1 se multiplica por el
-  multiplicador de entrada del tramo. Así un agente de 128k con 90 % cacheado paga 0,15 créditos por token cacheado en T2.
+- **Interacción con los tramos de precio:** sin definir (los tramos están sin definir, §6).
 - **Qué medir primero:** (1) G2-PREFIX (¿funciona la caché de prefijo de vLLM con Gated DeltaNet?); (2) tasa real de aciertos con un bucle de agente sintético
   de 8k + historial (diagnóstico a añadir a la Fase 2 o 3, sin coste extra relevante); (3) en producción, `cached_tokens` que devuelven Modal y Workers AI
   frente a lo que factura `calculateBilledCredits`.
@@ -383,11 +371,11 @@ Google) o solo cuando sirve Modal (alineado con el coste); y si T1 encarece prom
 
 ## 9. Decisiones que necesita el operador
 
-1. Aprobar los umbrales de `gates.json` (sobre todo los SLO provisionales de G2-LAT y G3: 20 s, 40 s y 60 s) y hacer commit antes de medir.
+1. Los gates los verifica el agente de handover (§12 R0) y, con su informe, el operador aprueba y se congelan con un commit **antes** de medir. Los umbrales de latencia son provisionales hasta fijar los SLO por perfil (§2.1).
 2. OK para la Fase 1 (código) y, después, OK independiente para cada lanzamiento de pago (2, 3a, 3b, 3c+3d, 4, 5a, 5b).
 3. Reparto: Fases 1–4 en diciembre y Fase 5 en enero.
 4. Ledger único (`infra/modal-train/ledger.jsonl` con jobs `b9_*`) frente a un `ledger_b9.jsonl` propio.
-5. Precios: si los tramos se aplican siempre o solo en Modal, y si T1 debe existir mientras > 6.656 tokens se sirva en Workers AI.
+5. Precios: tramos sin definir (decisión del operador); queda abierto cuándo y con qué datos se definirán.
 6. Si la Fase 5 pasa: ¿servicio H100 + YaRN bajo demanda como fallback del `xxl` > 248k, o solo documentar?
 
 ## 10. Supuestos sin verificar (cada uno con su gate)
@@ -409,3 +397,25 @@ Google) o solo cuando sirve Modal (alineado con el coste); y si T1 encarece prom
   `modal app stop` y `Tasks = 0` verificados al terminar; gasto real del panel anotado en `actual_usd`; cada gate escribe su veredicto en
   `artifacts/` con las claves de `gates.json`; tras un fallo, parar y anotar en `LECCIONES_GPU_DE_PAGO.md`.
 - `git log` muestra el commit de `gates.json` antes del primer artefacto de medición.
+
+## 12. Investigaciones y verificaciones encargadas al agente de handover (CPU, 0 €)
+
+Todo esto se hace **antes** de la primera medición de pago y sus resultados se anotan en este plan (cada punto con su fuente y fecha). Nada de lo siguiente está hecho.
+
+- **R0 · Verificar los gates.** Revisar uno a uno los 24 gates de `gates.json`: que cada umbral sea coherente con el SLO por perfil (§2.1), que el evaluador
+  (`b3_5_qwen4_ladder/ladder/gates.py validate`) los acepte, que cada métrica sea medible con lo que producen las sondas planificadas y que las cadenas de puertas
+  (`requires`) sean correctas. Proponer correcciones en un commit propio con motivo, antes del primer dato.
+- **R1 · TPOT para chat fluido.** Investigar qué TPOT (latencia entre tokens, o su inversa en tokens/s) se considera "chat fluido" en la industria y en la
+  literatura de UX (velocidad de lectura humana, los SLO publicados por proveedores y por los *benchmarks* de servido, p. ej. los percentiles p50/p95 de ITL de vLLM,
+  Anthropic, OpenAI, Google, Together, Fireworks). Entregar un umbral recomendado con fuentes, y un valor por tier.
+- **R2 · TPOT para uso agéntico.** Igual para agentes de código y de herramientas (bucles largos con llamadas a herramientas): qué TPOT y qué TTFT esperan en la industria
+  los *harnesses* y los servidores (referencias de *benchmarks* de agentes y de servido de agentes), y cómo se reparte el tiempo (prefill del historial frente a
+  decodificación). Entregar un umbral recomendado con fuentes y contrastarlo con el rango objetivo de TTFT de 45 a 120 s.
+- **R3 · Economía de la caché de prefijo.** Investigar **cómo se calcula el precio de la caché en la industria y por qué es más barata**: qué parte del coste que se ahorra es
+  prefill (cómputo del prompt ya procesado) y qué parte es memoria de KV; cómo fijan el precio de lectura (descuento frente a la entrada) y el de escritura (recargo),
+  el TTL, el tamaño mínimo cacheable y el modo (automático o explícito) en Anthropic, OpenAI, Google y DeepSeek, y qué hace vLLM (hash de bloques de KV, `--enable-prefix-caching`).
+  Aclarar cómo cambia con un modelo híbrido (*Gated DeltaNet*: además del KV hay un estado recurrente por secuencia). Con nuestros costes medidos (TTFT de la Fase 2),
+  derivar **qué peso debería tener el token cacheado** en `calculateBilledCredits` (hoy 0,1) y compararlo con el coste de Workers AI ($0,05/M, el 50 % de la entrada). Salida:
+  fórmula, tabla comparativa con fuentes y recomendación, sin cambiar la facturación.
+- **R4 · Viabilidad del TTFT de 1 s con 80k.** Confirmar o refutar con cálculo y con fuentes: qué prefill/s exige, qué GPU o configuración lo alcanzaría (caché de prefijo caliente,
+  prefill troceado, paralelismo de tensor, H100/H200) y cuánto costaría; proponer una reformulación del SLO de chat si no es alcanzable en frío.
