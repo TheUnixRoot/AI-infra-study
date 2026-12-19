@@ -181,3 +181,13 @@ Activar una vez en *Settings → Pages → Build and deployment → Source: GitH
 - **Veracidad:** la tabla de Frontera de Pareto del playbook del Curso 3 ([`c3_playbook.typ`](docs/pdf/sections/c3_playbook.typ)) contiene estimaciones orientativas hasta rellenar con mediciones reales en `edge-ternary-lab/bench/results/`; los ejercicios numéricos marcan sus supuestos como *ilustrativos*.
 - **Estado (cerrado):** el módulo `E3` se ejecutó en parte con PTQ N3A-1.5 sobre `Gemma 4 E2B` y dio **resultado negativo** (`KLD 1,106`, `SameTop 56,7 %` frente a `Q4_0` oficial `KLD 0,059`). La línea de cuantización ternaria PTQ está cerrada y documentada en [`b3_2_gemma4_edge/README.md`](b3_2_gemma4_edge/README.md) (datos en `artifacts/b3_2_results.json`). No relances `E4B` ni repitas N3A con otros hiperparámetros sin QAT/destilación o bits mixtos; ver la sección "Por qué se cierra esta línea" de esa página.
 - **Trampas de entorno (resumen):** `-ngl 0` no evita la GPU (usa `CUDA_VISIBLE_DEVICES=-1`); los binarios del fork PrismML enlazan `libggml-cuda`, así que en contenedor hace falta `--gpus all` aun para tokenizar o cuantizar; el id de `PQ2_0` es `ftype 141` pero **tipo de tensor `142`**; redirige `HF_HOME`/`TMP`/`TEMP`/`TMPDIR` a `D:` (el disco `C:` se llena).
+
+## 10. Frontera con producción (`topology-moe-gateway`)
+
+- Este repositorio es **investigación**; no sirve tráfico ni se despliega desde aquí. El servido vive en `topology-moe-gateway` y su fuente de verdad (tier → modelo → proveedor) es
+  `docs/SERVING_MATRIX.md` de ese repo.
+- Lo que producción toma de aquí está en [`b3_6_micro_llm_distill/PRODUCTION_CONTRACT.md`](b3_6_micro_llm_distill/PRODUCTION_CONTRACT.md). Si cambias algo que producción consume (adaptadores activos, modelo base,
+  parámetros de vLLM o medidas de arranque), actualiza ese contrato en el mismo cambio.
+- Los informes de fase (`STAGE*_VERDICT.md`) son históricos: no se reescriben, se les pone un banner si dejan de describir producción.
+- El gasto de Modal se reparte en dos ledgers (`infra/modal-train/ledger.jsonl` y `b3_6_micro_llm_distill/ledger_b.jsonl`); suma ambos antes de lanzar un paso de pago.
+
