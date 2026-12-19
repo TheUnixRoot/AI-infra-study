@@ -1,5 +1,7 @@
 # Option B — Phase 3 Final Verdict (`B1-gated-v2`, 8 Domains + GPU Snapshots)
 
+> **Documento histórico del cierre de la Fase 3 (2026-12-18).** La configuración que **sirve hoy en producción es `2/8` LoRAs** (`lora_finanzas_sft` y `lora_ciencia`; el resto, incluida `NUTRICION`, en `base`), tras la decisión `downgrade_nutricion_to_base` ([`README.md`](README.md) §3). Las cifras de `3/8` y `lora_nutricion` de este informe son las medidas en su momento y siguen siendo válidas como resultado experimental, pero **no describen lo desplegado**. Qué sirve cada tier lo fija `docs/SERVING_MATRIX.md` en `topology-moe-gateway`; el contrato entre ambos repos está en [`PRODUCTION_CONTRACT.md`](PRODUCTION_CONTRACT.md).
+
 **Veredicto ejecutivo:** **`GO` para Producción de Demo (`Arquitectura B1: Qwen/Qwen3.5-4B FP8 + Multi-LoRA r=32 attn+GDN+MLP en 1× L4 24 GB`)**.
 Con solo **`3/8` LoRAs activos** bajo gating consistente por dominio (`B1-domain-v2`: `FINANZAS`, `CIENCIA`, `NUTRICION`, resto en `base`) en un único servidor **`1× L4`** (`$0,74/h`, `646 tok/s`, `9,69 GiB / 188.074` tokens de KV-cache libres), `B1` alcanza **`66,452 %` macro QA** sobre `2.195` ítems — a solo **`−2,20 pp`** del profesor `Qwen4-35B-A3B [0]` (`68,650 %`, con IC95 `[-4,53, +0,19]` cruzando cero) y **`+32,13 pp`** sobre `Qwen4-20B K=144 [1b]` (`34,319 %`). Además, los **Modal GPU Memory Snapshots nativos funcionan sobre `Qwen3.5-4B FP8 + GDN + 3 LoRAs`** con restauración en **`20,54 s`** cliente (`1,12 s` server-side, **`13,63×` speedup** frente a `280 s` sin snapshot, `$0,0042`/despertar en la demo de `$8/mes`).
 
@@ -113,4 +115,4 @@ Desplegado [`modal_b_snapshot_probe.py`](file:///d:/qwen/AI-infra-study/b3_6_mic
 
 - **Gasto Fase 3 (`ledger_b.jsonl` filas 10–20):** **`$4,6069`** (`<= $7,50` tope duro; margen sobrante `$2,8931`), incluyendo Bloque 1 (`$0,8696`), Bloque 2 (`$1,3046` incluyendo intento previo abortado `$0,6376`), Bloque 3 (`$1,9886`), Bloque 4 (`$0,3549`) y Bloque 5 (`$0,0892`).
 - **Acumulado total Opción B (Fases 1 + 2 + 3):** **`$7,9573`** (`$0,3375 + $3,0129 + $4,6069`), muy por debajo del tope `$10,85`.
-- **Estado de Modal y aislamiento:** `modal app list` verificado con todas las apps en estado `stopped` y **`Tasks = 0`**. Cero ediciones fuera de `b3_6_micro_llm_distill/`, cero commits/pushes de git y cero despliegues en `topology-moe-gateway`.
+- **Estado de Modal y aislamiento:** `modal app list` verificado con todas las apps en estado `stopped` y **`Tasks = 0`**. Cero ediciones fuera de `b3_6_micro_llm_distill/`, cero commits/pushes de git y cero despliegues en `topology-moe-gateway`. *(Estado a fecha del cierre de Fase 3; el despliegue posterior y su smoke test están en [`README.md`](README.md) §4 y `artifacts/prod_smoke_b1.json`.)*

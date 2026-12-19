@@ -212,6 +212,8 @@ Cada peldaño se mide igual. Todo va a `ablation_ladder.json`, con tres columnas
 
 ### Fase 3: servido (topology-moe-gateway; entra en el Mes 3)
 
+> **Superada (2026-12-19).** B3.5 se cerró en `NO GO`; esta fase se ejecutó finalmente con el micro-LLM denso de [B3.6](../b3_6_micro_llm_distill/README.md) (`Qwen3.5-4B` FP8 + Multi-LoRA en `1× L4`, no el 20B en `L40S` descrito abajo). El diseño de abajo se conserva como registro de la decisión original; lo que sirve hoy es lo de `PRODUCTION_CONTRACT.md` y `docs/SERVING_MATRIX.md` (gateway).
+
 1. **`serving/modal_vllm.py`:** imagen `vllm/vllm-openai:qwen4` fijada, `--enable-lora --lora-modules … --max-loras 4 --max-lora-rank 32 --enable-prefix-caching --prefix-match-unit … --quantization fp8`.
    ~~**`serving/modal_sglang.py`**~~: descartado por G-S0-sglang (2026-12-16).
    Las dos: L40S, `scaledown_window=90`, `max_containers=1`, Volume de pesos y middleware `X-Gateway-Secret`.
