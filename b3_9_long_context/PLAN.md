@@ -95,6 +95,8 @@ TTFT p95 ≤ 60 s y G3-262K es solo un encaje técnico.
 | **Chat** | **1 s** con un primer prompt (prefill) de **80.000 tokens** | **por investigar** (umbral de "chat fluido", R1 de §12) | objetivo, sin medir |
 | **Agente** | **~45 a ~120 s** | **por investigar** (uso agéntico habitual en la industria, R2 de §12) | objetivo, sin medir |
 
+**Los SLO se miden en caliente (decisión del operador):** contenedor ya activo, sin arranque en frío. El arranque en frío (restauración de snapshot, `20,54 s` medidos en B3.6 con ventana de 8k) se mide y se informa **aparte**, no cuenta contra el SLO de TTFT. Queda por fijar en R4 si "en caliente" incluye además la **caché de prefijo ya poblada** (prefijo de 80k ya procesado): sin ella, el TTFT de 1 s a 80k es inalcanzable según el modelo de §2.
+
 Consecuencias para este plan (todo **supuesto** hasta medir):
 - **80k tokens obligan a una ventana ≥ 131.072**: el escalón de 32k de la Fase 2 ya no es el objetivo del perfil de chat, solo un primer paso de sonda.
 - **Viabilidad del TTFT de 1 s a 80k:** con el modelo de §2 el prefill de 80k en la L4 son **~19 s** (interpolado entre 64k = 13,6 s y 128k = 41 s) y en una
