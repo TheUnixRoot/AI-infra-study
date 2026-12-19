@@ -1,0 +1,411 @@
+# B3.9 · Plan: ventana de contexto larga para `Qwen3.5-4B` + Multi-LoRA (TD-1), precios por tramos y diseño de caché
+
+> **Estado (2026-12-19): plan propuesto, sin ejecutar y sin commit.** Ninguna cifra de este documento es un resultado de B3.9.
+> Las cifras **medidas** salen de ficheros del repo (citados) y las de **catálogo** de fuentes web (citadas, con fecha). Lo que es
+> estimación propia va marcado como **supuesto** y se sustituye por la medición en cuanto exista. Los umbrales están preregistrados
+> en [`gates.json`](gates.json) (formato y evaluador de [`b3_5_qwen4_ladder/ladder/gates.py`](../b3_5_qwen4_ladder/ladder/gates.py)) y se
+> congelan con el commit que apruebe el operador, **antes** de la primera medición (AGENTS.md §5.1).
+> Disciplina de gasto: AGENTS.md §5.10 e [`infra/modal-train/README.md`](../infra/modal-train/README.md): un paso de pago cada vez, preflight
+> gratuito antes, OK explícito del operador en cada lanzamiento, parar tras un fallo y anotar en el ledger.
+
+## Contexto
+
+Origen: TD-1 de `docs/SERVING_MATRIX.md` (gateway). Criterio decidido por el operador: **el tope de un prompt es el tope de la ventana
+del modelo servido**, y de él se deriva el resto (qué va a Modal, qué se desborda a Workers AI, cómo se factura). Hoy ese tope es una
+opción de despliegue, no un límite del modelo.
+
+| Dato | Valor | Fuente |
+|---|---|---|
+| Ventana desplegada | `--max-model-len 8192` (literal en `build_vllm_cmd`) | gateway `serving/modal_vllm.py` |
+| Tope del gateway | `SELF_HOSTED_CONTEXT_WINDOW = 8_192`, `SELF_HOSTED_SAFE_PROMPT_LIMIT = 6_656` (reserva de salida 1.536), `SELF_HOSTED_TTFB_MS = 65_000` | gateway `src/engines/self-hosted.ts` |
+| Ventana nativa | 262.144 tokens; YaRN estático factor 4 hasta 1.010.000 (`--hf-overrides` con `rope_parameters`, `VLLM_ALLOW_LONG_MAX_MODEL_LEN=1`); puede degradar textos cortos; recomienda ≥ 128k de contexto para conservar el *thinking* | [model card](https://huggingface.co/Qwen/Qwen3.5-4B) (consultada 2026-12-19) |
+| Arquitectura | 32 capas = 8 × (3 Gated DeltaNet + 1 Gated Attention); atención: 16 cabezas Q, 4 KV, `head_dim` 256, RoPE parcial (64 de 256); hidden 2.560 | model card; `b3_6/artifacts/s0_b_probe.json` |
+| VRAM en la L4 | pesos FP8 4,71 GiB; L4 23.034 MiB totales | `b3_6/artifacts/s0_b_probe.json` |
+| KV libre (prod, `--max-loras 4`, `gpu-memory-utilization 0.90`) | **12,69 GiB = 218.453 tokens** | `b3_6_micro_llm_distill/README.md` §1 |
+| Arranque sin snapshot / con snapshot | 280,35 s (`engine_load_s`) / 20,54 s media cliente; construcción del snapshot en producción 366 s | `b3_6/artifacts/snapshot_probe_b1.json`, `ledger_b.jsonl` (`closure_b2_prod_deploy_and_smoke`) |
+| vLLM de la imagen | build de desarrollo `0.1.dev26393+gf247de72b` (digest `sha256:5db7…88ae`) | `b3_6/artifacts/*_meta.json`, `serving/modal_vllm.py` |
+| Entrenamiento de los LoRA | secuencias ≤ 1.536–1.792 tokens; evaluados con prompts cortos (84 a ~2k) | `modal_b_distill.py` (`max_seq_len`), `gen_b1_domain_v2.jsonl` |
+| TTFT / ITL / goodput | **no medidos** (TD-3) | `PRODUCTION_CONTRACT.md` §2 |
+
+**KV por token, dos lecturas (importante para dimensionar).** La KV teórica de las 8 capas de atención es
+8 × 2 (K, V) × 4 cabezas × 256 × 2 B = **32 KiB/token en bf16**. La capacidad efectiva que reporta vLLM es
+12,69 GiB / 218.453 = **~62,4 kB/token** (1,9× la teórica), y en `s0_b_probe.json` varía entre 62 y 67 kB/token según la
+configuración. **Supuesto:** la diferencia es la sobrecarga del gestor híbrido de vLLM (estado de Gated DeltaNet por bloque con caché de
+prefijo y alineación de páginas). Este plan dimensiona con la cifra **efectiva** (conservadora) y la Fase 2 mide `kv_tokens` directamente
+en cada ventana, que es lo único que decide.
+
+| Ventana | KV efectiva bf16 (62,4 kB/token) | KV fp8 pesimista (solo se reduce la parte de atención: 46,0 kB/token) | KV teórica fp8 (16 KiB/token) | ¿Cabe en la L4 (12,69 GiB)? |
+|---|---:|---:|---:|---|
+| 32.768 | 1,9 GiB | 1,4 GiB | 0,5 GiB | sí |
+| 65.536 | 3,8 GiB | 2,8 GiB | 1,0 GiB | sí |
+| 131.072 | 7,6 GiB | 5,6 GiB | 2,0 GiB | sí |
+| 262.144 | 15,2 GiB | **11,2 GiB** | 4,0 GiB | solo con fp8 |
+| 1.010.000 | 58,7 GiB | 43,3 GiB | 15,4 GiB | no; H100: ~64 GiB libres (**supuesto**: 0,90 × 79,6 GiB − 7,6 GiB no-KV medidos en la L4) |
+
+Conclusión previa: 1M cabe en una H100 incluso con la lectura efectiva bf16 (58,7 de ~64 GiB, sin margen), y con KV fp8 con holgura
+(43 GiB pesimista). La H200 (141 GB) solo hace falta si la Fase 5a mide menos KV del previsto.
+
+## 1. Tarifas usadas (catálogo de Modal, consultado el 2026-12-19)
+
+Fuente: [modal.com/pricing](https://modal.com/pricing), consultada el 2026-12-19; coinciden con `infra/modal-train/modal_budget.py` (2026-12-16).
+
+| Recurso | Por segundo | Por hora |
+|---|---:|---:|
+| L4 | $0,000206 | $0,7416 |
+| H100 SXM5 | $0,001192 | $4,2912 |
+| H200 SXM | $0,001386 | $4,9896 |
+| CPU (núcleo físico) | $0,0000131 | $0,0472 |
+| Memoria (GiB) | $0,00000222 | $0,0080 |
+
+`modal_budget.py` y los ledgers solo cuentan la GPU. Este plan añade **CPU y RAM** (supuesto de reserva: L4 con 2 núcleos + 16 GiB =
+$0,222/h; H100/H200 con 4 núcleos + 32 GiB = $0,444/h). Tarifa efectiva: **L4 $0,964/h, H100 $4,735/h, H200 $5,434/h.**
+
+Costes unitarios recurrentes (tarifa efectiva de la L4): arranque en frío sin snapshot de 280 s = **$0,075** (solo GPU: $0,058, la cifra de
+B3.6); reconstrucción del snapshot de 366 s = **$0,098**. **Cada cambio de `--max-model-len` o de `--kv-cache-dtype` paga los dos: ~$0,17.**
+
+## 2. Modelo de coste de prefill y decodificación (supuesto hasta la Fase 2)
+
+Sin TTFT medido (TD-3), las estimaciones de este plan usan un modelo de FLOPs explícito, que la Fase 2 sustituye por lo medido:
+
+- FLOPs de prefill de un prompt de *n* tokens ≈ 2·P·n + 16·n²·D, con P = 4·10⁹ (contado a mitad por ir en FP8), D = 16 × 256 = 4.096 y 8 capas de
+  atención causal. Las capas Gated DeltaNet son lineales en *n* y van dentro de P.
+- Rendimiento efectivo: L4 40 TFLOP/s (33 % de los 121 TFLOPS bf16 densos, [NVIDIA L4](https://www.nvidia.com/en-us/data-center/l4/) y
+  [Lenovo Press](https://lenovopress.lenovo.com/lp1717-nvidia-l4-24gb-pcie-gen4-passive-gpu)); H100 200–400 TFLOP/s (20–40 % de 989 TFLOPS bf16
+  densos, [NVIDIA H100](https://www.nvidia.com/en-us/data-center/h100/)).
+- Decodificación a contexto largo: limitada por ancho de banda (L4 300 GB/s; H100 3,35 TB/s): cada paso lee la KV de la secuencia y los pesos.
+
+| L | Prefill L4 (supuesto) | Tok/s de prefill | ¿Cabe en `SELF_HOSTED_TTFB_MS` = 65 s? |
+|---|---:|---:|---|
+| 8k | 0,9 s | ~8.800 | sí |
+| 32k | 5,0 s | ~6.500 | sí |
+| 64k | 13,6 s | ~4.800 | sí |
+| 128k | 41 s | ~3.200 | justo |
+| 262k | 139 s | ~1.900 | **no** (además roza el límite de 150 s por petición de Modal que cita `self-hosted.ts`) |
+| 1M (H100) | 174–348 s | 2.900–5.700 | no aplica: servicio aparte |
+
+Lectura: incluso si 262k cabe en memoria, **la ventana útil de producción en la L4 la limita el TTFT**, no la VRAM. Por eso G3-128K exige
+TTFT p95 ≤ 60 s y G3-262K es solo un encaje técnico.
+
+## 3. `gates.json` (resumen; preregistrado)
+
+| Gate | Fase | Regla (umbral) | Si falla |
+|---|---|---|---|
+| **G1-PARITY** | 1 | 0 discrepancias de ventana y de límite seguro entre Python y TS; 0 tests fallidos | Parar |
+| **G1-EST** | 1 (CPU) | p95 de tokens reales / `estimatePromptTokens` ≤ 1,15 | Límite seguro con margen proporcional |
+| **G2-BOOT** | 2 | Arranque a 32k ≤ 480 s; snapshot OK y restauración ≤ 30 s; `kv_tokens` ≥ 185.685 (−15 % de 218.453) | Mantener 8k |
+| **G2-PARITY** | 2 | Top-1 igual ≥ 98 % y \|Δlogprob\| ≤ 0,05 entre 8k y 32k; los LoRA siguen cambiando la salida | Parar |
+| **G2-LAT** | 2 | A 32k: TTFT p95 ≤ 20 s (base y LoRA), ITL p50 ≤ 100 ms (base) / 120 ms (LoRA) | Mantener 8k |
+| **G2-PREFIX** | 2 | 2.ª petición con el mismo prefijo de 32k ≤ 25 % del TTFT de la 1.ª | La Fase 4 se replanifica (~10× más cara) |
+| **G3-64K** | 3a | Arranque ≤ 480 s, restauración ≤ 30 s, `kv_tokens` ≥ 65.536, TTFT p95 ≤ 40 s | Ventana máx. 32k |
+| **G3-128K** | 3b | `kv_tokens` ≥ 131.072, TTFT p95 ≤ 60 s | Ventana máx. 64k |
+| **G3-FP8** | 3c | fp8 + LoRA + caché de prefijo arrancan juntos; top-1 ≥ 97 %; \|Δlogprob\| ≤ 0,10; IC95 de Δexactitud(fp8 − bf16) ≥ −1,5 pp en 400 ítems | Solo bf16; **se cierra la Fase 5** |
+| **G3-262K** | 3d | Con fp8: `kv_tokens` ≥ 262.144, TTFT p95 ≤ 180 s (encaje técnico) | Ventana máx. 128k |
+| **G4-BASE-L** | 4 | IC95 inferior de la caída de base (L − corto) ≥ −5 pp en 711 ítems | Ventana de Modal por debajo de L |
+| **G4-LORA-{FIN,CIE}-L** | 4 | Δ(LoRA − base) en L ≥ 50 % de Δ en corto **y** IC95 inferior ≥ −3 pp **y** aguja ≥ la de base − 1/6 | LoRA activo solo hasta la L anterior |
+| **G5-ENTRY** | antes de 5 | G3-FP8 aprobado y `l_max.base` ≥ 131.072 | **No hay 1M** |
+| **G5-FIT** | 5a | YaRN ×4 arranca, `kv_tokens` ≥ 1.010.000, prefill de 1M sin OOM en ≤ 600 s, ITL p50 ≤ 100 ms | Parar (H200 con OK nuevo) |
+| **G5-QUALITY** | 5b | Aguja ≥ 5/6 a 1M y a 262k; IC95 de Δ(YaRN − sin YaRN) en corto ≥ −2 pp; IC95 de caída de base a 1M ≥ −10 pp | 1M no utilizable |
+
+Los gates de LoRA son por adaptador y por longitud, encadenados (`requires`): `L_max(adaptador)` es la mayor L aprobada junto con todas las
+menores. Estadística: bootstrap pareado de `ladder/paired_stats.py` (10.000 remuestreos, semilla 1234), como en B3.5/B3.6.
+
+## 4. Fases
+
+### Fase 1: una sola constante de ventana (código, 0 €)
+
+- **Objetivo:** que la ventana desplegada y el límite seguro (ventana − reserva de salida) salgan de una única fuente compartida por `serving/` y el
+  gateway, con un test que falle si discrepan.
+- **Hipótesis:** el cambio es mecánico; el riesgo es que una de las dos partes vuelva a escribir un literal.
+- **Diseño propuesto:** `serving/context_window.json` = `{"max_model_len": 8192, "output_reserve_tokens": 1536}`.
+  - `serving/_common.py` lo lee y exporta `MAX_MODEL_LEN`, `OUTPUT_RESERVE_TOKENS` y `SAFE_PROMPT_LIMIT`; `build_vllm_cmd` usa `MAX_MODEL_LEN`
+    (desaparece el literal `"8192"`); la imagen de Modal añade el JSON junto a `_common`.
+  - `src/engines/self-hosted.ts` importa el JSON (`resolveJsonModule`) y deriva `SELF_HOSTED_CONTEXT_WINDOW` y `SELF_HOSTED_SAFE_PROMPT_LIMIT`.
+    Si el bundle del Worker no admite importar JSON fuera de `src/`, alternativa: el test TS parsea `_common.py` con una expresión regular.
+  - Test TS (vitest) `test/context-window-parity.test.ts`: lee el JSON, comprueba los dos derivados de TS, busca literales de ventana en
+    `serving/*.py` y `src/**/*.ts` y falla si encuentra otro. Test Python en `serving/test_modal_vllm.py`: `--max-model-len` del comando = JSON.
+  - Comprobación de la reserva: el `max_tokens` efectivo que el gateway envía a Modal (tope de plan incluido) no puede superar
+    `ventana − prompt`; si hoy puede, el test lo documenta y el gateway lo recorta.
+- **Medida gratuita G1-EST (CPU):** error del estimador `estimatePromptTokens` (~3,5 caracteres/token) frente al tokenizer real de Qwen3.5 en
+  500 prompts. A 8k un 15 % de error son 1.000 tokens; a 128k son 19.000: el margen tiene que escalar con la ventana.
+- **Gate:** G1-PARITY y G1-EST. Prueba de mutación manual: cambiar el JSON a 8.000 y comprobar que el test falla.
+- **Qué cambia en producción:** nada funcional (la ventana sigue en 8.192); se cambian fuentes, no valores.
+- **Ficheros:** gateway: `serving/context_window.json` (nuevo), `serving/_common.py`, `serving/modal_vllm.py`, `serving/test_modal_vllm.py`,
+  `src/engines/self-hosted.ts`, `test/context-window-parity.test.ts` (nuevo), `docs/SERVING_MATRIX.md` (TD-1). Investigación:
+  `b3_9_long_context/scripts/estimator_error.py` (CPU) y su artefacto.
+- **Coste:** $0.
+
+### Fase 2: sonda a 32.768 en la L4
+
+- **Objetivo:** medir arranque (con y sin snapshot), KV libre, TTFT, ITL y rendimiento a 8k/16k/32k, en `base` y con `lora_finanzas_sft`.
+- **Hipótesis:** a 32k el KV libre apenas cambia (la VRAM no-KV depende poco de la ventana) y el TTFT p95 queda muy por debajo de 20 s (supuesto §2: 5 s).
+- **Cómo:** app aislada `b3-9-long-context-probe` (patrón de `b3_6/modal_b_snapshot_probe.py`: deploy explícito, `modal app stop` al terminar,
+  escrituras solo en `/vol/b3_9/`); **nunca** se toca la app de producción `qwen4-vllm` ni su snapshot. Misma imagen por digest, mismos flags que
+  `build_vllm_cmd` salvo `--max-model-len 32768`.
+  1. Arranque sin snapshot: `engine_load_s`, `kv_tokens` y GiB de KV del log de vLLM.
+  2. Paridad 8k frente a 32k: 50 prompts cortos fijos, top-1 y logprob a T=0 (la referencia a 8k se mide en la misma sesión con un arranque previo
+     o se toma de `snapshot_probe_b1.json` si coincide el prompt).
+  3. Latencia: prompts sintéticos deterministas de 8k/16k/32k, 5 repeticiones (se descarta la 1.ª), `stream=true`, 256 tokens de salida, en
+     `base` y en `lora_finanzas_sft` → TTFT p50/p95, ITL p50/p95, tok/s de prefill y de decodificación.
+  4. Rendimiento: concurrencia {1, 2, 4} con prompts de 16k → tok/s agregados y TTFT p95 (primer punto de *goodput* de TD-3).
+  5. Caché de prefijo (G2-PREFIX): mismo prefijo de 32k con dos sufijos distintos.
+  6. Snapshot: construcción y 3 restauraciones (tiempo cliente hasta el primer token).
+- **Gates:** G2-BOOT → G2-PARITY → G2-LAT; G2-PREFIX como diagnóstico que decide la Fase 4.
+- **Riesgo:** que el gestor híbrido reserve más memoria no-KV al subir la ventana (activaciones del perfilado) y el KV caiga; que el snapshot se
+  comporte distinto. Ambos los detecta G2-BOOT.
+- **Qué cambia en producción si pasa:** propuesta (con OK aparte) de `max_model_len` = 32.768 en `serving/context_window.json`, redeploy y
+  reconstrucción del snapshot; el gateway deriva el límite seguro solo (Fase 1). Regla provisional: LoRA solo con prompts ≤ 8k hasta que G4
+  diga otra cosa (por encima, `base` en Modal). Actualizar `PRODUCTION_CONTRACT.md` y TD-1 en el mismo cambio.
+- **Coste (L4 a $0,964/h efectivo):**
+
+  | Paso | s |
+  |---|---:|
+  | Arranque sin snapshot a 32k | 280 |
+  | Paridad + latencia (3 L × 2 brazos × 5 rep. × ~11 s) + concurrencia (3 × 2 × 60 s) + prefijo | 750 |
+  | Construcción del snapshot | 366 |
+  | 3 restauraciones con prueba | 150 |
+  | Carga desde el Volume y margen | 120 |
+  | **Total esperado** | **1.666 s = 0,46 h → $0,45** (solo GPU $0,34) |
+
+  **Peor caso:** `timeout` de 60 min = $0,96; con un relanzamiento como máximo (S0 necesitó 5 intentos en B3.5) = **$1,93**.
+
+### Fase 3: 65.536, 131.072 y KV en FP8 hacia 262.144 (L4)
+
+- **Objetivo:** encontrar la mayor ventana servible en la L4 y comprobar si `--kv-cache-dtype fp8` es compatible con Gated DeltaNet + LoRA + caché de
+  prefijo en la build de la imagen.
+- **Hipótesis:** 64k y 128k caben en bf16 (tabla de Contexto); 262k solo con fp8; el TTFT a 262k (~139 s, supuesto) no cabe en el presupuesto de 65 s.
+- **Preflight gratuito específico:** leer el código de vLLM en el commit `f247de72b` (GitHub) para confirmar (a) que `kv_cache_dtype=fp8` se aplica a las
+  capas de atención de `Qwen3_5ForConditionalGeneration` y no a los estados de Gated DeltaNet (estos usan el dtype de caché de Mamba), (b) que no
+  hay una incompatibilidad declarada de fp8 con LoRA o con la caché de prefijo de modelos híbridos y (c) el soporte de RoPE YaRN con `mrope_interleaved`
+  (para la Fase 5). No hay fuente pública que confirme fp8 KV para Qwen3.5: el blog de vLLM sobre Qwen3-Next solo confirma el gestor híbrido
+  ([vllm.ai/blog/qwen3-next](https://vllm.ai/blog/qwen3-next)). Si el código lo descarta, G3-FP8 se da por fallido sin gastar.
+- **Sub-pasos (uno por lanzamiento, cada uno con su OK):**
+
+  | Paso | Contenido | s esperados | Esperado | Peor caso (`timeout`) |
+  |---|---|---:|---:|---:|
+  | 3a | 64k bf16: arranque 280–420 s, latencia a 64k (2 brazos × 3 rep. × ~20 s), concurrencia {1, 2, 3}, snapshot 366 s + restauración | 1.300 | $0,35 | 45 min = $0,72 |
+  | 3b | 128k bf16: arranque, latencia a 128k (2 × 3 × ~47 s), concurrencia 2, snapshot + restauración | 1.250 | $0,33 | 45 min = $0,72 |
+  | 3c+3d | fp8 a 128k: arranque, paridad con 3b (50 cortos + 20 de 32k), 400 ítems cortos fp8 y bf16 (dos arranques); fp8 a 262k: arranque, latencia (2 × 3 × ~145 s), snapshot | 2.320 | $0,62 | 90 min = $1,45 |
+  | Reserva | 1 relanzamiento de 60 min | — | — | $0,96 |
+  | **Total** | | **4.870 s = 1,35 h** | **$1,30** | **$3,86** |
+
+- **Gates:** G3-64K → G3-128K; G3-FP8 (requiere G3-64K) → G3-262K.
+- **Riesgo:** fp8 KV no soportado o con pérdida en este híbrido; caché de prefijo desactivada en silencio con fp8; arranque > 480 s a 262k por el perfilado.
+- **Qué cambia en producción si pasa:** la ventana de producción pasa a la mayor L con G3 aprobado **y** TTFT p95 ≤ 60 s **y** G4-BASE aprobado
+  (no antes de la Fase 4). Con 128k aprobada, el perfil de agentes de TD-4 (8k de *system prompt* + decenas de miles) cabe en Modal y se cumple la
+  recomendación de la model card de ≥ 128k para el *thinking* del `xl`. 262k solo si se sube `SELF_HOSTED_TTFB_MS` y se resuelve el límite de 150 s
+  de Modal con streaming; si no, el tramo 128k–262k sigue en Workers AI.
+- **Ficheros:** investigación: `b3_9_long_context/modal_b9_probe.py` (Fases 2 y 3, parametrizado por ventana y dtype), `artifacts/probe_{32k,64k,128k,fp8}.json`.
+  Gateway (solo si pasa y con OK): `serving/context_window.json`, `serving/modal_vllm.py` (`--kv-cache-dtype fp8` si G3-FP8), `docs/SERVING_MATRIX.md`.
+
+### Fase 4: ¿aguantan los LoRA contextos largos?
+
+- **Objetivo:** decidir, por adaptador, hasta qué longitud se mantiene activo; por encima se sirve `base`. Y comprobar que `base` no se hunde con relleno.
+- **Hipótesis:** los LoRA (entrenados con ≤ 1.792 tokens) conservan su ventaja a 8k–32k y pueden perderla a 64k–128k; `base` es nativo hasta 262k.
+- **Diseño (pareado, objetivo, sin juez):**
+  - Ítems: los objetivos de `gen_b1_domain_v2.jsonl` enrutados a cada LoRA: **FINANZAS 407** (finqa 300 + mmlu_prox_es 107) y **CIENCIA 304**
+    (mmlu_prox_es 176 + headqa_es 128). Extractor y formato de prompt de `modal_b_eval.py`.
+  - Longitudes: corto (original), 8k, 32k, 64k, 128k (262k solo si G3-262K pasa). Brazos: `base` y el LoRA del dominio, mismos ítems.
+  - Relleno `haystack.L`: prosa neutra de dominio público, determinista, idéntica para todos los ítems de una longitud y colocada **antes** del ítem
+    (perfil de historial largo / agente). Así la caché de prefijo calcula el relleno una vez por brazo y longitud (requiere G2-PREFIX).
+  - Aguja en pajar: cifra de 7 dígitos en profundidades {10, 50, 90} %, 2 agujas, a 32k/64k/128k, en ambos brazos (36 prefills únicos).
+  - Diagnóstico sin gate: bucles de ESCRITURA (48 prompts, criterio `loops>0.2` de B3.6) a 32k.
+  - Potencia: con ~300–400 ítems por dominio y ~15 % de discordancia, el error estándar de Δ pareado es ~2 pp (supuesto); por eso el umbral es
+    "conserva ≥ 50 % de la ventaja corta y el IC95 inferior ≥ −3 pp" y no una no-inferioridad más estrecha que el ruido.
+- **Gates:** G4-BASE-{32K,64K,128K}; G4-LORA-{FIN,CIE}-{8K,32K,64K,128K} encadenados.
+- **Riesgo:** que la caché de prefijo no funcione con este híbrido (G2-PREFIX): sin ella, 711 ítems × 2 brazos × 4 longitudes son ~330 M tokens de
+  prefill, unas 15–30 h de L4 ($14–29): **no cabe**; la fase se replanifica con N y longitudes menores y OK nuevo. Que el relleno neutro
+  sobreestime la robustez frente a un historial real (diagnóstico opcional con relleno "difícil" de otros documentos de finqa a 32k).
+- **Qué cambia en producción si pasa:** `ACTIVE_LORAS` no cambia; el gateway gana un umbral por adaptador (`lora_max_prompt_tokens`, en la misma
+  fuente única de la Fase 1) por encima del cual pide `model: "base"` y reactiva las fichas (`DOMAIN_FACTS`). La ventana de Modal queda en
+  `min(G3, l_max.base)`. Se actualizan `PRODUCTION_CONTRACT.md` y SERVING_MATRIX §3.
+- **Coste:** arranque 300 s + relleno (2 brazos × 4 L, ~120 s) + 1.422 peticiones por longitud con sufijo corto (~40 min en total) + agujas
+  (~720 s) + ESCRITURA (~300 s) + margen → **~4.150 s = 1,15 h → $1,11 esperado**; +~2.600 s (**+$0,70**) si entra 262k. **Peor caso:** `timeout`
+  de 3 h = $2,89 + un relanzamiento de 60 min = **$3,86**.
+- **Ficheros:** investigación: `b3_9_long_context/haystack.py` (CPU, determinista, con test), `modal_b9_quality.py`, `artifacts/quality_L*.jsonl`,
+  `artifacts/g4_verdicts.json`. Gateway (con OK): fuente única + `src/engines/self-hosted.ts` / enrutado de adaptador, tests.
+
+### Fase 5: 1.000.000 de tokens en una sola petición (H100 80 GB, YaRN, KV fp8)
+
+- **Condición:** solo si G5-ENTRY (G3-FP8 y G4-BASE-128K aprobados). Si no, **no se llega a 1M** y la línea se cierra documentada.
+- **Objetivo:** comprobar si 1M cabe, cuánto tarda el prefill y si la calidad es utilizable.
+- **Decisiones de diseño:**
+  - **GPU: H100 80 GB** ($4,29/h). KV necesaria a 1,01M: 43 GiB (fp8 pesimista) a 59 GiB (bf16 efectiva) frente a ~64 GiB libres (supuesto). H200
+    ($4,99/h, 141 GB) solo si G5-FIT mide `kv_tokens` < 1.010.000.
+  - **YaRN factor 4**, `original_max_position_embeddings` 262.144, `--max-model-len 1010000`, con las `--hf-overrides` literales de la model card.
+    YaRN solo afecta a las 8 capas de atención (Gated DeltaNet no usa RoPE).
+  - **KV fp8** (validado en G3-FP8). bf16 solo como diagnóstico si sobra tiempo.
+  - Servicio aparte: YaRN estático degrada textos cortos según la model card; **nunca** se activa en la L4 de producción.
+- **Pasos:**
+  - **5a (encaje):** arranque, `kv_tokens`, un prefill de 1M, ITL a 1M con 256 tokens y un prefill de 262k con YaRN. ~900 s → **$1,18** esperado;
+    peor caso `timeout` 45 min = **$3,55** (H200: $4,08).
+  - **5b (calidad, OK nuevo):** aguja a 1M (3 profundidades × 2 = 6 prefills de 3–6 min) y a 262k; regresión en corto (400 ítems con y sin YaRN, dos
+    arranques); QA de dominio con 1M de relleno compartido (711 ítems, solo `base`). ~3.810 s → **$5,01** esperado; peor caso `timeout` 2 h =
+    **$9,47** (H200: $10,87).
+- **Gates:** G5-FIT → G5-QUALITY. La aguja con 6 ensayos tiene poca potencia: un 5/6 es condición necesaria, no prueba de calidad.
+- **Riesgo:** YaRN con mRoPE intercalado no soportado en la build; prefill > 600 s; OOM de activaciones en el prefill troceado; ITL a 1M de 10–20 ms
+  por paso (supuesto) que hace la salida muy cara (§5).
+- **Qué cambia en producción si pasa:** nada automático. Habilita una opción: un servicio Modal H100 + YaRN bajo demanda como **fallback del `xxl`
+  para prompts > 248k**, que hoy devuelve `503` al degradar a `xl` (SERVING_MATRIX §2, regla 7). Coste por petición de 1M estimado en $0,21–0,41 solo
+  de prefill, más el arranque en frío de una H100 sin snapshot: Nebius ($0,30/M de entrada, $1,20/M de salida) es más barato en salida, así que la
+  decisión es de disponibilidad, no de coste.
+- **Ficheros:** investigación: `b3_9_long_context/modal_b9_yarn.py`, `artifacts/yarn_1m_fit.json`, `artifacts/yarn_1m_quality.json`. Gateway: solo
+  documentación (SERVING_MATRIX TD-1/§2) salvo decisión aparte.
+
+## 5. Presupuesto
+
+| Fase | Esperado | Peor caso | Cálculo del peor caso |
+|---|---:|---:|---|
+| 1 | $0 | $0 | CPU local |
+| 2 | $0,45 | $1,93 | 2 × 60 min × $0,964/h |
+| 3 | $1,30 | $3,86 | (45 + 45 + 90 + 60) min × $0,964/h |
+| 4 | $1,11 (+$0,70 con 262k) | $3,86 | (180 + 60) min × $0,964/h |
+| 5 (H100) | $6,19 | $13,02 | (45 + 120) min × $4,735/h |
+| 5 (si hiciera falta H200) | — | $14,94 | (45 + 120) min × $5,434/h |
+| **Total** | **$9,05–9,75** | **$22,67 (H100) / $24,59 (H200)** | |
+
+**Crédito de diciembre:** comprometido $11,03 (`ledger.jsonl` $2,85 + `ledger_b.jsonl` $8,18); tope operativo $28 → quedan $16,97. Además, la app
+de producción `qwen4-vllm` consume del mismo crédito desde el 18-dic: **reserva de $3 hasta fin de mes (supuesto; se lee en el panel antes de cada paso).**
+
+| Paso | Peor caso | Acumulado (peor) | Saldo bajo el tope de $28 |
+|---|---:|---:|---:|
+| Inicio (ledgers + reserva de producción) | — | $14,03 | $13,97 |
+| Fase 2 | $1,93 | $15,96 | $12,04 |
+| Fase 3 | $3,86 | $19,82 | $8,18 |
+| Fase 4 | $3,86 | $23,68 | $4,32 |
+| Fase 5 (H100) | $13,02 | $36,70 | **−$8,70: no cabe** |
+
+**Propuesta de reparto:** Fases 1–4 en **diciembre** (peor caso $9,65, deja $4,32 de margen); Fase 5 en **enero**, con el crédito nuevo:
+$28 − $8 de presupuesto de servido de demo (`cost_model.json`) = $20 ≥ $13,02 (H100) o $14,94 (H200). Si las Fases 2–3 consumen relanzamientos, la
+Fase 4 también pasa a enero. Nada se paga fuera del crédito.
+
+**Registro:** propongo registrar los pasos como jobs en `infra/modal-train/jobs/b9_*.json` y anotarlos en `infra/modal-train/ledger.jsonl` (añadiendo
+`b3_9_long_context` a `BUNDLE_DIRS` de `modal_budget.py`) en lugar de abrir un tercer ledger. Así `preflight_modal.py` aplica el control de
+crédito existente. Pendiente de decisión (§9).
+
+## 6. Precios por tramos de contexto (diseño, no implementación)
+
+**Referencias (consultadas el 2026-12-19):**
+
+| Proveedor | Regla | Fuente |
+|---|---|---|
+| Anthropic, Claude Haiku 5.5 | Por encima de 100.000 tokens de prompt: entrada $0,10 → $0,50 (**5×**) y salida $0,50 → $2,50 (**5×**); la caché también sube 5×. Cuenta toda la entrada (incluidas lecturas y escrituras de caché); **la petición entera** se factura al precio alto | [platform.claude.com/docs/en/about-claude/pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
+| Anthropic, Claude 4.6 y posteriores (salvo Haiku 5.5) | 1M de contexto **sin recargo** ("una petición de 900k tokens se factura al mismo precio por token que una de 9k") | misma fuente |
+| Google, Gemini 3.1 Pro Preview | Por encima de 200k: entrada $2 → $4 (**2×**), salida $12 → $18 (**1,5×**), caché $0,20 → $0,40 (**2×**) | [aistudio.google.com/docs/pricing](https://aistudio.google.com/docs/pricing) |
+| Google Vertex AI | Si la entrada supera 200k, la tarifa larga se aplica a todos los tokens de la petición | [cloud.google.com/vertex-ai/generative-ai/pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing) |
+
+Patrón común: el tramo lo decide la **longitud total del prompt (incluida la parte cacheada)**, se reprecia **la petición entera** y el multiplicador
+de la salida es igual o menor que el de la entrada. Quien tiene modelos grandes y caché masiva tiende a quitar el recargo; quien sirve un modelo
+pequeño (Haiku 5.5) lo mantiene alto, porque su coste por token es pequeño y el contexto largo lo multiplica. Es nuestro caso.
+
+**Por qué cuesta más un tramo largo en Modal (supuestos de §2, a sustituir por lo medido en las Fases 2, 3 y 5):**
+
+| Tramo | Dónde se sirve | Prefill (coste/M de entrada, u = 100 %) | Decodificación (coste/M de salida) | Motivo |
+|---|---|---:|---:|---|
+| T0 ≤ 8k | L4 | $0,023 | $0,32 (646 tok/s por lotes, TD-3) | Muchas secuencias por GPU |
+| T1 8–32k | L4 | $0,032 | ~$1,8 (≈ 6,7 secuencias llenas, ~115 tok/s agregados) | Menos concurrencia |
+| T2 32–128k | L4 | $0,065 | ~$6,9 (1–2 secuencias, ~30 tok/s) | KV de 7,6 GiB por secuencia |
+| T3 128–262k | L4 + KV fp8 (si G3) o Workers AI | $0,109 | ~$11,4 (1 secuencia, ~18 tok/s) | GPU entera por petición; TTFT > 65 s |
+| T4 > 262k | Nebius (`xxl`) hoy; H100 + YaRN si G5 | $0,31 (H100) / $0,30 (Nebius) | ~$12 (H100, fp8) / $1,20 (Nebius) | GPU de $4,29/h dedicada a un usuario |
+
+Workers AI (Gemma-4, hasta 248k) cobra plano ($0,10 / $0,30 / caché $0,05 por M), así que el recargo solo refleja coste propio cuando sirve Modal.
+
+**Propuesta de tramos y multiplicadores (sobre los créditos, apilados con el tier):**
+
+| Tramo (tokens de prompt, cacheados incluidos) | Mult. entrada (fresca y cacheada) | Mult. salida |
+|---|---:|---:|
+| T0 ≤ 8.192 | 1,0 | 1,0 |
+| T1 8.193–32.768 | 1,0 | 1,25 |
+| T2 32.769–131.072 | 1,5 | 2,0 |
+| T3 131.073–262.144 | 2,0 | 3,0 |
+| T4 > 262.144 (solo `xxl`) | 3,0 | 5,0 |
+
+Créditos de una petición = `[(fresca × 1 + cacheada × 0,1) × m_entrada(tramo) + salida × 3 × m_salida(tramo)] × m_tier`. Igual que Anthropic y Google,
+toda la petición se factura en el tramo de su prompt y la caché se multiplica igual que la entrada. Los límites coinciden con las ventanas candidatas
+(8k hoy, 32k de la Fase 2, 128k de la Fase 3, 262k nativo) para que cada tramo corresponda a un escalón real de coste.
+
+**Margen bruto resultante por petición típica** (`base` salvo T4 = `xxl`, prompt en el límite superior del tramo, 500 tokens de salida, u = 100 %,
+mismas hipótesis que §7 de SERVING_MATRIX: 0,92 €/$, valor del crédito de pago por uso 1,80 €/M, bolsa 1,00, Profesional 0,24 y Corporativo 0,09 con el
+tope consumido). **Sin validar con usuarios reales (TD-5); costes de §2 supuestos.** Formato: sin tramos → con tramos.
+
+| Tramo | Caché | Pago por uso | Bolsa 200M | Profesional | Corporativo |
+|---|---|---|---|---|---|
+| T0 8k | 0 % | 98 → 98 % | 97 → 97 % | 86 → 86 % | 63 → 63 % |
+| T1 32k | 0 % | 97 → 97 % | 95 → 95 % | 78 → 79 % | 42 → 43 % |
+| T2 128k | 0 % | 95 → 97 % | 92 → 95 % | 66 → 77 % | 8 → 39 % |
+| T3 262k | 0 % | 93 → 97 % | 88 → 94 % | 50 → 75 % | −33 → 34 % |
+| T4 1M, H100 | 0 % | 94 → 98 % | 88 → 96 % | 52 → 84 % | −29 → 57 % |
+| T4 1M, Nebius | 0 % | 94 → 98 % | 89 → 96 % | 54 → 85 % | −23 → 59 % |
+| T1 32k (agente) | 90 % | 93 → 94 % | 88 → 89 % | 50 → 53 % | −32 → −26 % |
+| T2 128k (agente) | 90 % | 92 → 95 % | 85 → 90 % | 38 → 59 % | −65 → −8 % |
+| T3 262k (agente) | 90 % | 91 → 96 % | 85 → 92 % | 36 → 69 % | −70 → 16 % |
+
+Lectura: (1) en pago por uso no hace falta recargo; los tramos protegen sobre todo las suscripciones al tope. (2) Con agentes (90 % cacheado) el
+Corporativo sigue en pérdida en T1–T2 incluso con tramos: la palanca es el peso 0,1 del token cacheado (hallazgo 7.3-3 de SERVING_MATRIX), no el tramo.
+(3) Con u = 40 % los costes de Modal se multiplican por 2,5 y la salida de T2–T3 en la L4 pierde dinero incluso con tramos: el contexto largo en
+Modal solo se sostiene con utilización alta. (4) Decisiones abiertas para el operador: si el tramo se aplica siempre (predecible, como Anthropic y
+Google) o solo cuando sirve Modal (alineado con el coste); y si T1 encarece prompts que hoy se sirven en Workers AI a tarifa plana.
+**No se modifica `src/usage.ts` ni `src/plans.ts`**: la implementación espera a las medidas de las Fases 2–3 y a datos de uso.
+
+## 7. Caché (la otra mitad de TD-4): solo diseño
+
+- **Qué se cachea:** el *system prompt* de agente (~8.000 tokens) y las definiciones de herramientas, idénticos entre turnos y sesiones; después,
+  el historial creciente de cada sesión (prefijo por conversación). En un bucle de agente el 90–96 % de la entrada es prefijo repetido (TD-4).
+- **Dónde puede vivir:**
+
+  | Opción | Ventajas | Límites |
+  |---|---|---|
+  | Caché de prefijo de vLLM (Modal) | Ya activada (`--enable-prefix-caching`); ahorra prefill real; por LoRA | Vive en la KV de la GPU: compite con la ventana larga; se pierde al escalar a cero (`scaledown_window=90`) y el snapshot no la conserva entre peticiones de distintos contenedores; con un modelo híbrido su eficacia no está medida (G2-PREFIX) |
+  | Caché del proveedor (Workers AI) | Sin coste de GPU propia; cubre el fallback | Precio propio ($0,05/M, la mitad de la entrada), fuera de nuestro control |
+  | Caché propia en el Worker | Independiente del motor; puede servir respuestas idénticas | No ahorra prefill (el modelo necesita la KV); solo sirve para respuestas exactas o para enrutar a la réplica caliente |
+
+- **Interacción con la ventana larga:** cada token cacheado ocupa KV igual que uno fresco. Con 128k en la L4 caben ~1,7 contextos llenos; un *system prompt*
+  común de 8k compartido por todas las sesiones cuesta 8k una sola vez (bloques compartidos), pero los historiales por sesión no se comparten. La
+  ventana larga y la caché compiten por los mismos 12,69 GiB: subir la ventana reduce cuántas sesiones calientes caben.
+- **Interacción con los tramos:** el tramo se decide por el prompt total (cacheado incluido), como Anthropic y Google; el peso 0,1 se multiplica por el
+  multiplicador de entrada del tramo. Así un agente de 128k con 90 % cacheado paga 0,15 créditos por token cacheado en T2.
+- **Qué medir primero:** (1) G2-PREFIX (¿funciona la caché de prefijo de vLLM con Gated DeltaNet?); (2) tasa real de aciertos con un bucle de agente sintético
+  de 8k + historial (diagnóstico a añadir a la Fase 2 o 3, sin coste extra relevante); (3) en producción, `cached_tokens` que devuelven Modal y Workers AI
+  frente a lo que factura `calculateBilledCredits`.
+- **Fuera de este plan (fase posterior):** elegir dónde vive la caché, afinidad de sesión a réplica, KV offload a CPU, el peso de facturación del
+  token cacheado y cualquier cambio en `src/usage.ts`.
+
+## 8. Ficheros críticos
+
+- **ai-infra-study** (`b3_9_long_context/`, nuevo): `PLAN.md`, `gates.json` (este commit); después `README.md`, `run.sh --smoke-test`,
+  `scripts/estimator_error.py`, `haystack.py`, `modal_b9_probe.py` (Fases 2–3), `modal_b9_quality.py` (Fase 4), `modal_b9_yarn.py` (Fase 5),
+  `artifacts/`. Retoques: `infra/modal-train/jobs/b9_*.json`, `modal_budget.py` (`BUNDLE_DIRS`, sobrecoste CPU/RAM), `tests/test_b3_9_*.py`
+  (validación de `gates.json` con `ladder/gates.py` y del generador de relleno), `PRODUCTION_CONTRACT.md` cuando cambie la ventana,
+  `README.md` e `INFORME_RESULTADOS.md` al cerrar.
+- **topology-moe-gateway:** Fase 1: `serving/context_window.json`, `serving/_common.py`, `serving/modal_vllm.py`, `serving/test_modal_vllm.py`,
+  `src/engines/self-hosted.ts`, `test/context-window-parity.test.ts`, `docs/SERVING_MATRIX.md`. Fases 2–4 (solo si pasan y con OK):
+  `serving/context_window.json`, `serving/modal_vllm.py`, enrutado de adaptador por longitud, `docs/SERVING_MATRIX.md`. Tramos de precio: ningún fichero
+  hasta que haya datos (TD-5).
+
+## 9. Decisiones que necesita el operador
+
+1. Aprobar los umbrales de `gates.json` (sobre todo los SLO provisionales de G2-LAT y G3: 20 s, 40 s y 60 s) y hacer commit antes de medir.
+2. OK para la Fase 1 (código) y, después, OK independiente para cada lanzamiento de pago (2, 3a, 3b, 3c+3d, 4, 5a, 5b).
+3. Reparto: Fases 1–4 en diciembre y Fase 5 en enero.
+4. Ledger único (`infra/modal-train/ledger.jsonl` con jobs `b9_*`) frente a un `ledger_b9.jsonl` propio.
+5. Precios: si los tramos se aplican siempre o solo en Modal, y si T1 debe existir mientras > 6.656 tokens se sirva en Workers AI.
+6. Si la Fase 5 pasa: ¿servicio H100 + YaRN bajo demanda como fallback del `xxl` > 248k, o solo documentar?
+
+## 10. Supuestos sin verificar (cada uno con su gate)
+
+- Que `--kv-cache-dtype fp8` funcione con Gated DeltaNet + LoRA + caché de prefijo en la build `0.1.dev26393+gf247de72b` (preflight de código, G3-FP8).
+- Que la caché de prefijo de vLLM acierte con este modelo híbrido (G2-PREFIX).
+- La sobrecarga de ~1,9× de la KV efectiva frente a la teórica y que no crezca con la ventana (G2-BOOT, G3-*).
+- El modelo de FLOPs de §2 (40 TFLOP/s efectivos en la L4, 200–400 en la H100) y las tasas de decodificación a contexto largo (G2-LAT, G3-*, G5-FIT).
+- ~64 GiB de KV libre en una H100 con `gpu-memory-utilization 0.90` (G5-FIT).
+- Soporte de YaRN con `mrope_interleaved` en la build (preflight de código, G5-FIT).
+- CPU/RAM de los contenedores (2 núcleos + 16 GiB en L4; 4 + 32 GiB en H100) y la reserva de $3 de servido hasta fin de mes (panel de Modal).
+- Que el límite de 150 s por petición de Modal no corte un prefill largo en streaming (se mide en G3-262K).
+
+## 11. Verificación
+
+- **Fase 1:** `npm test`, `python -m pytest serving/`, prueba de mutación del JSON; `python3 -m unittest discover -s tests -v` en este repo con la validación
+  de `gates.json` (`ladder.gates.validate` devuelve `[]`).
+- **Fases 2–5:** preflight gratuito en verde antes de cada `modal run`/`modal deploy`; peor caso ≤ saldo del mes (`modal_budget.credit_check`);
+  `modal app stop` y `Tasks = 0` verificados al terminar; gasto real del panel anotado en `actual_usd`; cada gate escribe su veredicto en
+  `artifacts/` con las claves de `gates.json`; tras un fallo, parar y anotar en `LECCIONES_GPU_DE_PAGO.md`.
+- `git log` muestra el commit de `gates.json` antes del primer artefacto de medición.

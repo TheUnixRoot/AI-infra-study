@@ -1,0 +1,343 @@
+{
+  "schema": 1,
+  "status": "preregistered",
+  "preregistered_on": "2026-12-19",
+  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan.",
+  "definitions": {
+    "L": "Longitud del prompt en tokens reales del tokenizer de Qwen3.5-4B: 8k=8192, 16k=16384, 32k=32768, 64k=65536, 128k=131072, 262k=262144, 1m=1000000. 'short' = el prompt original del ítem sin relleno (84 a ~2k tokens).",
+    "window.mismatches": "Número de valores de ventana desplegada (max_model_len) distintos entre serving/ (Python) y src/engines/self-hosted.ts (TypeScript) en topology-moe-gateway. Lo calcula el test de paridad de la Fase 1.",
+    "safe_limit.mismatches": "Número de discrepancias entre SELF_HOSTED_SAFE_PROMPT_LIMIT y (max_model_len - output_reserve_tokens) de la fuente única.",
+    "tests.failed": "Tests fallidos en `npm test` + `python -m pytest serving/` del gateway.",
+    "estimator.p95_ratio": "Percentil 95 de tokens_reales / estimatePromptTokens() sobre 500 prompts reales del corpus (gen_pack de B3.6 + haystacks de B3.9), en CPU (0 €).",
+    "cold_boot_s.W": "engine_load_s de vLLM sin snapshot con --max-model-len W (mismo criterio que snap_init_stats.engine_load_s de b3_6/artifacts/snapshot_probe_b1.json, 280,35 s a 8k).",
+    "snapshot_restore_s.W": "Media de 3 restauraciones con GPU Memory Snapshot, tiempo cliente hasta el primer token (criterio de snapshot_probe_b1.json, 20,54 s a 8k).",
+    "kv_tokens.W[.fp8]": "'GPU KV cache size' en tokens que imprime vLLM al arrancar con --max-model-len W (bf16 salvo sufijo .fp8). Referencia a 8k con --max-loras 4: 218.453 (README de B3.6).",
+    "gpu_snapshot_supported.W": "1 si el snapshot se crea y restaura sin NaN (criterio de snapshot_probe_b1.json).",
+    "top1_agree.A_vs_B": "Fracción de 50 prompts cortos fijos (semilla 1234) cuyo token top-1 a T=0 coincide entre la configuración A y la B.",
+    "mean_abs_dlogprob.A_vs_B": "Media de |logprob_A - logprob_B| del token top-1 de A sobre los mismos 50 prompts.",
+    "lora_differs.X": "1 si en la configuración X el top-5 de lora_finanzas_sft y lora_ciencia difiere del de base en el prompt de paridad de snapshot_probe_b1.json.",
+    "ttft_p95_s.warm.L.arm": "p95 del tiempo hasta el primer token (s), contenedor caliente, concurrencia 1, 5 repeticiones (se descarta la primera), streaming, arm = base | lora (lora_finanzas_sft). Sin acierto de caché de prefijo (prompts distintos por repetición).",
+    "itl_p50_ms.L.arm": "p50 de la latencia entre tokens (ms) sobre 256 tokens de salida, mismas condiciones.",
+    "prefix_hit_ratio.32k": "TTFT de la segunda petición con el mismo prefijo de 32k (sufijo distinto de 64 tokens) / TTFT de la primera, base, contenedor caliente.",
+    "fp8_boot_ok": "1 si vLLM arranca con --kv-cache-dtype fp8 + --enable-lora + --enable-prefix-caching sin error ni aviso de que alguna de las tres opciones queda desactivada.",
+    "prefix_caching_active.fp8": "1 si prefix_hit_ratio medido con KV fp8 es <= 0,25.",
+    "acc.X": "Exactitud (puntos) en un conjunto fijo de ítems objetivos con el extractor de b3_6 (modal_b_eval.py), T=0.",
+    "delta_acc_ci95_low.fp8-bf16.short400": "Límite inferior del IC95 de acc(KV fp8) - acc(KV bf16) en 400 ítems cortos fijos (headqa_es+medmcqa, semilla 1234), bootstrap pareado (b3_5_qwen4_ladder/ladder/paired_stats.py, 10.000 remuestreos, semilla 1234).",
+    "items.FIN / items.CIE": "Ítems objetivos de gen_b1_domain_v2.jsonl con routed_adapter = lora_finanzas_sft (finqa 300 + mmlu_prox_es 107 = 407) o lora_ciencia (mmlu_prox_es 176 + headqa_es 128 = 304).",
+    "items.ALL711": "items.FIN + items.CIE (711).",
+    "haystack.L": "Relleno distractor neutro determinista (prosa ES/EN de dominio público, sin cifras financieras ni contenido médico) hasta que el prompt total mida L tokens; el ítem va al final, tras el relleno, con el mismo formato de prompt que la evaluación de B3.6. El mismo relleno para todos los ítems de una longitud (permite caché de prefijo).",
+    "delta.D.L": "acc(lora_D, items.D, L) - acc(base, items.D, L), en puntos, pareado por ítem. D = FIN | CIE.",
+    "delta_ci95_low.D.L": "Límite inferior del IC95 de delta.D.L (bootstrap pareado, 10.000 remuestreos, semilla 1234).",
+    "base_drop_ci95_low.L": "Límite inferior del IC95 de acc(base, items.ALL711, L) - acc(base, items.ALL711, short).",
+    "niah_recall.arm.L": "Aguja en pajar: fracción de agujas recuperadas literalmente (cifra de 7 dígitos) con profundidades {10, 50, 90} % y 2 agujas por profundidad (6 ensayos) sobre haystack.L.",
+    "l_max.base": "Mayor L con G4-BASE-L aprobado (y todas las menores).",
+    "yarn_boot_ok": "1 si vLLM arranca en H100 con las --hf-overrides de YaRN de la model card (factor 4, original_max_position_embeddings 262144), VLLM_ALLOW_LONG_MAX_MODEL_LEN=1, --max-model-len 1010000 y --kv-cache-dtype fp8.",
+    "prefill_s.1m": "Segundos de prefill de un prompt de 1.000.000 tokens (TTFT en caliente, concurrencia 1).",
+    "prefill_ok.1m": "1 si el prefill de 1M termina sin OOM ni error.",
+    "delta_acc_ci95_low.yarn-noyarn.short400": "Límite inferior del IC95 de acc(YaRN factor 4) - acc(sin YaRN) en los 400 ítems cortos de G3-FP8, misma H100, KV fp8.",
+    "base_drop_ci95_low.1m": "Límite inferior del IC95 de acc(base+YaRN, items.ALL711, 1m) - acc(base+YaRN, items.ALL711, short)."
+  },
+  "gates": {
+    "G1-PARITY": {
+      "when": "Fase 1 (código, 0 €)",
+      "type": "check",
+      "rule": "Una sola fuente de la ventana desplegada y de la reserva de salida; el test de paridad Python↔TypeScript pasa y falla si se rompe a propósito (prueba de mutación manual).",
+      "checks": [
+        {"lhs": "window.mismatches", "op": "==", "rhs": 0},
+        {"lhs": "safe_limit.mismatches", "op": "==", "rhs": 0},
+        {"lhs": "tests.failed", "op": "==", "rhs": 0}
+      ],
+      "on_pass": "continue: Fase 2 (con OK del operador)",
+      "on_fail": "stop: no se sube la ventana mientras haya dos fuentes"
+    },
+    "G1-EST": {
+      "when": "Fase 1 (CPU, 0 €)",
+      "type": "check",
+      "rule": "El estimador del gateway (~3,5 caracteres por token) no infraestima más de un 15 % en p95; si lo hace, el límite seguro de cada ventana nueva lleva un margen proporcional y no solo la reserva fija.",
+      "checks": [
+        {"lhs": "estimator.p95_ratio", "op": "<=", "rhs": 1.15}
+      ],
+      "on_pass": "safe_limit = window - output_reserve",
+      "on_fail": "safe_limit = floor((window - output_reserve) / estimator.p95_ratio)"
+    },
+    "G2-BOOT": {
+      "when": "Fase 2 (L4, max-model-len 32768)",
+      "type": "check",
+      "requires": ["G1-PARITY"],
+      "rule": "Con 32k el servidor arranca dentro del timeout de salud de modal_vllm.py (480 s), el snapshot sigue funcionando, restaura en <= 30 s y el KV libre no cae más de un 15 % frente a 8k.",
+      "checks": [
+        {"lhs": "cold_boot_s.32k", "op": "<=", "rhs": 480},
+        {"lhs": "gpu_snapshot_supported.32k", "op": "==", "rhs": 1},
+        {"lhs": "snapshot_restore_s.32k", "op": "<=", "rhs": 30},
+        {"lhs": "kv_tokens.32k", "op": ">=", "rhs": 185685}
+      ],
+      "on_pass": "continue",
+      "on_fail": "stop: mantener 8k; anotar en LECCIONES_GPU_DE_PAGO.md"
+    },
+    "G2-PARITY": {
+      "when": "Fase 2",
+      "type": "check",
+      "requires": ["G2-BOOT"],
+      "rule": "Subir max-model-len no cambia las salidas cortas y los LoRA siguen aplicándose.",
+      "checks": [
+        {"lhs": "top1_agree.8k_vs_32k", "op": ">=", "rhs": 0.98},
+        {"lhs": "mean_abs_dlogprob.8k_vs_32k", "op": "<=", "rhs": 0.05},
+        {"lhs": "lora_differs.32k", "op": "==", "rhs": 1}
+      ],
+      "on_pass": "continue",
+      "on_fail": "stop: regresión de salidas al cambiar la ventana"
+    },
+    "G2-LAT": {
+      "when": "Fase 2",
+      "type": "check",
+      "requires": ["G2-PARITY"],
+      "rule": "SLO provisional a 32k (TD-3 aún no fija SLOs): TTFT p95 en caliente <= 20 s y ITL p50 <= 100 ms (base) / 120 ms (LoRA). Todo por debajo del presupuesto SELF_HOSTED_TTFB_MS = 65 s del gateway.",
+      "checks": [
+        {"lhs": "ttft_p95_s.warm.32k.base", "op": "<=", "rhs": 20},
+        {"lhs": "ttft_p95_s.warm.32k.lora", "op": "<=", "rhs": 20},
+        {"lhs": "itl_p50_ms.32k.base", "op": "<=", "rhs": 100},
+        {"lhs": "itl_p50_ms.32k.lora", "op": "<=", "rhs": 120}
+      ],
+      "on_pass": "deploy_32k: propuesta de cambio en producción (ventana 32768, LoRA solo hasta L validada en G4; mientras G4 no exista, LoRA solo <= 8k)",
+      "on_fail": "keep_8k: documentar latencias y cerrar la subida"
+    },
+    "G2-PREFIX": {
+      "when": "Fase 2 (diagnóstico que decide el diseño de la Fase 4 y alimenta el diseño de caché)",
+      "type": "check",
+      "requires": ["G2-BOOT"],
+      "rule": "La caché de prefijo de vLLM funciona con este modelo híbrido (Gated DeltaNet) en la build de la imagen: una segunda petición con el mismo prefijo de 32k tarda <= 25 % de la primera.",
+      "checks": [
+        {"lhs": "prefix_hit_ratio.32k", "op": "<=", "rhs": 0.25}
+      ],
+      "on_pass": "phase4_shared_prefix: diseño de la Fase 4 con relleno compartido",
+      "on_fail": "phase4_rescope: sin prefijo compartido la Fase 4 cuesta ~10x; replanificar N y longitudes y pedir OK nuevo"
+    },
+    "G3-64K": {
+      "when": "Fase 3a (L4, 65536, KV bf16)",
+      "type": "check",
+      "requires": ["G2-LAT"],
+      "rule": "Arranca a 64k con snapshot, el KV admite al menos una secuencia llena y el TTFT p95 a 64k es <= 40 s.",
+      "checks": [
+        {"lhs": "cold_boot_s.64k", "op": "<=", "rhs": 480},
+        {"lhs": "snapshot_restore_s.64k", "op": "<=", "rhs": 30},
+        {"lhs": "kv_tokens.64k", "op": ">=", "rhs": 65536},
+        {"lhs": "ttft_p95_s.warm.64k.base", "op": "<=", "rhs": 40},
+        {"lhs": "ttft_p95_s.warm.64k.lora", "op": "<=", "rhs": 40}
+      ],
+      "on_pass": "window_candidate_64k",
+      "on_fail": "max_window_32k"
+    },
+    "G3-128K": {
+      "when": "Fase 3b (L4, 131072, KV bf16)",
+      "type": "check",
+      "requires": ["G3-64K"],
+      "rule": "Arranca a 128k y el TTFT p95 a 128k es <= 60 s (margen de 5 s bajo SELF_HOSTED_TTFB_MS = 65 s).",
+      "checks": [
+        {"lhs": "cold_boot_s.128k", "op": "<=", "rhs": 480},
+        {"lhs": "kv_tokens.128k", "op": ">=", "rhs": 131072},
+        {"lhs": "ttft_p95_s.warm.128k.base", "op": "<=", "rhs": 60},
+        {"lhs": "ttft_p95_s.warm.128k.lora", "op": "<=", "rhs": 60}
+      ],
+      "on_pass": "window_candidate_128k",
+      "on_fail": "max_window_64k"
+    },
+    "G3-FP8": {
+      "when": "Fase 3c (L4, 131072, --kv-cache-dtype fp8)",
+      "type": "check",
+      "requires": ["G3-64K"],
+      "rule": "KV en FP8 compatible con Gated DeltaNet + LoRA + caché de prefijo en la build de vLLM de la imagen, sin pérdida medible: top-1 >= 97 % igual que bf16, |Δlogprob| medio <= 0,10 y el IC95 de Δexactitud (fp8 - bf16) en 400 ítems cortos no baja de -1,5 puntos.",
+      "checks": [
+        {"lhs": "fp8_boot_ok", "op": "==", "rhs": 1},
+        {"lhs": "prefix_caching_active.fp8", "op": "==", "rhs": 1},
+        {"lhs": "lora_differs.fp8", "op": "==", "rhs": 1},
+        {"lhs": "top1_agree.fp8_vs_bf16", "op": ">=", "rhs": 0.97},
+        {"lhs": "mean_abs_dlogprob.fp8_vs_bf16", "op": "<=", "rhs": 0.10},
+        {"lhs": "delta_acc_ci95_low.fp8-bf16.short400", "op": ">=", "rhs": -1.5}
+      ],
+      "on_pass": "kv_fp8_ok",
+      "on_fail": "kv_bf16_only: techo de ~218k tokens de KV en la L4; el nativo 262k no se alcanza; la Fase 5 queda cerrada"
+    },
+    "G3-262K": {
+      "when": "Fase 3d (L4, 262144, KV fp8)",
+      "type": "check",
+      "requires": ["G3-FP8"],
+      "rule": "La ventana nativa cabe en la L4 con KV fp8 (encaje técnico). El TTFT a 262k se mide e informa, pero el gate técnico solo exige <= 180 s; servirlo en producción exige además subir SELF_HOSTED_TTFB_MS o enrutar ese tramo a Workers AI.",
+      "checks": [
+        {"lhs": "cold_boot_s.262k.fp8", "op": "<=", "rhs": 480},
+        {"lhs": "kv_tokens.262k.fp8", "op": ">=", "rhs": 262144},
+        {"lhs": "ttft_p95_s.warm.262k.base", "op": "<=", "rhs": 180}
+      ],
+      "on_pass": "native_window_fits_l4",
+      "on_fail": "max_window_128k"
+    },
+    "G4-BASE-32K": {
+      "when": "Fase 4 (calidad a contexto largo)",
+      "type": "check",
+      "requires": ["G2-LAT"],
+      "rule": "base no pierde más de 5 puntos (límite inferior del IC95) frente a sus propios prompts cortos con 32k de relleno.",
+      "checks": [{"lhs": "base_drop_ci95_low.32k", "op": ">=", "rhs": -5.0}],
+      "on_pass": "base_ok_32k",
+      "on_fail": "cap_modal_window_8k: por encima, Workers AI"
+    },
+    "G4-BASE-64K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G4-BASE-32K", "G3-64K"],
+      "rule": "Igual que G4-BASE-32K a 64k.",
+      "checks": [{"lhs": "base_drop_ci95_low.64k", "op": ">=", "rhs": -5.0}],
+      "on_pass": "base_ok_64k",
+      "on_fail": "cap_modal_window_32k"
+    },
+    "G4-BASE-128K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G4-BASE-64K", "G3-128K"],
+      "rule": "Igual que G4-BASE-32K a 128k.",
+      "checks": [{"lhs": "base_drop_ci95_low.128k", "op": ">=", "rhs": -5.0}],
+      "on_pass": "base_ok_128k",
+      "on_fail": "cap_modal_window_64k"
+    },
+    "G4-LORA-FIN-8K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G2-LAT"],
+      "rule": "lora_finanzas_sft sigue activo a L si conserva al menos la mitad de su ventaja corta sobre base (pareado) y el IC95 de su ventaja no baja de -3 puntos.",
+      "checks": [
+        {"lhs": "delta.FIN.8k", "op": ">=", "rhs": {"ref": "delta.FIN.short", "mul": 0.5}},
+        {"lhs": "delta_ci95_low.FIN.8k", "op": ">=", "rhs": -3.0}
+      ],
+      "on_pass": "lora_fin_active_upto_8k",
+      "on_fail": "lora_fin_active_upto_short (el prompt real mayor que su entrenamiento, ~2k, va a base)"
+    },
+    "G4-LORA-FIN-32K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G4-LORA-FIN-8K", "G4-BASE-32K"],
+      "rule": "Igual que G4-LORA-FIN-8K a 32k, más aguja en pajar: el LoRA no recupera menos agujas que base (tolerancia 1/6).",
+      "checks": [
+        {"lhs": "delta.FIN.32k", "op": ">=", "rhs": {"ref": "delta.FIN.short", "mul": 0.5}},
+        {"lhs": "delta_ci95_low.FIN.32k", "op": ">=", "rhs": -3.0},
+        {"lhs": "niah_recall.lora_fin.32k", "op": ">=", "rhs": {"ref": "niah_recall.base.32k", "add": -0.17}}
+      ],
+      "on_pass": "lora_fin_active_upto_32k",
+      "on_fail": "lora_fin_active_upto_8k"
+    },
+    "G4-LORA-FIN-64K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G4-LORA-FIN-32K", "G4-BASE-64K"],
+      "rule": "Igual que G4-LORA-FIN-32K a 64k.",
+      "checks": [
+        {"lhs": "delta.FIN.64k", "op": ">=", "rhs": {"ref": "delta.FIN.short", "mul": 0.5}},
+        {"lhs": "delta_ci95_low.FIN.64k", "op": ">=", "rhs": -3.0},
+        {"lhs": "niah_recall.lora_fin.64k", "op": ">=", "rhs": {"ref": "niah_recall.base.64k", "add": -0.17}}
+      ],
+      "on_pass": "lora_fin_active_upto_64k",
+      "on_fail": "lora_fin_active_upto_32k"
+    },
+    "G4-LORA-FIN-128K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G4-LORA-FIN-64K", "G4-BASE-128K"],
+      "rule": "Igual que G4-LORA-FIN-32K a 128k.",
+      "checks": [
+        {"lhs": "delta.FIN.128k", "op": ">=", "rhs": {"ref": "delta.FIN.short", "mul": 0.5}},
+        {"lhs": "delta_ci95_low.FIN.128k", "op": ">=", "rhs": -3.0},
+        {"lhs": "niah_recall.lora_fin.128k", "op": ">=", "rhs": {"ref": "niah_recall.base.128k", "add": -0.17}}
+      ],
+      "on_pass": "lora_fin_active_upto_128k",
+      "on_fail": "lora_fin_active_upto_64k"
+    },
+    "G4-LORA-CIE-8K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G2-LAT"],
+      "rule": "Igual que G4-LORA-FIN-8K para lora_ciencia.",
+      "checks": [
+        {"lhs": "delta.CIE.8k", "op": ">=", "rhs": {"ref": "delta.CIE.short", "mul": 0.5}},
+        {"lhs": "delta_ci95_low.CIE.8k", "op": ">=", "rhs": -3.0}
+      ],
+      "on_pass": "lora_cie_active_upto_8k",
+      "on_fail": "lora_cie_active_upto_short"
+    },
+    "G4-LORA-CIE-32K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G4-LORA-CIE-8K", "G4-BASE-32K"],
+      "rule": "Igual que G4-LORA-FIN-32K para lora_ciencia.",
+      "checks": [
+        {"lhs": "delta.CIE.32k", "op": ">=", "rhs": {"ref": "delta.CIE.short", "mul": 0.5}},
+        {"lhs": "delta_ci95_low.CIE.32k", "op": ">=", "rhs": -3.0},
+        {"lhs": "niah_recall.lora_cie.32k", "op": ">=", "rhs": {"ref": "niah_recall.base.32k", "add": -0.17}}
+      ],
+      "on_pass": "lora_cie_active_upto_32k",
+      "on_fail": "lora_cie_active_upto_8k"
+    },
+    "G4-LORA-CIE-64K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G4-LORA-CIE-32K", "G4-BASE-64K"],
+      "rule": "Igual que G4-LORA-FIN-32K para lora_ciencia a 64k.",
+      "checks": [
+        {"lhs": "delta.CIE.64k", "op": ">=", "rhs": {"ref": "delta.CIE.short", "mul": 0.5}},
+        {"lhs": "delta_ci95_low.CIE.64k", "op": ">=", "rhs": -3.0},
+        {"lhs": "niah_recall.lora_cie.64k", "op": ">=", "rhs": {"ref": "niah_recall.base.64k", "add": -0.17}}
+      ],
+      "on_pass": "lora_cie_active_upto_64k",
+      "on_fail": "lora_cie_active_upto_32k"
+    },
+    "G4-LORA-CIE-128K": {
+      "when": "Fase 4",
+      "type": "check",
+      "requires": ["G4-LORA-CIE-64K", "G4-BASE-128K"],
+      "rule": "Igual que G4-LORA-FIN-32K para lora_ciencia a 128k.",
+      "checks": [
+        {"lhs": "delta.CIE.128k", "op": ">=", "rhs": {"ref": "delta.CIE.short", "mul": 0.5}},
+        {"lhs": "delta_ci95_low.CIE.128k", "op": ">=", "rhs": -3.0},
+        {"lhs": "niah_recall.lora_cie.128k", "op": ">=", "rhs": {"ref": "niah_recall.base.128k", "add": -0.17}}
+      ],
+      "on_pass": "lora_cie_active_upto_128k",
+      "on_fail": "lora_cie_active_upto_64k"
+    },
+    "G5-ENTRY": {
+      "when": "Antes de la Fase 5 (sin coste)",
+      "type": "check",
+      "requires": ["G3-FP8", "G4-BASE-128K"],
+      "rule": "Solo se intenta 1M si el KV fp8 está validado (G3-FP8) y base aguanta al menos 128k sin caer (G4). Si no, nunca se llega a 1M.",
+      "checks": [
+        {"lhs": "l_max.base", "op": ">=", "rhs": 131072}
+      ],
+      "on_pass": "phase5_allowed (con OK del operador y crédito del mes)",
+      "on_fail": "no_1m: cerrar la línea 1M y documentarla"
+    },
+    "G5-FIT": {
+      "when": "Fase 5a (H100 80 GB, YaRN factor 4, KV fp8)",
+      "type": "check",
+      "requires": ["G5-ENTRY"],
+      "rule": "1.010.000 tokens caben en el KV de una H100 y un prefill de 1M termina en <= 600 s con decodificación >= 10 tok/s.",
+      "checks": [
+        {"lhs": "yarn_boot_ok", "op": "==", "rhs": 1},
+        {"lhs": "kv_tokens.1m.fp8", "op": ">=", "rhs": 1010000},
+        {"lhs": "prefill_ok.1m", "op": "==", "rhs": 1},
+        {"lhs": "prefill_s.1m", "op": "<=", "rhs": 600},
+        {"lhs": "itl_p50_ms.1m.base", "op": "<=", "rhs": 100}
+      ],
+      "on_pass": "run G5-QUALITY (OK nuevo)",
+      "on_fail": "stop: 1M no cabe o no termina en H100; la opción H200 requiere OK y presupuesto nuevos"
+    },
+    "G5-QUALITY": {
+      "when": "Fase 5b (H100, YaRN factor 4)",
+      "type": "check",
+      "requires": ["G5-FIT"],
+      "rule": "1M utilizable: aguja >= 5/6 a 1M y a 262k con YaRN; YaRN estático no degrada entradas cortas más allá de -2 puntos (IC95); base a 1M no cae más de 10 puntos (IC95) frente a corto.",
+      "checks": [
+        {"lhs": "niah_recall.yarn.1m", "op": ">=", "rhs": 0.83},
+        {"lhs": "niah_recall.yarn.262k", "op": ">=", "rhs": 0.83},
+        {"lhs": "delta_acc_ci95_low.yarn-noyarn.short400", "op": ">=", "rhs": -2.0},
+        {"lhs": "base_drop_ci95_low.1m", "op": ">=", "rhs": -10.0}
+      ],
+      "on_pass": "1m_usable: posible servicio separado (H100 + YaRN, nunca en la L4) como fallback del xxl > 248k; decisión económica aparte",
+      "on_fail": "1m_not_usable: documentar; >262k sigue solo en Nebius"
+    }
+  }
+}
