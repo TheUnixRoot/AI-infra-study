@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "preregistered",
   "preregistered_on": "2026-12-19",
-  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot).",
+  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0).",
   "definitions": {
     "L": "Longitud del prompt en tokens reales del tokenizer de Qwen3.5-4B: 8k=8192, 16k=16384, 32k=32768, 64k=65536, 128k=131072, 262k=262144, 1m=1000000. 'short' = el prompt original del ítem sin relleno (84 a ~2k tokens).",
     "window.mismatches": "Número de valores de ventana desplegada (max_model_len) distintos entre serving/ (Python) y src/engines/self-hosted.ts (TypeScript) en topology-moe-gateway. Lo calcula el test de paridad de la Fase 1.",
     "safe_limit.mismatches": "Número de discrepancias entre SELF_HOSTED_SAFE_PROMPT_LIMIT y (max_model_len - output_reserve_tokens) de la fuente única.",
-    "tests.failed": "Tests fallidos en `npm test` + `python -m pytest serving/` del gateway.",
-    "estimator.p95_ratio": "Percentil 95 de tokens_reales / estimatePromptTokens() sobre 500 prompts reales del corpus (gen_pack de B3.6 + haystacks de B3.9), en CPU (0 €).",
+    "tests.failed": "Tests fallidos en el gateway: `npx tsc --noEmit` (errores cuentan como 1), `npx vitest run` y `python -m unittest discover -s serving -p \"test_*.py\"`.",
+    "estimator.p95_ratio": "Percentil 95 de tokens_reales / estimatePromptTokens() sobre 500 prompts reales deterministas (semilla 1234) de los conjuntos de evaluación de B3.6 (gen_pack / gen_b1_domain_v2.jsonl), tokens reales con el tokenizer de Qwen/Qwen3.5-4B y plantilla de chat aplicada, en CPU (0 €). Los haystacks de B3.9 no existen en la Fase 1 y no entran.",
     "cold_boot_s.W": "engine_load_s de vLLM sin snapshot con --max-model-len W (mismo criterio que snap_init_stats.engine_load_s de b3_6/artifacts/snapshot_probe_b1.json, 280,35 s a 8k).",
-    "snapshot_restore_s.W": "Media de 3 restauraciones con GPU Memory Snapshot, tiempo cliente hasta el primer token (criterio de snapshot_probe_b1.json, 20,54 s a 8k).",
+    "snapshot_restore_s.W": "Media de 3 restauraciones con GPU Memory Snapshot, tiempo cliente hasta el primer token (criterio de snapshot_probe_b1.json, 20,54 s a 8k). Con sufijo .fp8 si la sonda usa KV fp8.",
     "kv_tokens.W[.fp8]": "'GPU KV cache size' en tokens que imprime vLLM al arrancar con --max-model-len W (bf16 salvo sufijo .fp8). Referencia a 8k con --max-loras 4: 218.453 (README de B3.6).",
     "gpu_snapshot_supported.W": "1 si el snapshot se crea y restaura sin NaN (criterio de snapshot_probe_b1.json).",
     "top1_agree.A_vs_B": "Fracción de 50 prompts cortos fijos (semilla 1234) cuyo token top-1 a T=0 coincide entre la configuración A y la B.",
@@ -30,12 +30,13 @@
     "delta_ci95_low.D.L": "Límite inferior del IC95 de delta.D.L (bootstrap pareado, 10.000 remuestreos, semilla 1234).",
     "base_drop_ci95_low.L": "Límite inferior del IC95 de acc(base, items.ALL711, L) - acc(base, items.ALL711, short).",
     "niah_recall.arm.L": "Aguja en pajar: fracción de agujas recuperadas literalmente (cifra de 7 dígitos) con profundidades {10, 50, 90} % y 2 agujas por profundidad (6 ensayos) sobre haystack.L.",
-    "l_max.base": "Mayor L con G4-BASE-L aprobado (y todas las menores).",
+    "l_max.base": "Mayor L con G4-BASE-L aprobado (y todas las menores). Valor derivado de los veredictos de G4-BASE-* (no lo mide una sonda); lo escribe el evaluador de veredictos antes de G5-ENTRY.",
     "yarn_boot_ok": "1 si vLLM arranca en H100 con las --hf-overrides de YaRN de la model card (factor 4, original_max_position_embeddings 262144), VLLM_ALLOW_LONG_MAX_MODEL_LEN=1, --max-model-len 1010000 y --kv-cache-dtype fp8.",
     "prefill_s.1m": "Segundos de prefill de un prompt de 1.000.000 tokens (TTFT en caliente, concurrencia 1).",
     "prefill_ok.1m": "1 si el prefill de 1M termina sin OOM ni error.",
     "delta_acc_ci95_low.yarn-noyarn.short400": "Límite inferior del IC95 de acc(YaRN factor 4) - acc(sin YaRN) en los 400 ítems cortos de G3-FP8, misma H100, KV fp8.",
-    "base_drop_ci95_low.1m": "Límite inferior del IC95 de acc(base+YaRN, items.ALL711, 1m) - acc(base+YaRN, items.ALL711, short)."
+    "base_drop_ci95_low.1m": "Límite inferior del IC95 de acc(base+YaRN, items.ALL711, 1m) - acc(base+YaRN, items.ALL711, short).",
+    "ttft_p95_s.warm.262k.fp8.base": "Como ttft_p95_s.warm.L.arm, a 262144 con KV fp8 y arm = base."
   },
   "gates": {
     "G1-PARITY": {
@@ -235,6 +236,11 @@
           "rhs": 480
         },
         {
+          "lhs": "snapshot_restore_s.128k",
+          "op": "<=",
+          "rhs": 30
+        },
+        {
           "lhs": "kv_tokens.128k",
           "op": ">=",
           "rhs": 131072
@@ -299,7 +305,8 @@
       "when": "Fase 3d (L4, 262144, KV fp8)",
       "type": "check",
       "requires": [
-        "G3-FP8"
+        "G3-FP8",
+        "G3-128K"
       ],
       "rule": "[UMBRAL DE LATENCIA PROVISIONAL, sujeto a los SLO por perfil de PLAN.md §2.1] La ventana nativa cabe en la L4 con KV fp8 (encaje técnico). El TTFT a 262k se mide e informa, pero el gate técnico solo exige <= 180 s; servirlo en producción exige además subir SELF_HOSTED_TTFB_MS o enrutar ese tramo a Workers AI.",
       "checks": [
@@ -314,7 +321,7 @@
           "rhs": 262144
         },
         {
-          "lhs": "ttft_p95_s.warm.262k.base",
+          "lhs": "ttft_p95_s.warm.262k.fp8.base",
           "op": "<=",
           "rhs": 180
         }
