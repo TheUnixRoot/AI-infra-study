@@ -421,3 +421,79 @@ Todo esto se hace **antes** de la primera medición de pago y sus resultados se 
   fórmula, tabla comparativa con fuentes y recomendación, sin cambiar la facturación.
 - **R4 · Viabilidad del TTFT de 1 s con 80k.** Confirmar o refutar con cálculo y con fuentes: qué prefill/s exige, qué GPU o configuración lo alcanzaría (caché de prefijo caliente,
   prefill troceado, paralelismo de tensor, H100/H200) y cuánto costaría; proponer una reformulación del SLO de chat si no es alcanzable en frío.
+
+## 13. Resultados de R0 a R4 y de la Fase 1 (agente de handover, 2026-12-19)
+
+> Fuentes web consultadas el **2026-12-19** (búsqueda delegada en un subagente; las URL se citan tal cual y no todas se releyeron a mano: las marcadas **[no releída]** deben comprobarse antes de citarlas fuera de este plan). Lo propio va como **supuesto** o **cálculo propio**.
+
+### R0 · Gates (commit `6674721`, antes de cualquier dato)
+
+`ladder/gates.py validate` → `[]` antes y después; 24 gates; `tests/test_b3_9_gates.py` (5 tests OK) comprueba validez, `requires` hacia atrás, que cada métrica tenga definición y el bloqueo de G3-262K sin G3-128K. Correcciones (ningún umbral cambia):
+
+| Gate / definición | Problema | Corrección |
+|---|---|---|
+| G3-262K `requires` | Solo pedía G3-FP8, pero su `on_fail` (`max_window_128k`) presupone 128k aprobada | Añadido `G3-128K` |
+| G3-128K | Sin restauración de snapshot, aunque la Fase 3b la mide y es requisito de una ventana candidata | `snapshot_restore_s.128k <= 30` |
+| G3-262K, TTFT | Clave `ttft_p95_s.warm.262k.base` medida con KV fp8 sin decirlo | `ttft_p95_s.warm.262k.fp8.base` (definida) |
+| `tests.failed` | Citaba `npm test` + `pytest`; el gateway usa `tsc`, `vitest` y `unittest` | Comandos reales |
+| `estimator.p95_ratio` | Incluía "haystacks de B3.9", que no existen en la Fase 1 (no medible) | Corpus de B3.6 (`gen_pack`), semilla 1234, plantilla de chat |
+| `l_max.base` | No la mide ninguna sonda | Se aclara que se deriva de los veredictos de G4-BASE-* |
+
+**Coherencia con §2.1 (sin corregir, decisión del operador):** (a) ningún gate mide el SLO de chat (TTFT 1 s a 80k) ni el de agente; todos los TTFT de G2/G3 son "sin acierto de caché", así que miden el caso de fallo de caché, no el SLO de chat (ver R4); (b) G3-262K admite 180 s, fuera del rango de agente (45–120 s); es un encaje técnico y su `on_pass` no despliega nada; (c) los gates de latencia solo miran ITL p50; R1/R2 recomiendan añadir p95. Propuesta para cuando el operador fije los SLO: añadir `ttft_p95_s.prefix_hit.80k` (≤ 1 s) y `itl_p95_ms` a G2-LAT/G3-*, en un commit propio antes de la Fase 2.
+
+### R1 · TPOT de "chat fluido"
+
+| Fuente | Cifra |
+|---|---|
+| Brysbaert (2019), *J. Mem. Lang.* 109:104047, resumen en [bps.org.uk](https://www.bps.org.uk/research-digest/most-comprehensive-review-date-finds-average-persons-reading-speed-slower) | Lectura silenciosa adulta: 238 ppm (no ficción) |
+| MLPerf Inference, Llama-2-70B **Interactive** ([AMD ROCm blog](https://rocm.blogs.amd.com/artificial-intelligence/mlperf-inference5.1-repro/README.html), [NVIDIA](https://blogs.nvidia.com/blog/blackwell-mlperf-inference/)) | TTFT ≤ 450 ms, TPOT ≤ 40 ms (p99 en MLPerf) |
+| MLPerf, Llama-2-70B **Server** ([mlcommons.org](https://mlcommons.org/?p=2670)) | TTFT ≤ 2 s, TPOT ≤ 200 ms |
+| MLPerf v5.0, Llama-3.1-405B Server ([NVIDIA](https://developer.nvidia.com/blog/nvidia-blackwell-delivers-massive-performance-leaps-in-mlperf-inference-v5-0)) | TTFT ≤ 6 s, TPOT ≤ 175 ms |
+| MLPerf v5.1, Llama-3.1-8B Interactive (tabla de NVIDIA) **[no releída]** | TTFT ≤ 500 ms, TPOT ≤ 30 ms |
+
+Cálculo propio: 238 ppm ≈ 4 palabras/s ≈ 5–6 tok/s (supuesto de 1,3–1,5 tokens/palabra; en español con el tokenizer de Qwen la cifra real sale de G1-EST) → ~170–190 ms/token es el umbral de "más rápido que la lectura".
+**Recomendación (supuesto):** chat con TPOT **p50 ≤ 40 ms y p95 ≤ 100 ms** (el p50 es el de MLPerf Interactive; el p95 deja margen bajo el umbral de lectura y el límite Server de 175–200 ms). Por tier: el mismo umbral para todos los tiers servidos en Modal (un solo modelo 4B); los tiers de Workers AI/Nebius no dependen de este plan. El gate actual G2-LAT (ITL p50 ≤ 100 ms) es **más laxo** que esta recomendación.
+
+### R2 · Uso agéntico
+
+| Fuente | Qué dice |
+|---|---|
+| TraceLab, [arXiv:2606.30560](https://arxiv.org/pdf/2606.30560) **[no releída]** | Trazas de Claude Code/Codex: ~96 % de los tokens de entrada aciertan en caché de prefijo (~97,5 % en pasos con resultado de herramienta, ~84 % tras un turno humano); los fallos vienen de pausas largas |
+| XPerf, [arXiv:2608.20370](https://arxiv.org/pdf/2608.20370) **[no releída]** | mini-SWE-agent: ~91 % de acierto con poca carga y < 4 % bajo carga (desalojo); un *timestamp* al inicio del system prompt baja el acierto a < 1 % |
+| [arXiv:2608.15127](https://arxiv.org/pdf/2608.15127) **[no releída]** | Caracterización de cargas agénticas: la caché de prefijo es imprescindible |
+| Trazas de GitHub Copilot, [Microsoft Research](https://www.microsoft.com/en-us/research/wp-content/uploads/2026/08/ghcp_traces-6.pdf) **[no releída]** | Recomienda caché de KV con afinidad de sesión |
+
+No se encontró una fuente que fije un TTFT/TPOT "esperado" por los *harnesses*, ni un reparto medido prefill/decodificación. **Contraste con 45–120 s (supuesto):** en un bucle de agente cada turno reutiliza > 90 % del prefijo; con caché caliente el prefill por turno es el delta (miles de tokens), así que 45–120 s solo es razonable como cota del **primer turno o de un fallo de caché**; como SLO por turno es demasiado laxo (30 pasos × 45 s = 22 min de espera solo en TTFT). **Recomendación (supuesto):** dos SLO de agente: TTFT con fallo de caché ≤ 45–120 s (el rango del operador) y TTFT con acierto ≤ 2–5 s; TPOT p50 ≤ 50 ms y p95 ≤ 150 ms (la salida de herramientas no la lee una persona en directo).
+
+### R3 · Economía de la caché de prefijo
+
+| Proveedor | Lectura (× entrada) | Escritura | TTL | Mínimo | Modo | Fuente |
+|---|---|---|---|---|---|---|
+| Anthropic | 0,1× (0,05× en Opus/Sonnet 5.5) | 1,25× (5 min) / 2× (1 h) | 5 min o 1 h, se renueva al usarse | 512–4.096 según modelo | Explícito (`cache_control`) o automático | [prompt-caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) |
+| OpenAI (GPT-5.6+) | 0,1× (0,05× en algunos) | 1,25× (30 min) / 2,5× (12 h) | 30 min / 12 h | 1.024 | Automático | [prompt-caching](https://developers.openai.com/api/docs/guides/prompt-caching) |
+| Google Gemini | Implícita: 95 % de descuento (Gemini 4), 90 % (3.x Flash) | 1,25× desde el 12-01-2027 | hasta 24 h + 12 h en SSD | 4.096 | Implícito y explícito (con almacenamiento por hora) | [caching](https://aistudio.google.com/docs/caching) |
+| DeepSeek | ~0,033× (v4-pro), ~0,02× (flash) | sin recargo | caché en disco | — | Automático | [pricing](https://api-docs.deepseek.com/quick_start/pricing) |
+| Workers AI | **Sin precio de entrada cacheada para Qwen**; en los modelos que lo tienen, de ~0,02× a ~0,33× | — | — | — | — | [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
+
+**El "$0,05/M = 50 % de la entrada" de Workers AI que cita este plan (§6, §7) no se pudo verificar** en la página oficial (no se comprobó Gemma-4 en concreto): queda como dato a confirmar en el panel o la página antes de usarlo.
+
+**vLLM:** caché automática por bloques (`--enable-prefix-caching`): hash(bloque padre, tokens, extras), sha256 por defecto desde v0.11, solo bloques completos ([diseño](https://docs.vllm.ai/en/latest/design/prefix_caching.html)). **Híbridos (Gated DeltaNet):** el gestor híbrido usa un único tamaño de bloque, lo bastante grande para alinear la página de atención con el estado de GDN (544 en Qwen3.5-0.8B, 528 en Qwen3.5-9B, 784 en Qwen3.6-27B; el de 4B no se encontró); con caché de prefijo se usa `mamba_cache_mode=align` y el estado recurrente solo se guarda en fronteras de bloque ([hybrid KV cache manager](https://docs.vllm.ai/en/v0.29.0/design/hybrid_kv_cache_manager/), [LMCache Qwen3.5](https://docs.lmcache.ai/zh_CN/recipes/qwen3_5.html), [vllm#40696](https://github.com/vllm-project/vllm/issues/40696): prompts por debajo de un bloque no aciertan nunca). Consecuencia: los aciertos son por múltiplos de ~500 tokens y G2-PREFIX (sufijo de 64 tokens tras 32k) es medible, pero un prefijo de menos de un bloque no cuenta.
+
+**Por qué es más barata (cálculo propio):** un acierto se salta el prefill del prefijo (≈ 2·P FLOPs por token más la atención cuadrática); lo que cuesta es **memoria de KV mientras dura el TTL**. En Qwen3.5-4B solo 8 de 32 capas guardan KV (32 KiB/token teóricos, ~62 kB efectivos medidos) más un estado de GDN de tamaño fijo por bloque, así que retener 80k tokens ocupa ~5 GB de los 12,69 GiB de KV libre de la L4. El precio de lectura de la industria (0,02–0,1×) refleja "prefill ahorrado menos memoria ocupada"; el recargo de escritura (1,25–2,5×) paga la retención (más cara cuanto más largo el TTL).
+
+**Peso del token cacheado en `calculateBilledCredits` (hoy 0,1).** Fórmula (supuesto): `w = (c_mem · TTL_ocupado + c_resto) / c_prefill`, con `c_prefill` el coste de prefill por token (§6: $0,023/M a ≤ 8k, $0,065/M a 32–128k en la L4; a sustituir por el TTFT de la Fase 2) y `c_mem` el coste de la KV retenida (en Modal, una fracción de la L4 mientras el contenedor vive, ≤ 90 s de `scaledown_window` sin tráfico). Con nuestra configuración el término de memoria es pequeño frente al prefill y la caché se pierde al escalar a cero, así que **el coste propio de un acierto en Modal está por debajo de 0,1×**. **Recomendación: mantener 0,1** (en el extremo alto del rango 0,02–0,1× de la industria, igual que Anthropic y OpenAI) hasta medir G2-PREFIX y la tasa de aciertos real. **Riesgo a revisar:** si se confirma que Workers AI cobra la entrada cacheada al 50 %, el desbordamiento a Workers AI se factura a 0,1× pero se paga a 0,5×: ahí se pierde margen. No se cambia la facturación.
+
+### R4 · ¿TTFT de 1 s con 80.000 tokens en caliente?
+
+Cálculo propio (modelo de §2, sin caché): 2·P·n = 2 × 4·10⁹ × 8·10⁴ = 6,4·10¹⁴ FLOPs; atención causal de 8 capas ≈ 4,2·10¹⁴ FLOPs; total ≈ 1,06·10¹⁵. L4 al 100 % de MFU ≈ 6 s; con un MFU realista del 33–50 % (supuesto), **12–19 s** (§2.1 estimaba ~19 s). H100 (989 TFLOPS bf16 denso según la [ficha de NVIDIA](https://www.nvidia.com/en-us/data-center/h100/)): ~1,1 s ideal, **2–4 s** realista. No se encontró ninguna medida publicada de prefill a 80k para un modelo de ~4B en L4/H100; la más cercana: [vLLM, KV fp8](https://vllm.ai/blog/fp8-kvcache) (Llama-3.1-8B en H100, TTFT hasta ~125k tokens, solo en una figura).
+
+**Conclusión:** **refutado** si "en caliente" solo significa contenedor activo: en la L4 falta un orden de magnitud (≈ 80.000 tok/s de prefill necesarios frente a ~4.000–6.500 estimados) y ni una H100 sin caché llega a 1 s. Paralelismo de tensor no aplica a un 4B en una sola L4, y el prefill troceado reparte el prefill, no lo acorta. **Solo es alcanzable con la caché de prefijo poblada**: el TTFT es entonces el prefill del delta (cientos a pocos miles de tokens, más el redondeo al bloque de ~500 tokens), ≪ 1 s según el mismo modelo. Por tanto, **"en caliente" debe exigir además la caché de prefijo poblada** para este SLO.
+
+**Reformulación propuesta del SLO de chat (para que decida el operador):** (1) TTFT **p95 ≤ 1 s con acierto de caché** (prefijo ya visto, delta ≤ 2k tokens); (2) TTFT con fallo de caché a 80k como SLO aparte: el que mida la Fase 2/3 (estimación 12–19 s en la L4); (3) publicar la tasa de acierto de caché, que es la que decide la experiencia.
+
+### Fase 1 (gateway, rama `feat/context-window-single-source` sobre `chore/tech-debt-serving`)
+
+- **G1-PARITY: aprobado.** `window.mismatches = 0`, `safe_limit.mismatches = 0`, `tests.failed = 0`: `npx tsc --noEmit` sin errores; `npx vitest run` 77 ficheros, **859 tests OK, 1 omitido**; `python -m unittest discover -s serving -p "test_*.py"` **7 tests OK**. Prueba de mutación: con `max_model_len = 8000` fallan 2 tests de vitest (valores fijados y literales) y 1 de Python; restaurado a 8.192.
+- **Comprobación de la reserva:** **hoy podía fallar.** `resolveUpstreamMaxTokens` sube `max_tokens` a ≥ 4.096, así que un prompt de ~6.600 tokens pedía 10.700 > 8.192 y vLLM habría rechazado la petición. El gateway ahora recorta (`selfHostedMaxTokens`) a `ventana − prompt estimado`; con prompts cortos no cambia nada.
+- **G1-EST: no aprobado.** p95 de tokens reales / `estimatePromptTokens` = **1,586** (umbral ≤ 1,15) en 500 prompts de `gen_pack.jsonl` (semilla 1234), con plantilla de chat; p50 1,056; máx. 2,170. Solo el contenido (sin plantilla): p95 1,484. Por longitud: p95 1,695 con ≥ 256 tokens reales (n = 120), 1,263 con ≥ 512 (n = 78) y **1,049 con ≥ 1.000 (n = 40)**. La plantilla añade un coste fijo que pesa en prompts cortos, y `mmlu_prox_es` (p95 1,98) es el peor dominio. Control cruzado: vLLM de producción cuenta exactamente 2 tokens más en los 500 ítems. Artefacto: [`artifacts/g1_est.json`](artifacts/g1_est.json), script [`scripts/estimator_error.py`](scripts/estimator_error.py).
+  - **Consecuencia según el gate:** `safe_limit = floor(6.656 / 1,586) = 4.196`. **No se aplica**, porque la Fase 1 es "sin cambio funcional" y es una decisión del operador. Alternativas: aplicar el `on_fail`; un margen absoluto más uno proporcional, dado que con prompts largos el error es ~5 %; o contar con el tokenizer real. Mientras tanto, un prompt de 6.656 tokens estimados puede medir más de la ventana. El recorte de `max_tokens` usa la misma estimación y no lo evita del todo: vLLM devolvería un error 400.
