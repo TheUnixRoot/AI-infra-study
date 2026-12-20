@@ -832,3 +832,14 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
   - KV ≥ 262.144;
   - frente a `fp8-fi`: top-1 ≥ 97 % y |Δlogprob| ≤ 0,10. La exactitud se hereda de G3-FP8-ACC (IC −0,75).
   - Elige el brazo con menor TTFT a 80k entre los que pasan todo.
+
+### Fase 3g · resultados (2026-12-20, `artifacts/probe_fp8_backend.json`)
+
+- **G3-128K-FP8-BE: ningún brazo pasa** (`choose_be` = None). Sin veredicto favorable; ventana candidata **64k**.
+- **Backend real confirmado en el log:** *"FlashInfer resolved query dtypes: prefill=torch.bfloat16 … kv_cache_dtype=torch.float8_e4m3fn, arch=sm89"*.
+- **`fp8-fi` (control):** chat a 80k con caché p95 2,02 s (1.ª hermana 2,26 s; aciertos 1,06 s). TTFT a 128k 42,1 s. ITL 31,7 ms. KV 624.104. Reproduce 3f.
+- **`fp8-triton`:** peor. Aciertos a 80k 1,46 s, TTFT a 128k 58,1 / 62,0 s (LoRA por encima de 60). ITL igual (31,6 ms). Numérica igual a FlashInfer (top-1 50/50, |Δ| 0,038). KV 669.475. Descartado.
+- **`fp8-patch`: no sirvió tráfico.** Su test unitario en la L4 falló la tolerancia: max |Δ| = 0,03125 en todos los casos, con límite de 0,02.
+  - El valor es idéntico en los 6 casos (páginas de 16 / 64 / 1.088, NHD / HND). Encaja con un ulp de bf16 en la salida (FA2 pasa P a bf16 antes de P·V) y no con un error de indexado, que daría diferencias grandes y variables. Es una **hipótesis sin verificar**: el test no midió el error de FlashInfer fp8 ni de FA2 bf16 frente a la misma referencia fp32, así que no hay con qué comparar. Por la regla preregistrada, el brazo no se sirvió.
+  - **Tiempos del kernel por capa** (78k de contexto + 2k nuevos): camino nuevo **47,7 ms**, FlashInfer fp8 59,7 ms y FA2 sobre caché bf16 50,9 ms. El parche ahorra ~12 ms por capa, unos 96 ms en las 8 capas de atención (supuesto lineal).
+- **Lectura importante:** la diferencia real entre fp8 y bf16 en un acierto a 80k es ~0,3 s (1,06 frente a 0,75 s). La parte de kernels de atención que explica la medida es de solo ~70-100 ms (8 × 9-12 ms). **La mayor parte de la diferencia no está en el kernel de atención.** Con el parche, el acierto quedaría en torno a 0,95 s (supuesto), justo por debajo de 1 s, y la 1.ª hermana (2,26 s) sigue siendo el problema principal del p95. Hace falta perfilar (torch profiler o nsys) una petición con acierto a 80k en fp8 frente a bf16 antes de seguir parcheando.
