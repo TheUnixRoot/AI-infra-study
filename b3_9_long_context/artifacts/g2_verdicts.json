@@ -2,7 +2,8 @@
  "evaluated": "2026-12-20",
  "source": [
   "artifacts/probe_32k.json",
-  "artifacts/g1_est.json"
+  "artifacts/g1_est.json",
+  "artifacts/probe_32k_cache.json"
  ],
  "verdicts": {
   "G1-PARITY": {
@@ -183,6 +184,47 @@
      "op": "<=",
      "rhs": 0.25,
      "ok": true
+    }
+   ]
+  },
+  "G2-CHAT": {
+   "gate": "G2-CHAT",
+   "status": "decided",
+   "passed": true,
+   "decision": "chat_continuation_ok: el SLO de chat se cumple en continuaciones con la configuración de producción",
+   "checks": [
+    {
+     "lhs": "ttft_p95_s.chat_turn.32k.base",
+     "value": 0.2544,
+     "op": "<=",
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  },
+  "G2-SIBLING-RET": {
+   "gate": "G2-SIBLING-RET",
+   "status": "incomplete",
+   "passed": false,
+   "decision": null,
+   "missing": [
+    "kv_tokens.32k.ret",
+    "ttft_p95_s.sibling.32k.base.ret"
+   ],
+   "checks": [
+    {
+     "lhs": "ttft_p95_s.sibling.32k.base.ret",
+     "value": null,
+     "op": "<=",
+     "rhs": 1.0,
+     "ok": null
+    },
+    {
+     "lhs": "kv_tokens.32k.ret",
+     "value": null,
+     "op": ">=",
+     "rhs": 185685.0,
+     "ok": null
     }
    ]
   }

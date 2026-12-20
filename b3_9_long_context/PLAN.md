@@ -549,3 +549,17 @@ El veredicto de G2-LAT (`keep_8k`) se mantiene tal como se preregistró. Para se
 - **El prefill se serializa.** El TTFT crece de forma lineal (≈ c × 2,4 s): 4 × 16k = 64k tokens en ~10 s son ~6.500 tok/s, el mismo ritmo que una sola petición. La L4 no hace los prefills más rápido en paralelo: los encola. Prefill útil de la L4 a 16-32k: **~6.000-6.800 tokens no cacheados por segundo en total**, para todos los usuarios.
 - **Consecuencia para el *goodput* (supuesto, a validar con carga real):** el recurso escaso son los tokens de prompt **no cacheados** por segundo, no la decodificación. Con el SLO de agente (TTFT sin caché ≤ 45-120 s, o ≤ 20 s a 32k en G2-LAT) caben unos 3 prefills fríos de 32k a la vez para 20 s, o unos 8-20 para 45-120 s. Para el chat (TTFT ≤ 1 s) solo caben los aciertos de caché más unos 6.000 tokens nuevos por segundo entre todos. El *goodput* depende casi por completo de la **tasa de acierto de caché**: con un 90 % de acierto (trazas de agentes, §13 R2), la L4 sostendría unos 60.000 tokens de prompt por segundo en total.
 - **Lo que esta prueba no mide:** cuánto empeora el TPOT de quien ya está decodificando cuando entra un prefill nuevo (el prefill troceado intercala ambos), ni el rendimiento de decodificación con muchas secuencias (los 646 tok/s por lotes de B3.6). Una prueba de *goodput* de verdad necesita carga mixta con aciertos y fallos, que encaja en TD-3.
+
+### Fase 2b · resultados (2026-12-20, `artifacts/probe_32k_cache.json`)
+
+| Gate | Veredicto | Medidas |
+|---|---|---|
+| **G2-CHAT** | **aprobado** (`chat_continuation_ok`) | 5 conversaciones con la configuración de producción (system de ~2k tokens + documento de ~24k, `/v1/chat/completions`, `enable_thinking=false`). Turno 1, con la caché vacía: TTFT de 3,70 a 3,76 s (~23.800 tokens). Turnos 2 y 3 (24.100-24.450 tokens): TTFT de **0,18 a 0,26 s, p95 0,254 s** (≤ 1 s). La continuación acierta a la primera, como predecía la lectura del código. |
+| **G2-SIBLING-RET** | **incompleto** | El arranque con `--prefix-cache-retention-interval 2048` falló ("Engine core initialization failed"). La causa raíz no quedó en la cola del log capturada, así que no se pudo deducir el múltiplo del bloque para el reintento. Se ha parado tras el fallo (AGENTS.md §5.10): el reintento necesita OK. El código ya extrae las líneas `Error:` del log completo. |
+
+Control con la configuración de producción (hermanas): 5,44 / 0,55 / 0,55 / 0,54 / 0,55 s. Reproduce G2-LAT (p95 4,46 s): el fallo afecta solo a la 1.ª hermana. `kv_tokens.32k` = 317.750 de nuevo.
+
+**Lectura conjunta:**
+- El SLO de chat (TTFT ≤ 1 s con caché) **se cumple en el caso real**, el de continuar una conversación, con la configuración actual.
+- El SLO **no** se cumple para la primera petición que diverge de un prefijo compartido, por ejemplo el mismo system prompt de otro usuario: esa paga un prefill completo, una vez por cada unión.
+- G2-LAT sigue fallado (`keep_8k`) tal como se preregistró. Si se sube la ventana a 32k pese a ese fallo, sabiendo que solo afecta a las hermanas, decide el operador.

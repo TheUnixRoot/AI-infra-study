@@ -179,7 +179,9 @@ class Runner:
         deadline = time.perf_counter() + timeout_s
         while time.perf_counter() < deadline:
             if self.proc.poll() is not None:
-                raise RuntimeError("vllm serve terminó antes de tiempo:\n" + Path(VLLM_LOG).read_text(errors="replace")[-4000:])
+                log = Path(VLLM_LOG).read_text(errors="replace")
+                causes = [l for l in log.splitlines() if re.search(r"(Error|Exception):", l)]
+                raise RuntimeError("vllm serve terminó antes de tiempo. Causas:\n" + "\n".join(causes[-20:]) + "\n--- cola del log:\n" + log[-4000:])
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2.0) as r:
                     if r.status == 200:

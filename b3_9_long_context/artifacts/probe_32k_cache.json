@@ -1,0 +1,186 @@
+{
+ "job": "b9_phase2b_cache",
+ "launched": "2026-12-20T08:08:52+00:00",
+ "app": "b3-9-long-context-probe",
+ "window": 32768,
+ "mode": "cache",
+ "default": {
+  "retention_requested": 0,
+  "boot": {
+   "cold_boot_s": 193.31,
+   "kv_tokens": 317750,
+   "loras": [
+    "lora_finanzas_sft",
+    "lora_ciencia"
+   ],
+   "cmd_flags": [
+    "vllm",
+    "serve",
+    "/vol/b3_6/models/Qwen3.5-4B",
+    "--served-model-name",
+    "base",
+    "qwen35-4b",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000",
+    "--api-key",
+    "--quantization",
+    "fp8",
+    "--gpu-memory-utilization",
+    "0.90",
+    "--enable-prefix-caching",
+    "--max-model-len",
+    "32768",
+    "--limit-mm-per-prompt",
+    "{\"image\":0,\"video\":0}",
+    "--trust-remote-code",
+    "--enable-lora",
+    "--max-loras",
+    "4",
+    "--max-lora-rank",
+    "32",
+    "--lora-modules",
+    "lora_finanzas_sft=/vol/b3_6/loras/lora_finanzas_sft",
+    "lora_ciencia=/vol/b3_6/loras/lora_ciencia"
+   ],
+   "kv_log_lines": [
+    "(EngineCore pid=20) INFO 12-20 08:10:20 [utils.py:428] Using LBNHC KV cache layout.",
+    "(EngineCore pid=20) INFO 12-20 08:10:52 [gpu_worker.py:862] Available KV cache memory: 12.69 GiB",
+    "(EngineCore pid=20) INFO 12-20 08:12:27 [extensible_kv_cache.py:700] Memory after warmup: 14.11 GiB free, 0.03 GiB committed to the KV cache, 0.91 GiB kept for transient activations (0.91 GiB allocated at peak, 0.81 GiB of torch reservation growth); 640 KV cache blocks (11.25 GiB) fit within the requested 19.88 GiB. Torch may reserve up to 8.77 GiB.",
+    "(EngineCore pid=20) INFO 12-20 08:12:27 [kv_cache_utils.py:1218] GPU KV cache size: 317,750 tokens, Maximum concurrency for 32,768 tokens per request: 9.70x",
+    "(EngineCore pid=20) INFO 12-20 08:12:27 [extensible_kv_cache.py:536] Extended KV cache to 640 blocks (11.25 GiB)."
+   ]
+  },
+  "retention": 0,
+  "chat": {
+   "conversations": [
+    [
+     {
+      "ttft_s": 3.756007428999993,
+      "prompt_tokens": 23797,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.17923743400001513,
+      "prompt_tokens": 24122,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.23989878400001885,
+      "prompt_tokens": 24446,
+      "cached_tokens": null
+     }
+    ],
+    [
+     {
+      "ttft_s": 3.697514769999998,
+      "prompt_tokens": 23761,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.1802760050000245,
+      "prompt_tokens": 24083,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.23797611100002314,
+      "prompt_tokens": 24409,
+      "cached_tokens": null
+     }
+    ],
+    [
+     {
+      "ttft_s": 3.7285937900000192,
+      "prompt_tokens": 23765,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.18668177500001093,
+      "prompt_tokens": 24089,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.2480029390000027,
+      "prompt_tokens": 24413,
+      "cached_tokens": null
+     }
+    ],
+    [
+     {
+      "ttft_s": 3.7508463629999937,
+      "prompt_tokens": 23817,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.19916136300000176,
+      "prompt_tokens": 24144,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.2509177270000009,
+      "prompt_tokens": 24469,
+      "cached_tokens": null
+     }
+    ],
+    [
+     {
+      "ttft_s": 3.758591716000012,
+      "prompt_tokens": 23819,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.20297890699998788,
+      "prompt_tokens": 24141,
+      "cached_tokens": null
+     },
+     {
+      "ttft_s": 0.2571929399999817,
+      "prompt_tokens": 24464,
+      "cached_tokens": null
+     }
+    ]
+   ],
+   "ttft_turn1": [
+    3.756007428999993,
+    3.697514769999998,
+    3.7285937900000192,
+    3.7508463629999937,
+    3.758591716000012
+   ],
+   "ttft_later": [
+    0.17923743400001513,
+    0.23989878400001885,
+    0.1802760050000245,
+    0.23797611100002314,
+    0.18668177500001093,
+    0.2480029390000027,
+    0.19916136300000176,
+    0.2509177270000009,
+    0.20297890699998788,
+    0.2571929399999817
+   ],
+   "ttft_p95_later_s": 0.25436909414999037
+  },
+  "siblings": {
+   "ttft_populate_s": 5.408417988999986,
+   "ttft_hits_s": [
+    5.441685269999994,
+    0.5467516490000435,
+    0.5444090910000341,
+    0.5503983970000377,
+    0.5536873380000316
+   ],
+   "ttft_hit_p95_s": 4.4640856836000005
+  }
+ },
+ "retention": {
+  "error": "Traceback (most recent call last):\n  File \"D:\\qwen\\AI-infra-study\\b3_9_long_context\\modal_b9_probe.py\", line 577, in run_cache\n    report[k] = c.get(timeout=1800)\n                ^^^^^^^^^^^^^^^^^^^\n  File \"D:\\apps\\ai-infra-study\\.venv\\Lib\\site-packages\\modal\\_object.py\", line 49, in wrapped\n    return await method(self, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\apps\\ai-infra-study\\.venv\\Lib\\site-packages\\modal\\_functions.py\", line 2450, in get\n    return await self._invocation().poll_function(timeout=timeout, index=index)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\apps\\ai-infra-study\\.venv\\Lib\\site-packages\\modal\\_functions.py\", line 286, in poll_function\n    return await _process_result(\n           ^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\apps\\ai-infra-study\\.venv\\Lib\\site-packages\\modal\\_utils\\function_utils.py\", line 595, in _process_result\n    raise FunctionCallError(result.exception, remote_traceback=result.traceback)\nmodal.exception.FunctionCallError: Input failed with an exception that was too large: RuntimeError('vllm serve terminó antes de tiempo:\\n_complete\\n  File \"/usr/local/lib/python3.14/dist-packages/uvloop/__init__.py\", line 48, in wrapper\\n    return await main\\n           ^^^^^^^^^^\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/entrypoints/launchers/api_server/entry.py\", line 176, in run_server\\n    await run_server_worker(listen_address, sock, args, **uvicorn_kwargs)\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/entrypoints/launchers/api_server/entry.py\", line 190, in run_server_worker\\n    async with build_async_engine_client(\\n               ~~~~~~~~~~~~~~~~~~~~~~~~~^\\n        args,\\n        ^^^^^\\n        client_config=client_config,\\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n    ) as engine_client:\\n    ^\\n  File \"/usr/lib/python3.14/contextlib.py\", line 214, in __aenter__\\n    return await anext(self.gen)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/entrypoints/launchers/api_server/entry.py\", line 60, in build_async_engine_client\\n    async with build_async_engine_client_from_engine_args(\\n               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\\n        engine_args,\\n        ^^^^^^^^^^^^\\n        usage_context=usage_context,\\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n        client_config=client_config,\\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n    ) as engine:\\n    ^\\n  File \"/usr/lib/python3.14/contextlib.py\", line 214, in __aenter__\\n    return await anext(self.gen)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/entrypoints/launchers/api_server/entry.py\", line 94, in build_async_engine_client_from_engine_args\\n    async_llm = AsyncLLM.from_vllm_config(\\n        vllm_config=vllm_config,\\n    ...<6 lines>...\\n        client_index=client_index,\\n    )\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/async_llm.py\", line 278, in from_vllm_config\\n    return cls(\\n        vllm_config=vllm_config,\\n    ...<9 lines>...\\n        client_index=client_index,\\n    )\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/async_llm.py\", line 206, in __init__\\n    self.engine_core = EngineCoreClient.make_async_mp_client(\\n                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\\n        vllm_config=vllm_config,\\n        ^^^^^^^^^^^^^^^^^^^^^^^^\\n    ...<5 lines>...\\n        renderer=renderer,\\n        ^^^^^^^^^^^^^^^^^^\\n    )\\n    ^\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/tracing/otel.py\", line 175, in sync_wrapper\\n    return func(*args, **kwargs)\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py\", line 184, in make_async_mp_client\\n    return AsyncMPClient(\\n        *client_args,\\n        renderer=renderer,\\n    )\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/tracing/otel.py\", line 175, in sync_wrapper\\n    return func(*args, **kwargs)\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py\", line 1205, in __init__\\n    super().__init__(\\n    ~~~~~~~~~~~~~~~~^\\n        asyncio_mode=True,\\n        ^^^^^^^^^^^^^^^^^^\\n    ...<4 lines>...\\n        renderer=renderer,\\n        ^^^^^^^^^^^^^^^^^^\\n    )\\n    ^\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py\", line 738, in __init__\\n    with launch_core_engines(\\n         ~~~~~~~~~~~~~~~~~~~^\\n        vllm_config, executor_class, collect_stats, addresses\\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n    ) as engine_launch:\\n    ^\\n  File \"/usr/lib/python3.14/contextlib.py\", line 148, in __exit__\\n    next(self.gen)\\n    ~~~~^^^^^^^^^^\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/utils.py\", line 1410, in launch_core_engines\\n    wait_for_engine_startup(\\n    ~~~~~~~~~~~~~~~~~~~~~~~^\\n        handshake_socket,\\n        ^^^^^^^^^^^^^^^^^\\n    ...<4 lines>...\\n        launch,\\n        ^^^^^^^\\n    )\\n    ^\\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/utils.py\", line 1494, in wait_for_engine_startup\\n    raise RuntimeError(\\n    ...<8 lines>...\\n    )\\nRuntimeError: Engine core initialization f...\n\nRemote traceback:\n.14/dist-packages/vllm/v1/engine/async_llm.py\", line 206, in __init__\n    self.engine_core = EngineCoreClient.make_async_mp_client(\n                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n        vllm_config=vllm_config,\n        ^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<5 lines>...\n        renderer=renderer,\n        ^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/tracing/otel.py\", line 175, in sync_wrapper\n    return func(*args, **kwargs)\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py\", line 184, in make_async_mp_client\n    return AsyncMPClient(\n        *client_args,\n        renderer=renderer,\n    )\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/tracing/otel.py\", line 175, in sync_wrapper\n    return func(*args, **kwargs)\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py\", line 1205, in __init__\n    super().__init__(\n    ~~~~~~~~~~~~~~~~^\n        asyncio_mode=True,\n        ^^^^^^^^^^^^^^^^^^\n    ...<4 lines>...\n        renderer=renderer,\n        ^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py\", line 738, in __init__\n    with launch_core_engines(\n         ~~~~~~~~~~~~~~~~~~~^\n        vllm_config, executor_class, collect_stats, addresses\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ) as engine_launch:\n    ^\n  File \"/usr/lib/python3.14/contextlib.py\", line 148, in __exit__\n    next(self.gen)\n    ~~~~^^^^^^^^^^\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/utils.py\", line 1410, in launch_core_engines\n    wait_for_engine_startup(\n    ~~~~~~~~~~~~~~~~~~~~~~~^\n        handshake_socket,\n        ^^^^^^^^^^^^^^^^^\n    ...<4 lines>...\n        launch,\n        ^^^^^^^\n    )\n    ^\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/utils.py\", line 1494, in wait_for_engine_startup\n    raise RuntimeError(\n    ...<8 lines>...\n    )\nRuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}\n\n\n"
+ },
+ "measurements": {
+  "ttft_p95_s.chat_turn.32k.base": 0.2544,
+  "ttft_p95_s.sibling.32k.base.default": 4.4641,
+  "kv_tokens.32k": 317750
+ },
+ "client_wall_s": 313.7
+}
