@@ -631,3 +631,18 @@ Pared 390 s, 4 L4 en paralelo (unos 26 min de L4 en total; coste real pendiente 
 - TTFT sin caché: 1,08 / 2,41 / 5,62 / 14,1 s a 8k / 16k / 32k / 64k. De 32k a 64k crece ×2,5: la atención empieza a pesar.
 - **Crecimiento incremental hasta 64k** (2 conversaciones, +4.170 tokens por turno): TTFT de los turnos 2..14 entre 0,73 y 1,38 s (p95 1,35 s). Cada turno reutiliza todo el prompt anterior. `cached_tokens` sale siempre en múltiplos de 576 (7.488 = 13 × 576…), así que el bloque de hash es probablemente 576 y 2304 = 4 × 576.
 - **Aviso sobre G3-GROW, gate congelado y sin dato a 128k:** `cached_ratio` medio a 64k = 0,848. No se debe a fallos de caché. La métrica divide por el prompt **entero**, que incluye los ~4k tokens nuevos de cada turno, y en los primeros turnos esos 4k pesan mucho (7.488 / 12.187 = 0,61). A 128k la media rondará 0,9 por pura aritmética (supuesto). La métrica no mide lo que pretendía: que se reutilice todo el prompt anterior. No se cambia sin decisión del operador.
+
+### Fase 3-pre2 · resultados (2026-12-20, `artifacts/probe_sched_aligned.json`)
+
+Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 tokens to ensure that attention page size is >= mamba page size"*; 2304 = 4 × 576.
+
+| Variante | KV | 1.ª hermana | Chat caliente bajo agente frío de 48k | 4 distintos 24k | 4 con 16k compartidos (TTFT, cached) |
+|---|---:|---:|---:|---|---|
+| **fair-a2304** | 311.162 | 0,98 s | **3,20 s** | 11-16 s (todos juntos) | 8,4 s los 4; 3 de 4 con 16.128 de caché |
+| fair-a4608 | 311.162 | 0,99 s | 3,68 s | 7 / 10 / 14 / 16 s | 6,6 / 6,6 / 9,0 / 9,0 s; 13.824-16.128 de caché |
+| prod (control) | 341.000 | 1,05 s | 9,27 s | 4 / 8 / 12 / 16 s | 4,3 / 6,0 / 7,6 / 9,1 s; 13.824-16.128 de caché |
+
+- **Regla preregistrada: elige `fair-a2304`.** Las tres variantes son elegibles. `fair-a2304` da el menor TTFT de chat bajo carga y ninguna otra queda a menos del 10 %.
+- **Alinear el troceo funcionó.** Con trozos múltiplos del bloque, la 1.ª hermana vuelve a acertar (0,98 s frente a 3,1 s con `fair`). El prefijo compartido se reutiliza aunque las 4 peticiones lleguen a la vez: 16.128 tokens de caché en 3 de 4.
+- **Coste de `fair-a2304`:** la KV baja de 341.000 a 311.162 tokens (unos 30.000 menos, por el presupuesto de 9.216 tokens por paso). Los agentes fríos simultáneos dejan de escalonarse y terminan todos hacia los 11-16 s, en lugar de 4 / 8 / 12 / 16 s. El total no cambia: el prefill de la L4 es el mismo, solo se reparte de otra forma.
+- La Fase 3b (128k + G3-GROW) usará `fair-a2304`.
