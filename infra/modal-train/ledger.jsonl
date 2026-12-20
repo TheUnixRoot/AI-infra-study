@@ -12,3 +12,4 @@
 {"month": "2026-12", "job": "cpu_surgery_20b", "gpu": "CPU-16G", "worst_case_usd": 0.6, "actual_usd": 0.07, "launched": "2026-12-17T16:31:21+00:00", "note": "Conciliado con panel Modal ($2.85 total diciembre: $1.99 17/12 prorrateado)."}
 {"month": "2026-12", "job": "gen_eval_1b", "gpu": "L40S", "worst_case_usd": 1.99, "actual_usd": 0.45, "launched": "2026-12-17T16:42:38+00:00", "note": "Conciliado con panel Modal ($2.85 total diciembre: $1.99 17/12 prorrateado)."}
 {"month": "2026-12", "job": "gen_eval_0_synth", "gpu": "H200", "worst_case_usd": 7.9, "actual_usd": 1.45, "launched": "2026-12-17T16:56:48+00:00", "note": "Conciliado con panel Modal ($2.85 total diciembre: $1.99 17/12 prorrateado)."}
+{"month": "2026-12", "job": "b9_phase2_32k", "gpu": "L4", "worst_case_usd": 1.48, "launched": "2026-12-20T07:18:53+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}

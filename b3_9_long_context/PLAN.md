@@ -510,3 +510,18 @@ Cálculo propio (modelo de §2, sin caché): 2·P·n = 2 × 4·10⁹ × 8·10⁴
 - **Los system prompts compartidos** (los de nuestros perfiles, las herramientas de un agente): el primer usuario paga el fallo y el resto acierta mientras siga en la GPU. Precalentarlos al arrancar (como ya se precalienta `base` y los LoRA en el snapshot) es una optimización opcional, no un requisito.
 
 Lo que sí exige es: (a) que el prefijo sea **byte a byte idéntico** (nada de *timestamps* ni identificadores al inicio del system prompt: §13 R2, XPerf); (b) que la conversación vuelva a **la misma réplica** (hoy `max_containers=1`, así que se cumple); y (c) que el contenedor siga vivo (`scaledown_window=90`: una pausa de más de 90 s sin tráfico pierde la caché, como el TTL de 5 min de Anthropic). Un primer mensaje de 80k nunca visto (p. ej. un documento pegado) **no** tiene TTFT de 1 s en ningún proveedor; ese caso es el TTFT con fallo de caché, que se mide aparte.
+
+### Fase 2 · resultados (2026-12-20, `artifacts/probe_32k.json`, veredictos en `artifacts/g2_verdicts.json`)
+
+App aislada `b3-9-long-context-probe`, parada al terminar (`stopped`, 0 tareas). Pared del cliente 871 s; L4 a 32k con los flags de producción y una referencia a 8k en otra L4 en paralelo. `actual_usd` pendiente del panel.
+
+| Gate | Veredicto | Medidas |
+|---|---|---|
+| G2-BOOT | **aprobado** | arranque sin snapshot 326,5 s (≤ 480); snapshot OK; 3 restauraciones 19,25 / 18,59 / 19,27 s, media 19,04 s (≤ 30); `kv_tokens.32k` **317.750** (≥ 185.685; a 8k, 218.453: esta build amplía la KV en caliente, "Extended KV cache to 640 blocks (11,25 GiB)") |
+| G2-PARITY | **aprobado** | top-1 igual 50/50, \|Δlogprob\| medio 0,0000, los LoRA cambian el top-5 |
+| G2-PREFIX | **aprobado** | 2.ª petición con el mismo prefijo de 32k: 0,095 s frente a 5,48 s (ratio 0,017) |
+| G2-LAT | **NO aprobado** (`keep_8k`) | Todo pasa salvo `ttft_p95_s.prefix_hit.32k.base` = **4,51 s** (> 1 s). Fallo de caché: TTFT p95 5,48 s base / 6,41 s LoRA (≤ 20). TPOT p50 27,6 / 31,2 ms y p95 28,0 / 31,8 ms (≤ 40 / ≤ 100) |
+
+**Por qué falla G2-LAT.** Tras la petición que puebla la caché (prefijo de 30.448 tokens más un sufijo de 2.048), el **primer** acierto no acertó: 5,50 s, el mismo tiempo que un prefill completo. Los cuatro siguientes sí, con **0,55-0,56 s** cada uno, que cumple el SLO. El p95 de los cinco recoge ese fallo. En la prueba de G2-PREFIX (sufijo de 64 tokens, menor que un bloque) la reutilización sí funcionó a la primera. **Hipótesis (sin verificar):** en este modelo híbrido, vLLM (`mamba_cache_mode=align`) solo guarda el estado de Gated DeltaNet en ciertos puntos alineados a bloque. Cuando el sufijo nuevo es mayor que un bloque, la primera petición no deja ese estado en la frontera del prefijo compartido, y la siguiente sí. En un chat (turno n+1 = turno n + respuesta + mensaje nuevo), esto puede hacer que **cada turno falle una vez** antes de acertar. Hay que confirmarlo leyendo el código de vLLM en el commit de la imagen (gratis) antes de la Fase 3. El veredicto no se toca: el umbral está congelado.
+
+Diagnóstico de concurrencia a 16k (base): TTFT p95 de 2,40 / 4,88 / 10,00 s y 28,8 / 42,6 / 55,8 tok/s agregados con 1 / 2 / 4 peticiones. Prefill a 32k: ~5.900 tok/s, 6,4 veces más lento que lo que pedía el TTFT de 1 s a 80k sin caché (R4 confirmado).

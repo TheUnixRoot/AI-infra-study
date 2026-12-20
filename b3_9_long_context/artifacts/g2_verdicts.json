@@ -1,0 +1,190 @@
+{
+ "evaluated": "2026-12-20",
+ "source": [
+  "artifacts/probe_32k.json",
+  "artifacts/g1_est.json"
+ ],
+ "verdicts": {
+  "G1-PARITY": {
+   "gate": "G1-PARITY",
+   "status": "decided",
+   "passed": true,
+   "decision": "continue: Fase 2 (con OK del operador)",
+   "checks": [
+    {
+     "lhs": "window.mismatches",
+     "value": 0,
+     "op": "==",
+     "rhs": 0.0,
+     "ok": true
+    },
+    {
+     "lhs": "safe_limit.mismatches",
+     "value": 0,
+     "op": "==",
+     "rhs": 0.0,
+     "ok": true
+    },
+    {
+     "lhs": "tests.failed",
+     "value": 0,
+     "op": "==",
+     "rhs": 0.0,
+     "ok": true
+    }
+   ]
+  },
+  "G1-EST": {
+   "gate": "G1-EST",
+   "status": "decided",
+   "passed": false,
+   "decision": "safe_limit = floor((window - output_reserve) / estimator.p95_ratio)",
+   "checks": [
+    {
+     "lhs": "estimator.p95_ratio",
+     "value": 1.5858,
+     "op": "<=",
+     "rhs": 1.15,
+     "ok": false
+    }
+   ]
+  },
+  "G2-BOOT": {
+   "gate": "G2-BOOT",
+   "status": "decided",
+   "passed": true,
+   "decision": "continue",
+   "checks": [
+    {
+     "lhs": "cold_boot_s.32k",
+     "value": 326.49,
+     "op": "<=",
+     "rhs": 480.0,
+     "ok": true
+    },
+    {
+     "lhs": "gpu_snapshot_supported.32k",
+     "value": 1,
+     "op": "==",
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "lhs": "snapshot_restore_s.32k",
+     "value": 19.0367,
+     "op": "<=",
+     "rhs": 30.0,
+     "ok": true
+    },
+    {
+     "lhs": "kv_tokens.32k",
+     "value": 317750,
+     "op": ">=",
+     "rhs": 185685.0,
+     "ok": true
+    }
+   ]
+  },
+  "G2-PARITY": {
+   "gate": "G2-PARITY",
+   "status": "decided",
+   "passed": true,
+   "decision": "continue",
+   "checks": [
+    {
+     "lhs": "top1_agree.8k_vs_32k",
+     "value": 1.0,
+     "op": ">=",
+     "rhs": 0.98,
+     "ok": true
+    },
+    {
+     "lhs": "mean_abs_dlogprob.8k_vs_32k",
+     "value": 0.0,
+     "op": "<=",
+     "rhs": 0.05,
+     "ok": true
+    },
+    {
+     "lhs": "lora_differs.32k",
+     "value": 1,
+     "op": "==",
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  },
+  "G2-LAT": {
+   "gate": "G2-LAT",
+   "status": "decided",
+   "passed": false,
+   "decision": "keep_8k: documentar latencias y cerrar la subida",
+   "checks": [
+    {
+     "lhs": "ttft_p95_s.warm.32k.base",
+     "value": 5.4803,
+     "op": "<=",
+     "rhs": 20.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.32k.lora",
+     "value": 6.4066,
+     "op": "<=",
+     "rhs": 20.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p50_ms.32k.base",
+     "value": 27.5894,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p95_ms.32k.base",
+     "value": 27.9904,
+     "op": "<=",
+     "rhs": 100.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p50_ms.32k.lora",
+     "value": 31.1795,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p95_ms.32k.lora",
+     "value": 31.7569,
+     "op": "<=",
+     "rhs": 100.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.prefix_hit.32k.base",
+     "value": 4.5113,
+     "op": "<=",
+     "rhs": 1.0,
+     "ok": false
+    }
+   ]
+  },
+  "G2-PREFIX": {
+   "gate": "G2-PREFIX",
+   "status": "decided",
+   "passed": true,
+   "decision": "phase4_shared_prefix: diseño de la Fase 4 con relleno compartido",
+   "checks": [
+    {
+     "lhs": "prefix_hit_ratio.32k",
+     "value": 0.0174,
+     "op": "<=",
+     "rhs": 0.25,
+     "ok": true
+    }
+   ]
+  }
+ }
+}
