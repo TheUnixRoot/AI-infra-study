@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase2_32k",
+ "purpose": "B3.9 Fase 2 (PLAN.md §4): sonda aislada b3-9-long-context-probe en L4 a --max-model-len 32768 (mismos flags que producción): arranque sin snapshot, kv_tokens, paridad 8k vs 32k (referencia a 8k en otra L4 en paralelo), latencia 8k/16k/32k base y LoRA, caché de prefijo, concurrencia {1,2,4} a 16k, snapshot y 3 restauraciones. Gates G2-BOOT, G2-PARITY, G2-LAT, G2-PREFIX.",
+ "gpu": "L4",
+ "max_minutes": 120,
+ "max_usd": 1.93,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "32768", "B9_KV_DTYPE": "auto"},
+ "note": "max_minutes cuenta las dos L4 (sonda 60 min + referencia 8k hasta 25 min) con margen; peor caso del plan $1,93 con CPU/RAM.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase2_32k"]
+}

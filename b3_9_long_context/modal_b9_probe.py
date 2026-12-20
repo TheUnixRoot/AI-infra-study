@@ -1,0 +1,472 @@
+"""B3.9 Fases 2-3: sonda aislada de ventana larga para Qwen3.5-4B + Multi-LoRA en 1x L4 (vLLM serve, mismos flags que producción).
+
+    python b3_9_long_context/modal_b9_probe.py --job b9_phase2_32k
+
+Aislamiento (PLAN.md §4 Fase 2):
+  - App propia `b3-9-long-context-probe`: deploy explícito -> llamadas -> `modal app stop` al terminar (también si falla).
+    Nunca toca la app de producción `qwen4-vllm` ni su snapshot.
+  - Misma imagen por digest y mismos flags que `build_vllm_cmd` del gateway, salvo `--max-model-len` (y `--kv-cache-dtype`).
+  - Escrituras en el Volume solo bajo /vol/b3_9/ (caché de compilación propia); los pesos se leen de /vol/b3_6/.
+  - Se niega a lanzar sin `infra/modal-train/preflight_ok.json` para este job y este bundle (AGENTS.md §5.10) y anota el
+    lanzamiento en `infra/modal-train/ledger.jsonl`.
+
+Mide (claves de gates.json): cold_boot_s.W, kv_tokens.W, snapshot_restore_s.W, gpu_snapshot_supported.W,
+top1_agree.8k_vs_W, mean_abs_dlogprob.8k_vs_W, lora_differs.W, ttft_p95_s.warm.L.arm, itl_p50_ms.L.arm, itl_p95_ms.L.arm,
+ttft_p95_s.prefix_hit.L.base, prefix_hit_ratio.W. Más diagnóstico: concurrencia {1,2,4} a 16k.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import random
+import re
+import secrets
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import modal
+
+APP_NAME = "b3-9-long-context-probe"
+VOLUME_NAME = "qwen4-ladder"
+MNT = "/vol"
+MODEL_DIR = f"{MNT}/b3_6/models/Qwen3.5-4B"
+LORA_DIR = f"{MNT}/b3_6/loras"
+HF_HOME_DIR = f"{MNT}/b3_6/hf"
+CACHE_DIR = f"{MNT}/b3_9/vllm_cache"
+ACTIVE_LORAS = ["lora_finanzas_sft", "lora_ciencia"]
+SERVED_MODEL_NAMES = ["base", "qwen35-4b"]
+PORT = 8000
+VLLM_IMAGE = "vllm/vllm-openai@sha256:5db74326d369be645e368454e81e0fd46e5bc0b383996254838bd776ebcd88ae"  # qwen4-x86_64-cu132
+VLLM_LOG = "/tmp/vllm_serve.log"
+OUT_TOKENS = 256
+PROMPT_MARGIN = OUT_TOKENS + 16  # un prompt "de L" mide L - 272 tokens para que quepan los 256 de salida
+SUFFIX_HIT = 2048  # delta nuevo en ttft_p95_s.prefix_hit (definición de gates.json)
+SUFFIX_PREFIX_RATIO = 64  # sufijo de prefix_hit_ratio (definición de gates.json)
+# Prompt de paridad de los LoRA (b3_6/modal_b_snapshot_probe.py, criterio de lora_differs).
+FIN_PROMPT = "Revenue grew from 100 to 125. Compute exact % growth and write ONLY the number on the last line."
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+WINDOW = int(os.environ.get("B9_WINDOW", "32768"))
+KV_DTYPE = os.environ.get("B9_KV_DTYPE", "auto")
+
+app = modal.App(APP_NAME)
+vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=False)
+image = (
+    modal.Image.from_registry(VLLM_IMAGE)
+    .entrypoint([])
+    .dockerfile_commands(['RUN ln -sf "$(command -v python3)" /usr/local/bin/python && python --version'])
+    .env(
+        {
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONUTF8": "1",
+            "HF_HOME": HF_HOME_DIR,
+            "VLLM_CACHE_ROOT": CACHE_DIR,
+            "TORCHINDUCTOR_CACHE_DIR": f"{CACHE_DIR}/inductor",
+            "TRITON_CACHE_DIR": f"{CACHE_DIR}/triton",
+            "TOKENIZERS_PARALLELISM": "false",
+            "VLLM_ENABLE_V1_MULTIPROCESSING": "0",
+            "VLLM_ALLOW_INSECURE_SERIALIZATION": "1",
+            "B9_WINDOW": str(WINDOW),
+            "B9_KV_DTYPE": KV_DTYPE,
+        }
+    )
+)
+
+
+# ---------------------------------------------------------------- utilidades puras (tests/test_b3_9_probe.py)
+def build_cmd(api_key: str, window: int, kv_dtype: str = "auto", loras: list[str] | None = None) -> list[str]:
+    """Copia de `build_vllm_cmd` del gateway (serving/modal_vllm.py) con la ventana como parámetro."""
+    cmd = ["vllm", "serve", MODEL_DIR, "--served-model-name", *SERVED_MODEL_NAMES, "--host", "0.0.0.0", "--port", str(PORT),
+           "--api-key", api_key, "--quantization", "fp8", "--gpu-memory-utilization", "0.90", "--enable-prefix-caching",
+           "--max-model-len", str(window), "--limit-mm-per-prompt", '{"image":0,"video":0}', "--trust-remote-code"]
+    if kv_dtype != "auto":
+        cmd += ["--kv-cache-dtype", kv_dtype]
+    if loras:
+        cmd += ["--enable-lora", "--max-loras", "4", "--max-lora-rank", "32", "--lora-modules", *[f"{n}={LORA_DIR}/{n}" for n in loras]]
+    return cmd
+
+
+def parse_kv_tokens(log: str) -> int | None:
+    m = re.findall(r"GPU KV cache size:\s*([\d,]+)\s*tokens", log)
+    return int(m[-1].replace(",", "")) if m else None
+
+
+def pct(xs: list[float], q: float) -> float | None:
+    if not xs:
+        return None
+    s = sorted(xs)
+    k = (len(s) - 1) * q
+    f = math.floor(k)
+    return s[f] + (s[min(f + 1, len(s) - 1)] - s[f]) * (k - f)
+
+
+def parity(a: list[dict], b: list[dict]) -> dict:
+    """top1_agree y mean_abs_dlogprob de A frente a B (mismos prompts). Si el top-1 de A no está en el top-20 de B, se
+    toma el menor logprob del top-20 de B (cota inferior conservadora de |Δ|)."""
+    agree, diffs = 0, []
+    for x, y in zip(a, b, strict=True):
+        agree += int(x["top1"] == y["top1"])
+        lp_b = y["top"].get(x["top1"], min(y["top"].values()))
+        diffs.append(abs(x["top1_logprob"] - lp_b))
+    return {"top1_agree": agree / len(a), "mean_abs_dlogprob": sum(diffs) / len(diffs), "n": len(a)}
+
+
+def lora_differs(top5: dict[str, dict]) -> int:
+    """1 si el top-5 (token, logprob) de cada LoRA activo difiere del de base en FIN_PROMPT."""
+    base = top5["base"]
+    return int(all(top5[n] != base for n in ACTIVE_LORAS if n in top5) and all(n in top5 for n in ACTIVE_LORAS))
+
+
+# ---------------------------------------------------------------- en el contenedor
+WORDS = ("el la los las un una de del en con por para sobre entre datos sistema modelo tiempo valor medida proceso "
+         "resultado parte forma caso grupo nivel punto lugar trabajo estudio analisis serie tabla capitulo seccion "
+         "informe camino rio monte ciudad historia lengua obra ciencia arte musica viaje campo mar luz noche dia "
+         "verano invierno antiguo nuevo grande breve largo claro oscuro primero ultimo segun mientras aunque luego").split()
+
+
+class Runner:
+    def __init__(self) -> None:
+        self.key = secrets.token_hex(16)
+        self.proc: subprocess.Popen | None = None
+        self.tok = None
+
+    def start(self, window: int, kv_dtype: str) -> dict:
+        from transformers import AutoTokenizer
+
+        vol.reload()
+        for sub in (CACHE_DIR, f"{CACHE_DIR}/inductor", f"{CACHE_DIR}/triton"):
+            Path(sub).mkdir(parents=True, exist_ok=True)
+        loras = [n for n in ACTIVE_LORAS if (Path(LORA_DIR) / n).is_dir()]
+        cmd = build_cmd(self.key, window, kv_dtype, loras)
+        t0 = time.perf_counter()
+        self.proc = subprocess.Popen(cmd, stdout=open(VLLM_LOG, "w"), stderr=subprocess.STDOUT)
+        self._wait_health(900)
+        boot = time.perf_counter() - t0
+        self.tok = AutoTokenizer.from_pretrained(MODEL_DIR)
+        for m in ["base", *loras]:
+            self.complete(self.chat_ids("Responde OK"), m, max_tokens=4)
+        try:
+            vol.commit()
+        except Exception as e:  # la caché de compilación es un extra; no invalida la medida
+            print(f"[warn] vol.commit: {e}", flush=True)
+        log = Path(VLLM_LOG).read_text(errors="replace")
+        return {"cold_boot_s": round(boot, 2), "kv_tokens": parse_kv_tokens(log), "loras": loras,
+                "cmd_flags": [c for c in cmd if c != self.key],
+                "kv_log_lines": [l for l in log.splitlines() if "KV cache" in l or "concurrency" in l.lower()][-6:]}
+
+    def _wait_health(self, timeout_s: float) -> None:
+        deadline = time.perf_counter() + timeout_s
+        while time.perf_counter() < deadline:
+            if self.proc.poll() is not None:
+                raise RuntimeError("vllm serve terminó antes de tiempo:\n" + Path(VLLM_LOG).read_text(errors="replace")[-4000:])
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2.0) as r:
+                    if r.status == 200:
+                        return
+            except (urllib.error.URLError, TimeoutError, OSError):
+                pass
+            time.sleep(1.0)
+        raise TimeoutError(f"/health no respondió en {timeout_s}s")
+
+    # -- prompts
+    def chat_ids(self, text: str) -> list[int]:
+        s = self.tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False, add_generation_prompt=True,
+                                         enable_thinking=False)
+        return self.tok.encode(s, add_special_tokens=False)
+
+    def filler(self, n_tokens: int, seed: int) -> list[int]:
+        """Texto neutro determinista de exactamente n_tokens (sin plantilla); seed distinta => primer token distinto."""
+        rng = random.Random(seed)
+        ids: list[int] = self.tok.encode(f"[doc {seed}] ", add_special_tokens=False)
+        while len(ids) < n_tokens:
+            sent = " ".join(rng.choice(WORDS) for _ in range(rng.randint(8, 18))).capitalize() + ". "
+            ids += self.tok.encode(sent, add_special_tokens=False)
+        return ids[:n_tokens]
+
+    def long_prompt(self, total: int, seed: int) -> list[int]:
+        head = self.tok.encode("<|im_start|>user\n", add_special_tokens=False)
+        tail = self.tok.encode("\nResume el texto anterior.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+                               add_special_tokens=False)
+        return head + self.filler(total - len(head) - len(tail), seed) + tail
+
+    # -- peticiones
+    def complete(self, prompt_ids: list[int], model: str, max_tokens: int = 1, logprobs: int | None = None) -> dict:
+        body = {"model": model, "prompt": prompt_ids, "max_tokens": max_tokens, "temperature": 0.0}
+        if logprobs:
+            body["logprobs"] = logprobs
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/completions", data=json.dumps(body).encode(),
+                                     headers={"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.loads(r.read())
+
+    def stream(self, prompt_ids: list[int], model: str, max_tokens: int = OUT_TOKENS) -> dict:
+        """TTFT y latencias entre tokens desde el envío (streaming SSE, ignore_eos => exactamente max_tokens)."""
+        body = {"model": model, "prompt": prompt_ids, "max_tokens": max_tokens, "temperature": 0.0, "ignore_eos": True,
+                "stream": True, "stream_options": {"include_usage": True}}
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/completions", data=json.dumps(body).encode(),
+                                     headers={"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"})
+        t0 = time.perf_counter()
+        stamps, usage = [], None
+        with urllib.request.urlopen(req, timeout=900) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:") or line == "data: [DONE]":
+                    continue
+                ev = json.loads(line[5:])
+                if ev.get("usage"):
+                    usage = ev["usage"]
+                if ev.get("choices") and ev["choices"][0].get("text"):
+                    stamps.append(time.perf_counter())
+        itl = [(b - a) * 1000 for a, b in zip(stamps, stamps[1:])]
+        return {"ttft_s": stamps[0] - t0 if stamps else None, "itl_ms": itl, "chunks": len(stamps),
+                "prompt_tokens": (usage or {}).get("prompt_tokens"), "completion_tokens": (usage or {}).get("completion_tokens"),
+                "total_s": time.perf_counter() - t0}
+
+    # -- bloques de medida
+    def parity_outputs(self, prompts: list[list[dict]]) -> list[dict]:
+        out = []
+        for msgs in prompts:
+            s = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+            r = self.complete(self.tok.encode(s, add_special_tokens=False), "base", max_tokens=1, logprobs=20)
+            lp = r["choices"][0]["logprobs"]
+            top = lp["top_logprobs"][0]
+            out.append({"top1": lp["tokens"][0], "top1_logprob": lp["token_logprobs"][0], "top": top})
+        return out
+
+    def lora_top5(self) -> dict:
+        ids = self.chat_ids(FIN_PROMPT)
+        res = {}
+        for m in ["base", *ACTIVE_LORAS]:
+            r = self.complete(ids, m, max_tokens=1, logprobs=5)
+            res[m] = {k: round(v, 4) for k, v in r["choices"][0]["logprobs"]["top_logprobs"][0].items()}
+        return res
+
+    def latency(self, lengths: dict[str, int], arms: dict[str, str], reps: int = 5) -> dict:
+        res: dict[str, Any] = {}
+        seed = 1000
+        for lname, L in lengths.items():
+            for arm, model in arms.items():
+                runs = []
+                for _ in range(reps):
+                    seed += 1
+                    runs.append(self.stream(self.long_prompt(L - PROMPT_MARGIN, seed), model))
+                kept = runs[1:]  # se descarta la 1.ª (PLAN §4 Fase 2)
+                ttft = [r["ttft_s"] for r in kept]
+                itl = [x for r in kept for x in r["itl_ms"]]
+                res[f"{lname}.{arm}"] = {
+                    "ttft_p50_s": pct(ttft, .5), "ttft_p95_s": pct(ttft, .95), "itl_p50_ms": pct(itl, .5),
+                    "itl_p95_ms": pct(itl, .95), "prompt_tokens": kept[0]["prompt_tokens"],
+                    "prefill_tok_s": (kept[0]["prompt_tokens"] or 0) / pct(ttft, .5) if ttft else None,
+                    "decode_tok_s": 1000.0 / pct(itl, .5) if itl else None,
+                    "runs": [{k: v for k, v in r.items() if k != "itl_ms"} for r in runs]}
+                print(f"[lat] {lname}.{arm} ttft_p95={res[f'{lname}.{arm}']['ttft_p95_s']:.2f}s "
+                      f"itl_p50={res[f'{lname}.{arm}']['itl_p50_ms']:.1f}ms", flush=True)
+        return res
+
+    def prefix(self, L: int) -> dict:
+        """G2-PREFIX (sufijo de 64) y ttft_p95_s.prefix_hit (sufijo de 2.048 tras una petición que puebla la caché)."""
+        total = L - PROMPT_MARGIN
+        p1 = self.filler(total - SUFFIX_PREFIX_RATIO, 777001)
+        a = self.stream(p1 + self.filler(SUFFIX_PREFIX_RATIO, 777002), "base", max_tokens=8)
+        b = self.stream(p1 + self.filler(SUFFIX_PREFIX_RATIO, 777003), "base", max_tokens=8)
+        p2 = self.filler(total - SUFFIX_HIT, 888001)
+        populate = self.stream(p2 + self.filler(SUFFIX_HIT, 888002), "base", max_tokens=8)
+        hits = [self.stream(p2 + self.filler(SUFFIX_HIT, 888100 + i), "base", max_tokens=8) for i in range(5)]
+        ttft_hits = [h["ttft_s"] for h in hits]
+        return {"prefix_hit_ratio": b["ttft_s"] / a["ttft_s"], "ttft_first_s": a["ttft_s"], "ttft_second_s": b["ttft_s"],
+                "ttft_populate_s": populate["ttft_s"], "ttft_hits_s": ttft_hits, "ttft_hit_p95_s": pct(ttft_hits, .95)}
+
+    def concurrency(self, L: int, levels=(1, 2, 4), rounds: int = 2) -> dict:
+        res, seed = {}, 5000
+        for c in levels:
+            ttfts, toks, wall = [], 0, 0.0
+            for _ in range(rounds):
+                outs: list[dict] = []
+                prompts = []
+                for _ in range(c):
+                    seed += 1
+                    prompts.append(self.long_prompt(L - PROMPT_MARGIN, seed))
+                th = [threading.Thread(target=lambda p=p: outs.append(self.stream(p, "base"))) for p in prompts]
+                t0 = time.perf_counter()
+                [t.start() for t in th]
+                [t.join() for t in th]
+                wall += time.perf_counter() - t0
+                ttfts += [o["ttft_s"] for o in outs]
+                toks += sum(o["completion_tokens"] or 0 for o in outs)
+            res[str(c)] = {"ttft_p95_s": pct(ttfts, .95), "agg_out_tok_s": toks / wall}
+            print(f"[conc] c={c} ttft_p95={res[str(c)]['ttft_p95_s']:.2f}s agg={res[str(c)]['agg_out_tok_s']:.1f} tok/s", flush=True)
+        return res
+
+    def ping(self) -> dict:
+        t0 = time.perf_counter()
+        r = self.complete(self.chat_ids(FIN_PROMPT), "base", max_tokens=1, logprobs=5)
+        lp = r["choices"][0]["logprobs"]["token_logprobs"][0]
+        return {"server_1tok_s": round(time.perf_counter() - t0, 4), "nan": int(not math.isfinite(lp))}
+
+    def stop(self) -> None:
+        if self.proc is not None and self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+
+
+LEN_ALL = {"8k": 8192, "16k": 16384, "32k": 32768, "64k": 65536, "128k": 131072, "262k": 262144}
+
+
+@app.cls(image=image, volumes={MNT: vol}, gpu="L4", enable_memory_snapshot=True, experimental_options={"enable_gpu_snapshot": True},
+         single_use_containers=True, max_containers=1, startup_timeout=900, timeout=3000)
+class WindowProbe:
+    @modal.enter(snap=True)
+    def boot(self) -> None:
+        self.task_snap = os.environ.get("MODAL_TASK_ID", "")
+        self.r = Runner()
+        self.boot_info = self.r.start(WINDOW, KV_DTYPE)
+
+    @modal.enter(snap=False)
+    def restored(self) -> None:
+        self.t_restore = time.perf_counter()
+
+    @modal.method()
+    def measure(self, parity_prompts: list[list[dict]]) -> dict:
+        r = self.r
+        lengths = {k: v for k, v in LEN_ALL.items() if v <= WINDOW and k in ("8k", "16k", "32k", "64k", "128k", "262k")}
+        wname = [k for k, v in LEN_ALL.items() if v == WINDOW][0]
+        out = {"window": WINDOW, "kv_dtype": KV_DTYPE, "task_id": os.environ.get("MODAL_TASK_ID", ""), "boot": self.boot_info}
+        out["parity"] = r.parity_outputs(parity_prompts)
+        out["lora_top5"] = r.lora_top5()
+        out["latency"] = r.latency(lengths, {"base": "base", "lora": "lora_finanzas_sft"})
+        out["prefix"] = r.prefix(WINDOW)
+        if WINDOW >= 131072:
+            out["prefix_80k"] = r.prefix(80000 + PROMPT_MARGIN)
+        out["concurrency_16k"] = r.concurrency(16384)
+        out["wname"] = wname
+        return out
+
+    @modal.method()
+    def restore_ping(self) -> dict:
+        res = self.r.ping()
+        res["enter_to_first_tok_s"] = round(time.perf_counter() - self.t_restore, 3)
+        res["task_id"] = os.environ.get("MODAL_TASK_ID", "")
+        res["snap_task_id"] = self.task_snap
+        res["restored_from_snapshot"] = bool(res["task_id"] and res["task_id"] != self.task_snap)
+        return res
+
+    @modal.exit()
+    def bye(self) -> None:
+        self.r.stop()
+
+
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1500, max_containers=1)
+def reference_8k(parity_prompts: list[list[dict]]) -> dict:
+    """Referencia de paridad: mismos flags a --max-model-len 8192 (la ventana de producción), sin snapshot."""
+    r = Runner()
+    try:
+        boot = r.start(8192, "auto")
+        return {"boot": boot, "parity": r.parity_outputs(parity_prompts), "lora_top5": r.lora_top5()}
+    finally:
+        r.stop()
+
+
+# ---------------------------------------------------------------- cliente local
+def _parity_prompts(n: int = 50, seed: int = 1234) -> list[list[dict]]:
+    rows = [json.loads(l) for l in (REPO / "b3_5_qwen4_ladder" / "data" / "gen_pack.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    short = [r for r in rows if len(r["messages"][0]["content"]) < 2000]
+    return [r["messages"] for r in random.Random(seed).sample(short, n)]
+
+
+def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
+    w = m["wname"]
+    par = parity(ref["parity"], m["parity"])
+    out = {f"cold_boot_s.{w}": m["boot"]["cold_boot_s"], f"kv_tokens.{w}": m["boot"]["kv_tokens"],
+           f"top1_agree.8k_vs_{w}": par["top1_agree"], f"mean_abs_dlogprob.8k_vs_{w}": par["mean_abs_dlogprob"],
+           f"lora_differs.{w}": lora_differs(m["lora_top5"]), f"prefix_hit_ratio.{w}": m["prefix"]["prefix_hit_ratio"],
+           f"ttft_p95_s.prefix_hit.{w}.base": m["prefix"]["ttft_hit_p95_s"], "kv_tokens.8k": ref["boot"]["kv_tokens"]}
+    if "prefix_80k" in m:
+        out["ttft_p95_s.prefix_hit.80k.base"] = m["prefix_80k"]["ttft_hit_p95_s"]
+    for key, v in m["latency"].items():
+        lname, arm = key.split(".")
+        out[f"ttft_p95_s.warm.{lname}.{arm}"] = v["ttft_p95_s"]
+        out[f"itl_p50_ms.{lname}.{arm}"] = v["itl_p50_ms"]
+        out[f"itl_p95_ms.{lname}.{arm}"] = v["itl_p95_ms"]
+    ok_restores = [r for r in restores if r.get("restored_from_snapshot") and not r.get("nan")]
+    out[f"gpu_snapshot_supported.{w}"] = int(len(ok_restores) == 3 and len({r["task_id"] for r in restores}) == 3)
+    if restores:
+        out[f"snapshot_restore_s.{w}"] = sum(r["client_s"] for r in restores) / len(restores)
+    return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in out.items()}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--job", required=True)
+    a = ap.parse_args()
+    sys.path.insert(0, str(REPO / "infra" / "modal-train"))
+    import modal_budget as B
+
+    job = B.load_job(a.job)
+    errs = B.validate_job(job) + B.preflight_matches(job) + B.credit_check(job, B.month_key())
+    if errs:
+        print("NO SE LANZA:\n  " + "\n  ".join(errs))
+        return 2
+    if int(job["env"]["B9_WINDOW"]) != WINDOW or job["env"].get("B9_KV_DTYPE", "auto") != KV_DTYPE:
+        print(f"NO SE LANZA: exporta B9_WINDOW={job['env']['B9_WINDOW']} B9_KV_DTYPE={job['env'].get('B9_KV_DTYPE', 'auto')} (el job lo exige)")
+        return 2
+    launched = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    B.ledger_append({"month": B.month_key(), "job": job["name"], "gpu": job["gpu"], "worst_case_usd": B.worst_case_usd(job),
+                     "launched": launched, "note": "B3.9 sonda aislada; actual_usd pendiente del panel"})
+    art = HERE / "artifacts"
+    art.mkdir(exist_ok=True)
+    prompts = _parity_prompts()
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "kv_dtype": KV_DTYPE}
+    t_wall = time.perf_counter()
+    rc = 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        ref_call = modal.Function.from_name(APP_NAME, "reference_8k").spawn(prompts)
+        probe = modal.Cls.from_name(APP_NAME, "WindowProbe")()
+        t0 = time.perf_counter()
+        m = probe.measure.remote(prompts)
+        report["measure_call_s"] = round(time.perf_counter() - t0, 1)
+        report["raw"] = m
+        restores = []
+        for i in range(3):
+            time.sleep(5)
+            t0 = time.perf_counter()
+            r = probe.restore_ping.remote()
+            r["client_s"] = round(time.perf_counter() - t0, 3)
+            restores.append(r)
+            print(f"[restore {i + 1}] client_s={r['client_s']} restored={r['restored_from_snapshot']} nan={r['nan']}", flush=True)
+        report["restores"] = restores
+        ref = ref_call.get(timeout=1500)
+        report["reference_8k"] = ref
+        report["measurements"] = measurements(m, ref, restores)
+    except Exception as e:  # parar tras un fallo (AGENTS.md §5.10): se guarda lo que haya y se para la app
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / f"probe_{[k for k, v in LEN_ALL.items() if v == WINDOW][0]}{'_fp8' if KV_DTYPE != 'auto' else ''}.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+        if "measurements" in report:
+            print(json.dumps(report["measurements"], indent=1))
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
