@@ -1,0 +1,305 @@
+--- a/vllm/v1/attention/backends/flashinfer.py
++++ b/vllm/v1/attention/backends/flashinfer.py
+@@ -3,6 +3,7 @@
+ """Attention layer with FlashInfer."""
+ 
+ import inspect
++import os
+ from dataclasses import dataclass, replace
+ from enum import Enum
+ from functools import partial
+@@ -430,6 +431,155 @@
+     return mock_kv_cache, mock_block_table
+ 
+ 
++# --- sm89 + FP8 KV: prefill via "dequantize used pages -> FA2 bf16" ---------
++# Opt-in (VLLM_SM89_FP8KV_PREFILL_FA2=1). On SM89 FlashInfer's native fa2
++# prefill reads the FP8 cache and converts it inside the kernel, which is
++# slower than vllm_flash_attn FA2 on a bf16 cache. This path dequantizes only
++# the KV of the prefill requests into a ragged (non-paged) bf16 buffer and runs
++# FA2 varlen on it. Decode keeps reading FP8 through FlashInfer.
++_SM89_FP8KV_PREFILL_FA2 = os.environ.get("VLLM_SM89_FP8KV_PREFILL_FA2", "0") == "1"
++
++
++@triton.jit
++def _sm89_fp8kv_dequant_ragged_kernel(
++    kv_cache_ptr,
++    block_table_ptr,
++    block_table_stride,
++    seq_lens_ptr,
++    cu_seqlens_k_ptr,
++    k_out_ptr,
++    v_out_ptr,
++    k_scale_ptr,
++    v_scale_ptr,
++    src_stride_page,
++    src_stride_head,
++    src_stride_tok,
++    src_stride_c,
++    PAGE_SIZE: tl.constexpr,
++    HEAD_SIZE: tl.constexpr,
++    NUM_KV_HEADS: tl.constexpr,
++    BLOCK_N: tl.constexpr,
++    BLOCK_D: tl.constexpr,
++    APPLY_K_SCALE: tl.constexpr,
++):
++    # APPLY_K_SCALE=False writes K unscaled: fp8 e4m3/e5m2 -> bf16/fp16 is then
++    # exact and the caller folds k_scale into softmax_scale (as FlashInfer
++    # does), removing one bf16 rounding of K.
++    # Source: logical per-layer cache [num_pages, H, N, 2*D] (K | V in the
++    # content dim), indexed with its real strides, so any physical layout
++    # (NHD/HND, layer- or block-outermost) works.
++    # Destination: ragged contiguous [total_k, H, D] for K and V, request b
++    # occupying rows [cu_seqlens_k[b], cu_seqlens_k[b] + seq_lens[b]).
++    req = tl.program_id(0).to(tl.int64)
++    page_col = tl.program_id(1).to(tl.int64)
++    tile = tl.program_id(2)
++
++    seq_len = tl.load(seq_lens_ptr + req).to(tl.int64)
++    first_tok = page_col * PAGE_SIZE + tile * BLOCK_N
++    if first_tok >= seq_len:
++        return
++    page = tl.load(block_table_ptr + req * block_table_stride + page_col).to(tl.int64)
++    row0 = tl.load(cu_seqlens_k_ptr + req).to(tl.int64)
++
++    offs_n = tile * BLOCK_N + tl.arange(0, BLOCK_N)
++    offs_d = tl.arange(0, BLOCK_D)
++    tok = page_col * PAGE_SIZE + offs_n
++    mask_n = (offs_n < PAGE_SIZE) & (tok < seq_len)
++    mask = mask_n[:, None] & (offs_d[None, :] < HEAD_SIZE)
++
++    k_scale = tl.load(k_scale_ptr).to(tl.float32)
++    v_scale = tl.load(v_scale_ptr).to(tl.float32)
++    out_dtype = k_out_ptr.dtype.element_ty
++    dst_row = row0 + tok
++
++    for h in range(NUM_KV_HEADS):
++        src = (
++            page * src_stride_page
++            + h * src_stride_head
++            + offs_n.to(tl.int64)[:, None] * src_stride_tok
++            + offs_d[None, :] * src_stride_c
++        )
++        k = tl.load(kv_cache_ptr + src, mask=mask, other=0.0)
++        v = tl.load(kv_cache_ptr + src + HEAD_SIZE * src_stride_c, mask=mask, other=0.0)
++        dst = (dst_row[:, None] * NUM_KV_HEADS + h) * HEAD_SIZE + offs_d[None, :]
++        if APPLY_K_SCALE:
++            k = k.to(tl.float32) * k_scale
++        tl.store(k_out_ptr + dst, k.to(out_dtype), mask=mask)
++        tl.store(v_out_ptr + dst, (v.to(tl.float32) * v_scale).to(out_dtype), mask=mask)
++
++
++def sm89_fp8kv_dequant_ragged(
++    kv_cache: torch.Tensor,
++    block_table: torch.Tensor,
++    seq_lens: torch.Tensor,
++    cu_seqlens_k: torch.Tensor,
++    total_k: int,
++    k_scale: torch.Tensor,
++    v_scale: torch.Tensor,
++    head_size: int,
++    out_dtype: torch.dtype,
++    apply_k_scale: bool = True,
++) -> tuple[torch.Tensor, torch.Tensor]:
++    """Dequantize the pages of the prefill requests into ragged K/V.
++
++    kv_cache: logical [num_pages, num_kv_heads, page_size, 2*head_size], FP8
++        view with arbitrary strides (any physical layout).
++    block_table: [num_reqs, >=cdiv(max_seq_len, page_size)] int32, stride(1)==1.
++    seq_lens / cu_seqlens_k: [num_reqs] / [num_reqs+1] int32 on GPU.
++    Returns K, V of shape [total_k, num_kv_heads, head_size] (contiguous).
++    """
++    num_pages, num_kv_heads, page_size, content = kv_cache.shape
++    assert content == 2 * head_size, (kv_cache.shape, head_size)
++    assert block_table.stride(1) == 1
++    assert out_dtype in (torch.bfloat16, torch.float16)
++    k_out = torch.empty(
++        (total_k, num_kv_heads, head_size), dtype=out_dtype, device=kv_cache.device
++    )
++    v_out = torch.empty_like(k_out)
++    num_reqs, max_pages = block_table.shape
++    if num_reqs == 0 or max_pages == 0 or total_k == 0:
++        return k_out, v_out
++    block_d = triton.next_power_of_2(head_size)
++    block_n = max(1, min(triton.next_power_of_2(page_size), 4096 // block_d))
++    grid = (num_reqs, max_pages, triton.cdiv(page_size, block_n))
++    s = kv_cache.stride()
++    _sm89_fp8kv_dequant_ragged_kernel[grid](
++        kv_cache,
++        block_table,
++        block_table.stride(0),
++        seq_lens,
++        cu_seqlens_k,
++        k_out,
++        v_out,
++        k_scale,
++        v_scale,
++        s[0],
++        s[1],
++        s[2],
++        s[3],
++        PAGE_SIZE=page_size,
++        HEAD_SIZE=head_size,
++        NUM_KV_HEADS=num_kv_heads,
++        BLOCK_N=block_n,
++        BLOCK_D=block_d,
++        APPLY_K_SCALE=apply_k_scale,
++    )
++    return k_out, v_out
++
++
++@dataclass(slots=True)
++class Sm89Fp8KvFa2Prefill:
++    """Metadata for the opt-in SM89 FP8-KV prefill (dequant + FA2) path."""
++
++    block_tables: torch.Tensor  # [num_prefills, max_pages] int32 (GPU)
++    seq_lens: torch.Tensor  # [num_prefills] int32 (GPU), full KV length
++    cu_seqlens_q: torch.Tensor  # [num_prefills + 1] int32 (GPU)
++    cu_seqlens_k: torch.Tensor  # [num_prefills + 1] int32 (GPU)
++    max_q_len: int
++    max_seq_len: int
++    total_k: int
++
++
+ class TrtllmDCPContextWrapper:
+     """trtllm-gen stand-in for the native wrapper in the DCP context pass."""
+ 
+@@ -883,6 +1033,8 @@
+     """Metadata for the native FlashInfer prefill pathway (non-TRTLLM)."""
+ 
+     wrapper: BatchPrefillWithPagedKVCacheWrapper | BatchDCPPrefillWrapper
++    # Set only by the opt-in SM89 FP8-KV "dequant + FA2" prefill path.
++    sm89_fa2: Sm89Fp8KvFa2Prefill | None = None
+ 
+ 
+ @dataclass(slots=True)
+@@ -1780,6 +1932,29 @@
+         self.paged_kv_last_page_len.copy_to_gpu(num_reqs)
+         return paged_kv_indices
+ 
++    def _sm89_fp8kv_fa2_prefill_enabled(self) -> bool:
++        enabled = getattr(self, "_sm89_fa2_enabled", None)
++        if enabled is None:
++            enabled = bool(
++                _SM89_FP8KV_PREFILL_FA2
++                and current_platform.is_device_capability(89)
++                and self.cache_dtype.startswith("fp8")
++                and not self.use_dcp
++                and not self.has_sinks
++                and self.window_left == -1
++                and not self.logits_soft_cap
++                and self.q_data_type_prefill in (torch.bfloat16, torch.float16)
++                and self.head_dim <= 256
++                and self.head_dim % 8 == 0
++            )
++            self._sm89_fa2_enabled = enabled
++            if enabled:
++                logger.info_once(
++                    "FlashInfer: SM89 FP8-KV prefill uses dequant + FA2 "
++                    "(VLLM_SM89_FP8KV_PREFILL_FA2=1)."
++                )
++        return enabled
++
+     def build(
+         self,
+         common_prefix_len: int,
+@@ -2191,6 +2366,51 @@
+                         disable_split_kv=self.disable_split_kv,
+                     )
+                 attn_metadata.prefill = FIPrefill(wrapper=prefill_wrapper)
++                if (
++                    not self.use_dcp
++                    and attn_metadata.causal is True
++                    and not use_mm_prefix
++                    and self._sm89_fp8kv_fa2_prefill_enabled()
++                ):
++                    # kv_lens_prefill_cpu are the exact KV lengths FlashInfer
++                    # plans with (CPU, no GPU sync).
++                    kv_lens_i32 = kv_lens_prefill_cpu.to(torch.int32)
++                    max_seq_prefill = int(kv_lens_i32.max())
++                    staging = torch.zeros(
++                        2 * num_prefills + 1, dtype=torch.int32
++                    )
++                    staging[:num_prefills] = kv_lens_i32
++                    torch.cumsum(
++                        kv_lens_i32, dim=0, out=staging[num_prefills + 1 :]
++                    )
++                    total_k = int(staging[-1])
++                    if PIN_MEMORY:
++                        staging = staging.pin_memory()
++                    staging_gpu = staging.to(self.device, non_blocking=True)
++                    cu_q_gpu = self.qo_indptr_prefill[: num_reqs + 1 - prefill_start]
++                    torch.sub(
++                        qo_indptr[prefill_start : num_reqs + 1],
++                        qo_indptr[prefill_start],
++                        out=cu_q_gpu,
++                    )
++                    fa2_bt = block_table_tensor[
++                        prefill_start:num_reqs, : cdiv(max_seq_prefill, page_size)
++                    ]
++                    if fa2_bt.stride(-1) != 1:
++                        fa2_bt = fa2_bt.contiguous()
++                    attn_metadata.prefill.sm89_fa2 = Sm89Fp8KvFa2Prefill(
++                        block_tables=fa2_bt,
++                        seq_lens=staging_gpu[:num_prefills],
++                        cu_seqlens_q=cu_q_gpu,
++                        cu_seqlens_k=staging_gpu[num_prefills:],
++                        max_q_len=int(
++                            (
++                                qo_indptr_prefill_cpu[1:] - qo_indptr_prefill_cpu[:-1]
++                            ).max()
++                        ),
++                        max_seq_len=max_seq_prefill,
++                        total_k=total_k,
++                    )
+ 
+             if use_mm_prefix:
+                 # Planned beside the causal path above, which groups whose
+@@ -2836,7 +3056,46 @@
+                     else:
+                         out_prefill = output[num_decode_tokens:]
+ 
+-                    if isinstance(
++                    sm89_fa2 = attn_metadata.prefill.sm89_fa2
++                    if (
++                        sm89_fa2 is not None
++                        and not needs_fp8_out_prefill
++                        and self.sinks is None
++                        and self.alibi_slopes is None
++                        and prefill_query.dtype == out_prefill.dtype
++                        and prefill_query.dtype in (torch.bfloat16, torch.float16)
++                    ):
++                        from vllm.vllm_flash_attn import flash_attn_varlen_func
++
++                        # kv_cache: logical [num_pages, H, N, 2*D] FP8 view.
++                        k_rag, v_rag = sm89_fp8kv_dequant_ragged(
++                            kv_cache,
++                            sm89_fa2.block_tables,
++                            sm89_fa2.seq_lens,
++                            sm89_fa2.cu_seqlens_k,
++                            sm89_fa2.total_k,
++                            layer._k_scale,
++                            layer._v_scale,
++                            hs,
++                            prefill_query.dtype,
++                            apply_k_scale=False,
++                        )
++                        flash_attn_varlen_func(
++                            q=prefill_query,
++                            k=k_rag,
++                            v=v_rag,
++                            max_seqlen_q=sm89_fa2.max_q_len,
++                            cu_seqlens_q=sm89_fa2.cu_seqlens_q,
++                            max_seqlen_k=sm89_fa2.max_seq_len,
++                            cu_seqlens_k=sm89_fa2.cu_seqlens_k,
++                            # K is unscaled fp8 (exact in bf16): fold
++                            # k_scale here, same as FlashInfer's run().
++                            softmax_scale=self.scale * layer._k_scale_float,
++                            causal=True,
++                            out=out_prefill,
++                            fa_version=2,
++                        )
++                    elif isinstance(
+                         prefill_wrapper, BatchAttentionWithAttentionSinkWrapper
+                     ):
+                         assert self.sinks is not None
