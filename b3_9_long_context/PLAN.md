@@ -563,3 +563,9 @@ Control con la configuración de producción (hermanas): 5,44 / 0,55 / 0,55 / 0,
 - El SLO de chat (TTFT ≤ 1 s con caché) **se cumple en el caso real**, el de continuar una conversación, con la configuración actual.
 - El SLO **no** se cumple para la primera petición que diverge de un prefijo compartido, por ejemplo el mismo system prompt de otro usuario: esa paga un prefill completo, una vez por cada unión.
 - G2-LAT sigue fallado (`keep_8k`) tal como se preregistró. Si se sube la ventana a 32k pese a ese fallo, sabiendo que solo afecta a las hermanas, decide el operador.
+
+### Fase 2c · G2-SIBLING-RET (2026-12-20, `artifacts/probe_32k_retention.json`)
+
+- El primer arranque con `--prefix-cache-retention-interval 2048` lo rechazó vLLM porque el valor no es múltiplo del bloque del planificador. La sonda leyó el bloque del mensaje de error y rearrancó con **2.304**, el múltiplo inmediatamente superior. Así que el bloque es 768, 1.152 o 2.304: el artefacto solo guardó los últimos 600 caracteres del error. Esto también explica el fallo de la Fase 2b: era el mismo rechazo, pero la causa no llegó a la parte del log que se capturaba.
+- **G2-SIBLING-RET: aprobado** (`propose_retention_interval`). Hermanas tras poblar la caché: 1,04 / 0,55 / 0,55 / 0,55 / 0,56 s, **p95 0,942 s** (≤ 1). `kv_tokens.32k.ret` = 317.750, igual que sin la opción: no se ve coste de memoria en la KV reservada. La 1.ª hermana pasa de 5,44 s a 1,04 s porque solo recalcula desde el último checkpoint (≤ 2.304 tokens) más su sufijo de 2.048.
+- **Propuesta (necesita OK aparte, producción):** añadir `--prefix-cache-retention-interval 2304` a `build_vllm_cmd` del gateway **si y cuando** se suba la ventana. A 8k casi no aporta, porque los prefijos son cortos. Riesgo no medido: la ocupación real de estados de GDN bajo carga (los checkpoints compiten con la KV en el mismo pool).

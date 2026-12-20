@@ -3,7 +3,8 @@
  "source": [
   "artifacts/probe_32k.json",
   "artifacts/g1_est.json",
-  "artifacts/probe_32k_cache.json"
+  "artifacts/probe_32k_cache.json",
+  "artifacts/probe_32k_retention.json"
  ],
  "verdicts": {
   "G1-PARITY": {
@@ -204,27 +205,23 @@
   },
   "G2-SIBLING-RET": {
    "gate": "G2-SIBLING-RET",
-   "status": "incomplete",
-   "passed": false,
-   "decision": null,
-   "missing": [
-    "kv_tokens.32k.ret",
-    "ttft_p95_s.sibling.32k.base.ret"
-   ],
+   "status": "decided",
+   "passed": true,
+   "decision": "propose_retention_interval: proponer --prefix-cache-retention-interval R en producción (con OK aparte)",
    "checks": [
     {
      "lhs": "ttft_p95_s.sibling.32k.base.ret",
-     "value": null,
+     "value": 0.9425,
      "op": "<=",
      "rhs": 1.0,
-     "ok": null
+     "ok": true
     },
     {
      "lhs": "kv_tokens.32k.ret",
-     "value": null,
+     "value": 317750,
      "op": ">=",
      "rhs": 185685.0,
-     "ok": null
+     "ok": true
     }
    ]
   }
