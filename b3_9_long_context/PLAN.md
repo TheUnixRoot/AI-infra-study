@@ -903,3 +903,26 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
 
 - Brazos sobre fp8 + parche v2 (`--gpu-memory-utilization 0.87`): A control; B `VLLM_GDN_CKPT_INTERVAL=-1`; C `=1088` + retención 1088; D = B + `VLLM_SM89_FP8KV_PREFILL_TRITON=1` (antes, test GPU con `SWEEP=1` y volcado de registros/smem/spills por configuración, al estilo de la reducción de presión de registros del fork llama.cpp en Pascal; si el test falla, D no sirve).
 - Gate G3-FP8-80K-3I (gates.json). Esperado por los agentes (supuestos): 1.ª hermana ~1,3-1,5 s (B) / ~0,9 s (C); Triton −6 a −12 ms/capa a 80k.
+
+### Fase 3i · resultados (2026-12-20, `artifacts/probe_3i.json`)
+
+- **G3-FP8-80K-3I: FAIL.**
+  - El mejor brazo por p95 es C: p95 0,94 s y 1.ª hermana 0,94 s, así que pasa los dos SLO de 80k.
+  - Falla solo el coste en frío: +1,76 s a 128k frente a A, con límite de +1 s.
+  - Todo lo demás pasa: paridad idéntica (top-1 1,0, |Δ| 0), ITL 31,8 ms, TTFT 38,0 / 41,5 s y KV 583.774.
+- **Hermanas a 80k** (1.ª hermana / mediana del resto; `cached_tokens` de la 1.ª):
+
+  | Brazo | 1.ª hermana | Mediana resto | `cached_tokens` 1.ª |
+  |---|---|---|---|
+  | A | 1,84 s | 0,82 s | 73.984 |
+  | B (`-1`) | 1,18 s | 0,83 s | 76.160 |
+  | C (1088) | 0,94 s | 0,93 s | 77.248 |
+  | D | 1,88 s | 1,31 s | — |
+
+  Los `cached_tokens` coinciden exactamente con la predicción del agente.
+  - **B** apenas cuesta en frío (+0,11 s) y deja la 1.ª hermana en 1,18 s.
+  - **C** iguala todas las hermanas, pero el resto empeora ~0,1 s: el propio sufijo de 2.480 se trocea en 3 pasos de 1.088.
+- **D: el kernel Triton es más lento.** El TTFT en frío a 128k sube +22 s y los aciertos pasan a 1,31 s. El volcado de ocupación muestra la causa: **255 registros por hilo y 120-142 spills** en todas las variantes (smem 56-72 KB, 4 warps, 2 etapas). Es el mismo problema de presión de registros que resolvió el fork de llama.cpp en Pascal (14bb12d). Con head_dim 256 y 4 cabezas Q empaquetadas, el acumulador `[64×256]` en fp32 no cabe en registros. El test de exactitud pasa (ALL OK).
+- **Siguiente (propuesta):**
+  1. Combinar B y C: puntos de control cada 1.088 sin trocear el último tramo de un prefill que ya cabe en el presupuesto. Así la hermana va en un paso y la que puebla deja estados finos. La ganancia esperada se acerca a C sin su +0,1 s. El coste en frío habría que reducirlo con un intervalo intermedio (p. ej. 1.088 solo en los últimos N tokens no es posible sin conocer P, así que habría que estudiarlo).
+  2. Triton: dividir head_dim en dos mitades de 128 para el acumulador (o BLOCK_M 32 / 8 warps) para bajar de 255 registros y eliminar los spills, como en 14bb12d.
