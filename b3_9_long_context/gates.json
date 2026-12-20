@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "preregistered",
   "preregistered_on": "2026-12-19",
-  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0). SLO (2026-12-20, operador): por perfil, con caché de prefijo poblada para el TTFT de chat; G2-LAT y G3-128K los incorporan en commit propio antes de la Fase 2. Gates aprobados por el operador y congelados con ese commit.",
+  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0). SLO (2026-12-20, operador): por perfil, con caché de prefijo poblada para el TTFT de chat; G2-LAT y G3-128K los incorporan en commit propio antes de la Fase 2. Gates aprobados por el operador y congelados con ese commit. 2026-12-20: G2-CHAT y G2-SIBLING-RET añadidos en commit propio antes de la Fase 2b (tras el fallo de G2-LAT y la lectura del código de vLLM); no modifican ningún gate anterior.",
   "definitions": {
     "L": "Longitud del prompt en tokens reales del tokenizer de Qwen3.5-4B: 8k=8192, 16k=16384, 32k=32768, 64k=65536, 80k=80000, 128k=131072, 262k=262144, 1m=1000000. 'short' = el prompt original del ítem sin relleno (84 a ~2k tokens).",
     "window.mismatches": "Número de valores de ventana desplegada (max_model_len) distintos entre serving/ (Python) y src/engines/self-hosted.ts (TypeScript) en topology-moe-gateway. Lo calcula el test de paridad de la Fase 1.",
@@ -38,7 +38,10 @@
     "base_drop_ci95_low.1m": "Límite inferior del IC95 de acc(base+YaRN, items.ALL711, 1m) - acc(base+YaRN, items.ALL711, short).",
     "ttft_p95_s.warm.262k.fp8.base": "Como ttft_p95_s.warm.L.arm, a 262144 con KV fp8 y arm = base.",
     "itl_p95_ms.L.arm": "p95 de la latencia entre tokens (ms) sobre 256 tokens de salida, mismas condiciones que itl_p50_ms.L.arm.",
-    "ttft_p95_s.prefix_hit.L.arm": "p95 del TTFT (s) con la caché de prefijo poblada: prefijo común de L-2.048 tokens ya procesado por una petición previa (que no cuenta) + sufijo distinto de 2.048 tokens por repetición; 5 repeticiones, contenedor caliente, concurrencia 1, streaming. Es el SLO de chat (PLAN.md §2.1): turnos 2+ de una conversación o prefijo compartido ya visto."
+    "ttft_p95_s.prefix_hit.L.arm": "p95 del TTFT (s) con la caché de prefijo poblada: prefijo común de L-2.048 tokens ya procesado por una petición previa (que no cuenta) + sufijo distinto de 2.048 tokens por repetición; 5 repeticiones, contenedor caliente, concurrencia 1, streaming. Es el SLO de chat (PLAN.md §2.1): turnos 2+ de una conversación o prefijo compartido ya visto.",
+    "ttft_p95_s.chat_turn.32k.base": "p95 del TTFT (s) de los turnos 2 y 3 de 5 conversaciones sintéticas deterministas por /v1/chat/completions con la plantilla de producción (chat_template_kwargs enable_thinking=false): system de ~2.000 tokens + documento de ~24.000 tokens en el turno 1, respuesta real del modelo (128 tokens) en el historial y un mensaje nuevo de ~200 tokens por turno. Configuración de producción (prefix_cache_retention_interval por defecto = 0), contenedor caliente, concurrencia 1, streaming.",
+    "ttft_p95_s.sibling.32k.base.ret": "Como ttft_p95_s.prefix_hit.32k.base (petición que puebla + 5 hermanas con sufijo distinto de 2.048 tokens tras un prefijo común de 30.448), pero con --prefix-cache-retention-interval R (2.048 o el múltiplo del tamaño de bloque del planificador inmediatamente superior).",
+    "kv_tokens.32k.ret": "kv_tokens.32k (GPU KV cache size) con --prefix-cache-retention-interval R."
   },
   "gates": {
     "G1-PARITY": {
@@ -754,6 +757,47 @@
       ],
       "on_pass": "1m_usable: posible servicio separado (H100 + YaRN, nunca en la L4) como fallback del xxl > 248k; decisión económica aparte",
       "on_fail": "1m_not_usable: documentar; >262k sigue solo en Nebius"
+    },
+    "G2-CHAT": {
+      "when": "Fase 2b (L4, 32k; diagnóstico del fallo de G2-LAT, definido el 2026-12-20 ANTES de medir)",
+      "type": "check",
+      "requires": [
+        "G2-BOOT",
+        "G2-PARITY"
+      ],
+      "rule": "SLO de chat (PLAN.md §2.1) en su caso real: la continuación de una conversación (turnos 2+) con la configuración de producción tiene TTFT p95 <= 1 s. G2-LAT sigue fallado tal como se preregistró; este gate decide si su fallo afecta solo a peticiones hermanas.",
+      "checks": [
+        {
+          "lhs": "ttft_p95_s.chat_turn.32k.base",
+          "op": "<=",
+          "rhs": 1
+        }
+      ],
+      "on_pass": "chat_continuation_ok: el SLO de chat se cumple en continuaciones con la configuración de producción",
+      "on_fail": "chat_continuation_miss: el SLO de chat no se cumple ni en continuaciones; no subir la ventana por el perfil de chat"
+    },
+    "G2-SIBLING-RET": {
+      "when": "Fase 2b (L4, 32k, --prefix-cache-retention-interval R; definido el 2026-12-20 ANTES de medir)",
+      "type": "check",
+      "requires": [
+        "G2-BOOT",
+        "G2-PARITY"
+      ],
+      "rule": "Con checkpoints periódicos de Gated DeltaNet, la 1.ª hermana también acierta: TTFT p95 de las 5 hermanas <= 1 s, sin que la KV caiga por debajo del umbral de G2-BOOT.",
+      "checks": [
+        {
+          "lhs": "ttft_p95_s.sibling.32k.base.ret",
+          "op": "<=",
+          "rhs": 1
+        },
+        {
+          "lhs": "kv_tokens.32k.ret",
+          "op": ">=",
+          "rhs": 185685
+        }
+      ],
+      "on_pass": "propose_retention_interval: proponer --prefix-cache-retention-interval R en producción (con OK aparte)",
+      "on_fail": "keep_default_retention: las hermanas pagan un fallo por unión"
     }
   }
 }
