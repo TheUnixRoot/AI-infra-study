@@ -63,6 +63,14 @@ class TestProbe(unittest.TestCase):
         needed = [c["lhs"] for g in ("G2-BOOT", "G2-PARITY", "G2-LAT", "G2-PREFIX") for c in doc["gates"][g]["checks"]]
         self.assertEqual([k for k in needed if k not in meas], [])
 
+    def test_retention_flag_and_fix(self):
+        c = P.build_cmd("k", 32768, retention=2048)
+        self.assertEqual(c[c.index("--prefix-cache-retention-interval") + 1], "2048")
+        self.assertNotIn("--prefix-cache-retention-interval", P.build_cmd("k", 32768, retention=0))
+        log = "ValueError: prefix_cache_retention_interval (2048) must be non-negative and a multiple of scheduler_block_size (528)."
+        self.assertEqual(P.fix_retention(log, 2048), 2112)
+        self.assertIsNone(P.fix_retention("otro error", 2048))
+
     def test_prompt_margin_fits_window(self):
         self.assertLessEqual(32768 - P.PROMPT_MARGIN + P.OUT_TOKENS, 32768)
 

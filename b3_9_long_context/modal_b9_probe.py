@@ -84,13 +84,15 @@ image = (
 
 
 # ---------------------------------------------------------------- utilidades puras (tests/test_b3_9_probe.py)
-def build_cmd(api_key: str, window: int, kv_dtype: str = "auto", loras: list[str] | None = None) -> list[str]:
+def build_cmd(api_key: str, window: int, kv_dtype: str = "auto", loras: list[str] | None = None, retention: int | None = None) -> list[str]:
     """Copia de `build_vllm_cmd` del gateway (serving/modal_vllm.py) con la ventana como parámetro."""
     cmd = ["vllm", "serve", MODEL_DIR, "--served-model-name", *SERVED_MODEL_NAMES, "--host", "0.0.0.0", "--port", str(PORT),
            "--api-key", api_key, "--quantization", "fp8", "--gpu-memory-utilization", "0.90", "--enable-prefix-caching",
            "--max-model-len", str(window), "--limit-mm-per-prompt", '{"image":0,"video":0}', "--trust-remote-code"]
     if kv_dtype != "auto":
         cmd += ["--kv-cache-dtype", kv_dtype]
+    if retention:
+        cmd += ["--prefix-cache-retention-interval", str(retention)]
     if loras:
         cmd += ["--enable-lora", "--max-loras", "4", "--max-lora-rank", "32", "--lora-modules", *[f"{n}={LORA_DIR}/{n}" for n in loras]]
     return cmd
@@ -99,6 +101,15 @@ def build_cmd(api_key: str, window: int, kv_dtype: str = "auto", loras: list[str
 def parse_kv_tokens(log: str) -> int | None:
     m = re.findall(r"GPU KV cache size:\s*([\d,]+)\s*tokens", log)
     return int(m[-1].replace(",", "")) if m else None
+
+
+def fix_retention(log: str, requested: int) -> int | None:
+    """Si vLLM rechaza el intervalo (no múltiplo del bloque del planificador), el múltiplo inmediatamente superior."""
+    m = re.search(r"multiple of scheduler_block_size \((\d+)\)", log)
+    if not m:
+        return None
+    b = int(m.group(1))
+    return -(-requested // b) * b
 
 
 def pct(xs: list[float], q: float) -> float | None:
@@ -140,14 +151,14 @@ class Runner:
         self.proc: subprocess.Popen | None = None
         self.tok = None
 
-    def start(self, window: int, kv_dtype: str) -> dict:
+    def start(self, window: int, kv_dtype: str, retention: int | None = None) -> dict:
         from transformers import AutoTokenizer
 
         vol.reload()
         for sub in (CACHE_DIR, f"{CACHE_DIR}/inductor", f"{CACHE_DIR}/triton"):
             Path(sub).mkdir(parents=True, exist_ok=True)
         loras = [n for n in ACTIVE_LORAS if (Path(LORA_DIR) / n).is_dir()]
-        cmd = build_cmd(self.key, window, kv_dtype, loras)
+        cmd = build_cmd(self.key, window, kv_dtype, loras, retention)
         t0 = time.perf_counter()
         self.proc = subprocess.Popen(cmd, stdout=open(VLLM_LOG, "w"), stderr=subprocess.STDOUT)
         self._wait_health(900)
@@ -307,6 +318,58 @@ class Runner:
             print(f"[conc] c={c} ttft_p95={res[str(c)]['ttft_p95_s']:.2f}s agg={res[str(c)]['agg_out_tok_s']:.1f} tok/s", flush=True)
         return res
 
+    def chat_stream(self, messages: list[dict], max_tokens: int) -> dict:
+        """/v1/chat/completions en streaming con la plantilla de producción (enable_thinking=false)."""
+        body = {"model": "base", "messages": messages, "max_tokens": max_tokens, "temperature": 0.0, "stream": True,
+                "chat_template_kwargs": {"enable_thinking": False}, "stream_options": {"include_usage": True}}
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"})
+        t0 = time.perf_counter()
+        first, text, usage = None, [], None
+        with urllib.request.urlopen(req, timeout=900) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:") or line == "data: [DONE]":
+                    continue
+                ev = json.loads(line[5:])
+                if ev.get("usage"):
+                    usage = ev["usage"]
+                ch = ev.get("choices") or []
+                if ch and ch[0].get("delta", {}).get("content"):
+                    first = first or time.perf_counter()
+                    text.append(ch[0]["delta"]["content"])
+        return {"ttft_s": (first - t0) if first else None, "text": "".join(text),
+                "prompt_tokens": (usage or {}).get("prompt_tokens"),
+                "cached_tokens": ((usage or {}).get("prompt_tokens_details") or {}).get("cached_tokens")}
+
+    def chat_turns(self, n_conv: int = 5) -> dict:
+        """G2-CHAT: system ~2k + documento ~24k en el turno 1; turnos 2 y 3 con la respuesta real y ~200 tokens nuevos."""
+        convs = []
+        for c in range(n_conv):
+            base = 990000 + 100 * c
+            msgs = [{"role": "system", "content": self.tok.decode(self.filler(2000, base))},
+                    {"role": "user", "content": self.tok.decode(self.filler(24000, base + 1)) + "\n\nResume el documento."}]
+            turns = []
+            for t in range(3):
+                r = self.chat_stream(msgs, 128)
+                turns.append({k: v for k, v in r.items() if k != "text"})
+                msgs = msgs + [{"role": "assistant", "content": r["text"]},
+                               {"role": "user", "content": self.tok.decode(self.filler(200, base + 10 + t)) + " ¿Y esto?"}]
+            convs.append(turns)
+            print(f"[chat] conv {c}: ttft " + " / ".join(f"{x['ttft_s']:.2f}" for x in turns), flush=True)
+        later = [t["ttft_s"] for conv in convs for t in conv[1:]]
+        return {"conversations": convs, "ttft_turn1": [conv[0]["ttft_s"] for conv in convs], "ttft_later": later,
+                "ttft_p95_later_s": pct(later, .95)}
+
+    def siblings(self, L: int) -> dict:
+        total = L - PROMPT_MARGIN
+        p2 = self.filler(total - SUFFIX_HIT, 888001)
+        populate = self.stream(p2 + self.filler(SUFFIX_HIT, 888002), "base", max_tokens=8)
+        hits = [self.stream(p2 + self.filler(SUFFIX_HIT, 888100 + i), "base", max_tokens=8) for i in range(5)]
+        t = [h["ttft_s"] for h in hits]
+        print("[siblings] " + " / ".join(f"{x:.2f}" for x in t), flush=True)
+        return {"ttft_populate_s": populate["ttft_s"], "ttft_hits_s": t, "ttft_hit_p95_s": pct(t, .95)}
+
     def ping(self) -> dict:
         t0 = time.perf_counter()
         r = self.complete(self.chat_ids(FIN_PROMPT), "base", max_tokens=1, logprobs=5)
@@ -379,6 +442,33 @@ def reference_8k(parity_prompts: list[list[dict]]) -> dict:
         r.stop()
 
 
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1800, max_containers=2)
+def cache_probe(retention: int) -> dict:
+    """Fase 2b. retention=0: configuración de producción (chat multiturno + hermanas). retention>0: hermanas con
+    checkpoints periódicos de GDN; si vLLM rechaza el intervalo, se reintenta una vez con el múltiplo del bloque."""
+    r = Runner()
+    out: dict[str, Any] = {"retention_requested": retention}
+    try:
+        try:
+            out["boot"] = r.start(WINDOW, KV_DTYPE, retention or None)
+            out["retention"] = retention
+        except RuntimeError as e:
+            fixed = fix_retention(str(e), retention) if retention else None
+            if not fixed:
+                raise
+            r.stop()
+            out["first_boot_error"] = str(e)[-600:]
+            r = Runner()
+            out["boot"] = r.start(WINDOW, KV_DTYPE, fixed)
+            out["retention"] = fixed
+        if retention == 0:
+            out["chat"] = r.chat_turns()
+        out["siblings"] = r.siblings(WINDOW)
+        return out
+    finally:
+        r.stop()
+
+
 # ---------------------------------------------------------------- cliente local
 def _parity_prompts(n: int = 50, seed: int = 1234) -> list[list[dict]]:
     rows = [json.loads(l) for l in (REPO / "b3_5_qwen4_ladder" / "data" / "gen_pack.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -410,6 +500,8 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
+    ap.add_argument("--mode", choices=["window", "cache"], default="window")
+    ap.add_argument("--retention", type=int, default=2048)
     a = ap.parse_args()
     sys.path.insert(0, str(REPO / "infra" / "modal-train"))
     import modal_budget as B
@@ -427,6 +519,8 @@ def main() -> int:
                      "launched": launched, "note": "B3.9 sonda aislada; actual_usd pendiente del panel"})
     art = HERE / "artifacts"
     art.mkdir(exist_ok=True)
+    if a.mode == "cache":
+        return run_cache(job, launched, a.retention)
     prompts = _parity_prompts()
     report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "kv_dtype": KV_DTYPE}
     t_wall = time.perf_counter()
@@ -465,6 +559,51 @@ def main() -> int:
         print(f"artefacto: {out.relative_to(REPO)}")
         if "measurements" in report:
             print(json.dumps(report["measurements"], indent=1))
+    return rc
+
+
+def run_cache(job: dict, launched: str, retention: int) -> int:
+    art = HERE / "artifacts"
+    art.mkdir(exist_ok=True)
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "mode": "cache"}
+    t_wall = time.perf_counter()
+    rc = 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        fn = modal.Function.from_name(APP_NAME, "cache_probe")
+        calls = {"default": fn.spawn(0), "retention": fn.spawn(retention)}
+        for k, c in calls.items():
+            try:
+                report[k] = c.get(timeout=1800)
+            except Exception:
+                import traceback
+
+                report[k] = {"error": traceback.format_exc()}
+                rc = 1
+        d, rt = report["default"], report["retention"]
+        meas = {}
+        if "chat" in d:
+            meas["ttft_p95_s.chat_turn.32k.base"] = d["chat"]["ttft_p95_later_s"]
+            meas["ttft_p95_s.sibling.32k.base.default"] = d["siblings"]["ttft_hit_p95_s"]
+            meas["kv_tokens.32k"] = d["boot"]["kv_tokens"]
+        if "siblings" in rt:
+            meas["ttft_p95_s.sibling.32k.base.ret"] = rt["siblings"]["ttft_hit_p95_s"]
+            meas["kv_tokens.32k.ret"] = rt["boot"]["kv_tokens"]
+            meas["retention_interval"] = rt["retention"]
+        report["measurements"] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in meas.items()}
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / "probe_32k_cache.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+        print(json.dumps(report.get("measurements"), indent=1))
     return rc
 
 

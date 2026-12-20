@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase2b_cache",
+ "purpose": "B3.9 Fase 2b (gates G2-CHAT y G2-SIBLING-RET): dos L4 en paralelo a 32k en la app aislada b3-9-long-context-probe. (1) Configuración de producción: 5 conversaciones de 3 turnos (~26k de historial) más 5 hermanas. (2) --prefix-cache-retention-interval 2048 (o el múltiplo del bloque): 5 hermanas y kv_tokens.",
+ "gpu": "L4",
+ "max_minutes": 60,
+ "max_usd": 0.75,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "32768", "B9_KV_DTYPE": "auto"},
+ "note": "Esperado ~$0,25 (2 arranques de ~330 s + ~5 min de medida cada uno); un reintento de arranque como máximo si el intervalo no es múltiplo del bloque.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase2b_cache", "--mode", "cache"]
+}
