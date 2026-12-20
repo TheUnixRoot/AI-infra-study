@@ -719,3 +719,20 @@ Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 token
   - hermanas a 32k p95 ≤ 1 s.
   
   Si las cumple todas, sustituye a `fair-a2304` como configuración candidata.
+
+### Opción a) · resultado (2026-12-20, `artifacts/probe_sib_fair-b4608.json`)
+
+**`fair-b4608` cumple las 5 condiciones y sustituye a `fair-a2304` como configuración candidata.**
+
+| Condición | `fair-a2304` | `fair-b4608` | Límite |
+|---|---:|---:|---:|
+| 1.ª hermana a 128k | 5,04 s | **2,88 s** | ≤ 3,0 |
+| Chat bajo carga p95 | 3,20 s | **1,68 s** | ≤ 3,5 |
+| Prefill de 32k en solitario | 5,43 s | 5,37 s | ≤ 6,0 |
+| ITL p50 a 8k | 24,3 ms | 24,2 ms | ≤ 40 |
+| Hermanas a 32k p95 | 0,98 s | 0,53 s | ≤ 1 |
+
+- Confirma la causa de los 5 s: con la mitad de presupuesto, el hueco entre puntos de control y el tiempo de la 1.ª hermana se reducen a la mitad (2,88 s; las siguientes, 1,11 s).
+- Con trozos más pequeños, el chat se cuela antes: 1,68 s frente a 3,20 s. Un prefill largo en solitario no es más lento (5,37 s a 32k). La KV sube a 345.100 tokens: el presupuesto menor reserva menos memoria de activaciones.
+- 4 agentes con 16k compartidos: 3 de 4 reutilizan 16.128 tokens (5,7 / 5,7 / 8,4 / 8,5 s). 4 distintos de 24k: 7,2 / 8,6 / 14,6 / 16,0 s. Multi-LoRA: ~35 ms/token por brazo.
+- Una sola ronda y sin control del mismo día: la comparación con `fair-a2304` es entre días distintos de la misma imagen y la misma GPU.
