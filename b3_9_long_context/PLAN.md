@@ -865,3 +865,36 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
 - Brazos (4 L4 a 128k, caché vacía, semillas propias 990001/995001): `bf16` (fair-b4608), `fp8` (fp8-b4352), `fp8-pmu` (+ `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`), `fp8-pmu-patch` (+ parche v2, `--gpu-memory-utilization 0.87`; solo sirve si `patches/v2/test_sm89_fp8_prefill.py` da ALL OK en la L4).
 - Medidas: 5 hermanas a 80k (1.ª y resto, `cached_tokens`), paridad, latencia a 128k. En `bf16` y `fp8`, perfil de torch (`--profiler-config`) de un acierto a 80k con tablas `profiler_out`.
 - Gate G3-FP8-80K (arriba en gates.json).
+
+### Fase 3h · resultados (2026-12-20, `artifacts/probe_ab_80k.json`)
+
+- **G3-FP8-80K: FAIL.**
+  - Mejor brazo: `fp8-pmu-patch`.
+  - p95 de las hermanas: 1,61 s (límite 1 s). La 1.ª hermana tarda 1,81 s (límite 1,5 s).
+  - Todo lo demás pasa: ITL 31,7 ms; TTFT a 128k de 35,7 s en base y 39,6 s con LoRA; KV 583.774; top-1 0,98; |Δ| 0,043.
+  - Con 5 hermanas, el p95 lo marca siempre la 1.ª. Ni bf16 lo pasaría (1,68 s).
+- **A/B limpio a 80k** (1.ª hermana / mediana de las demás):
+
+  | Brazo | 1.ª hermana | Mediana resto |
+  |---|---|---|
+  | bf16 | 1,89 s | 0,83 s |
+  | fp8 | 2,14 s | 0,95 s |
+  | fp8-pmu | 2,11 s | 0,94 s |
+  | **fp8-pmu-patch** | **1,81 s** | **0,81 s** |
+
+  **fp8 con el parche v2 es más rápido que bf16** en las hermanas, en el TTFT a 128k (35,7 frente a 37,8 s) y en ITL (31,7 frente a 40,2 ms), con 1,7 veces su KV. El test del parche v2 en la L4 da ALL OK: su error frente a la referencia fp32 está a la par con FlashInfer fp8 y con FA2 bf16 (cos ≥ 0,99999). A 80k el kernel tarda 49,9 ms, frente a 62,0 ms de FlashInfer y 53,8 ms de FA2 bf16.
+- **La contaminación de 3b queda confirmada:** con la caché limpia, bf16 da 0,83 s y no 0,75 s, y su 1.ª hermana tarda 1,89 s.
+- **`--prefix-match-unit 64` no tuvo efecto:** `cached_tokens` sigue en 77.248, igual que sin el flag. Está por averiguar si el flag no se aplica en el camino híbrido o si el acierto se alinea igualmente al bloque. La propuesta 1 del agente queda refutada tal como estaba planteada.
+- **Perfil de un acierto a 80k** (torch profiler, un paso de 2,5k tokens):
+
+  | | bf16 | fp8 |
+  |---|---|---|
+  | Paso total | 823 ms | 907 ms |
+  | Atención | 537 ms (FA2 splitkv, 67 ms/capa) | 635 ms (FlashInfer, 79 ms/capa) |
+  | GEMM fp8 | 174 ms | 161 ms |
+  | GDN | ~65 ms | ~62 ms |
+
+  **La atención es el ~65-70 % del acierto.** La diferencia entre fp8 y bf16 sí está en la atención, no fuera de ella como yo había supuesto en 3g: allí comparaba contra la medida contaminada.
+- **Siguiente:**
+  1. La **1.ª hermana** (+1 s sobre el resto) es el parche de puntos de control de GDN por intervalo (`patches/rootcause/mamba_checkpoint_interval.diff`).
+  2. Para bajar del umbral con margen, el kernel de atención de prefill sobre un contexto largo: 2,5k q × 80k kv × 8 capas ≈ 400 ms con el parche.
