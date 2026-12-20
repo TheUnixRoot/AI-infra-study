@@ -17,9 +17,13 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 JOBS = HERE / "jobs"
 LEDGER = HERE / "ledger.jsonl"
+LEDGER_B = REPO / "b3_6_micro_llm_distill" / "ledger_b.jsonl"   # esquema distinto: ts_utc / est_usd (el crédito de Modal es uno solo)
 PREFLIGHT = HERE / "preflight_ok.json"
 MONTHLY_CREDIT_USD = 30.0
 WORKSPACE_CAP_USD = 28.0
+# Reserva para servir en producción (escala a 0 + cold starts): los experimentos no pueden comerse este margen.
+# Mismo valor que demo_serving_budget_usd_mo de b3_6_micro_llm_distill/cost_model.json.
+SERVING_RESERVE_USD = 8.0
 # Catálogo de modal.com/pricing consultado el 2026-12-16 (USD/h; se recalcula por segundo). Revisar antes de cada mes.
 RATE_USD_H = {"L4": 0.74, "L40S": 1.99, "A100-80GB": 2.69, "H100": 4.29, "H200": 4.99, "CPU": 0.10, "CPU-16G": 0.40}
 BUNDLE_DIRS = ["b3_4_qwen4_9b_surgery/train", "b3_5_qwen4_ladder/ladder", "b3_5_qwen4_ladder/train", "infra/modal-train"]
@@ -73,15 +77,39 @@ def committed_usd(month: str, path: Path = LEDGER) -> float:
     return round(tot, 2)
 
 
+def committed_b_usd(month: str, path: Path = LEDGER_B) -> float:
+    """Gasto del ledger de B3.6 (est_usd por fase, mes = prefijo de ts_utc)."""
+    if not path.exists():
+        return 0.0
+    tot = 0.0
+    for x in path.read_text(encoding="utf-8").splitlines():
+        if x.strip():
+            e = json.loads(x)
+            if str(e.get("ts_utc", ""))[:7] == month:
+                tot += float(e.get("est_usd", 0.0))
+    return round(tot, 2)
+
+
 def effective_limit_usd() -> float:
     return min(MONTHLY_CREDIT_USD, WORKSPACE_CAP_USD)
 
 
-def credit_check(job: dict, month: str, path: Path = LEDGER) -> list[str]:
-    lim = effective_limit_usd()
-    left = round(lim - committed_usd(month, path), 2)
+def experiments_limit_usd() -> float:
+    """Tope para pasos de experimento: tope efectivo menos la reserva de servido."""
+    return round(effective_limit_usd() - SERVING_RESERVE_USD, 2)
+
+
+def committed_all_usd(month: str, path: Path = LEDGER, path_b: Path = LEDGER_B) -> float:
+    return round(committed_usd(month, path) + committed_b_usd(month, path_b), 2)
+
+
+def credit_check(job: dict, month: str, path: Path = LEDGER, path_b: Path = LEDGER_B) -> list[str]:
+    """El peor caso tiene que caber en el tope de experimentos (28 $ - reserva de servido) sumando AMBOS ledgers."""
+    lim = experiments_limit_usd()
+    left = round(lim - committed_all_usd(month, path, path_b), 2)
     wc = worst_case_usd(job)
-    return [] if wc <= left else [f"peor caso {wc:.2f} $ > saldo efectivo restante del mes {month} ({left:.2f} $, tope {lim:.2f} $): parar"]
+    return [] if wc <= left else [f"peor caso {wc:.2f} $ > saldo de experimentos restante del mes {month} ({left:.2f} $; tope {lim:.2f} $ = "
+                                  f"{effective_limit_usd():.0f} $ - {SERVING_RESERVE_USD:.0f} $ de reserva de servido, ambos ledgers): parar"]
 
 
 def bundle_sha(repo: Path = REPO) -> str:
