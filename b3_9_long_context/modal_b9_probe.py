@@ -504,6 +504,7 @@ def main() -> int:
     ap.add_argument("--job", required=True)
     ap.add_argument("--mode", choices=["window", "cache"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
+    ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     a = ap.parse_args()
     sys.path.insert(0, str(REPO / "infra" / "modal-train"))
     import modal_budget as B
@@ -522,7 +523,7 @@ def main() -> int:
     art = HERE / "artifacts"
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
-        return run_cache(job, launched, a.retention)
+        return run_cache(job, launched, a.retention, a.only_retention)
     prompts = _parity_prompts()
     report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "kv_dtype": KV_DTYPE}
     t_wall = time.perf_counter()
@@ -564,7 +565,7 @@ def main() -> int:
     return rc
 
 
-def run_cache(job: dict, launched: str, retention: int) -> int:
+def run_cache(job: dict, launched: str, retention: int, only_retention: bool = False) -> int:
     art = HERE / "artifacts"
     art.mkdir(exist_ok=True)
     report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "mode": "cache"}
@@ -573,7 +574,7 @@ def run_cache(job: dict, launched: str, retention: int) -> int:
     try:
         subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
         fn = modal.Function.from_name(APP_NAME, "cache_probe")
-        calls = {"default": fn.spawn(0), "retention": fn.spawn(retention)}
+        calls = {"retention": fn.spawn(retention)} if only_retention else {"default": fn.spawn(0), "retention": fn.spawn(retention)}
         for k, c in calls.items():
             try:
                 report[k] = c.get(timeout=1800)
@@ -582,7 +583,7 @@ def run_cache(job: dict, launched: str, retention: int) -> int:
 
                 report[k] = {"error": traceback.format_exc()}
                 rc = 1
-        d, rt = report["default"], report["retention"]
+        d, rt = report.get("default", {}), report["retention"]
         meas = {}
         if "chat" in d:
             meas["ttft_p95_s.chat_turn.32k.base"] = d["chat"]["ttft_p95_later_s"]
@@ -602,7 +603,7 @@ def run_cache(job: dict, launched: str, retention: int) -> int:
     finally:
         subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
         report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
-        out = art / "probe_32k_cache.json"
+        out = art / ("probe_32k_retention.json" if only_retention else "probe_32k_cache.json")
         out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"artefacto: {out.relative_to(REPO)}")
         print(json.dumps(report.get("measurements"), indent=1))

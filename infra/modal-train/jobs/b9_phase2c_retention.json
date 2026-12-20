@@ -1,0 +1,11 @@
+{
+ "name": "b9_phase2c_retention",
+ "purpose": "B3.9 reintento de G2-SIBLING-RET: una L4 a 32k con --prefix-cache-retention-interval 2048 (o el múltiplo del bloque si vLLM lo rechaza): 5 hermanas y kv_tokens. Tras el fallo de arranque de b9_phase2b_cache (causa raíz no capturada).",
+ "gpu": "L4",
+ "max_minutes": 30,
+ "max_usd": 0.4,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "32768", "B9_KV_DTYPE": "auto"},
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase2c_retention", "--mode", "cache", "--only-retention"]
+}
