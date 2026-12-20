@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3i",
+ "purpose": "B3.9 Fase 3i (G3-FP8-80K-3I): 4 L4 a 131072 sobre fp8+parche v2: A control, B ckpt GDN -1, C ckpt 1088 + retención 1088, D = B + kernel Triton (test + barrido de ocupación antes).",
+ "gpu": "L4",
+ "max_minutes": 140,
+ "max_usd": 1.73,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "131072", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "4 x 2100 s = 140 min de L4 peor caso; esperado ~$0,5.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3i", "--mode", "3i"]
+}

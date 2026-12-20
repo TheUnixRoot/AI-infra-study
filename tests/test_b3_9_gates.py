@@ -30,7 +30,7 @@ class TestB39Gates(unittest.TestCase):
         self.assertEqual(G.validate(DOC), [])
 
     def test_count(self):
-        self.assertEqual(len(DOC["gates"]), 34)
+        self.assertEqual(len(DOC["gates"]), 35)
 
     def test_requires_acyclic_and_backward(self):
         ids = list(DOC["gates"])

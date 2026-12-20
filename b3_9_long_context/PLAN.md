@@ -898,3 +898,8 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
 - **Siguiente:**
   1. La **1.ª hermana** (+1 s sobre el resto) es el parche de puntos de control de GDN por intervalo (`patches/rootcause/mamba_checkpoint_interval.diff`).
   2. Para bajar del umbral con margen, el kernel de atención de prefill sobre un contexto largo: 2,5k q × 80k kv × 8 capas ≈ 400 ms con el parche.
+
+### Fase 3i · puntos de control GDN + kernel Triton (diseño, ANTES del dato)
+
+- Brazos sobre fp8 + parche v2 (`--gpu-memory-utilization 0.87`): A control; B `VLLM_GDN_CKPT_INTERVAL=-1`; C `=1088` + retención 1088; D = B + `VLLM_SM89_FP8KV_PREFILL_TRITON=1` (antes, test GPU con `SWEEP=1` y volcado de registros/smem/spills por configuración, al estilo de la reducción de presión de registros del fork llama.cpp en Pascal; si el test falla, D no sirve).
+- Gate G3-FP8-80K-3I (gates.json). Esperado por los agentes (supuestos): 1.ª hermana ~1,3-1,5 s (B) / ~0,9 s (C); Triton −6 a −12 ms/capa a 80k.

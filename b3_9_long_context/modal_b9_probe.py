@@ -867,6 +867,98 @@ def ab_probe_patch(parity_prompts: list[list[dict]]) -> dict:
     return _ab_measure("fp8-pmu-patch", parity_prompts)
 
 
+# Fase 3i: parches GDN (scheduler.py) y kernel Triton (flashinfer.py con v2 dentro)
+GDN_DIR, TRI_DIR = HERE / "patches" / "gdn_ckpt", HERE / "patches" / "triton_attn"
+image_3i = image
+if (GDN_DIR / "scheduler.py").exists() and (TRI_DIR / "flashinfer.py").exists():
+    image_3i = (image.add_local_file(GDN_DIR / "scheduler.py", f"{VLLM_PKG}/v1/core/sched/scheduler.py", copy=True)
+                .add_local_file(TRI_DIR / "flashinfer.py", f"{VLLM_PKG}/v1/attention/backends/flashinfer.py", copy=True)
+                .add_local_file(TRI_DIR / "test_sm89_fp8_triton_prefill.py", "/root/test_sm89_fp8_triton_prefill.py", copy=True)
+                .add_local_file(TRI_DIR / "run_sweep.py", "/root/run_sweep.py", copy=True))
+CKPT3i = ["--prefix-match-unit", "64", "--enable-mamba-shared-prefix-checkpoint", "--gpu-memory-utilization", "0.87"]
+ARMS_3i = {
+    "A": {"ret": 2176, "env": {"VLLM_SM89_FP8KV_PREFILL_FA2": "1"}},
+    "B": {"ret": 2176, "env": {"VLLM_SM89_FP8KV_PREFILL_FA2": "1", "VLLM_GDN_CKPT_INTERVAL": "-1"}},
+    "C": {"ret": 1088, "env": {"VLLM_SM89_FP8KV_PREFILL_FA2": "1", "VLLM_GDN_CKPT_INTERVAL": "1088"}},
+    "D": {"ret": 2176, "env": {"VLLM_SM89_FP8KV_PREFILL_FA2": "1", "VLLM_GDN_CKPT_INTERVAL": "-1", "VLLM_SM89_FP8KV_PREFILL_TRITON": "1"},
+          "unit": True},
+}
+
+
+@app.function(image=image_3i, volumes={MNT: vol}, gpu="L4", timeout=2100, max_containers=4)
+def i_probe(arm: str, parity_prompts: list[list[dict]]) -> dict:
+    cfg = ARMS_3i[arm]
+    out: dict[str, Any] = {"arm": arm}
+    src = Path(f"{VLLM_PKG}/v1/core/sched/scheduler.py").read_text() + Path(f"{VLLM_PKG}/v1/attention/backends/flashinfer.py").read_text()
+    if not all(t in src for t in ("VLLM_GDN_CKPT_INTERVAL", "VLLM_SM89_FP8KV_PREFILL_FA2", "VLLM_SM89_FP8KV_PREFILL_TRITON")):
+        return {"arm": arm, "error": "la imagen no lleva los parches"}
+    if cfg.get("unit"):
+        t = subprocess.run([sys.executable, "/root/run_sweep.py"], capture_output=True, text=True, timeout=1200)
+        txt = t.stdout + t.stderr
+        out["unit_test"] = {"rc": t.returncode, "tail": txt[-6000:],
+                            "kernel_stats": next((l[13:] for l in txt.splitlines() if l.startswith("KERNEL_STATS ")), None)}
+        if t.returncode != 0:
+            return out
+    os.environ.update(cfg["env"])
+    v = SCHED_VARIANTS["fp8-b4352"]
+    extra = [x for x in v["extra"] if x not in ("--kv-cache-dtype", "fp8")] + CKPT3i + MEASURE_FLAGS
+    r = Runner()
+    try:
+        out["boot"] = r.start(131072, "fp8", cfg["ret"], extra)
+        out["sib80"] = r.sib80()
+        out["parity"] = r.parity_outputs(parity_prompts)
+        out["latency"] = r.latency({"128k": 131072}, {"base": "base", "lora": "lora_finanzas_sft"}, reps=3)
+        return out
+    finally:
+        r.stop()
+
+
+def i_measurements(res: dict[str, dict]) -> dict:
+    m = ab_measurements(res)
+    for arm, v in res.items():
+        if "sib80" in v:
+            m[f"cached_sib1.80k.{arm}"] = v["sib80"]["cached_tokens"][0]
+            m[f"ttft_p95_s.prefix_hit.80k.{arm}"] = round(pct(v["sib80"]["ttft_hits_s"], .95), 4)
+        if arm != "A" and "sib80" in v and "sib80" in res.get("A", {}):
+            par = parity(v["parity"], res["A"]["parity"])
+            m[f"top1_agree.{arm}_vs_A"] = par["top1_agree"]
+            m[f"mean_abs_dlogprob.{arm}_vs_A"] = round(par["mean_abs_dlogprob"], 4)
+            m[f"dttft_cold_s.128k.{arm}_vs_A"] = round(m[f"ttft_p95_s.warm.128k.{arm}.base"] - m["ttft_p95_s.warm.128k.A.base"], 4)
+    return m
+
+
+def run_3i(job: dict, launched: str, arms: list[str]) -> int:
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "3i", "arms": arms}
+    t_wall, rc = time.perf_counter(), 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        prompts = _parity_prompts()
+        f = modal.Function.from_name(APP_NAME, "i_probe")
+        calls = {a: f.spawn(a, prompts) for a in arms}
+        for a, c in calls.items():
+            try:
+                report[a] = c.get(timeout=2200)
+            except Exception:
+                import traceback
+
+                report[a] = {"error": traceback.format_exc()[-3000:]}
+                rc = 1
+        report["measurements"] = i_measurements({a: report[a] for a in arms if isinstance(report.get(a), dict)})
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = HERE / "artifacts" / "probe_3i.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+    return rc
+
+
 def ab_measurements(res: dict[str, dict]) -> dict:
     m: dict[str, Any] = {}
     for arm, v in res.items():
@@ -1359,7 +1451,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be", "ab"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be", "ab", "3i"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -1385,6 +1477,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "3i":
+        return run_3i(job, launched, [v for v in a.variants.split(",") if v] or list(ARMS_3i))
     if a.mode == "ab":
         return run_ab(job, launched, [v for v in a.variants.split(",") if v] or list(AB_ARMS))
     if a.mode == "be":
