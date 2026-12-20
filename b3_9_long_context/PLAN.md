@@ -646,3 +646,4 @@ Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 token
 - **Alinear el troceo funcionó.** Con trozos múltiplos del bloque, la 1.ª hermana vuelve a acertar (0,98 s frente a 3,1 s con `fair`). El prefijo compartido se reutiliza aunque las 4 peticiones lleguen a la vez: 16.128 tokens de caché en 3 de 4.
 - **Coste de `fair-a2304`:** la KV baja de 341.000 a 311.162 tokens (unos 30.000 menos, por el presupuesto de 9.216 tokens por paso). Los agentes fríos simultáneos dejan de escalonarse y terminan todos hacia los 11-16 s, en lugar de 4 / 8 / 12 / 16 s. El total no cambia: el prefill de la L4 es el mismo, solo se reparte de otra forma.
 - La Fase 3b (128k + G3-GROW) usará `fair-a2304`.
+- **Decisión del operador (2026-12-20, antes de la 3b):** G3-GROW se queda como está. Si falla por la aritmética del ratio, se explica con los datos por turno sin cambiar el veredicto.
