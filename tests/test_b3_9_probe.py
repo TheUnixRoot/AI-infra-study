@@ -111,6 +111,19 @@ class TestProbe(unittest.TestCase):
                   int(ex[ex.index("--long-prefill-token-threshold") + 1])):
             self.assertEqual(n % 1088, 0)
 
+    def test_per_token_itl(self):
+        self.assertEqual([round(x, 6) for x in P.per_token_itl([0.0, 0.03, 0.05], [1, 3, 4])], [15.0, 15.0, 20.0])
+        self.assertEqual(len(P.per_token_itl([0.0, 0.03], [None, None])), 1)
+
+    def test_choose_dec(self):
+        m = {}
+        for arm, itl in (("dec-mtp1", 30.0), ("dec-mtp2", 28.0), ("dec-replay", 39.0)):
+            m.update({f"itl_p50_ms.128k.{arm}.base": itl, f"itl_p95_ms.128k.{arm}.base": 50, f"itl_p50_ms.128k.{arm}.lora": 45,
+                      f"ttft_p95_s.warm.128k.{arm}.base": 40, f"ttft_p95_s.warm.128k.{arm}.lora": 44,
+                      f"top1_agree.{arm}_vs_ctl": 1.0, f"greedy_match.{arm}_vs_ctl": 1.0})
+        m["greedy_match.dec-mtp2_vs_ctl"] = 0.8
+        self.assertEqual(P.choose_dec(m), {"passed": ["dec-mtp1", "dec-replay"], "chosen": "dec-mtp1"})
+
     def test_short400(self):
         it = P.short400()
         self.assertEqual(len(it), 400)

@@ -736,3 +736,24 @@ Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 token
 - Con trozos más pequeños, el chat se cuela antes: 1,68 s frente a 3,20 s. Un prefill largo en solitario no es más lento (5,37 s a 32k). La KV sube a 345.100 tokens: el presupuesto menor reserva menos memoria de activaciones.
 - 4 agentes con 16k compartidos: 3 de 4 reutilizan 16.128 tokens (5,7 / 5,7 / 8,4 / 8,5 s). 4 distintos de 24k: 7,2 / 8,6 / 14,6 / 16,0 s. Multi-LoRA: ~35 ms/token por brazo.
 - Una sola ronda y sin control del mismo día: la comparación con `fair-a2304` es entre días distintos de la misma imagen y la misma GPU.
+
+### Fase 3e · B: decodificación más rápida en bf16 (decisión del operador 2026-12-20: "B, luego A"; diseño ANTES del dato)
+
+**Preflight gratuito:**
+- **Pesos MTP:** el checkpoint del Volume (`/vol/b3_6/models/Qwen3.5-4B`) trae `mtp_num_hidden_layers = 1` y 15 tensores `mtp.*` (función CPU, 0 €).
+- **vLLM, MTP:** reconoce `qwen3_5` → `Qwen3_5MTP` (`config/speculative.py`). Con LoRA el borrador no usa el adaptador (`v1/worker/gpu/spec_decode/eagle/utils.py`: *"The drafter does not use the target's LoRA adapter"*). La salida la verifica el modelo con LoRA, pero se aceptarán menos tokens.
+- **vLLM, ReplaySSM:** `--use-replayssm` está implementado para Qwen3.5 (`SupportsReplaySSM`). Evita guardar el estado completo de GDN en cada paso de decodificación. Según `config/cache.py`, GDN solo lo admite en la decodificación estándar con Triton, así que se prueba aparte de MTP.
+
+**Medición (`b9_phase3e_dec`, 4 L4 en paralelo):**
+- Brazos: `dec-ctl` (`fair-b4608`), `dec-mtp1`, `dec-mtp2` y `dec-replay`.
+- El ITL se mide **por token**: con MTP un trozo SSE trae varios tokens.
+
+**Gate nuevo G3-128K-DEC** (G3-128K sigue fallado):
+- ITL a 128k (base): p50 ≤ 40 ms y p95 ≤ 100 ms.
+- ITL p50 a 128k con LoRA ≤ 50 ms.
+- TTFT sin caché a 128k ≤ 60 s.
+- Frente al control: top-1 ≥ 97 % y salidas voraces idénticas en ≥ 90 % de 20 prompts.
+- Se elige el brazo con menor ITL a 128k entre los que pasan todo.
+- **Si pasa:** junto con lo medido en 3b (arranque, snapshot, KV, chat a 80k), 128k bf16 pasa a ser candidata y se abre un gate propio para 262k bf16.
+
+Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensual).

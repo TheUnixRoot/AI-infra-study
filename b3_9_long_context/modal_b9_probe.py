@@ -120,6 +120,14 @@ SCHED_VARIANTS: dict[str, dict] = {
     # Opción a) del operador (2026-12-20): presupuesto de 4.608 (8 bloques) para que una petición sola deje puntos de
     # control de GDN cada 4.608 en lugar de cada 9.216 (la 1.ª hermana a 128k tardó 5,04 s con fair-a2304).
     "fair-b4608": {"retention": 2304, "extra": ["--max-num-batched-tokens", "4608", "--long-prefill-token-threshold", "2304"]},
+    # Fase 3e (B): decodificación en bf16 sobre fair-b4608. MTP: la capa mtp.* del checkpoint (mtp_num_hidden_layers = 1).
+    "dec-ctl": {"retention": 2304, "extra": ["--max-num-batched-tokens", "4608", "--long-prefill-token-threshold", "2304"]},
+    "dec-mtp1": {"retention": 2304, "extra": ["--max-num-batched-tokens", "4608", "--long-prefill-token-threshold", "2304",
+                                              "--speculative-config", '{"method":"mtp","num_speculative_tokens":1}']},
+    "dec-mtp2": {"retention": 2304, "extra": ["--max-num-batched-tokens", "4608", "--long-prefill-token-threshold", "2304",
+                                              "--speculative-config", '{"method":"mtp","num_speculative_tokens":2}']},
+    "dec-replay": {"retention": 2304, "extra": ["--max-num-batched-tokens", "4608", "--long-prefill-token-threshold", "2304",
+                                                "--use-replayssm"]},
     "fair-fp8": {"retention": 2176, "extra": ["--max-num-batched-tokens", "8704", "--long-prefill-token-threshold", "2176"]},
 }
 
@@ -135,6 +143,17 @@ def choose_variant(res: dict[str, dict]) -> dict:
     near = [k for k, v in ok.items() if v["chat_under_load_p95_s"] <= best * 1.10]
     chosen = min(near, key=lambda k: (ok[k].get("distinct4_p95_s") or float("inf"), k))
     return {"chosen": chosen, "eligible": sorted(ok), "near_best": sorted(near)}
+
+
+def per_token_itl(stamps: list[float], cum_tokens: list[int | None]) -> list[float]:
+    """Latencia entre tokens en ms, por token. Con decodificación especulativa un trozo SSE trae varios tokens: el hueco
+    entre trozos se reparte entre los tokens nuevos (usage.completion_tokens acumulado). Sin conteo, 1 token por trozo."""
+    out: list[float] = []
+    for i in range(1, len(stamps)):
+        a, b = cum_tokens[i - 1], cum_tokens[i]
+        n = (b - a) if (a is not None and b is not None and b > a) else 1
+        out += [(stamps[i] - stamps[i - 1]) * 1000 / n] * n
+    return out
 
 
 def parse_kv_tokens(log: str) -> int | None:
@@ -265,11 +284,11 @@ class Runner:
     def stream(self, prompt_ids: list[int], model: str, max_tokens: int = OUT_TOKENS) -> dict:
         """TTFT y latencias entre tokens desde el envío (streaming SSE, ignore_eos => exactamente max_tokens)."""
         body = {"model": model, "prompt": prompt_ids, "max_tokens": max_tokens, "temperature": 0.0, "ignore_eos": True,
-                "stream": True, "stream_options": {"include_usage": True}}
+                "stream": True, "stream_options": {"include_usage": True, "continuous_usage_stats": True}}
         req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/completions", data=json.dumps(body).encode(),
                                      headers={"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"})
         t0 = time.perf_counter()
-        stamps, usage = [], None
+        stamps, ntoks, usage, text = [], [], None, []
         with urllib.request.urlopen(req, timeout=900) as r:
             for raw in r:
                 line = raw.decode("utf-8", "replace").strip()
@@ -280,10 +299,13 @@ class Runner:
                     usage = ev["usage"]
                 if ev.get("choices") and ev["choices"][0].get("text"):
                     stamps.append(time.perf_counter())
-        itl = [(b - a) * 1000 for a, b in zip(stamps, stamps[1:])]
+                    ntoks.append((ev.get("usage") or {}).get("completion_tokens"))
+                    text.append(ev["choices"][0]["text"])
+        itl = per_token_itl(stamps, ntoks)
         return {"ttft_s": stamps[0] - t0 if stamps else None, "itl_ms": itl, "chunks": len(stamps),
                 "prompt_tokens": (usage or {}).get("prompt_tokens"), "completion_tokens": (usage or {}).get("completion_tokens"),
                 "cached_tokens": ((usage or {}).get("prompt_tokens_details") or {}).get("cached_tokens"),
+                "text": "".join(text),
                 "total_s": time.perf_counter() - t0}
 
     # -- bloques de medida
@@ -322,7 +344,7 @@ class Runner:
                     "itl_p95_ms": pct(itl, .95), "prompt_tokens": kept[0]["prompt_tokens"],
                     "prefill_tok_s": (kept[0]["prompt_tokens"] or 0) / pct(ttft, .5) if ttft else None,
                     "decode_tok_s": 1000.0 / pct(itl, .5) if itl else None,
-                    "runs": [{k: v for k, v in r.items() if k != "itl_ms"} for r in runs]}
+                    "runs": [{k: v for k, v in r.items() if k not in ("itl_ms", "text")} for r in runs]}
                 print(f"[lat] {lname}.{arm} ttft_p95={res[f'{lname}.{arm}']['ttft_p95_s']:.2f}s "
                       f"itl_p50={res[f'{lname}.{arm}']['itl_p50_ms']:.1f}ms", flush=True)
         return res
@@ -720,6 +742,106 @@ def run_sib(job: dict, launched: str, variant: str) -> int:
     return rc
 
 
+DEC_ARMS = ["dec-ctl", "dec-mtp1", "dec-mtp2", "dec-replay"]
+
+
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1500, max_containers=4)
+def dec_probe(variant: str, parity_prompts: list[list[dict]]) -> dict:
+    """Fase 3e: latencia a 8k/32k/128k (base y LoRA, ITL por token), paridad del 1.er token y salidas voraces de 128 tokens."""
+    v = SCHED_VARIANTS[variant]
+    r = Runner()
+    out: dict[str, Any] = {"variant": variant}
+    try:
+        out["boot"] = r.start(131072, "auto", v["retention"], v["extra"] + MEASURE_FLAGS)
+        log = Path(VLLM_LOG).read_text(errors="replace")
+        out["spec_log_lines"] = [l[-300:] for l in log.splitlines() if re.search(r"(specul|mtp|replayssm|acceptance)", l, re.I)][-12:]
+        out["parity"] = r.parity_outputs(parity_prompts)
+        out["greedy"] = []
+        for msgs in parity_prompts[:20]:
+            s_ = r.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+            out["greedy"].append(r.stream(r.tok.encode(s_, add_special_tokens=False), "base", max_tokens=128)["text"])
+        out["latency"] = r.latency({"8k": 8192, "32k": 32768, "128k": 131072}, {"base": "base", "lora": "lora_finanzas_sft"}, reps=4)
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/metrics", timeout=10) as m:
+                out["spec_metrics"] = [l for l in m.read().decode().splitlines() if "spec_decode" in l and not l.startswith("#")][:20]
+        except Exception as e:
+            out["spec_metrics"] = [repr(e)]
+        return out
+    finally:
+        r.stop()
+
+
+def dec_measurements(res: dict[str, dict]) -> dict:
+    ctl = res["dec-ctl"]
+    m: dict[str, Any] = {}
+    for arm, v in res.items():
+        if "latency" not in v:
+            continue
+        par = parity(ctl["parity"], v["parity"])
+        m[f"greedy_match.{arm}_vs_ctl"] = sum(a == b for a, b in zip(ctl["greedy"], v["greedy"])) / len(ctl["greedy"])
+        m[f"top1_agree.{arm}_vs_ctl"] = par["top1_agree"]
+        for key, lat in v["latency"].items():
+            lname, a = key.split(".")
+            m[f"ttft_p95_s.warm.{lname}.{arm}.{a}"] = lat["ttft_p95_s"]
+            m[f"itl_p50_ms.{lname}.{arm}.{a}"] = lat["itl_p50_ms"]
+            m[f"itl_p95_ms.{lname}.{arm}.{a}"] = lat["itl_p95_ms"]
+    return {k: (round(x, 4) if isinstance(x, float) else x) for k, x in m.items()}
+
+
+def choose_dec(m: dict) -> dict:
+    """Regla preregistrada de G3-128K-DEC (PLAN.md): entre los brazos no control que pasan todos los checks, el de menor ITL p50
+    a 128k base."""
+    ok = []
+    for arm in DEC_ARMS[1:]:
+        try:
+            if (m[f"itl_p50_ms.128k.{arm}.base"] <= 40 and m[f"itl_p95_ms.128k.{arm}.base"] <= 100
+                    and m[f"itl_p50_ms.128k.{arm}.lora"] <= 50 and m[f"ttft_p95_s.warm.128k.{arm}.base"] <= 60
+                    and m[f"ttft_p95_s.warm.128k.{arm}.lora"] <= 60 and m[f"top1_agree.{arm}_vs_ctl"] >= 0.97
+                    and m[f"greedy_match.{arm}_vs_ctl"] >= 0.9):
+                ok.append(arm)
+        except KeyError:
+            continue
+    best = min(ok, key=lambda a: m[f"itl_p50_ms.128k.{a}.base"]) if ok else None
+    return {"passed": ok, "chosen": best}
+
+
+def run_dec(job: dict, launched: str) -> int:
+    art = HERE / "artifacts"
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "dec"}
+    t_wall = time.perf_counter()
+    rc = 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        fn = modal.Function.from_name(APP_NAME, "dec_probe")
+        prompts = _parity_prompts()
+        calls = {a: fn.spawn(a, prompts) for a in DEC_ARMS}
+        for a, c in calls.items():
+            try:
+                report[a] = c.get(timeout=1600)
+            except Exception:
+                import traceback
+
+                report[a] = {"error": traceback.format_exc()[-3000:]}
+                rc = 1
+        if "latency" in report.get("dec-ctl", {}):
+            report["measurements"] = dec_measurements({a: report[a] for a in DEC_ARMS})
+            report["choice"] = choose_dec(report["measurements"])
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / "probe_dec_128k.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+        print(json.dumps(report.get("choice"), indent=1))
+    return rc
+
+
 def warn_lines(log: str) -> list[str]:
     """Avisos de que LoRA, la caché de prefijo o el KV fp8 quedan desactivados o no soportados (definición de fp8_boot_ok).
     Ignora las rutas HTTP desactivadas y otros avisos ajenos a las tres opciones."""
@@ -847,7 +969,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -873,6 +995,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "dec":
+        return run_dec(job, launched)
     if a.mode == "sib":
         return run_sib(job, launched, a.variants or "fair-b4608")
     if a.mode == "fp8":
