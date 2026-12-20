@@ -843,3 +843,19 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
   - El valor es idéntico en los 6 casos (páginas de 16 / 64 / 1.088, NHD / HND). Encaja con un ulp de bf16 en la salida (FA2 pasa P a bf16 antes de P·V) y no con un error de indexado, que daría diferencias grandes y variables. Es una **hipótesis sin verificar**: el test no midió el error de FlashInfer fp8 ni de FA2 bf16 frente a la misma referencia fp32, así que no hay con qué comparar. Por la regla preregistrada, el brazo no se sirvió.
   - **Tiempos del kernel por capa** (78k de contexto + 2k nuevos): camino nuevo **47,7 ms**, FlashInfer fp8 59,7 ms y FA2 sobre caché bf16 50,9 ms. El parche ahorra ~12 ms por capa, unos 96 ms en las 8 capas de atención (supuesto lineal).
 - **Lectura importante:** la diferencia real entre fp8 y bf16 en un acierto a 80k es ~0,3 s (1,06 frente a 0,75 s). La parte de kernels de atención que explica la medida es de solo ~70-100 ms (8 × 9-12 ms). **La mayor parte de la diferencia no está en el kernel de atención.** Con el parche, el acierto quedaría en torno a 0,95 s (supuesto), justo por debajo de 1 s, y la 1.ª hermana (2,26 s) sigue siendo el problema principal del p95. Hace falta perfilar (torch profiler o nsys) una petición con acierto a 80k en fp8 frente a bf16 antes de seguir parcheando.
+
+### Comparación fp8 frente a bf16 a 80k: medida contaminada (detectada el 2026-12-20)
+
+- El agente de causa raíz (`patches/rootcause/REPORT.md`) predijo ~1,8 s para los aciertos bf16 a 80k y nosotros medimos 0,75 s. Al revisarlo: en 3b (bf16) la petición que puebla la caché a 80k tardó **2,07 s**. En fp8 (3f, 3g) tardó 18,8-19,8 s. `Runner.prefix` usa la misma semilla (888001) para el prefijo a 128k y a 80k, y en 3b la prueba de 128k iba antes. Así que el prefijo de 80k ya estaba en caché y la petición que lo poblaba actuó como **hermana** del prefijo de 128k: registró una unión de prefijos exactamente en P.
+- **Consecuencias:**
+  1. Los 0,75 s de bf16 y los ~1,0-1,06 s de fp8 **no son comparables**: los historiales de caché son distintos.
+  2. El check `ttft_p95_s.prefix_hit.80k.base` de G3-128K (0,756 s, aprobado) se midió con esa ventaja. El veredicto de G3-128K no cambia (ya está fallado por el ITL), pero ese 0,756 no debe usarse como referencia de bf16.
+  3. Hace falta un A/B limpio: mismo orden, caché vacía y semillas propias en los dos brazos.
+- **Desglose del agente para las hermanas 2-5, estimado sin medir:**
+  - con fp8 se recalculan 2.480 tokens y con bf16 2.544, así que la granularidad de 1.088 no es la causa;
+  - la atención explica 70-100 ms;
+  - el resto no se explica leyendo Python. Hay que perfilar.
+- **Sus propuestas:**
+  1. `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`: la unión queda exacta y solo se recalculan los 2.048 nuevos (estima −185 ms).
+  2. Un parche de puntos de control de GDN cada intervalo, también cuando la petición va sola (`patches/rootcause/mamba_checkpoint_interval.diff`).
+  3. El parche de prefill fp8 (−96 ms).
