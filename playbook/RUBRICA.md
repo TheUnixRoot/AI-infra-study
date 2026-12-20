@@ -1,4 +1,4 @@
-# Rúbrica de evaluación de experimentos · v1.0-rc3 (pendiente de aprobación del dueño)
+# Rúbrica de evaluación de experimentos · v1.0-rc4 (pendiente de aprobación del dueño)
 
 > **Estado:** candidata a congelar. Al aprobarse queda como `v1.0` y **no se edita**: un cambio es una versión nueva con entrada en el registro del final.
 > El cuerpo solo contiene principios, ejes, el árbol de decisión y reglas de forma. Los **parámetros** (umbrales, tamaños de bloque, corpus, ventanas) viven en el
@@ -70,6 +70,19 @@ Se aplica en este orden; **la primera clase cuya condición se cumple es la clas
 **Etiquetas** (no son clases): **B+** = supera a RC (IC95 de la diferencia pareada) a VRAM igual o menor; se anota aunque el modelo no sea utilizable. **(retro)** = ver §8.
 Si no existe `FQ` por debajo del tamaño del candidato (menos VRAM que cualquier cuantización oficial), el candidato se compara contra el punto más pequeño y se anota `fuera de rango`.
 
+### 5.1 Grado de uso (eje independiente de la clase)
+
+Cada **artefacto** lleva además un grado de uso con **siglas**, que no sustituye ni modifica la clase del §5 (que describe el tipo de resultado) y se escribe siempre al lado de ella (p. ej. `C · P`):
+
+| Sigla | Nombre | Definición operativa |
+| :-- | :-- | :-- |
+| **P** | Production | Se sirve en producción con un contrato escrito (`PRODUCTION_CONTRACT.md`: modelo base, adaptadores, parámetros, medidas de arranque) y un coste de servir medido |
+| **E** | Enthusiast | Una persona con el hardware declarado lo ejecuta de forma reproducible con el artefacto publicado y sus límites documentados, pero sin contrato ni garantía de servicio |
+| **R** | Research | El valor está en la evidencia y el método; el artefacto no es utilizable tal cual (incoherente, incompleto o sin curación) |
+| **Z** | Desech | El artefacto se descarta y no se publica como utilizable; los datos y el postmortem pueden publicarse como clase D |
+
+El grado es un **estado fechado** del artefacto: puede cambiar con el tiempo (p. ej. de E a P al ponerlo en producción) y cada cambio se anota con su fecha. La clase, en cambio, se emite con una versión de la rúbrica y no se reescribe (§9).
+
 ## 6. Clase C: casos de uso admitidos
 
 Se declaran en el `spec` antes de lanzar, con eje de victoria, referencia y umbral. Ejemplos: estado acotado en contexto largo (estado constante en T frente a KV lineal en T),
@@ -102,6 +115,7 @@ Solo es G si falta el control (§3) o una REF en el mismo harness. Una reevaluac
 
 ## Registro de cambios
 
+- `v1.0-rc4`: grado de uso P/E/R/Z como eje independiente (§5.1).
 - `v1.0-rc3`: tipo de experimento (§6.1): mejora o reimplementación, con fuente, desviaciones y alcance.
 - `v1.0-rc2`: tras revisión externa: árbol de decisión ordenado, frontera escalón, modo retro, anti-trampas, anexo de parámetros.
 - `v1.0-rc1`: primer borrador.
