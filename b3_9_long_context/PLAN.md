@@ -933,3 +933,22 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
 - 2 L4 (base / LoRA). Escenario principal: un chat o agente que crece. Se carga ~L−10k y se hacen 5 turnos, cada uno con +2.048 tokens sobre el prompt anterior, a 80k, 128k y 262k. Secundario (solo base): una rama nueva sobre un prefijo ya cargado (hermanas). Latencia sin caché a 262k (base / LoRA) e ITL.
 - Gate G4-262K (gates.json). Turno ≤ 0,4 + 0,6·L/100k s. Lo que le dije al operador (≈ 0,3 + 0,6·L/100k, "~0,8 s a 80k") quedaba por debajo de lo ya medido a 80k (0,83 s); ajusté la constante a 0,4 y se lo comuniqué.
 - Los kernels Triton y los puntos de control v2 pasan a mejoras posteriores, no a requisitos.
+
+### Fase 4 · resultados (2026-12-20, `artifacts/probe_final_262k.json`)
+
+- **G4-262K: FAIL**, solo por LoRA y por poco:
+  - turno a 128k: 1,216 s frente a 1,19 (−29 ms);
+  - turno a 262k: 2,022 s frente a 1,97 (−49 ms).
+  - Los demás checks pasan.
+- **Base pasa todo:**
+
+  | Métrica | 80k | 128k | 262k |
+  |---|---|---|---|
+  | Turnos | 0,69 s | 1,13 s | 1,93 s |
+  | 1.ª hermana | 1,17 s | 1,23 s | 2,50 s |
+
+  - Carga sin caché a 262k: 112 s (LoRA 122 s).
+  - ITL a 262k: 40,0 ms (LoRA 44,0 ms).
+  - KV: 607.125 tokens.
+- **LoRA cuesta un 5-13 % más por turno** (0,78 / 1,22 / 2,02 s). El SLO escalado se fijó sin margen para LoRA. Por la regla de no editar gates después del dato, el veredicto se queda en FAIL. La decisión es del operador.
+- Los `cached_tokens` de los turnos aciertan siempre en el prompt anterior completo, alineado al bloque (p. ej. 259.776 a 262k): el patrón de agente funciona como se esperaba.
