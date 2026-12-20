@@ -694,3 +694,28 @@ Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 token
   - El brazo fp8 usa `fair-fp8` (retención 2.176, trozo 2.176, presupuesto 8.704: el mismo diseño en múltiplos de 1.088).
   - El detector de avisos de `fp8_boot_ok` era demasiado amplio: contaba las rutas HTTP "(disabled)" y habría dado 0 aunque todo funcionase. Ahora solo cuenta avisos sobre LoRA, caché de prefijo o fp8.
 - Coste del intento: ~2 arranques y ~8 min de L4 (panel pendiente). El reintento (`b9_phase3c2_fp8`, solo fp8, peor caso $0,37) reutiliza el brazo bf16 y **necesita OK**.
+
+### Fase 3c · G3-FP8 (2026-12-20, `artifacts/probe_128k_fp8.json`; brazo bf16 de `probe_128k_fp8_try1.json`)
+
+- **G3-FP8: fallado** (`kv_bf16_only`). Lo que falla:
+  - **Exactitud, falla de verdad:** Δ fp8 − bf16 en los 400 ítems cortos = **−1,0 puntos** (70,75 % frente a 71,75 %), IC95 inferior **−3,49**, por debajo del límite de −1,5. Con n = 400, el umbral solo se cumple si casi no hay discordancias. El efecto puntual es pequeño, pero el gate no lo puede descartar. El veredicto no se toca.
+  - **`fp8_boot_ok` = 0, falso positivo de mi detector:** casó con la línea de volcado de configuración del motor (contiene `kv_cache_dtype='fp8'` y `'disable'` en otra opción). No hubo ningún aviso real de LoRA, caché de prefijo o fp8 desactivados: `prefix_caching_active.fp8` = 1 y `lora_differs.fp8` = 1. Aunque fuese 1, el gate fallaría igual por la exactitud.
+- **Pasan:** top-1 50/50 igual que bf16, |Δlogprob| 0,048, caché de prefijo activa (ratio 0,04), LoRA diferenciado.
+- **Informado, sin decidir (G3-128K-FP8 queda bloqueado por G3-FP8):**
+  - KV 573.692 tokens (1,78 × bf16); arranque 128 s.
+  - **ITL p50 a 128k: 31,7 ms (base) / 35,2 ms (LoRA)**, frente a 40,3 / 44,0 en bf16. Confirma que fp8 resuelve la velocidad de escritura.
+  - TTFT sin caché a 128k: 41,6 / 45,6 s.
+  - Chat a 80k con caché: p95 2,52 s (la 1.ª hermana 2,9 s; las demás 1,0 s).
+- **Consecuencias según la cadena preregistrada:** G3-262K queda bloqueado (requiere G3-FP8 y G3-128K). El `on_fail` de G3-FP8 cierra la Fase 5 (1M). Ventana candidata: **64k**.
+
+### Opción a) · diseño (decisión del operador 2026-12-20, ANTES del dato)
+
+- **Variante `fair-b4608`:** presupuesto de 4.608 tokens por paso (8 bloques de 576), trozo 2.304, retención 2.304. Una L4 a 128k (`b9_phase3d_b4608`, peor caso $0,31). Mide las hermanas a 128k y a 32k y los escenarios del planificador (1 ronda).
+- **Regla de adopción** (frente a `fair-a2304`):
+  - 1.ª hermana a 128k ≤ 3,0 s (era 5,04);
+  - chat bajo carga p95 ≤ 3,5 s (era 3,20; +10 %);
+  - prefill de 32k en solitario ≤ 6,0 s (era 5,43; +10 %);
+  - ITL p50 a 8k ≤ 40 ms;
+  - hermanas a 32k p95 ≤ 1 s.
+  
+  Si las cumple todas, sustituye a `fair-a2304` como configuración candidata.

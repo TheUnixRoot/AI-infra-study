@@ -115,7 +115,65 @@
    "passed": false,
    "decision": null,
    "blocked_by": "G3-128K"
+  },
+  "G3-FP8": {
+   "gate": "G3-FP8",
+   "status": "decided",
+   "passed": false,
+   "decision": "kv_bf16_only: techo de ~218k tokens de KV en la L4; el nativo 262k no se alcanza; la Fase 5 queda cerrada",
+   "checks": [
+    {
+     "lhs": "fp8_boot_ok",
+     "value": 0,
+     "op": "==",
+     "rhs": 1.0,
+     "ok": false
+    },
+    {
+     "lhs": "prefix_caching_active.fp8",
+     "value": 1,
+     "op": "==",
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "lhs": "lora_differs.fp8",
+     "value": 1,
+     "op": "==",
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "lhs": "top1_agree.fp8_vs_bf16",
+     "value": 1.0,
+     "op": ">=",
+     "rhs": 0.97,
+     "ok": true
+    },
+    {
+     "lhs": "mean_abs_dlogprob.fp8_vs_bf16",
+     "value": 0.0477,
+     "op": "<=",
+     "rhs": 0.1,
+     "ok": true
+    },
+    {
+     "lhs": "delta_acc_ci95_low.fp8-bf16.short400",
+     "value": -3.4926,
+     "op": ">=",
+     "rhs": -1.5,
+     "ok": false
+    }
+   ]
+  },
+  "G3-128K-FP8": {
+   "gate": "G3-128K-FP8",
+   "status": "blocked",
+   "passed": false,
+   "decision": null,
+   "blocked_by": "G3-FP8"
   }
  },
- "source_128k": "artifacts/probe_128k.json"
+ "source_128k": "artifacts/probe_128k.json",
+ "source_fp8": "artifacts/probe_128k_fp8.json"
 }

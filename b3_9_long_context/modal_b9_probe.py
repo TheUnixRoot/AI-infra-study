@@ -117,6 +117,9 @@ SCHED_VARIANTS: dict[str, dict] = {
     "fair-a4608": {"retention": 2304, "extra": ["--max-num-batched-tokens", "9216", "--long-prefill-token-threshold", "4608"]},
     # Con KV fp8 la página de atención se reduce a la mitad y vLLM sube el bloque a 1.088 tokens (probe_128k_fp8_try1:
     # "multiple of scheduler_block_size (1088)"). Mismo diseño que fair-a2304 en múltiplos de 1.088: 2 / 2 / 8 bloques.
+    # Opción a) del operador (2026-12-20): presupuesto de 4.608 (8 bloques) para que una petición sola deje puntos de
+    # control de GDN cada 4.608 en lugar de cada 9.216 (la 1.ª hermana a 128k tardó 5,04 s con fair-a2304).
+    "fair-b4608": {"retention": 2304, "extra": ["--max-num-batched-tokens", "4608", "--long-prefill-token-threshold", "2304"]},
     "fair-fp8": {"retention": 2176, "extra": ["--max-num-batched-tokens", "8704", "--long-prefill-token-threshold", "2176"]},
 }
 
@@ -672,6 +675,51 @@ def fp8_probe(kv_dtype: str, window: int, items: list[dict], parity_prompts: lis
         r.stop()
 
 
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1500, max_containers=1)
+def sib_probe(variant: str) -> dict:
+    """Opción a): hermanas a 128k y a 32k, más los escenarios del planificador (1 ronda) a 131072."""
+    v = SCHED_VARIANTS[variant]
+    r = Runner()
+    out: dict[str, Any] = {"variant": variant}
+    try:
+        out["boot"] = r.start(131072, "auto", v["retention"], v["extra"] + MEASURE_FLAGS)
+        out["sib_128k"] = r.siblings(131072)
+        out["scen"] = r.sched_scenarios(rounds=1)
+        return out
+    finally:
+        r.stop()
+
+
+def run_sib(job: dict, launched: str, variant: str) -> int:
+    art = HERE / "artifacts"
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "sib", "variant": variant}
+    t_wall = time.perf_counter()
+    rc = 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        report["res"] = modal.Function.from_name(APP_NAME, "sib_probe").remote(variant)
+        s = report["res"]["scen"]
+        report["measurements"] = {"sibling1_s.128k": report["res"]["sib_128k"]["ttft_hits_s"][0],
+                                  "sibling_p95_s.128k": report["res"]["sib_128k"]["ttft_hit_p95_s"],
+                                  "chat_under_load_p95_s": s["chat_under_load_p95_s"], "single_32k_ttft_s": s["single_32k_ttft_s"],
+                                  "itl_p50_ms_8k": s["itl_p50_ms_8k"], "sibling_p95_s.32k": s["sibling_p95_s"],
+                                  "kv_tokens": report["res"]["boot"]["kv_tokens"]}
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / f"probe_sib_{variant}.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+        print(json.dumps(report.get("measurements"), indent=1))
+    return rc
+
+
 def warn_lines(log: str) -> list[str]:
     """Avisos de que LoRA, la caché de prefijo o el KV fp8 quedan desactivados o no soportados (definición de fp8_boot_ok).
     Ignora las rutas HTTP desactivadas y otros avisos ajenos a las tres opciones."""
@@ -799,7 +847,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -825,6 +873,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "sib":
+        return run_sib(job, launched, a.variants or "fair-b4608")
     if a.mode == "fp8":
         return run_fp8(job, launched, a.only_retention)
     if a.mode == "sched":
