@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3h_ab",
+ "purpose": "B3.9 Fase 3h (G3-FP8-80K): 4 L4 a 131072, A/B limpio a 80k bf16/fp8/fp8+unión exacta/+parche v2, perfil torch en bf16 y fp8.",
+ "gpu": "L4",
+ "max_minutes": 120,
+ "max_usd": 1.48,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "131072", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "4 contenedores x 1800 s = 120 min de L4 peor caso; esperado ~$0,45.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3h_ab", "--mode", "ab"]
+}
