@@ -647,3 +647,20 @@ Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 token
 - **Coste de `fair-a2304`:** la KV baja de 341.000 a 311.162 tokens (unos 30.000 menos, por el presupuesto de 9.216 tokens por paso). Los agentes fríos simultáneos dejan de escalonarse y terminan todos hacia los 11-16 s, en lugar de 4 / 8 / 12 / 16 s. El total no cambia: el prefill de la L4 es el mismo, solo se reparte de otra forma.
 - La Fase 3b (128k + G3-GROW) usará `fair-a2304`.
 - **Decisión del operador (2026-12-20, antes de la 3b):** G3-GROW se queda como está. Si falla por la aritmética del ratio, se explica con los datos por turno sin cambiar el veredicto.
+
+### Fase 3b · G3-128K y G3-GROW (2026-12-20, `artifacts/probe_128k.json`, variante `fair-a2304`)
+
+- **G3-128K: fallado** (`max_window_64k`), solo por `itl_p50_ms.128k.base` = **40,30 ms** (≤ 40). El resto de checks pasa:
+  - arranque 148 s;
+  - restauraciones 16,5 / 10,5 / 14,7 s (media 13,9);
+  - KV 322.979;
+  - TTFT p95 sin caché a 128k: 39,0 s (base) / 43,0 s (LoRA), con límite de 60;
+  - **chat a 80k con caché: 0,76 s** (≤ 1);
+  - ITL p95 40,9 ms.
+  
+  El veredicto no se toca.
+- **G3-GROW: bloqueado** por G3-128K, así que no hay veredicto. Sus checks, informados sin decidir: TTFT p95 2,03 s (≤ 5) y `cached_ratio` 0,9055 (≥ 0,9). Los 58 de 58 turnos reutilizaron todo el prompt anterior menos como mucho un bloque de 576. Los turnos de 100-129k tardan 1,8-2,1 s.
+- **ITL según la longitud (base):** 24,3 / 25,5 / 27,7 / 31,9 / 40,3 ms a 8k / 16k / 32k / 64k / 128k (con LoRA, 44,0 ms a 128k). La decodificación lee todo el KV de las 8 capas de atención en cada token, así que crece con el contexto. **Hipótesis a medir en 3c:** el KV en fp8 reduce a la mitad esa lectura y debería bajar el ITL a 128k.
+- **Hermanas a 128k:** la 1.ª vuelve a fallar (5,04 s; las siguientes, 1,14 s), aunque a 32k y 64k acertaba con la retención. Sin explicar. Diagnóstico sin gate.
+- Paridad con 8k: 50/50, Δ 0. `lora_differs` = 1. Concurrencia de 4 × 16k distintos: TTFT p95 10,1 s, igual que en la Fase 2.
+- **Consecuencias según la cadena preregistrada:** G3-262K queda bloqueado (requiere G3-128K). G3-FP8 solo requiere G3-64K, así que sigue siendo ejecutable. La ventana candidata queda en 64k.

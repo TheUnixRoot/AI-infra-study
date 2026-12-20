@@ -44,6 +44,78 @@
      "ok": true
     }
    ]
+  },
+  "G3-128K": {
+   "gate": "G3-128K",
+   "status": "decided",
+   "passed": false,
+   "decision": "max_window_64k",
+   "checks": [
+    {
+     "lhs": "cold_boot_s.128k",
+     "value": 148.24,
+     "op": "<=",
+     "rhs": 480.0,
+     "ok": true
+    },
+    {
+     "lhs": "snapshot_restore_s.128k",
+     "value": 13.884,
+     "op": "<=",
+     "rhs": 30.0,
+     "ok": true
+    },
+    {
+     "lhs": "kv_tokens.128k",
+     "value": 322979,
+     "op": ">=",
+     "rhs": 131072.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.base",
+     "value": 38.9549,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.lora",
+     "value": 43.0286,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.prefix_hit.80k.base",
+     "value": 0.7559,
+     "op": "<=",
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p50_ms.128k.base",
+     "value": 40.2972,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": false
+    },
+    {
+     "lhs": "itl_p95_ms.128k.base",
+     "value": 40.8648,
+     "op": "<=",
+     "rhs": 100.0,
+     "ok": true
+    }
+   ]
+  },
+  "G3-GROW": {
+   "gate": "G3-GROW",
+   "status": "blocked",
+   "passed": false,
+   "decision": null,
+   "blocked_by": "G3-128K"
   }
- }
+ },
+ "source_128k": "artifacts/probe_128k.json"
 }
