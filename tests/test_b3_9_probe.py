@@ -145,6 +145,14 @@ class TestProbe(unittest.TestCase):
         self.assertEqual([k for k in need if k not in m], [])
         self.assertEqual(m["agg_decode_ratio.c8.mtp2_vs_ctl"], 1.0)
 
+    def test_choose_be(self):
+        m = {}
+        for arm, hit in (("fp8-triton", 1.2), ("fp8-patch", 0.8)):
+            m.update({f"ttft_p95_s.prefix_hit.80k.{arm}.base": hit, f"itl_p50_ms.128k.{arm}.base": 32, f"itl_p95_ms.128k.{arm}.base": 33,
+                      f"ttft_p95_s.warm.128k.{arm}.base": 40, f"ttft_p95_s.warm.128k.{arm}.lora": 45, f"kv_tokens.128k.{arm}": 600000,
+                      f"top1_agree.{arm}_vs_fp8fi": 1.0, f"mean_abs_dlogprob.{arm}_vs_fp8fi": 0.01})
+        self.assertEqual(P.choose_be(m), {"passed": ["fp8-patch"], "chosen": "fp8-patch"})
+
     def test_short400(self):
         it = P.short400()
         self.assertEqual(len(it), 400)

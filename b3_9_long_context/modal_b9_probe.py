@@ -748,6 +748,132 @@ def run_sib(job: dict, launched: str, variant: str) -> int:
 DEC_ARMS = ["dec-ctl", "dec-mtp1", "dec-mtp2", "dec-replay"]
 ACC_ARMS = ["dec-ctl", "fp8-b4352", "dec-mtp2"]
 
+# Fase 3g: backend de atención con KV fp8 en sm_89 (auditoría en PLAN.md). Parche local superpuesto en la imagen.
+PATCH_DIR = HERE / "patches"  # copia versionada del parche (entra en el bundle y en su sha)
+VLLM_PKG = "/usr/local/lib/python3.14/dist-packages/vllm"
+BE_ARMS = {"fp8-fi": {"extra": [], "env": {}},
+           "fp8-triton": {"extra": ["--attention-backend", "TRITON_ATTN"], "env": {}},
+           "fp8-patch": {"extra": [], "env": {"VLLM_SM89_FP8KV_PREFILL_FA2": "1"}}}
+image_patch = image
+if (PATCH_DIR / "flashinfer.py").exists():
+    image_patch = image.add_local_file(PATCH_DIR / "flashinfer.py", f"{VLLM_PKG}/v1/attention/backends/flashinfer.py", copy=True)
+    if (PATCH_DIR / "test_sm89_fp8_prefill.py").exists():
+        image_patch = image_patch.add_local_file(PATCH_DIR / "test_sm89_fp8_prefill.py", "/root/test_sm89_fp8_prefill.py", copy=True)
+
+
+def _be_measure(arm: str, parity_prompts: list[list[dict]]) -> dict:
+    v, cfg = SCHED_VARIANTS["fp8-b4352"], BE_ARMS[arm]
+    os.environ.update(cfg["env"])
+    out: dict[str, Any] = {"arm": arm}
+    if arm == "fp8-patch" and "VLLM_SM89_FP8KV_PREFILL_FA2" not in Path(f"{VLLM_PKG}/v1/attention/backends/flashinfer.py").read_text():
+        return {"arm": arm, "error": "la imagen no lleva el parche superpuesto"}
+    if arm == "fp8-patch" and Path("/root/test_sm89_fp8_prefill.py").exists():
+        t = subprocess.run([sys.executable, "/root/test_sm89_fp8_prefill.py"], capture_output=True, text=True, timeout=600)
+        out["unit_test"] = {"rc": t.returncode, "tail": (t.stdout + t.stderr)[-3000:]}
+        if t.returncode != 0:
+            return out  # no se sirve un parche que no pasa su test
+    r = Runner()
+    try:
+        out["boot"] = r.start(131072, "fp8", v["retention"], [x for x in v["extra"] if x not in ("--kv-cache-dtype", "fp8")]
+                              + cfg["extra"] + MEASURE_FLAGS)
+        log = Path(VLLM_LOG).read_text(errors="replace")
+        out["backend_log_lines"] = [l[-300:] for l in log.splitlines() if re.search(r"(backend|FLASHINFER|TRITON_ATTN|FLASH_ATTN|SM89|dtype)", l)
+                                    and "Route:" not in l][-15:]
+        out["parity"] = r.parity_outputs(parity_prompts)
+        out["prefix_80k"] = r.prefix(80000 + PROMPT_MARGIN)
+        out["latency"] = r.latency({"128k": 131072}, {"base": "base", "lora": "lora_finanzas_sft"}, reps=4)
+        return out
+    finally:
+        r.stop()
+
+
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1500, max_containers=2)
+def be_probe(arm: str, parity_prompts: list[list[dict]]) -> dict:
+    return _be_measure(arm, parity_prompts)
+
+
+@app.function(image=image_patch, volumes={MNT: vol}, gpu="L4", timeout=1500, max_containers=1)
+def be_probe_patch(parity_prompts: list[list[dict]]) -> dict:
+    return _be_measure("fp8-patch", parity_prompts)
+
+
+def be_measurements(res: dict[str, dict]) -> dict:
+    ctl = res["fp8-fi"]
+    m: dict[str, Any] = {}
+    for arm, v in res.items():
+        if "latency" not in v:
+            continue
+        m[f"kv_tokens.128k.{arm}"] = v["boot"]["kv_tokens"]
+        m[f"ttft_p95_s.prefix_hit.80k.{arm}.base"] = v["prefix_80k"]["ttft_hit_p95_s"]
+        m[f"ttft_hit_median_s.80k.{arm}"] = pct(v["prefix_80k"]["ttft_hits_s"], .5)
+        if arm != "fp8-fi":
+            par = parity(v["parity"], ctl["parity"])
+            m[f"top1_agree.{arm}_vs_fp8fi"] = par["top1_agree"]
+            m[f"mean_abs_dlogprob.{arm}_vs_fp8fi"] = par["mean_abs_dlogprob"]
+        for key, lat in v["latency"].items():
+            lname, a = key.split(".")
+            m[f"ttft_p95_s.warm.{lname}.{arm}.{a}"] = lat["ttft_p95_s"]
+            m[f"itl_p50_ms.{lname}.{arm}.{a}"] = lat["itl_p50_ms"]
+            m[f"itl_p95_ms.{lname}.{arm}.{a}"] = lat["itl_p95_ms"]
+    return {k: (round(x, 4) if isinstance(x, float) else x) for k, x in m.items()}
+
+
+def choose_be(m: dict) -> dict:
+    """Regla preregistrada de G3-128K-FP8-BE: entre fp8-triton y fp8-patch que pasan todos los checks, el de menor TTFT p95
+    con caché a 80k."""
+    ok = []
+    for arm in ("fp8-triton", "fp8-patch"):
+        try:
+            if (m[f"ttft_p95_s.prefix_hit.80k.{arm}.base"] <= 1 and m[f"itl_p50_ms.128k.{arm}.base"] <= 40
+                    and m[f"itl_p95_ms.128k.{arm}.base"] <= 100 and m[f"ttft_p95_s.warm.128k.{arm}.base"] <= 60
+                    and m[f"ttft_p95_s.warm.128k.{arm}.lora"] <= 60 and m[f"kv_tokens.128k.{arm}"] >= 262144
+                    and m[f"top1_agree.{arm}_vs_fp8fi"] >= 0.97 and m[f"mean_abs_dlogprob.{arm}_vs_fp8fi"] <= 0.1):
+                ok.append(arm)
+        except KeyError:
+            continue
+    return {"passed": ok, "chosen": min(ok, key=lambda a: m[f"ttft_p95_s.prefix_hit.80k.{a}.base"]) if ok else None}
+
+
+def run_be(job: dict, launched: str, arms: list[str]) -> int:
+    art = HERE / "artifacts"
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "be", "arms": arms}
+    t_wall = time.perf_counter()
+    rc = 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        prompts = _parity_prompts()
+        calls = {}
+        for a in arms:
+            if a == "fp8-patch":
+                calls[a] = modal.Function.from_name(APP_NAME, "be_probe_patch").spawn(prompts)
+            else:
+                calls[a] = modal.Function.from_name(APP_NAME, "be_probe").spawn(a, prompts)
+        for a, c in calls.items():
+            try:
+                report[a] = c.get(timeout=1600)
+            except Exception:
+                import traceback
+
+                report[a] = {"error": traceback.format_exc()[-3000:]}
+                rc = 1
+        if "latency" in report.get("fp8-fi", {}):
+            report["measurements"] = be_measurements({a: report[a] for a in arms if isinstance(report.get(a), dict)})
+            report["choice"] = choose_be(report["measurements"])
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / "probe_fp8_backend.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+        print(json.dumps(report.get("choice"), indent=1))
+    return rc
+
 
 def new800(seed: int = 1234) -> list[dict]:
     """Ítems MC de gen_pack NO usados en short400: los 400 restantes de headqa_es + medmcqa y los 400 de mmlu_prox_es."""
@@ -1108,7 +1234,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -1134,6 +1260,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "be":
+        return run_be(job, launched, [v for v in a.variants.split(",") if v] or ["fp8-fi", "fp8-triton", "fp8-patch"])
     if a.mode == "acc":
         return run_acc(job, launched)
     if a.mode == "dec":

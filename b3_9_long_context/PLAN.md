@@ -815,3 +815,20 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
 
   La decodificación de la L4 está limitada por memoria, no por cómputo: verificar 3 tokens cuesta casi lo mismo que generar 1. A más usuarios la ventaja se reduce (×1,24 → ×1,12) y el p95 sube.
 - **Estado de la ventana:** 64k candidata. Para 128k: bf16 falla solo el ITL (40,3); fp8 falla solo el chat a 80k (1,90 s); MTP 2 arregla el ITL pero falla la exactitud.
+
+### Fase 3g · backend de atención con KV fp8 (auditoría y diseño, ANTES del dato)
+
+- **Auditoría** (agente Opus, solo lectura, `D:\qwen\s0\vllm_fp8_audit\REPORT.md`; citas comprobadas):
+  - No es un bloqueo arbitrario. FA2 no implementa las escalas de descuantización (`vllm_flash_attn/flash_attn_interface.py`, *"Not supported by FA2"*). `fa_utils.py:213-237` solo admite KV fp8 con FA3 (sm90) o FA4 (sm100).
+  - FA3 usa instrucciones solo de Hopper (wgmma/TMA): conocimiento público, no verificable sin las `.so`.
+  - Ada sí tiene MMA fp8: lo que falta es un kernel. En sm_89 con KV fp8 vLLM cae a **FlashInfer**, que convierte fp8→bf16 dentro del kernel y hace MMA bf16. El prefill no gana cómputo y paga la conversión; la decodificación gana ancho de banda.
+  - vLLM ya trae un kernel Triton que descuantiza solo las páginas del prefill (`trtllm_prefill_attn_kvfp8_dequant`), pero solo lo usa en SM100.
+- **Decisión del operador (2026-12-20):** probar las dos opciones: el flag `--attention-backend TRITON_ATTN` y un parche propio (fork y PR). Para el prefill en sm_89 con KV fp8, el parche descuantiza a bf16 solo las páginas del prefill y usa FA2 bf16; la decodificación sigue en FlashInfer fp8. Se activa con `VLLM_SM89_FP8KV_PREFILL_FA2=1`. El fichero parcheado se versiona en `b3_9_long_context/patches/` y se superpone en la imagen. Si el test unitario de GPU (frente a una referencia en PyTorch) falla, el brazo no sirve tráfico.
+- **Medición (`b9_phase3g_be`):** tres L4 a 128k con `fp8-b4352`: `fp8-fi` (FlashInfer por defecto, control), `fp8-triton` y `fp8-patch`. Se registran las líneas de backend del log. Paridad de 50 prompts frente a `fp8-fi`, chat con caché a 80k y latencia a 128k (base y LoRA).
+- **Gate nuevo G3-128K-FP8-BE:**
+  - TTFT p95 con caché a 80k ≤ 1 s;
+  - ITL a 128k: p50 ≤ 40 y p95 ≤ 100 ms;
+  - TTFT sin caché a 128k ≤ 60 s;
+  - KV ≥ 262.144;
+  - frente a `fp8-fi`: top-1 ≥ 97 % y |Δlogprob| ≤ 0,10. La exactitud se hereda de G3-FP8-ACC (IC −0,75).
+  - Elige el brazo con menor TTFT a 80k entre los que pasan todo.
