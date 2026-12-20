@@ -352,6 +352,24 @@ class Runner:
                       f"itl_p50={res[f'{lname}.{arm}']['itl_p50_ms']:.1f}ms", flush=True)
         return res
 
+    def sib80(self, seed: int = 990001, profile: bool = False) -> dict:
+        """Fase 3h: hermanas a 80k con caché vacía y semillas propias (sin contaminación por otras pruebas)."""
+        total = 80000 - PROMPT_MARGIN - SUFFIX_HIT
+        p = self.filler(total, seed)
+        pop = self.stream(p + self.filler(SUFFIX_HIT, seed + 1), "base", max_tokens=8)
+        hits = [self.stream(p + self.filler(SUFFIX_HIT, seed + 100 + i), "base", max_tokens=8) for i in range(5)]
+        out = {"ttft_populate_s": pop["ttft_s"], "ttft_hits_s": [h["ttft_s"] for h in hits],
+               "cached_tokens": [h.get("cached_tokens") for h in hits]}
+        if profile:
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/start_profile", method="POST"), timeout=60)
+            h = self.stream(p + self.filler(SUFFIX_HIT, seed + 200), "base", max_tokens=2)
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/stop_profile", method="POST"), timeout=600)
+            time.sleep(5)
+            out["profiled_hit"] = {"ttft_s": h["ttft_s"], "cached_tokens": h.get("cached_tokens")}
+            tables = sorted(Path("/tmp/prof").glob("*profiler_out*.txt"))
+            out["profile_tables"] = {t.name: t.read_text(errors="replace")[:12000] for t in tables}
+        return out
+
     def prefix(self, L: int) -> dict:
         """G2-PREFIX (sufijo de 64) y ttft_p95_s.prefix_hit (sufijo de 2.048 tras una petición que puebla la caché)."""
         total = L - PROMPT_MARGIN
@@ -749,7 +767,7 @@ DEC_ARMS = ["dec-ctl", "dec-mtp1", "dec-mtp2", "dec-replay"]
 ACC_ARMS = ["dec-ctl", "fp8-b4352", "dec-mtp2"]
 
 # Fase 3g: backend de atención con KV fp8 en sm_89 (auditoría en PLAN.md). Parche local superpuesto en la imagen.
-PATCH_DIR = HERE / "patches"  # copia versionada del parche (entra en el bundle y en su sha)
+PATCH_DIR = HERE / "patches" / "v2"  # copia versionada del parche (entra en el bundle y en su sha)
 VLLM_PKG = "/usr/local/lib/python3.14/dist-packages/vllm"
 BE_ARMS = {"fp8-fi": {"extra": [], "env": {}},
            "fp8-triton": {"extra": ["--attention-backend", "TRITON_ATTN"], "env": {}},
@@ -795,6 +813,113 @@ def be_probe(arm: str, parity_prompts: list[list[dict]]) -> dict:
 @app.function(image=image_patch, volumes={MNT: vol}, gpu="L4", timeout=1500, max_containers=1)
 def be_probe_patch(parity_prompts: list[list[dict]]) -> dict:
     return _be_measure("fp8-patch", parity_prompts)
+
+
+AB_ARMS = {
+    "bf16": {"var": "fair-b4608", "kv": "auto", "extra": [], "env": {}, "profile": True},
+    "fp8": {"var": "fp8-b4352", "kv": "fp8", "extra": [], "env": {}, "profile": True},
+    "fp8-pmu": {"var": "fp8-b4352", "kv": "fp8", "extra": ["--prefix-match-unit", "64", "--enable-mamba-shared-prefix-checkpoint"],
+                "env": {}, "profile": False},
+    "fp8-pmu-patch": {"var": "fp8-b4352", "kv": "fp8", "extra": ["--prefix-match-unit", "64", "--enable-mamba-shared-prefix-checkpoint",
+                      "--gpu-memory-utilization", "0.87"], "env": {"VLLM_SM89_FP8KV_PREFILL_FA2": "1"}, "profile": False},
+}
+PROF_FLAGS = ["--profiler-config", json.dumps({"profiler": "torch", "torch_profiler_dir": "/tmp/prof", "torch_profiler_with_stack": False,
+                                               "torch_profiler_use_gzip": True, "active_iterations": 3})]
+
+
+def _ab_measure(arm: str, parity_prompts: list[list[dict]]) -> dict:
+    cfg = AB_ARMS[arm]
+    v = SCHED_VARIANTS[cfg["var"]]
+    os.environ.update(cfg["env"])
+    out: dict[str, Any] = {"arm": arm}
+    if cfg["env"]:
+        if "VLLM_SM89_FP8KV_PREFILL_FA2" not in Path(f"{VLLM_PKG}/v1/attention/backends/flashinfer.py").read_text():
+            return {"arm": arm, "error": "la imagen no lleva el parche superpuesto"}
+        t = subprocess.run([sys.executable, "/root/test_sm89_fp8_prefill.py"], capture_output=True, text=True, timeout=900)
+        out["unit_test"] = {"rc": t.returncode, "tail": (t.stdout + t.stderr)[-4000:]}
+        if t.returncode != 0:
+            return out
+    extra = [x for x in v["extra"] if x not in ("--kv-cache-dtype", "fp8")] + cfg["extra"] + MEASURE_FLAGS
+    if cfg["profile"]:
+        extra += PROF_FLAGS
+    r = Runner()
+    try:
+        out["boot"] = r.start(131072, cfg["kv"], v["retention"], extra)
+        log = Path(VLLM_LOG).read_text(errors="replace")
+        out["log_lines"] = [l[-300:] for l in log.splitlines() if re.search(r"(FlashInfer resolved|block size|prefix.match|SM89|shared.prefix)", l)][-12:]
+        out["sib80"] = r.sib80(profile=False)
+        out["parity"] = r.parity_outputs(parity_prompts)
+        out["latency"] = r.latency({"128k": 131072}, {"base": "base", "lora": "lora_finanzas_sft"}, reps=3)
+        if cfg["profile"]:
+            out["sib80_prof"] = r.sib80(seed=995001, profile=True)
+        return out
+    finally:
+        r.stop()
+
+
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1800, max_containers=3)
+def ab_probe(arm: str, parity_prompts: list[list[dict]]) -> dict:
+    return _ab_measure(arm, parity_prompts)
+
+
+@app.function(image=image_patch, volumes={MNT: vol}, gpu="L4", timeout=1800, max_containers=1)
+def ab_probe_patch(parity_prompts: list[list[dict]]) -> dict:
+    return _ab_measure("fp8-pmu-patch", parity_prompts)
+
+
+def ab_measurements(res: dict[str, dict]) -> dict:
+    m: dict[str, Any] = {}
+    for arm, v in res.items():
+        if "sib80" not in v:
+            continue
+        h = v["sib80"]["ttft_hits_s"]
+        m[f"ttft_sib1_s.80k.{arm}"] = h[0]
+        m[f"ttft_hit_median_s.80k.{arm}"] = pct(h[1:], .5)
+        m[f"ttft_p95_s.prefix_hit.80k.{arm}"] = pct(h, .95)
+        m[f"kv_tokens.128k.{arm}"] = v["boot"]["kv_tokens"]
+        for key, lat in v["latency"].items():
+            lname, a = key.split(".")
+            m[f"ttft_p95_s.warm.{lname}.{arm}.{a}"] = lat["ttft_p95_s"]
+            m[f"itl_p50_ms.{lname}.{arm}.{a}"] = lat["itl_p50_ms"]
+        if arm.startswith("fp8-") and "sib80" in res.get("fp8", {}):
+            par = parity(v["parity"], res["fp8"]["parity"])
+            m[f"top1_agree.{arm}_vs_fp8"] = par["top1_agree"]
+            m[f"mean_abs_dlogprob.{arm}_vs_fp8"] = par["mean_abs_dlogprob"]
+    return {k: (round(x, 4) if isinstance(x, float) else x) for k, x in m.items()}
+
+
+def run_ab(job: dict, launched: str, arms: list[str]) -> int:
+    art = HERE / "artifacts"
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "ab", "arms": arms}
+    t_wall = time.perf_counter()
+    rc = 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        prompts = _parity_prompts()
+        calls = {a: (modal.Function.from_name(APP_NAME, "ab_probe_patch").spawn(prompts) if a == "fp8-pmu-patch"
+                     else modal.Function.from_name(APP_NAME, "ab_probe").spawn(a, prompts)) for a in arms}
+        for a, c in calls.items():
+            try:
+                report[a] = c.get(timeout=1900)
+            except Exception:
+                import traceback
+
+                report[a] = {"error": traceback.format_exc()[-3000:]}
+                rc = 1
+        report["measurements"] = ab_measurements({a: report[a] for a in arms if isinstance(report.get(a), dict)})
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / "probe_ab_80k.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+    return rc
 
 
 def be_measurements(res: dict[str, dict]) -> dict:
@@ -1234,7 +1359,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be", "ab"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -1260,6 +1385,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "ab":
+        return run_ab(job, launched, [v for v in a.variants.split(",") if v] or list(AB_ARMS))
     if a.mode == "be":
         return run_be(job, launched, [v for v in a.variants.split(",") if v] or ["fp8-fi", "fp8-triton", "fp8-patch"])
     if a.mode == "acc":

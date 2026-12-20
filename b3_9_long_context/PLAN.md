@@ -859,3 +859,9 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
   1. `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`: la unión queda exacta y solo se recalculan los 2.048 nuevos (estima −185 ms).
   2. Un parche de puntos de control de GDN cada intervalo, también cuando la petición va sola (`patches/rootcause/mamba_checkpoint_interval.diff`).
   3. El parche de prefill fp8 (−96 ms).
+
+### Fase 3h · A/B limpio a 80k + perfil (diseño, ANTES del dato)
+
+- Brazos (4 L4 a 128k, caché vacía, semillas propias 990001/995001): `bf16` (fair-b4608), `fp8` (fp8-b4352), `fp8-pmu` (+ `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`), `fp8-pmu-patch` (+ parche v2, `--gpu-memory-utilization 0.87`; solo sirve si `patches/v2/test_sm89_fp8_prefill.py` da ALL OK en la L4).
+- Medidas: 5 hermanas a 80k (1.ª y resto, `cached_tokens`), paridad, latencia a 128k. En `bf16` y `fp8`, perfil de torch (`--profiler-config`) de un acierto a 80k con tablas `profiler_out`.
+- Gate G3-FP8-80K (arriba en gates.json).
