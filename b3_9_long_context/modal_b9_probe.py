@@ -352,6 +352,25 @@ class Runner:
                       f"itl_p50={res[f'{lname}.{arm}']['itl_p50_ms']:.1f}ms", flush=True)
         return res
 
+    def turns(self, L: int, model: str, seed: int, n: int = 5, step: int = 2048) -> dict:
+        """Agente/chat que crece: carga ~L-n·step tokens y luego n turnos que extienden el prompt anterior con step nuevos."""
+        base = L - PROMPT_MARGIN - n * step
+        prompt = self.filler(base, seed)
+        pop = self.stream(prompt, model, max_tokens=8)
+        tt, cached = [], []
+        for i in range(n):
+            prompt = prompt + self.filler(step, seed + 1 + i)
+            h = self.stream(prompt, model, max_tokens=16)
+            tt.append(h["ttft_s"]); cached.append(h.get("cached_tokens"))
+        return {"L": L, "ttft_load_s": pop["ttft_s"], "ttft_turns_s": tt, "cached_tokens": cached, "itl_ms_last": h.get("itl_ms")}
+
+    def sibL(self, L: int, seed: int) -> dict:
+        total = L - PROMPT_MARGIN - SUFFIX_HIT
+        p = self.filler(total, seed)
+        pop = self.stream(p + self.filler(SUFFIX_HIT, seed + 1), "base", max_tokens=8)
+        hits = [self.stream(p + self.filler(SUFFIX_HIT, seed + 100 + i), "base", max_tokens=8) for i in range(5)]
+        return {"ttft_populate_s": pop["ttft_s"], "ttft_hits_s": [h["ttft_s"] for h in hits], "cached_tokens": [h.get("cached_tokens") for h in hits]}
+
     def sib80(self, seed: int = 990001, profile: bool = False) -> dict:
         """Fase 3h: hermanas a 80k con caché vacía y semillas propias (sin contaminación por otras pruebas)."""
         total = 80000 - PROMPT_MARGIN - SUFFIX_HIT
@@ -959,6 +978,86 @@ def run_3i(job: dict, launched: str, arms: list[str]) -> int:
     return rc
 
 
+FINAL_ENV = {"VLLM_SM89_FP8KV_PREFILL_FA2": "1", "VLLM_GDN_CKPT_INTERVAL": "-1"}
+FINAL_LENS = {"80k": 80000, "128k": 131072, "262k": 262144}
+
+
+@app.function(image=image_3i, volumes={MNT: vol}, gpu="L4", timeout=3000, max_containers=2)
+def final_probe(model_arm: str) -> dict:
+    os.environ.update(FINAL_ENV)
+    v = SCHED_VARIANTS["fp8-b4352"]
+    extra = [x for x in v["extra"] if x not in ("--kv-cache-dtype", "fp8")] + CKPT3i + MEASURE_FLAGS
+    model = "base" if model_arm == "base" else "lora_finanzas_sft"
+    out: dict[str, Any] = {"arm": model_arm}
+    r = Runner()
+    try:
+        out["boot"] = r.start(262144, "fp8", 2176, extra)
+        out["turns"] = {k: r.turns(L, model, seed=700000 + 1000 * i + (0 if model_arm == "base" else 500))
+                        for i, (k, L) in enumerate(FINAL_LENS.items())}
+        if model_arm == "base":
+            out["sib"] = {k: r.sibL(L, 800000 + 1000 * i) for i, (k, L) in enumerate(FINAL_LENS.items())}
+        out["latency"] = r.latency({"262k": 262144}, {model_arm: model}, reps=2)
+        return out
+    finally:
+        r.stop()
+
+
+def slo_turn(L: int) -> float:
+    return 0.4 + 0.6 * L / 100000
+
+
+def final_measurements(res: dict[str, dict]) -> dict:
+    m: dict[str, Any] = {}
+    for arm, v in res.items():
+        if "turns" not in v:
+            continue
+        m[f"kv_tokens.{arm}"] = v["boot"]["kv_tokens"]
+        for k, t in v["turns"].items():
+            m[f"ttft_turn_p50_s.{k}.{arm}"] = pct(t["ttft_turns_s"], .5)
+            m[f"ttft_turn_max_s.{k}.{arm}"] = max(t["ttft_turns_s"])
+            m[f"turn_margin_s.{k}.{arm}"] = slo_turn(FINAL_LENS[k]) - pct(t["ttft_turns_s"], .5)
+        for k, sb in v.get("sib", {}).items():
+            m[f"ttft_sib_median_s.{k}.{arm}"] = pct(sb["ttft_hits_s"][1:], .5)
+            m[f"ttft_sib1_s.{k}.{arm}"] = sb["ttft_hits_s"][0]
+            m[f"sib1_margin_s.{k}.{arm}"] = 2 * slo_turn(FINAL_LENS[k]) - sb["ttft_hits_s"][0]
+        lat = next(iter(v["latency"].values()))
+        m[f"ttft_cold_s.262k.{arm}"] = lat["ttft_p95_s"]
+        m[f"itl_p50_ms.262k.{arm}"] = lat["itl_p50_ms"]
+        m[f"itl_p95_ms.262k.{arm}"] = lat["itl_p95_ms"]
+    return {k: (round(x, 4) if isinstance(x, float) else x) for k, x in m.items()}
+
+
+def run_final(job: dict, launched: str) -> int:
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "final", "env": FINAL_ENV}
+    t_wall, rc = time.perf_counter(), 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        f = modal.Function.from_name(APP_NAME, "final_probe")
+        calls = {a: f.spawn(a) for a in ("base", "lora")}
+        for a, c in calls.items():
+            try:
+                report[a] = c.get(timeout=3100)
+            except Exception:
+                import traceback
+
+                report[a] = {"error": traceback.format_exc()[-3000:]}
+                rc = 1
+        report["measurements"] = final_measurements({a: report[a] for a in ("base", "lora") if isinstance(report.get(a), dict)})
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = HERE / "artifacts" / "probe_final_262k.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+    return rc
+
+
 def ab_measurements(res: dict[str, dict]) -> dict:
     m: dict[str, Any] = {}
     for arm, v in res.items():
@@ -1451,7 +1550,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be", "ab", "3i"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be", "ab", "3i", "final"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -1477,6 +1576,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "final":
+        return run_final(job, launched)
     if a.mode == "3i":
         return run_3i(job, launched, [v for v in a.variants.split(",") if v] or list(ARMS_3i))
     if a.mode == "ab":

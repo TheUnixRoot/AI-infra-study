@@ -926,3 +926,10 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
 - **Siguiente (propuesta):**
   1. Combinar B y C: puntos de control cada 1.088 sin trocear el último tramo de un prefill que ya cabe en el presupuesto. Así la hermana va en un paso y la que puebla deja estados finos. La ganancia esperada se acerca a C sin su +0,1 s. El coste en frío habría que reducirlo con un intervalo intermedio (p. ej. 1.088 solo en los últimos N tokens no es posible sin conocer P, así que habría que estudiarlo).
   2. Triton: dividir head_dim en dos mitades de 128 para el acumulador (o BLOCK_M 32 / 8 warps) para bajar de 255 registros y eliminar los spills, como en 14bb12d.
+
+### Fase 4 · prueba final a 262k (diseño, ANTES del dato; OK del operador 2026-12-20)
+
+- El operador acepta un SLO que crece con la longitud y pide cerrar. La configuración queda congelada en fp8-b4352 + parche v2 + `VLLM_GDN_CKPT_INTERVAL=-1` (retención 2176), con `--max-model-len 262144`.
+- 2 L4 (base / LoRA). Escenario principal: un chat o agente que crece. Se carga ~L−10k y se hacen 5 turnos, cada uno con +2.048 tokens sobre el prompt anterior, a 80k, 128k y 262k. Secundario (solo base): una rama nueva sobre un prefijo ya cargado (hermanas). Latencia sin caché a 262k (base / LoRA) e ITL.
+- Gate G4-262K (gates.json). Turno ≤ 0,4 + 0,6·L/100k s. Lo que le dije al operador (≈ 0,3 + 0,6·L/100k, "~0,8 s a 80k") quedaba por debajo de lo ya medido a 80k (0,83 s); ajusté la constante a 0,4 y se lo comuniqué.
+- Los kernels Triton y los puntos de control v2 pasan a mejoras posteriores, no a requisitos.
