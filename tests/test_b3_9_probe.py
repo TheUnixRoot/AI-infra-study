@@ -124,6 +124,27 @@ class TestProbe(unittest.TestCase):
         m["greedy_match.dec-mtp2_vs_ctl"] = 0.8
         self.assertEqual(P.choose_dec(m), {"passed": ["dec-mtp1", "dec-replay"], "chosen": "dec-mtp1"})
 
+    def test_new800_disjoint(self):
+        n = P.new800()
+        self.assertEqual(len(n), 800)
+        self.assertFalse({x["id"] for x in n} & {x["id"] for x in P.short400()})
+
+    def test_acc_measurements_cover_gates(self):
+        import json
+        items = P.new800()[:6]
+        gold = [x["gold"] for x in items]
+        lat = {"128k.base": {"ttft_p95_s": 40.0, "itl_p50_ms": 31.0, "itl_p95_ms": 33.0},
+               "128k.lora": {"ttft_p95_s": 44.0, "itl_p50_ms": 35.0, "itl_p95_ms": 36.0}}
+        load = {"8": {"itl_p50_ms": 30.0, "itl_p95_ms": 60.0, "agg_decode_tok_s": 200.0}}
+        res = {"dec-ctl": {"answers": gold, "load": load},
+               "fp8-b4352": {"answers": gold, "boot": {"kv_tokens": 573000}, "prefix_80k": {"ttft_hit_p95_s": 0.8}, "latency": lat},
+               "dec-mtp2": {"answers": gold, "load": load}}
+        m = P.acc_measurements(res, items)
+        doc = json.loads((ROOT / "b3_9_long_context" / "gates.json").read_text(encoding="utf-8"))
+        need = [c["lhs"] for g in ("G3-FP8-ACC", "G3-MTP-ACC", "G3-MTP-LOAD") for c in doc["gates"][g]["checks"]]
+        self.assertEqual([k for k in need if k not in m], [])
+        self.assertEqual(m["agg_decode_ratio.c8.mtp2_vs_ctl"], 1.0)
+
     def test_short400(self):
         it = P.short400()
         self.assertEqual(len(it), 400)

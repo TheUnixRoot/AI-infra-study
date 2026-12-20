@@ -771,3 +771,20 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
 - **Lectura del check que falla:** `dec-replay` no cambia la decodificación de forma significativa (ITL igual) y aun así solo coinciden 4 de 20. En bf16, cualquier cambio de kernel o de forma de lote hace divergir una salida voraz larga en algún token sin que la calidad cambie necesariamente. Por eso "salida idéntica" mide ruido numérico además de pérdida real. El diseño correcto habría sido medir exactitud pareada, igual que G3-FP8. Es un error de diseño mío, documentado, que no cambia el veredicto.
 - **MTP 2:** acepta 5.075 de 7.248 tokens propuestos (70 %), ~2,4 tokens por paso. ITL ×0,54 a 8k y ×0,79 a 128k. Con LoRA rinde igual que con base a 128k (32,9 ms). Coste: la KV baja a 271.853 (sigue por encima de 262.144) y el p95 del ITL sube a 95 ms por los pasos con rechazo.
 - **MTP 1:** a 128k es más lento que el control (43 ms): la verificación no compensa con un solo token. **ReplaySSM:** sin mejora medible.
+
+### Fase 3f · exactitud de fp8 y MTP 2, y MTP bajo carga (decisión del operador 2026-12-20; diseño ANTES del dato)
+
+- **Decisiones del operador:**
+  - La pérdida de exactitud aceptable es de **1,5 puntos** (límite inferior del IC95 ≥ −1,5).
+  - Se lanza la evaluación conjunta.
+  - Aviso del operador: con MTP la máquina hace unas ×2 de trabajo por usuario, así que los SLO bajo concurrencia pueden empeorar y hay que medirlos.
+- **Medición:** 800 ítems MC nuevos, disjuntos de los 400 de 3c. Tres brazos a 128k:
+  - `dec-ctl` (bf16, `fair-b4608`): la referencia.
+  - `fp8-b4352`: fp8 con el troceo de la opción a) en bloques de 1.088. Mide también latencia a 128k y chat a 80k.
+  - `dec-mtp2`: mide también decodificación con 1, 4 y 8 usuarios simultáneos a 8k, igual que el control.
+- **Gates nuevos:**
+  - **G3-FP8-ACC:** IC inferior ≥ −1,5 en los 800 ítems, más los umbrales de G3-128K-FP8 y KV ≥ 262.144.
+  - **G3-MTP-ACC:** IC inferior ≥ −1,5.
+  - **G3-MTP-LOAD:** con 8 usuarios, ITL por usuario p50 ≤ 40 / p95 ≤ 100 ms y rendimiento agregado ≥ 90 % del control.
+  - G3-FP8 y G3-128K-DEC siguen fallados.
+- **Potencia (supuesto):** con n = 800 el error estándar de Δ ronda 0,9 puntos. Si la pérdida real es de ~1 punto, G3-FP8-ACC fallará casi seguro. Solo pasa si la pérdida real es ≈ 0.

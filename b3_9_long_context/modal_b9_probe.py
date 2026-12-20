@@ -128,6 +128,9 @@ SCHED_VARIANTS: dict[str, dict] = {
                                               "--speculative-config", '{"method":"mtp","num_speculative_tokens":2}']},
     "dec-replay": {"retention": 2304, "extra": ["--max-num-batched-tokens", "4608", "--long-prefill-token-threshold", "2304",
                                                 "--use-replayssm"]},
+    # Fase 3f: fp8 con el mismo diseño que fair-b4608 en bloques de 1.088 (presupuesto 4 bloques, trozo y retención 2).
+    "fp8-b4352": {"retention": 2176, "extra": ["--max-num-batched-tokens", "4352", "--long-prefill-token-threshold", "2176",
+                                               "--kv-cache-dtype", "fp8"]},
     "fair-fp8": {"retention": 2176, "extra": ["--max-num-batched-tokens", "8704", "--long-prefill-token-threshold", "2176"]},
 }
 
@@ -743,6 +746,142 @@ def run_sib(job: dict, launched: str, variant: str) -> int:
 
 
 DEC_ARMS = ["dec-ctl", "dec-mtp1", "dec-mtp2", "dec-replay"]
+ACC_ARMS = ["dec-ctl", "fp8-b4352", "dec-mtp2"]
+
+
+def new800(seed: int = 1234) -> list[dict]:
+    """Ítems MC de gen_pack NO usados en short400: los 400 restantes de headqa_es + medmcqa y los 400 de mmlu_prox_es."""
+    used = {it["id"] for it in short400(seed)}
+    rows = [json.loads(l) for l in (REPO / "b3_5_qwen4_ladder" / "data" / "gen_pack.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    return sorted((r for r in rows if r["kind"] == "mc" and r["suite"] in ("headqa_es", "medmcqa", "mmlu_prox_es") and r["id"] not in used),
+                  key=lambda r: r["id"])
+
+
+def decode_load(r: "Runner", levels=(1, 4, 8), L: int = 8192) -> dict:
+    """Decodificación concurrente: c peticiones de L tokens distintos a la vez, 256 tokens cada una. ITL por token y usuario
+    (p50/p95) y tokens/s agregados de decodificación (tokens tras el 1.er token / ventana desde el 1.er token más temprano)."""
+    res, seed = {}, 7_000_000
+    for c in levels:
+        seed += 100
+        jobs = [(r.long_prompt(L - PROMPT_MARGIN, seed + i), "base", OUT_TOKENS, 0.0) for i in range(c)]
+        t0 = time.perf_counter()
+        outs = r._parallel(jobs)
+        itl = [x for o in outs for x in (o.get("itl_ms") or [])]
+        firsts = [t0 + o["ttft_s"] for o in outs if o.get("ttft_s") is not None]
+        ends = [t0 + o["total_s"] for o in outs if o.get("total_s") is not None]
+        toks = sum((o.get("completion_tokens") or 1) - 1 for o in outs)
+        res[str(c)] = {"itl_p50_ms": pct(itl, .5), "itl_p95_ms": pct(itl, .95),
+                       "agg_decode_tok_s": toks / (max(ends) - min(firsts)) if firsts and ends else None}
+        print(f"[load] c={c} " + json.dumps(res[str(c)]), flush=True)
+    return res
+
+
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1500, max_containers=3)
+def acc_probe(variant: str, items: list[dict], parity_prompts: list[list[dict]]) -> dict:
+    """Fase 3f: 800 ítems nuevos; fp8 añade latencia a 128k y chat a 80k; ctl y MTP 2 añaden decodificación concurrente."""
+    v = SCHED_VARIANTS[variant]
+    r = Runner()
+    out: dict[str, Any] = {"variant": variant}
+    try:
+        out["boot"] = r.start(131072, "auto", v["retention"], v["extra"] + MEASURE_FLAGS)
+        out["parity"] = r.parity_outputs(parity_prompts)
+        t0 = time.perf_counter()
+        out["answers"] = r.answers(items)
+        out["answers_s"] = round(time.perf_counter() - t0, 1)
+        if variant.startswith("fp8"):
+            out["prefix_80k"] = r.prefix(80000 + PROMPT_MARGIN)
+            out["latency"] = r.latency({"128k": 131072}, {"base": "base", "lora": "lora_finanzas_sft"}, reps=4)
+        else:
+            out["load"] = decode_load(r)
+        return out
+    finally:
+        r.stop()
+
+
+def acc_delta(items: list[dict], a: list[str], b: list[str]) -> dict:
+    sys.path.insert(0, str(REPO / "b3_5_qwen4_ladder"))
+    sys.path.insert(0, str(REPO / "b3_5_qwen4_ladder" / "scripts"))
+    import numpy as np
+    from ladder.paired_stats import paired_bootstrap_macro
+    from score_gen import extract_mc_letter
+
+    def sc(ans: list[str]) -> dict:
+        o: dict[str, list[int]] = {}
+        for it, x in zip(items, ans, strict=True):
+            o.setdefault(it["suite"], []).append(int(extract_mc_letter(x, it["extra"].get("n_options", 10)) == it["gold"]))
+        return {k: np.array(v) for k, v in o.items()}
+    sa, sb = sc(a), sc(b)
+    bt = paired_bootstrap_macro(sa, sb)
+    return {"delta": bt["delta"], "ci_low": bt["ci_low"], "ci_high": bt["ci_high"],
+            "acc_a": 100.0 * float(np.mean(np.concatenate(list(sa.values())))),
+            "acc_b": 100.0 * float(np.mean(np.concatenate(list(sb.values()))))}
+
+
+def acc_measurements(res: dict[str, dict], items: list[dict]) -> dict:
+    ctl, f8, mtp = res["dec-ctl"], res["fp8-b4352"], res["dec-mtp2"]
+    m: dict[str, Any] = {}
+    for name, arm in (("fp8", f8), ("mtp2", mtp)):
+        if "answers" not in arm:
+            continue
+        d = acc_delta(items, arm["answers"], ctl["answers"])
+        m[f"delta_acc_ci95_low.{name}-bf16.new800"] = d["ci_low"]
+        m[f"delta_acc.{name}-bf16.new800"] = d["delta"]
+        m[f"acc.new800.{name}"] = d["acc_a"]
+        m["acc.new800.bf16"] = d["acc_b"]
+    if "latency" in f8:
+        m["kv_tokens.128k.fp8"] = f8["boot"]["kv_tokens"]
+        m["ttft_p95_s.prefix_hit.80k.fp8.base"] = f8["prefix_80k"]["ttft_hit_p95_s"]
+        for key, lat in f8["latency"].items():
+            lname, a = key.split(".")
+            m[f"ttft_p95_s.warm.{lname}.fp8.{a}"] = lat["ttft_p95_s"]
+            m[f"itl_p50_ms.{lname}.fp8.{a}"] = lat["itl_p50_ms"]
+            m[f"itl_p95_ms.{lname}.fp8.{a}"] = lat["itl_p95_ms"]
+    for name, arm in (("ctl", ctl), ("mtp2", mtp)):
+        for c, x in (arm.get("load") or {}).items():
+            m[f"itl_p50_ms.c{c}.8k.{name}"] = x["itl_p50_ms"]
+            m[f"itl_p95_ms.c{c}.8k.{name}"] = x["itl_p95_ms"]
+            m[f"agg_decode_tok_s.c{c}.8k.{name}"] = x["agg_decode_tok_s"]
+    if "agg_decode_tok_s.c8.8k.mtp2" in m and m.get("agg_decode_tok_s.c8.8k.ctl"):
+        m["agg_decode_ratio.c8.mtp2_vs_ctl"] = m["agg_decode_tok_s.c8.8k.mtp2"] / m["agg_decode_tok_s.c8.8k.ctl"]
+    return {k: (round(x, 4) if isinstance(x, float) else x) for k, x in m.items()}
+
+
+def run_acc(job: dict, launched: str) -> int:
+    art = HERE / "artifacts"
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "acc"}
+    t_wall = time.perf_counter()
+    rc = 0
+    items = new800()
+    report["items_ids"] = [it["id"] for it in items]
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        fn = modal.Function.from_name(APP_NAME, "acc_probe")
+        prompts = _parity_prompts()
+        calls = {a: fn.spawn(a, items, prompts) for a in ACC_ARMS}
+        for a, c in calls.items():
+            try:
+                report[a] = c.get(timeout=1600)
+            except Exception:
+                import traceback
+
+                report[a] = {"error": traceback.format_exc()[-3000:]}
+                rc = 1
+        if "answers" in report.get("dec-ctl", {}):
+            report["measurements"] = acc_measurements({a: report[a] for a in ACC_ARMS}, items)
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / "probe_acc_new800.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+        print(json.dumps(report.get("measurements"), indent=1))
+    return rc
 
 
 @app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1500, max_containers=4)
@@ -969,7 +1108,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -995,6 +1134,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "acc":
+        return run_acc(job, launched)
     if a.mode == "dec":
         return run_dec(job, launched)
     if a.mode == "sib":

@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "preregistered",
   "preregistered_on": "2026-12-19",
-  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0). SLO (2026-12-20, operador): por perfil, con caché de prefijo poblada para el TTFT de chat; G2-LAT y G3-128K los incorporan en commit propio antes de la Fase 2. Gates aprobados por el operador y congelados con ese commit. 2026-12-20: G2-CHAT y G2-SIBLING-RET añadidos en commit propio antes de la Fase 2b (tras el fallo de G2-LAT y la lectura del código de vLLM); no modifican ningún gate anterior. 2026-12-20 (Fase 3, operador, ANTES de cualquier dato de la Fase 3): (1) la primera llamada de un agente es de ~8-10k y el contexto largo se construye turno a turno, así que G3-64K deja de requerir G2-LAT (cuyo único fallo, la 1.ª hermana, lo resuelve G2-SIBLING-RET) y pasa a requerir G2-BOOT, G2-PARITY, G2-PREFIX, G2-CHAT y G2-SIBLING-RET; el veredicto de G2-LAT no se toca. (2) Nuevo G3-GROW (crecimiento incremental hasta 128k con caché). (3) La Fase 3 corre con la variante del planificador elegida en la Fase 3-pre por la regla preregistrada en PLAN.md §13; ningún umbral existente cambia. 2026-12-20 (Fase 3c, ANTES del dato): G3-128K falló solo por itl_p50_ms.128k.base = 40,30 ms; su veredicto no se toca. Nuevo G3-128K-FP8: la misma ventana con KV fp8 es otra configuración y se juzga con los mismos umbrales de G3-128K salvo la restauración de snapshot, que no se mide en 3c y será requisito aparte antes de producción. Requiere G3-FP8. 2026-12-20 (tras el fallo de arranque de 3c, ANTES de cualquier dato fp8): con KV fp8 el bloque del planificador pasa a 1.088 tokens, así que el brazo fp8 usa la variante equivalente fair-fp8 (retención 2.176, trozo 2.176, presupuesto 8.704). fp8_boot_ok solo cuenta avisos sobre LoRA, caché de prefijo o KV fp8 (las rutas HTTP desactivadas no cuentan). Ningún umbral cambia. 2026-12-20 (Fase 3e, B del operador, ANTES del dato): nuevo G3-128K-DEC para bf16 a 128k con decodificación optimizada (MTP 1 o 2 tokens, o ReplaySSM) sobre fair-b4608. Mismos umbrales de ITL y TTFT que G3-128K; ITL medido por token (con MTP un trozo SSE trae varios). G3-128K sigue fallado. Los checks se evalúan sobre el brazo elegido por choose_dec (menor ITL p50 a 128k base entre los que pasan todo).",
+  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0). SLO (2026-12-20, operador): por perfil, con caché de prefijo poblada para el TTFT de chat; G2-LAT y G3-128K los incorporan en commit propio antes de la Fase 2. Gates aprobados por el operador y congelados con ese commit. 2026-12-20: G2-CHAT y G2-SIBLING-RET añadidos en commit propio antes de la Fase 2b (tras el fallo de G2-LAT y la lectura del código de vLLM); no modifican ningún gate anterior. 2026-12-20 (Fase 3, operador, ANTES de cualquier dato de la Fase 3): (1) la primera llamada de un agente es de ~8-10k y el contexto largo se construye turno a turno, así que G3-64K deja de requerir G2-LAT (cuyo único fallo, la 1.ª hermana, lo resuelve G2-SIBLING-RET) y pasa a requerir G2-BOOT, G2-PARITY, G2-PREFIX, G2-CHAT y G2-SIBLING-RET; el veredicto de G2-LAT no se toca. (2) Nuevo G3-GROW (crecimiento incremental hasta 128k con caché). (3) La Fase 3 corre con la variante del planificador elegida en la Fase 3-pre por la regla preregistrada en PLAN.md §13; ningún umbral existente cambia. 2026-12-20 (Fase 3c, ANTES del dato): G3-128K falló solo por itl_p50_ms.128k.base = 40,30 ms; su veredicto no se toca. Nuevo G3-128K-FP8: la misma ventana con KV fp8 es otra configuración y se juzga con los mismos umbrales de G3-128K salvo la restauración de snapshot, que no se mide en 3c y será requisito aparte antes de producción. Requiere G3-FP8. 2026-12-20 (tras el fallo de arranque de 3c, ANTES de cualquier dato fp8): con KV fp8 el bloque del planificador pasa a 1.088 tokens, así que el brazo fp8 usa la variante equivalente fair-fp8 (retención 2.176, trozo 2.176, presupuesto 8.704). fp8_boot_ok solo cuenta avisos sobre LoRA, caché de prefijo o KV fp8 (las rutas HTTP desactivadas no cuentan). Ningún umbral cambia. 2026-12-20 (Fase 3e, B del operador, ANTES del dato): nuevo G3-128K-DEC para bf16 a 128k con decodificación optimizada (MTP 1 o 2 tokens, o ReplaySSM) sobre fair-b4608. Mismos umbrales de ITL y TTFT que G3-128K; ITL medido por token (con MTP un trozo SSE trae varios). G3-128K sigue fallado. Los checks se evalúan sobre el brazo elegido por choose_dec (menor ITL p50 a 128k base entre los que pasan todo). 2026-12-20 (Fase 3f, ANTES del dato): el operador fija en 1,5 puntos la pérdida de exactitud aceptable (límite inferior del IC95). Nuevos G3-FP8-ACC (fp8 en 800 ítems nuevos + los checks de G3-128K-FP8 con fp8-b4352), G3-MTP-ACC (MTP 2 en los mismos ítems) y G3-MTP-LOAD (MTP 2 bajo concurrencia: el operador avisa de que MTP duplica el trabajo por usuario). G3-FP8 y G3-128K-DEC siguen fallados.",
   "definitions": {
     "L": "Longitud del prompt en tokens reales del tokenizer de Qwen3.5-4B: 8k=8192, 16k=16384, 32k=32768, 64k=65536, 80k=80000, 128k=131072, 262k=262144, 1m=1000000. 'short' = el prompt original del ítem sin relleno (84 a ~2k tokens).",
     "window.mismatches": "Número de valores de ventana desplegada (max_model_len) distintos entre serving/ (Python) y src/engines/self-hosted.ts (TypeScript) en topology-moe-gateway. Lo calcula el test de paridad de la Fase 1.",
@@ -47,7 +47,10 @@
     "metric.L.fp8.arm / metric.W.fp8": "Las métricas de latencia, KV y arranque con sufijo .fp8 se definen igual que sin él, pero con --kv-cache-dtype fp8 y la variante fair-a2304. En 3c la referencia bf16 es el brazo 'auto' del mismo día y la misma variante.",
     "itl_p50_ms.L.dec": "ITL por token (ms): el hueco entre trozos SSE se reparte entre los tokens nuevos según usage.completion_tokens acumulado (continuous_usage_stats). 256 tokens con ignore_eos, 4 repeticiones y la 1.ª descartada. dec = el brazo elegido.",
     "greedy_match.dec_vs_ctl": "Fracción de 20 prompts fijos (los 20 primeros de paridad) cuya salida voraz de 128 tokens es idéntica a la del brazo de control (fair-b4608 sin optimización de decodificación) del mismo lanzamiento.",
-    "top1_agree.dec_vs_ctl": "top1_agree con A = brazo elegido y B = control, mismos 50 prompts."
+    "top1_agree.dec_vs_ctl": "top1_agree con A = brazo elegido y B = control, mismos 50 prompts.",
+    "items.new800": "Ítems MC de gen_pack.jsonl (B3.5) no usados en short400: los 400 restantes de headqa_es + medmcqa y los 400 de mmlu_prox_es (800). Letra con score_gen.extract_mc_letter; Δ y IC95 con paired_bootstrap_macro (estratificado por suite, 10.000 remuestreos, semilla 1234). Referencia: brazo bf16 dec-ctl (fair-b4608) del mismo lanzamiento.",
+    "itl_p50_ms.cC.8k.arm / agg_decode_tok_s.cC.8k.arm": "C peticiones simultáneas de 8k tokens distintos y 256 de salida (base). ITL por token y usuario (p50/p95) y tokens/s agregados de decodificación: tokens tras el primero / (fin más tardío − primer token más temprano).",
+    "agg_decode_ratio.c8.mtp2_vs_ctl": "agg_decode_tok_s.c8.8k.mtp2 / agg_decode_tok_s.c8.8k.ctl."
   },
   "gates": {
     "G1-PARITY": {
@@ -924,6 +927,97 @@
       ],
       "on_pass": "window_candidate_128k_bf16_dec: con G3-128K (arranque, snapshot, KV, chat a 80k ya medidos en 3b) abre el camino a 262k con un gate propio",
       "on_fail": "max_window_64k"
+    },
+    "G3-FP8-ACC": {
+      "when": "Fase 3f (L4, 131072, fp8-b4352; definido el 2026-12-20 ANTES de medir)",
+      "type": "check",
+      "requires": [
+        "G3-64K"
+      ],
+      "rule": "KV fp8 aceptable por exactitud con el margen del operador (1,5 puntos) en 800 ítems nuevos, y fp8 a 128k cumple los umbrales de G3-128K-FP8 con el troceo de la opción a).",
+      "checks": [
+        {
+          "lhs": "delta_acc_ci95_low.fp8-bf16.new800",
+          "op": ">=",
+          "rhs": -1.5
+        },
+        {
+          "lhs": "kv_tokens.128k.fp8",
+          "op": ">=",
+          "rhs": 262144
+        },
+        {
+          "lhs": "ttft_p95_s.warm.128k.fp8.base",
+          "op": "<=",
+          "rhs": 60
+        },
+        {
+          "lhs": "ttft_p95_s.warm.128k.fp8.lora",
+          "op": "<=",
+          "rhs": 60
+        },
+        {
+          "lhs": "ttft_p95_s.prefix_hit.80k.fp8.base",
+          "op": "<=",
+          "rhs": 1
+        },
+        {
+          "lhs": "itl_p50_ms.128k.fp8.base",
+          "op": "<=",
+          "rhs": 40
+        },
+        {
+          "lhs": "itl_p95_ms.128k.fp8.base",
+          "op": "<=",
+          "rhs": 100
+        }
+      ],
+      "on_pass": "window_candidate_128k_fp8 y KV para 262k; falta snapshot fp8 y un gate propio de 262k",
+      "on_fail": "max_window_64k"
+    },
+    "G3-MTP-ACC": {
+      "when": "Fase 3f (L4, 131072, bf16 + MTP 2; definido el 2026-12-20 ANTES de medir)",
+      "type": "check",
+      "requires": [
+        "G3-64K"
+      ],
+      "rule": "MTP 2 no pierde exactitud más allá del margen del operador (1,5 puntos) en los 800 ítems nuevos.",
+      "checks": [
+        {
+          "lhs": "delta_acc_ci95_low.mtp2-bf16.new800",
+          "op": ">=",
+          "rhs": -1.5
+        }
+      ],
+      "on_pass": "mtp2_quality_ok",
+      "on_fail": "mtp_rejected"
+    },
+    "G3-MTP-LOAD": {
+      "when": "Fase 3f (L4, 131072, bf16 + MTP 2; definido el 2026-12-20 ANTES de medir)",
+      "type": "check",
+      "requires": [
+        "G3-MTP-ACC"
+      ],
+      "rule": "Con 8 usuarios decodificando a la vez (8k cada uno), MTP 2 mantiene el SLO de TPOT por usuario (p50 <= 40 ms, p95 <= 100 ms) y no reduce el rendimiento agregado más de un 10 % frente al control.",
+      "checks": [
+        {
+          "lhs": "itl_p50_ms.c8.8k.mtp2",
+          "op": "<=",
+          "rhs": 40
+        },
+        {
+          "lhs": "itl_p95_ms.c8.8k.mtp2",
+          "op": "<=",
+          "rhs": 100
+        },
+        {
+          "lhs": "agg_decode_ratio.c8.mtp2_vs_ctl",
+          "op": ">=",
+          "rhs": 0.9
+        }
+      ],
+      "on_pass": "mtp2_candidate: con G3-128K-DEC salvo salidas idénticas, 128k bf16 + MTP 2 candidata",
+      "on_fail": "mtp_only_low_load: MTP no se activa en producción"
     }
   }
 }
