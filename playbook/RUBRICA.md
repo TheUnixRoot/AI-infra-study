@@ -1,4 +1,4 @@
-# Rúbrica de evaluación de experimentos · v1.0-rc2 (pendiente de aprobación del dueño)
+# Rúbrica de evaluación de experimentos · v1.0-rc3 (pendiente de aprobación del dueño)
 
 > **Estado:** candidata a congelar. Al aprobarse queda como `v1.0` y **no se edita**: un cambio es una versión nueva con entrada en el registro del final.
 > El cuerpo solo contiene principios, ejes, el árbol de decisión y reglas de forma. Los **parámetros** (umbrales, tamaños de bloque, corpus, ventanas) viven en el
@@ -75,6 +75,17 @@ Si no existe `FQ` por debajo del tamaño del candidato (menos VRAM que cualquier
 Se declaran en el `spec` antes de lanzar, con eje de victoria, referencia y umbral. Ejemplos: estado acotado en contexto largo (estado constante en T frente a KV lineal en T),
 calidad a iso-VRAM con contexto largo, coste por LoRA activo. Un caso de uso no declarado no puede reclamar C. Con estado acotado es obligatoria la tarea de recuperación a largo plazo.
 
+### 6.1 Tipo de experimento: mejora o reimplementación
+
+El `spec` declara `tipo: mejora | reimplementación`.
+
+- **Reimplementación:** se sigue el método publicado por un tercero (fuente oficial enlazada), se ejecuta con los recursos propios y **se intenta batir su resultado**, no copiarlo. El `spec` añade:
+  1. la **fuente** del método y el resultado que se intenta batir (su modelo publicado es la RC, §2, si existe);
+  2. la lista de **desviaciones** respecto al original (modelo base, escala, datos, hardware, presupuesto), con su motivo;
+  3. el **alcance**: el veredicto vale únicamente para el tamaño y la configuración medidos, **no se extrapola a escalas mayores**.
+- El veredicto usa el mismo árbol de decisión (§5). La etiqueta **B+** es la que dice si se ha batido al original a VRAM igual o menor.
+- Una reimplementación que no iguala al original, bien medida y con la causa documentada (por ejemplo, modelo base mucho más pequeño o menos presupuesto), es D, no E.
+
 ## 7. Artefacto publicable
 
 Modelo base y herramientas con revisión fijada; `spec` completo y comando de reproducción; `metrics.json` crudo con control e IC; comparación con FQ y RC;
@@ -91,5 +102,6 @@ Solo es G si falta el control (§3) o una REF en el mismo harness. Una reevaluac
 
 ## Registro de cambios
 
+- `v1.0-rc3`: tipo de experimento (§6.1): mejora o reimplementación, con fuente, desviaciones y alcance.
 - `v1.0-rc2`: tras revisión externa: árbol de decisión ordenado, frontera escalón, modo retro, anti-trampas, anexo de parámetros.
 - `v1.0-rc1`: primer borrador.
