@@ -593,3 +593,21 @@ Control con la configuración de producción (hermanas): 5,44 / 0,55 / 0,55 / 0,
 **Después:** 3a (64k) y 3b (128k) con la variante elegida y `--enable-prompt-tokens-details`; 3b mide además G3-GROW. Luego 3c/3d (fp8). Presupuesto: 3-pre $0,97 + 3a $0,72 + 3b $0,72 + 3c/d $1,45 = $3,86, sin reserva: cualquier relanzamiento pide un OK nuevo.
 
 **Cambios en los gates (commit propio, antes del dato):** G3-64K requiere G2-BOOT, G2-PARITY, G2-PREFIX, G2-CHAT y G2-SIBLING-RET en lugar de G2-LAT (el veredicto de G2-LAT no se toca). Nuevo G3-GROW: TTFT p95 ≤ 5 s (agente con caché, R2) y `cached_ratio` ≥ 0,9 en una conversación que crece de 8k a 128k a golpes de 4k. Ningún umbral existente cambia.
+
+### Fase 3-pre · resultados (2026-12-20, `artifacts/probe_sched.json`)
+
+Pared 390 s, 4 L4 en paralelo (unos 26 min de L4 en total; coste real pendiente del panel). Ninguna variante falló al arrancar; el intervalo 2304 lo aceptaron todas.
+
+| Variante | KV (tokens) | Prefill 32k solo | ITL p50 8k | 1.ª hermana | 4 distintos 24k (TTFT) | 4 con 16k compartidos (TTFT) | Chat caliente bajo agente frío de 48k |
+|---|---:|---:|---:|---:|---|---|---:|
+| **prod** | 341.000 | 5,41 s | 24,4 ms | 1,07 s | 4,2 / 8,3 / 12,3 / 16,3 s | 4,3 / 6,0 / 7,7 / 9,2 s | **9,3 s** |
+| mnbt8k | 315.425 | 5,55 s | 24,5 ms | 3,14 s | 5,2 / 9,2 / 13,4 / 16,5 s | 5,5 / 7,0 / 8,5 / 8,8 s | 9,5 s |
+| fair | 315.425 | 5,49 s | 24,4 ms | 3,13 s | 12-16 s (todas) | 9,8 s (todas) | **2,74 s** |
+| junction | 341.000 | 5,38 s | 24,3 ms | 5,48 s | 4,1 / 8,1 / 12,2 / 16,1 s | 4,2 / 8,2 / 9,8 / 11,2 s | 9,2 s |
+
+- **Regla preregistrada: elige `prod`**, la única elegible, porque `mnbt8k` y `fair` fallan en la 1.ª hermana (3,1 s, más de 1 s) y `junction` también (5,5 s).
+- **Troceo intercalado (`fair`):** hace exactamente lo que pedía el operador para el chat. Un turno de chat que llega mientras entra un agente de 48k pasa de 9,3 s a 2,7 s. A cambio: (1) los agentes grandes terminan todos a la vez y más tarde (4 × 24k: todos a 12-16 s en lugar de escalonados desde 4 s); (2) con prefijo compartido no se reutiliza (los 4 tardan 9,8 s); (3) la 1.ª hermana empeora. **Hipótesis sin verificar:** los puntos de control de GDN solo se guardan en fronteras de paso, y con trozos de 8.192 no coinciden con la frontera del prefijo compartido.
+- **Prefijo compartido con serialización (`prod`):** funciona como proponía el operador. Las peticiones 2.ª-4.ª encuentran en caché 13.824-16.128 de los 16.384 tokens del prefijo que calculó la 1.ª.
+- **Multi-LoRA en la L4:** base y los 2 LoRA a 16k a la vez decodifican a ~35 ms/token cada uno (≤ 40); el prefill se reparte en cola igual que con base sola. KV con retención: 341.000 tokens (Fase 2 sin `--enable-prompt-tokens-details`: 317.750; la diferencia no está explicada).
+- **Pendiente (necesita OK, no hay reserva):** una variante que junte las dos cosas. `fair` para los chats, con un intervalo de retención alineado a los trozos (p. ej. 8.192 / 2.048) para recuperar la 1.ª hermana, y medir si se mantiene la reutilización del prefijo compartido. Otra vía, que se resuelve en el gateway sin coste de GPU: enviar primero una petición con el prefijo compartido y soltar las demás cuando termine.
+- La Fase 3a/3b sigue con `prod`, como dice la regla.
