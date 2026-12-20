@@ -78,6 +78,11 @@ class TestProbe(unittest.TestCase):
             self.assertEqual(c.count("--max-model-len"), 1)
         self.assertIn("--long-prefill-token-threshold", P.SCHED_VARIANTS["fair"]["extra"])
         self.assertIsNone(P.SCHED_VARIANTS["junction"]["retention"])
+        for name in ("fair-a2304", "fair-a4608"):  # alineadas: trozo y presupuesto múltiplos de 2304, sin adaptativo
+            ex = P.SCHED_VARIANTS[name]["extra"]
+            self.assertEqual(int(ex[ex.index("--long-prefill-token-threshold") + 1]) % 2304, 0)
+            self.assertEqual(int(ex[ex.index("--max-num-batched-tokens") + 1]) % 2304, 0)
+            self.assertNotIn("--long-prefill-token-threshold-adaptive", ex)
         # sin extra, igual que antes (paridad con el gateway)
         self.assertEqual(P.build_cmd("k", 32768), P.build_cmd("k", 32768, extra=None))
 

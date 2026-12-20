@@ -110,6 +110,11 @@ SCHED_VARIANTS: dict[str, dict] = {
     "fair": {"retention": 2304, "extra": ["--max-num-batched-tokens", "8192", "--long-prefill-token-threshold", "2048",
                                           "--long-prefill-token-threshold-adaptive"]},
     "junction": {"retention": None, "extra": ["--enable-mamba-shared-prefix-checkpoint"]},
+    # Fase 3-pre2: troceo intercalado alineado al bloque (el estado de GDN se escribe al final de cada trozo; scheduler.py,
+    # _mamba_block_aligned_split). Sin modo adaptativo, que recalcula el trozo y lo desalinea. 2304 es múltiplo de los
+    # candidatos a bloque (768 / 1152 / 2304).
+    "fair-a2304": {"retention": 2304, "extra": ["--max-num-batched-tokens", "9216", "--long-prefill-token-threshold", "2304"]},
+    "fair-a4608": {"retention": 2304, "extra": ["--max-num-batched-tokens", "9216", "--long-prefill-token-threshold", "4608"]},
 }
 
 
@@ -201,7 +206,8 @@ class Runner:
         log = Path(VLLM_LOG).read_text(errors="replace")
         return {"cold_boot_s": round(boot, 2), "kv_tokens": parse_kv_tokens(log), "loras": loras,
                 "cmd_flags": [c for c in cmd if c != self.key],
-                "kv_log_lines": [l for l in log.splitlines() if "KV cache" in l or "concurrency" in l.lower()][-6:]}
+                "kv_log_lines": [l for l in log.splitlines() if "KV cache" in l or "concurrency" in l.lower()][-6:],
+                "block_log_lines": [l[-300:] for l in log.splitlines() if re.search(r"block.size|block_size|chunked", l, re.I)][-8:]}
 
     def _wait_health(self, timeout_s: float) -> None:
         deadline = time.perf_counter() + timeout_s
@@ -659,6 +665,8 @@ def main() -> int:
     ap.add_argument("--mode", choices=["window", "cache", "sched"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
+    ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
+    ap.add_argument("--out", default="probe_sched.json")
     a = ap.parse_args()
     sys.path.insert(0, str(REPO / "infra" / "modal-train"))
     import modal_budget as B
@@ -681,7 +689,7 @@ def main() -> int:
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
     if a.mode == "sched":
-        return run_sched(job, launched)
+        return run_sched(job, launched, [v for v in a.variants.split(",") if v] or None, a.out)
     prompts = _parity_prompts()
     report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "kv_dtype": KV_DTYPE}
     t_wall = time.perf_counter()
@@ -768,7 +776,7 @@ def run_cache(job: dict, launched: str, retention: int, only_retention: bool = F
     return rc
 
 
-def run_sched(job: dict, launched: str) -> int:
+def run_sched(job: dict, launched: str, variants: list[str] | None = None, out_name: str = "probe_sched.json") -> int:
     art = HERE / "artifacts"
     report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "mode": "sched"}
     t_wall = time.perf_counter()
@@ -776,7 +784,7 @@ def run_sched(job: dict, launched: str) -> int:
     try:
         subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
         fn = modal.Function.from_name(APP_NAME, "sched_probe")
-        calls = {k: fn.spawn(k) for k in SCHED_VARIANTS}
+        calls = {k: fn.spawn(k) for k in (variants or ["prod", "mnbt8k", "fair", "junction"])}
         res = {}
         for k, c in calls.items():
             try:
@@ -797,7 +805,7 @@ def run_sched(job: dict, launched: str) -> int:
     finally:
         subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
         report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
-        out = art / "probe_sched.json"
+        out = art / out_name
         out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"artefacto: {out.relative_to(REPO)}")
         print(json.dumps(report.get("choice"), indent=1))

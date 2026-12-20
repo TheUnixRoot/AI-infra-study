@@ -611,3 +611,14 @@ Pared 390 s, 4 L4 en paralelo (unos 26 min de L4 en total; coste real pendiente 
 - **Multi-LoRA en la L4:** base y los 2 LoRA a 16k a la vez decodifican a ~35 ms/token cada uno (≤ 40); el prefill se reparte en cola igual que con base sola. KV con retención: 341.000 tokens (Fase 2 sin `--enable-prompt-tokens-details`: 317.750; la diferencia no está explicada).
 - **Pendiente (necesita OK, no hay reserva):** una variante que junte las dos cosas. `fair` para los chats, con un intervalo de retención alineado a los trozos (p. ej. 8.192 / 2.048) para recuperar la 1.ª hermana, y medir si se mantiene la reutilización del prefijo compartido. Otra vía, que se resuelve en el gateway sin coste de GPU: enviar primero una petición con el prefijo compartido y soltar las demás cuando termine.
 - La Fase 3a/3b sigue con `prod`, como dice la regla.
+
+### Fase 3-pre2 · troceo alineado (OK del operador 2026-12-20, diseño ANTES del dato)
+
+- **Motivo:** en `v1/core/sched/scheduler.py` (`_mamba_block_aligned_split`), el estado de GDN reutilizable se escribe al final de cada trozo, y los finales de trozo tienen que caer en bloque. Con `fair` (trozo de 2.048, adaptativo y presupuesto de 8.192), los trozos no coinciden con el bloque. Es la causa probable, sin verificar, de que empeorase la 1.ª hermana.
+- **Variantes:**
+  - `fair-a2304`: `--max-num-batched-tokens 9216 --long-prefill-token-threshold 2304` más retención 2304, sin modo adaptativo.
+  - `fair-a4608`: igual, pero con un umbral de trozo de 4.608.
+  - `prod`: control del mismo día.
+  - 2304 es múltiplo de los tres candidatos a bloque. La sonda guarda las líneas del log sobre el bloque.
+- **Regla:** la misma de la Fase 3-pre (`choose_variant`). Si gana una variante alineada, 3b (128k + G3-GROW) se hace con ella. La 3a, en curso con `prod`, no se repite.
+- **Si ninguna alineada es elegible:** sonda de arranque de SGLang con Qwen3.5-4B en la L4, con su propio gate previo y un OK aparte.
