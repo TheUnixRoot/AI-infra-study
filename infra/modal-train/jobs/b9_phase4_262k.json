@@ -6,7 +6,7 @@
  "max_usd": 1.24,
  "status": "ready",
  "trains": false,
- "env": {"B9_WINDOW": "131072", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "env": {"B9_WINDOW": "262144", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
  "note": "2 x 3000 s = 100 min de L4 peor caso; esperado ~$0,4.",
  "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase4_262k", "--mode", "final"]
 }
