@@ -788,3 +788,30 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
   - **G3-MTP-LOAD:** con 8 usuarios, ITL por usuario p50 ≤ 40 / p95 ≤ 100 ms y rendimiento agregado ≥ 90 % del control.
   - G3-FP8 y G3-128K-DEC siguen fallados.
 - **Potencia (supuesto):** con n = 800 el error estándar de Δ ronda 0,9 puntos. Si la pérdida real es de ~1 punto, G3-FP8-ACC fallará casi seguro. Solo pasa si la pérdida real es ≈ 0.
+
+### Fase 3f · resultados (2026-12-20, `artifacts/probe_acc_new800.json`)
+
+**Exactitud, 800 ítems nuevos frente a bf16 del mismo lanzamiento (53,75 %):**
+
+| | Exactitud | Δ | IC95 inferior | Límite |
+|---|---:|---:|---:|---:|
+| fp8 | 54,00 % | +0,58 | **−0,75** ✅ | ≥ −1,5 |
+| MTP 2 | 52,75 % | −0,92 | **−2,42** ❌ | ≥ −1,5 |
+
+- **G3-FP8-ACC: fallado** (`max_window_64k`), pero **solo por el chat a 80k con caché: p95 1,90 s** (≤ 1). La exactitud pasa con holgura: la pérdida de −1,0 de 3c no se reproduce, aquí fp8 sale +0,58. Pasan también:
+  - KV 624.104 (cabe 262k);
+  - TTFT sin caché a 128k: 41,6 / 46,0 s;
+  - ITL a 128k: 31,7 / 31,9 ms (base) y 35,4 ms (LoRA).
+  
+  A 80k la 1.ª hermana tarda 2,13 s y las demás 0,99-1,00 s, frente a 0,75 s en bf16. Con KV fp8 el prefill del sufijo sobre un contexto largo es más lento, y el acierto estable queda justo en el límite.
+- **G3-MTP-ACC: fallado** (`mtp_rejected`): IC inferior −2,42. En teoría MTP no cambia la distribución con T = 0 (el modelo verifica), pero no se puede descartar una pérdida mayor de 1,5 puntos con n = 800. **G3-MTP-LOAD queda bloqueado.**
+- **MTP bajo carga (informado, sin veredicto):** la preocupación del operador **no se confirma** hasta 8 usuarios a 8k.
+
+  | Usuarios | ITL p50 / p95 control | Tokens/s agregados control | ITL p50 / p95 MTP 2 | Tokens/s agregados MTP 2 |
+  |---|---|---:|---|---:|
+  | 1 | 24,4 / 25,2 | 41 | 13,1 / 39,0 | 51 |
+  | 4 | 29,1 / 29,8 | 103 | 15,9 / 47,5 | 125 |
+  | 8 | 34,9 / 35,9 | 127 | 20,0 / 75,9 | 142 (×1,12) |
+
+  La decodificación de la L4 está limitada por memoria, no por cómputo: verificar 3 tokens cuesta casi lo mismo que generar 1. A más usuarios la ventaja se reduce (×1,24 → ×1,12) y el p95 sube.
+- **Estado de la ventana:** 64k candidata. Para 128k: bf16 falla solo el ITL (40,3); fp8 falla solo el chat a 80k (1,90 s); MTP 2 arregla el ITL pero falla la exactitud.

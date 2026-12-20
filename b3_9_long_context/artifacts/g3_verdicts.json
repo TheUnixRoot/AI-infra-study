@@ -230,8 +230,88 @@
     }
    ],
    "note": "Ningún brazo pasa todos los checks (choose_dec = None). Se evalúa el brazo con menor ITL p50 a 128k base, dec-mtp2, para informar del check que falla."
+  },
+  "G3-FP8-ACC": {
+   "gate": "G3-FP8-ACC",
+   "status": "decided",
+   "passed": false,
+   "decision": "max_window_64k",
+   "checks": [
+    {
+     "lhs": "delta_acc_ci95_low.fp8-bf16.new800",
+     "value": -0.7492,
+     "op": ">=",
+     "rhs": -1.5,
+     "ok": true
+    },
+    {
+     "lhs": "kv_tokens.128k.fp8",
+     "value": 624104,
+     "op": ">=",
+     "rhs": 262144.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.fp8.base",
+     "value": 41.5703,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.fp8.lora",
+     "value": 46.0291,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.prefix_hit.80k.fp8.base",
+     "value": 1.8991,
+     "op": "<=",
+     "rhs": 1.0,
+     "ok": false
+    },
+    {
+     "lhs": "itl_p50_ms.128k.fp8.base",
+     "value": 31.7011,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p95_ms.128k.fp8.base",
+     "value": 31.9085,
+     "op": "<=",
+     "rhs": 100.0,
+     "ok": true
+    }
+   ]
+  },
+  "G3-MTP-ACC": {
+   "gate": "G3-MTP-ACC",
+   "status": "decided",
+   "passed": false,
+   "decision": "mtp_rejected",
+   "checks": [
+    {
+     "lhs": "delta_acc_ci95_low.mtp2-bf16.new800",
+     "value": -2.4217,
+     "op": ">=",
+     "rhs": -1.5,
+     "ok": false
+    }
+   ]
+  },
+  "G3-MTP-LOAD": {
+   "gate": "G3-MTP-LOAD",
+   "status": "blocked",
+   "passed": false,
+   "decision": null,
+   "blocked_by": "G3-MTP-ACC"
   }
  },
  "source_128k": "artifacts/probe_128k.json",
- "source_fp8": "artifacts/probe_128k_fp8.json"
+ "source_fp8": "artifacts/probe_128k_fp8.json",
+ "source_3f": "artifacts/probe_acc_new800.json"
 }
