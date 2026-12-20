@@ -757,3 +757,17 @@ Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 token
 - **Si pasa:** junto con lo medido en 3b (arranque, snapshot, KV, chat a 80k), 128k bf16 pasa a ser candidata y se abre un gate propio para 262k bf16.
 
 Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensual).
+
+### Fase 3e · resultados (2026-12-20, `artifacts/probe_dec_128k.json`)
+
+| Brazo | KV | ITL p50 / p95 128k base | ITL p50 128k LoRA | TTFT 128k base | ITL p50 8k | Voraces idénticas | top-1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| dec-ctl | 345.100 | 40,3 / 40,9 ms | 44,0 | 38,5 s | 24,4 | — | — |
+| dec-mtp1 | 286.720 | 43,0 / 86,3 | 44,7 | 41,8 | 16,6 | 7/20 | 50/50 |
+| **dec-mtp2** | 271.853 | **32,0 / 95,0** | **32,9** | 41,4 | 13,2 | 7/20 | 50/50 |
+| dec-replay | 345.100 | 40,1 / 40,6 | 43,8 | 38,7 | 24,2 | 4/20 | 50/50 |
+
+- **G3-128K-DEC: fallado** (`max_window_64k`). Ningún brazo pasa todo. El mejor, `dec-mtp2`, cumple todos los checks de latencia y top-1, pero solo 7 de 20 salidas voraces son idénticas al control (≥ 18 exigidas). El veredicto no se toca.
+- **Lectura del check que falla:** `dec-replay` no cambia la decodificación de forma significativa (ITL igual) y aun así solo coinciden 4 de 20. En bf16, cualquier cambio de kernel o de forma de lote hace divergir una salida voraz larga en algún token sin que la calidad cambie necesariamente. Por eso "salida idéntica" mide ruido numérico además de pérdida real. El diseño correcto habría sido medir exactitud pareada, igual que G3-FP8. Es un error de diseño mío, documentado, que no cambia el veredicto.
+- **MTP 2:** acepta 5.075 de 7.248 tokens propuestos (70 %), ~2,4 tokens por paso. ITL ×0,54 a 8k y ×0,79 a 128k. Con LoRA rinde igual que con base a 128k (32,9 ms). Coste: la KV baja a 271.853 (sigue por encima de 262.144) y el p95 del ITL sube a 95 ms por los pasos con rechazo.
+- **MTP 1:** a 128k es más lento que el control (43 ms): la verificación no compensa con un solo token. **ReplaySSM:** sin mejora medible.

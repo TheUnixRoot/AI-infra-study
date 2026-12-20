@@ -172,6 +172,64 @@
    "passed": false,
    "decision": null,
    "blocked_by": "G3-FP8"
+  },
+  "G3-128K-DEC": {
+   "gate": "G3-128K-DEC",
+   "status": "decided",
+   "passed": false,
+   "decision": "max_window_64k",
+   "checks": [
+    {
+     "lhs": "itl_p50_ms.128k.dec.base",
+     "value": 32.021,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p95_ms.128k.dec.base",
+     "value": 95.0163,
+     "op": "<=",
+     "rhs": 100.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p50_ms.128k.dec.lora",
+     "value": 32.9351,
+     "op": "<=",
+     "rhs": 50.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.dec.base",
+     "value": 41.387,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.dec.lora",
+     "value": 45.2862,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "top1_agree.dec_vs_ctl",
+     "value": 1.0,
+     "op": ">=",
+     "rhs": 0.97,
+     "ok": true
+    },
+    {
+     "lhs": "greedy_match.dec_vs_ctl",
+     "value": 0.35,
+     "op": ">=",
+     "rhs": 0.9,
+     "ok": false
+    }
+   ],
+   "note": "Ningún brazo pasa todos los checks (choose_dec = None). Se evalúa el brazo con menor ITL p50 a 128k base, dec-mtp2, para informar del check que falla."
   }
  },
  "source_128k": "artifacts/probe_128k.json",
