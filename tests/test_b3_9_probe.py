@@ -71,6 +71,31 @@ class TestProbe(unittest.TestCase):
         self.assertEqual(P.fix_retention(log, 2048), 2112)
         self.assertIsNone(P.fix_retention("otro error", 2048))
 
+    def test_sched_variants_flags(self):
+        for name, v in P.SCHED_VARIANTS.items():
+            c = P.build_cmd("k", 65536, retention=v["retention"], extra=v["extra"] + P.MEASURE_FLAGS)
+            self.assertIn("--enable-prompt-tokens-details", c, name)
+            self.assertEqual(c.count("--max-model-len"), 1)
+        self.assertIn("--long-prefill-token-threshold", P.SCHED_VARIANTS["fair"]["extra"])
+        self.assertIsNone(P.SCHED_VARIANTS["junction"]["retention"])
+        # sin extra, igual que antes (paridad con el gateway)
+        self.assertEqual(P.build_cmd("k", 32768), P.build_cmd("k", 32768, extra=None))
+
+    def test_choose_variant(self):
+        r = {"prod": {"itl_p50_ms_8k": 30, "sibling_p95_s": 0.9, "chat_under_load_p95_s": 10.0, "distinct4_p95_s": 20},
+             "fair": {"itl_p50_ms_8k": 31, "sibling_p95_s": 0.9, "chat_under_load_p95_s": 2.0, "distinct4_p95_s": 25},
+             "mnbt8k": {"itl_p50_ms_8k": 30, "sibling_p95_s": 0.9, "chat_under_load_p95_s": 2.1, "distinct4_p95_s": 15},
+             "junction": {"itl_p50_ms_8k": 30, "sibling_p95_s": 3.0, "chat_under_load_p95_s": 1.0, "distinct4_p95_s": 10}}
+        c = P.choose_variant(r)
+        self.assertEqual(c["chosen"], "mnbt8k")  # junction no elegible; mnbt8k a <10 % de fair y menor distinct4
+        self.assertEqual(P.choose_variant({})["chosen"], None)
+
+    def test_grow_keys_in_measurements(self):
+        import json
+        doc = json.loads((ROOT / "b3_9_long_context" / "gates.json").read_text(encoding="utf-8"))
+        need = [c["lhs"] for c in doc["gates"]["G3-GROW"]["checks"]]
+        self.assertEqual(need, ["ttft_p95_s.grow.128k.base", "cached_ratio.grow.128k"])
+
     def test_prompt_margin_fits_window(self):
         self.assertLessEqual(32768 - P.PROMPT_MARGIN + P.OUT_TOKENS, 32768)
 

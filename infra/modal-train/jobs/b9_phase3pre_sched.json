@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3pre_sched",
+ "purpose": "B3.9 Fase 3-pre: cuatro L4 en paralelo a 64k en la app aislada b3-9-long-context-probe, una por variante del planificador (prod = flags de producción + retención 2304; mnbt8k = + --max-num-batched-tokens 8192; fair = mnbt8k + --long-prefill-token-threshold 2048 adaptativo; junction = sin retención + --enable-mamba-shared-prefix-checkpoint). Escenarios: prefill en solitario, ITL a 8k, hermanas, 4 agentes distintos de 24k, 4 agentes con 16k compartidos, 3 chats calientes bajo un prefill frío de 48k, Multi-LoRA mezclado. Elige la variante para la Fase 3 con la regla preregistrada.",
+ "gpu": "L4",
+ "max_minutes": 60,
+ "max_usd": 0.97,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "65536", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "4 contenedores x timeout 900 s = 60 min de L4 como peor caso. Esperado ~$0,6 (arranque ~330 s + ~5 min de escenarios por variante).",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3pre_sched", "--mode", "sched"]
+}

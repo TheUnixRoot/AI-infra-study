@@ -58,6 +58,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 WINDOW = int(os.environ.get("B9_WINDOW", "32768"))
 KV_DTYPE = os.environ.get("B9_KV_DTYPE", "auto")
+VARIANT = os.environ.get("B9_VARIANT", "")  # Fase 3: variante elegida en 3-pre ("" = flags de la Fase 2)
 
 app = modal.App(APP_NAME)
 vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=False)
@@ -78,13 +79,15 @@ image = (
             "VLLM_ALLOW_INSECURE_SERIALIZATION": "1",
             "B9_WINDOW": str(WINDOW),
             "B9_KV_DTYPE": KV_DTYPE,
+            "B9_VARIANT": VARIANT,
         }
     )
 )
 
 
 # ---------------------------------------------------------------- utilidades puras (tests/test_b3_9_probe.py)
-def build_cmd(api_key: str, window: int, kv_dtype: str = "auto", loras: list[str] | None = None, retention: int | None = None) -> list[str]:
+def build_cmd(api_key: str, window: int, kv_dtype: str = "auto", loras: list[str] | None = None, retention: int | None = None,
+              extra: list[str] | None = None) -> list[str]:
     """Copia de `build_vllm_cmd` del gateway (serving/modal_vllm.py) con la ventana como parámetro."""
     cmd = ["vllm", "serve", MODEL_DIR, "--served-model-name", *SERVED_MODEL_NAMES, "--host", "0.0.0.0", "--port", str(PORT),
            "--api-key", api_key, "--quantization", "fp8", "--gpu-memory-utilization", "0.90", "--enable-prefix-caching",
@@ -95,7 +98,32 @@ def build_cmd(api_key: str, window: int, kv_dtype: str = "auto", loras: list[str
         cmd += ["--prefix-cache-retention-interval", str(retention)]
     if loras:
         cmd += ["--enable-lora", "--max-loras", "4", "--max-lora-rank", "32", "--lora-modules", *[f"{n}={LORA_DIR}/{n}" for n in loras]]
-    return cmd
+    return cmd + list(extra or [])
+
+
+# Variantes del planificador (Fase 3-pre, PLAN.md §13 "Fase 3"). Todas con la ventana del job. MEASURE_FLAGS solo añade
+# usage.prompt_tokens_details (cached_tokens) a la respuesta: no cambia el cómputo.
+MEASURE_FLAGS = ["--enable-prompt-tokens-details"]
+SCHED_VARIANTS: dict[str, dict] = {
+    "prod": {"retention": 2304, "extra": []},
+    "mnbt8k": {"retention": 2304, "extra": ["--max-num-batched-tokens", "8192"]},
+    "fair": {"retention": 2304, "extra": ["--max-num-batched-tokens", "8192", "--long-prefill-token-threshold", "2048",
+                                          "--long-prefill-token-threshold-adaptive"]},
+    "junction": {"retention": None, "extra": ["--enable-mamba-shared-prefix-checkpoint"]},
+}
+
+
+def choose_variant(res: dict[str, dict]) -> dict:
+    """Regla preregistrada (PLAN.md §13 Fase 3): elegibles = ITL p50 a 8k <= 40 ms y hermanas p95 <= 1 s; se elige la de
+    menor TTFT p95 de chat bajo carga; si otra queda a <10 % de esa, desempata el menor TTFT p95 de 4 agentes distintos."""
+    ok = {k: v for k, v in res.items() if v.get("itl_p50_ms_8k") is not None and v["itl_p50_ms_8k"] <= 40
+          and v.get("sibling_p95_s") is not None and v["sibling_p95_s"] <= 1 and v.get("chat_under_load_p95_s") is not None}
+    if not ok:
+        return {"chosen": None, "eligible": []}
+    best = min(v["chat_under_load_p95_s"] for v in ok.values())
+    near = [k for k, v in ok.items() if v["chat_under_load_p95_s"] <= best * 1.10]
+    chosen = min(near, key=lambda k: (ok[k].get("distinct4_p95_s") or float("inf"), k))
+    return {"chosen": chosen, "eligible": sorted(ok), "near_best": sorted(near)}
 
 
 def parse_kv_tokens(log: str) -> int | None:
@@ -151,14 +179,14 @@ class Runner:
         self.proc: subprocess.Popen | None = None
         self.tok = None
 
-    def start(self, window: int, kv_dtype: str, retention: int | None = None) -> dict:
+    def start(self, window: int, kv_dtype: str, retention: int | None = None, extra: list[str] | None = None) -> dict:
         from transformers import AutoTokenizer
 
         vol.reload()
         for sub in (CACHE_DIR, f"{CACHE_DIR}/inductor", f"{CACHE_DIR}/triton"):
             Path(sub).mkdir(parents=True, exist_ok=True)
         loras = [n for n in ACTIVE_LORAS if (Path(LORA_DIR) / n).is_dir()]
-        cmd = build_cmd(self.key, window, kv_dtype, loras, retention)
+        cmd = build_cmd(self.key, window, kv_dtype, loras, retention, extra)
         t0 = time.perf_counter()
         self.proc = subprocess.Popen(cmd, stdout=open(VLLM_LOG, "w"), stderr=subprocess.STDOUT)
         self._wait_health(900)
@@ -243,6 +271,7 @@ class Runner:
         itl = [(b - a) * 1000 for a, b in zip(stamps, stamps[1:])]
         return {"ttft_s": stamps[0] - t0 if stamps else None, "itl_ms": itl, "chunks": len(stamps),
                 "prompt_tokens": (usage or {}).get("prompt_tokens"), "completion_tokens": (usage or {}).get("completion_tokens"),
+                "cached_tokens": ((usage or {}).get("prompt_tokens_details") or {}).get("cached_tokens"),
                 "total_s": time.perf_counter() - t0}
 
     # -- bloques de medida
@@ -372,6 +401,101 @@ class Runner:
         print("[siblings] " + " / ".join(f"{x:.2f}" for x in t), flush=True)
         return {"ttft_populate_s": populate["ttft_s"], "ttft_hits_s": t, "ttft_hit_p95_s": pct(t, .95)}
 
+    # -- Fase 3: crecimiento incremental y planificador
+    def turn_ids(self, text_ids: list[int], role: str) -> list[int]:
+        return self.tok.encode(f"<|im_start|>{role}\n", add_special_tokens=False) + text_ids + \
+            self.tok.encode("<|im_end|>\n", add_special_tokens=False)
+
+    def gen_tail(self) -> list[int]:
+        return self.tok.encode("<|im_start|>assistant\n<think>\n\n</think>\n\n", add_special_tokens=False)
+
+    def grow(self, target: int, step: int = 4096, n_conv: int = 2) -> dict:
+        """Conversación de agente que crece: turno 1 = system 2k + tarea 6k (fallo de caché); cada turno siguiente añade
+        una respuesta de 64 tokens y una observación de herramienta nueva de `step` tokens, hasta `target` - margen."""
+        convs = []
+        for c in range(n_conv):
+            s0 = 4_000_000 + 1000 * c
+            ctx = self.turn_ids(self.filler(2000, s0), "system") + self.turn_ids(self.filler(6000, s0 + 1), "user")
+            turns, t = [], 0
+            while len(ctx) + len(self.gen_tail()) + 16 <= target - PROMPT_MARGIN:
+                r = self.stream(ctx + self.gen_tail(), "base", max_tokens=16)
+                turns.append({"prompt_tokens": r["prompt_tokens"], "cached_tokens": r["cached_tokens"], "ttft_s": r["ttft_s"]})
+                t += 1
+                ctx = ctx + self.turn_ids(self.filler(64, s0 + 100 + t), "assistant") + \
+                    self.turn_ids(self.filler(step, s0 + 200 + t), "user")
+            convs.append(turns)
+            print(f"[grow] conv {c}: {len(turns)} turnos, último {turns[-1]['prompt_tokens']} tok ttft {turns[-1]['ttft_s']:.2f}s", flush=True)
+        later = [x for conv in convs for x in conv[1:]]
+        ttft = [x["ttft_s"] for x in later]
+        ratios = [x["cached_tokens"] / x["prompt_tokens"] for x in later if x["cached_tokens"] is not None and x["prompt_tokens"]]
+        return {"conversations": convs, "ttft_p50_s": pct(ttft, .5), "ttft_p95_s": pct(ttft, .95), "ttft_max_s": max(ttft) if ttft else None,
+                "cached_ratio_mean": sum(ratios) / len(ratios) if len(ratios) == len(later) and ratios else None,
+                "max_prompt_tokens": max(x["prompt_tokens"] or 0 for x in later) if later else None}
+
+    def _parallel(self, jobs: list[tuple[list[int], str, int, float]]) -> list[dict]:
+        """Lanza (prompt, modelo, max_tokens, retraso_s) en hilos a la vez; devuelve en el orden de entrada."""
+        outs: list[dict | None] = [None] * len(jobs)
+
+        def run(i: int, p: list[int], m: str, mt: int, d: float) -> None:
+            time.sleep(d)
+            try:
+                outs[i] = self.stream(p, m, max_tokens=mt)
+            except Exception as e:  # una petición caída no tumba el escenario
+                outs[i] = {"error": repr(e)[:300], "ttft_s": None}
+        th = [threading.Thread(target=run, args=(i, *j)) for i, j in enumerate(jobs)]
+        [t.start() for t in th]
+        [t.join() for t in th]
+        return outs  # type: ignore[return-value]
+
+    def sched_scenarios(self, rounds: int = 2) -> dict:
+        res: dict[str, Any] = {}
+        seed = 6_000_000
+        # Prefill en solitario (32k) e ITL a 8k
+        single = self.stream(self.long_prompt(32768 - PROMPT_MARGIN, seed), "base", max_tokens=64)
+        lat8 = [self.stream(self.long_prompt(8192 - PROMPT_MARGIN, seed + i + 1), "base") for i in range(3)]
+        res["single_32k_ttft_s"] = single["ttft_s"]
+        res["itl_p50_ms_8k"] = pct([x for r in lat8[1:] for x in r["itl_ms"]], .5)
+        res["itl_p95_ms_8k"] = pct([x for r in lat8[1:] for x in r["itl_ms"]], .95)
+        sib = self.siblings(32768)
+        res["sibling_p95_s"] = sib["ttft_hit_p95_s"]
+        res["sibling_hits_s"] = sib["ttft_hits_s"]
+        d4, s4, cul, mix, mix_itl = [], [], [], {}, {}
+        for r in range(rounds):
+            seed += 100
+            # S1: 4 agentes distintos de 24k a la vez
+            o = self._parallel([(self.long_prompt(24576, seed + i), "base", 16, 0.0) for i in range(4)])
+            d4 += [x["ttft_s"] for x in o if x.get("ttft_s") is not None]
+            # S2: 4 agentes con 16k compartidos (frío) + 8k propios, a la vez
+            shared = self.turn_ids(self.filler(16384, seed + 10), "system")
+            o = self._parallel([(shared + self.turn_ids(self.filler(8192, seed + 20 + i), "user") + self.gen_tail(), "base", 16, 0.0)
+                                for i in range(4)])
+            s4.append([{"ttft_s": x.get("ttft_s"), "cached_tokens": x.get("cached_tokens"), "prompt_tokens": x.get("prompt_tokens")} for x in o])
+            # S3: 3 chats calientes (24k) reciben un turno mientras entra un agente frío de 48k
+            chats = [self.turn_ids(self.filler(24576, seed + 30 + i), "user") for i in range(3)]
+            self._parallel([(c + self.gen_tail(), "base", 4, 0.0) for c in chats])  # poblar
+            nxt = [c + self.turn_ids(self.filler(64, seed + 40 + i), "assistant") + self.turn_ids(self.filler(200, seed + 50 + i), "user")
+                   + self.gen_tail() for i, c in enumerate(chats)]
+            o = self._parallel([(self.long_prompt(49152, seed + 60), "base", 16, 0.0)] + [(p, "base", 16, 0.5) for p in nxt])
+            cul += [x["ttft_s"] for x in o[1:] if x.get("ttft_s") is not None]
+            res.setdefault("cold48k_under_chats_s", []).append(o[0].get("ttft_s"))
+            # S4: Multi-LoRA mezclado, 16k distintos por brazo, a la vez
+            arms = ["base", *ACTIVE_LORAS]
+            o = self._parallel([(self.long_prompt(16384 - PROMPT_MARGIN, seed + 70 + i), m, 128, 0.0) for i, m in enumerate(arms)])
+            for m, x in zip(arms, o):
+                mix.setdefault(m, []).append(x.get("ttft_s"))
+                mix_itl.setdefault(m, []).extend(x.get("itl_ms") or [])
+        res["distinct4_p95_s"] = pct(d4, .95)
+        res["distinct4_ttfts_s"] = d4
+        res["shared4"] = s4
+        res["shared4_p95_s"] = pct([x["ttft_s"] for rr in s4 for x in rr if x["ttft_s"] is not None], .95)
+        res["chat_under_load_p95_s"] = pct(cul, .95)
+        res["chat_under_load_s"] = cul
+        res["lora_mix_ttft_s"] = mix
+        res["lora_mix_itl_p50_ms"] = {m: pct(v, .5) for m, v in mix_itl.items()}
+        print("[sched] " + json.dumps({k: res[k] for k in ("single_32k_ttft_s", "itl_p50_ms_8k", "sibling_p95_s", "distinct4_p95_s",
+                                                            "shared4_p95_s", "chat_under_load_p95_s")}), flush=True)
+        return res
+
     def ping(self) -> dict:
         t0 = time.perf_counter()
         r = self.complete(self.chat_ids(FIN_PROMPT), "base", max_tokens=1, logprobs=5)
@@ -397,7 +521,9 @@ class WindowProbe:
     def boot(self) -> None:
         self.task_snap = os.environ.get("MODAL_TASK_ID", "")
         self.r = Runner()
-        self.boot_info = self.r.start(WINDOW, KV_DTYPE)
+        v = SCHED_VARIANTS.get(VARIANT)
+        self.boot_info = self.r.start(WINDOW, KV_DTYPE, v["retention"] if v else None, (v["extra"] + MEASURE_FLAGS) if v else None)
+        self.boot_info["variant"] = VARIANT
 
     @modal.enter(snap=False)
     def restored(self) -> None:
@@ -416,6 +542,8 @@ class WindowProbe:
         if WINDOW >= 131072:
             out["prefix_80k"] = r.prefix(80000 + PROMPT_MARGIN)
         out["concurrency_16k"] = r.concurrency(16384)
+        if VARIANT:
+            out["grow"] = r.grow(WINDOW)
         out["wname"] = wname
         return out
 
@@ -471,6 +599,29 @@ def cache_probe(retention: int) -> dict:
         r.stop()
 
 
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=900, max_containers=4)
+def sched_probe(variant: str) -> dict:
+    """Fase 3-pre: una variante del planificador, escenarios de concurrencia, hermanas y Multi-LoRA mezclado."""
+    v = SCHED_VARIANTS[variant]
+    r = Runner()
+    out: dict[str, Any] = {"variant": variant}
+    try:
+        try:
+            out["boot"] = r.start(WINDOW, KV_DTYPE, v["retention"], v["extra"] + MEASURE_FLAGS)
+        except RuntimeError as e:
+            fixed = fix_retention(str(e), v["retention"]) if v["retention"] else None
+            if not fixed:
+                raise
+            r.stop()
+            out["first_boot_error"] = str(e)[-600:]
+            r = Runner()
+            out["boot"] = r.start(WINDOW, KV_DTYPE, fixed, v["extra"] + MEASURE_FLAGS)
+        out["scen"] = r.sched_scenarios()
+        return out
+    finally:
+        r.stop()
+
+
 # ---------------------------------------------------------------- cliente local
 def _parity_prompts(n: int = 50, seed: int = 1234) -> list[list[dict]]:
     rows = [json.loads(l) for l in (REPO / "b3_5_qwen4_ladder" / "data" / "gen_pack.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -487,6 +638,9 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
            f"ttft_p95_s.prefix_hit.{w}.base": m["prefix"]["ttft_hit_p95_s"], "kv_tokens.8k": ref["boot"]["kv_tokens"]}
     if "prefix_80k" in m:
         out["ttft_p95_s.prefix_hit.80k.base"] = m["prefix_80k"]["ttft_hit_p95_s"]
+    if "grow" in m:
+        out[f"ttft_p95_s.grow.{w}.base"] = m["grow"]["ttft_p95_s"]
+        out[f"cached_ratio.grow.{w}"] = m["grow"]["cached_ratio_mean"]
     for key, v in m["latency"].items():
         lname, arm = key.split(".")
         out[f"ttft_p95_s.warm.{lname}.{arm}"] = v["ttft_p95_s"]
@@ -502,7 +656,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     a = ap.parse_args()
@@ -514,8 +668,10 @@ def main() -> int:
     if errs:
         print("NO SE LANZA:\n  " + "\n  ".join(errs))
         return 2
-    if int(job["env"]["B9_WINDOW"]) != WINDOW or job["env"].get("B9_KV_DTYPE", "auto") != KV_DTYPE:
-        print(f"NO SE LANZA: exporta B9_WINDOW={job['env']['B9_WINDOW']} B9_KV_DTYPE={job['env'].get('B9_KV_DTYPE', 'auto')} (el job lo exige)")
+    if (int(job["env"]["B9_WINDOW"]) != WINDOW or job["env"].get("B9_KV_DTYPE", "auto") != KV_DTYPE
+            or job["env"].get("B9_VARIANT", "") != VARIANT):
+        print(f"NO SE LANZA: exporta B9_WINDOW={job['env']['B9_WINDOW']} B9_KV_DTYPE={job['env'].get('B9_KV_DTYPE', 'auto')} "
+              f"B9_VARIANT={job['env'].get('B9_VARIANT', '')} (el job lo exige)")
         return 2
     launched = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     B.ledger_append({"month": B.month_key(), "job": job["name"], "gpu": job["gpu"], "worst_case_usd": B.worst_case_usd(job),
@@ -524,6 +680,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "sched":
+        return run_sched(job, launched)
     prompts = _parity_prompts()
     report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "kv_dtype": KV_DTYPE}
     t_wall = time.perf_counter()
@@ -607,6 +765,42 @@ def run_cache(job: dict, launched: str, retention: int, only_retention: bool = F
         out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"artefacto: {out.relative_to(REPO)}")
         print(json.dumps(report.get("measurements"), indent=1))
+    return rc
+
+
+def run_sched(job: dict, launched: str) -> int:
+    art = HERE / "artifacts"
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "window": WINDOW, "mode": "sched"}
+    t_wall = time.perf_counter()
+    rc = 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        fn = modal.Function.from_name(APP_NAME, "sched_probe")
+        calls = {k: fn.spawn(k) for k in SCHED_VARIANTS}
+        res = {}
+        for k, c in calls.items():
+            try:
+                report[k] = c.get(timeout=1000)
+                res[k] = report[k]["scen"]
+            except Exception:
+                import traceback
+
+                report[k] = {"error": traceback.format_exc()[-3000:]}
+                rc = 1
+        report["choice"] = choose_variant(res)
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / "probe_sched.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+        print(json.dumps(report.get("choice"), indent=1))
     return rc
 
 

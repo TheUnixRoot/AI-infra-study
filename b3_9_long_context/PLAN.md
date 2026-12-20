@@ -569,3 +569,27 @@ Control con la configuración de producción (hermanas): 5,44 / 0,55 / 0,55 / 0,
 - El primer arranque con `--prefix-cache-retention-interval 2048` lo rechazó vLLM porque el valor no es múltiplo del bloque del planificador. La sonda leyó el bloque del mensaje de error y rearrancó con **2.304**, el múltiplo inmediatamente superior. Así que el bloque es 768, 1.152 o 2.304: el artefacto solo guardó los últimos 600 caracteres del error. Esto también explica el fallo de la Fase 2b: era el mismo rechazo, pero la causa no llegó a la parte del log que se capturaba.
 - **G2-SIBLING-RET: aprobado** (`propose_retention_interval`). Hermanas tras poblar la caché: 1,04 / 0,55 / 0,55 / 0,55 / 0,56 s, **p95 0,942 s** (≤ 1). `kv_tokens.32k.ret` = 317.750, igual que sin la opción: no se ve coste de memoria en la KV reservada. La 1.ª hermana pasa de 5,44 s a 1,04 s porque solo recalcula desde el último checkpoint (≤ 2.304 tokens) más su sufijo de 2.048.
 - **Propuesta (necesita OK aparte, producción):** añadir `--prefix-cache-retention-interval 2304` a `build_vllm_cmd` del gateway **si y cuando** se suba la ventana. A 8k casi no aporta, porque los prefijos son cortos. Riesgo no medido: la ocupación real de estados de GDN bajo carga (los checkpoints compiten con la KV en el mismo pool).
+
+### Fase 3 · decisiones del operador y diseño (2026-12-20, ANTES de cualquier dato de la Fase 3)
+
+**Decisiones del operador:**
+- Fase 3 aprobada (peor caso del plan: $3,86).
+- Objetivo de producto: ofrecer como mínimo la ventana del modelo base (262k). Nadie llena la ventana en la primera llamada: el contexto crece turno a turno. Un TTFT en frío de una primera llamada de 8-10k es aceptable.
+- Prefill y concurrencia "hay que optimizarlos del todo": trocear los prefills largos para que 4 grandes no se bloqueen, y que un agente que comparte prefijo con otro reutilice lo ya calculado.
+- Multi-LoRA se prueba. Si la L4 no da, se sigue en L4 y se documenta qué GPU sí daría.
+- El gateway se toca al final, con un único despliegue cuando todo funcione. Lo administrativo y B3.5 se dejan para después.
+
+**Lectura del código de vLLM de la imagen (función CPU, 0 €, `vllm 0.1.dev26393+gf247de72b`):**
+- `engine/arg_utils.py`: en GPU de menos de 70 GiB (la L4) el servidor OpenAI usa por defecto `max_num_batched_tokens = 2048`. Explica el prefill serializado de la Fase 2: la primera petición en curso consume el presupuesto de 2.048 tokens de cada paso y las demás esperan.
+- `config/scheduler.py` y `v1/core/sched/scheduler.py`: `--long-prefill-token-threshold N` limita los tokens de prefill por petición y paso cuando hay más de una petición, y `--long-prefill-token-threshold-adaptive` lo eleva a la parte justa del presupuesto. Es el troceo con intercalado que pide el operador.
+- `config/cache.py`: `--enable-mamba-shared-prefix-checkpoint` registra un punto de control de GDN en la unión de prefijos compartidos (alternativa a la retención periódica, posiblemente más barata en memoria). Existe también `use_replayssm` (decodificación de GDN): queda fuera de esta fase.
+- Preflight (a) de la Fase 3: el estado de GDN usa `mamba_cache_dtype` / `mamba_ssm_cache_dtype` (`layers/mamba/mamba_utils.py`, recurrente en fp32 por defecto), independiente de `--kv-cache-dtype`. El KV fp8 solo afecta a las 8 capas de atención. (b) y (c) quedan para antes de 3c.
+- **Supuesto a medir:** intercalar no es gratis para el prefijo compartido. Si 4 agentes con el mismo system llegan a la vez y se intercalan, los 4 calculan el prefijo en paralelo y no se reutiliza. Con serialización, el segundo encuentra en caché los trozos ya calculados (si hay punto de control de GDN). Por eso se miden las dos cosas.
+
+**Fase 3-pre (`b9_phase3pre_sched`, 4 L4 en paralelo a 64k, peor caso $0,97):** variantes `prod`, `mnbt8k`, `fair` y `junction` (ver el job). Escenarios por variante: prefill de 32k en solitario, ITL a 8k, 5 hermanas a 32k, 4 agentes distintos de 24k a la vez, 4 agentes con 16k compartidos más 8k propios a la vez (con `cached_tokens`), 3 chats calientes de 24k que reciben un turno 0,5 s después de que entra un agente frío de 48k, y base + 2 LoRA de 16k a la vez.
+
+**Regla de elección preregistrada (`choose_variant`):** son elegibles las variantes con ITL p50 a 8k ≤ 40 ms y hermanas p95 ≤ 1 s. Se elige la de menor TTFT p95 de chat bajo carga. Si otra queda a menos del 10 % de esa, desempata el menor TTFT p95 de 4 agentes distintos. Si ninguna es elegible, se para y se consulta al operador.
+
+**Después:** 3a (64k) y 3b (128k) con la variante elegida y `--enable-prompt-tokens-details`; 3b mide además G3-GROW. Luego 3c/3d (fp8). Presupuesto: 3-pre $0,97 + 3a $0,72 + 3b $0,72 + 3c/d $1,45 = $3,86, sin reserva: cualquier relanzamiento pide un OK nuevo.
+
+**Cambios en los gates (commit propio, antes del dato):** G3-64K requiere G2-BOOT, G2-PARITY, G2-PREFIX, G2-CHAT y G2-SIBLING-RET en lugar de G2-LAT (el veredicto de G2-LAT no se toca). Nuevo G3-GROW: TTFT p95 ≤ 5 s (agente con caché, R2) y `cached_ratio` ≥ 0,9 en una conversación que crece de 8k a 128k a golpes de 4k. Ningún umbral existente cambia.
