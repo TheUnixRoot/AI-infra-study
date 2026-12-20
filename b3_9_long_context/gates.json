@@ -2,9 +2,9 @@
   "schema": 1,
   "status": "preregistered",
   "preregistered_on": "2026-12-19",
-  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0).",
+  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0). SLO (2026-12-20, operador): por perfil, con caché de prefijo poblada para el TTFT de chat; G2-LAT y G3-128K los incorporan en commit propio antes de la Fase 2. Gates aprobados por el operador y congelados con ese commit.",
   "definitions": {
-    "L": "Longitud del prompt en tokens reales del tokenizer de Qwen3.5-4B: 8k=8192, 16k=16384, 32k=32768, 64k=65536, 128k=131072, 262k=262144, 1m=1000000. 'short' = el prompt original del ítem sin relleno (84 a ~2k tokens).",
+    "L": "Longitud del prompt en tokens reales del tokenizer de Qwen3.5-4B: 8k=8192, 16k=16384, 32k=32768, 64k=65536, 80k=80000, 128k=131072, 262k=262144, 1m=1000000. 'short' = el prompt original del ítem sin relleno (84 a ~2k tokens).",
     "window.mismatches": "Número de valores de ventana desplegada (max_model_len) distintos entre serving/ (Python) y src/engines/self-hosted.ts (TypeScript) en topology-moe-gateway. Lo calcula el test de paridad de la Fase 1.",
     "safe_limit.mismatches": "Número de discrepancias entre SELF_HOSTED_SAFE_PROMPT_LIMIT y (max_model_len - output_reserve_tokens) de la fuente única.",
     "tests.failed": "Tests fallidos en el gateway: `npx tsc --noEmit` (errores cuentan como 1), `npx vitest run` y `python -m unittest discover -s serving -p \"test_*.py\"`.",
@@ -36,7 +36,9 @@
     "prefill_ok.1m": "1 si el prefill de 1M termina sin OOM ni error.",
     "delta_acc_ci95_low.yarn-noyarn.short400": "Límite inferior del IC95 de acc(YaRN factor 4) - acc(sin YaRN) en los 400 ítems cortos de G3-FP8, misma H100, KV fp8.",
     "base_drop_ci95_low.1m": "Límite inferior del IC95 de acc(base+YaRN, items.ALL711, 1m) - acc(base+YaRN, items.ALL711, short).",
-    "ttft_p95_s.warm.262k.fp8.base": "Como ttft_p95_s.warm.L.arm, a 262144 con KV fp8 y arm = base."
+    "ttft_p95_s.warm.262k.fp8.base": "Como ttft_p95_s.warm.L.arm, a 262144 con KV fp8 y arm = base.",
+    "itl_p95_ms.L.arm": "p95 de la latencia entre tokens (ms) sobre 256 tokens de salida, mismas condiciones que itl_p50_ms.L.arm.",
+    "ttft_p95_s.prefix_hit.L.arm": "p95 del TTFT (s) con la caché de prefijo poblada: prefijo común de L-2.048 tokens ya procesado por una petición previa (que no cuenta) + sufijo distinto de 2.048 tokens por repetición; 5 repeticiones, contenedor caliente, concurrencia 1, streaming. Es el SLO de chat (PLAN.md §2.1): turnos 2+ de una conversación o prefijo compartido ya visto."
   },
   "gates": {
     "G1-PARITY": {
@@ -142,7 +144,7 @@
       "requires": [
         "G2-PARITY"
       ],
-      "rule": "[UMBRAL DE LATENCIA PROVISIONAL, sujeto a los SLO por perfil de PLAN.md §2.1] SLO provisional a 32k (TD-3 aún no fija SLOs): TTFT p95 en caliente <= 20 s y ITL p50 <= 100 ms (base) / 120 ms (LoRA). Todo por debajo del presupuesto SELF_HOSTED_TTFB_MS = 65 s del gateway.",
+      "rule": "SLO por perfil (PLAN.md §2.1, fijados por el operador el 2026-12-20). Chat: TPOT p50 <= 40 ms y p95 <= 100 ms (base y LoRA) y TTFT p95 <= 1 s con caché de prefijo poblada. Fallo de caché (agente, primer turno): TTFT p95 <= 20 s a 32k, dentro del rango de agente de 45-120 s y del presupuesto SELF_HOSTED_TTFB_MS = 65 s.",
       "checks": [
         {
           "lhs": "ttft_p95_s.warm.32k.base",
@@ -157,12 +159,27 @@
         {
           "lhs": "itl_p50_ms.32k.base",
           "op": "<=",
+          "rhs": 40
+        },
+        {
+          "lhs": "itl_p95_ms.32k.base",
+          "op": "<=",
           "rhs": 100
         },
         {
           "lhs": "itl_p50_ms.32k.lora",
           "op": "<=",
-          "rhs": 120
+          "rhs": 40
+        },
+        {
+          "lhs": "itl_p95_ms.32k.lora",
+          "op": "<=",
+          "rhs": 100
+        },
+        {
+          "lhs": "ttft_p95_s.prefix_hit.32k.base",
+          "op": "<=",
+          "rhs": 1
         }
       ],
       "on_pass": "deploy_32k: propuesta de cambio en producción (ventana 32768, LoRA solo hasta L validada en G4; mientras G4 no exista, LoRA solo <= 8k)",
@@ -191,7 +208,7 @@
       "requires": [
         "G2-LAT"
       ],
-      "rule": "[UMBRAL DE LATENCIA PROVISIONAL, sujeto a los SLO por perfil de PLAN.md §2.1] Arranca a 64k con snapshot, el KV admite al menos una secuencia llena y el TTFT p95 a 64k es <= 40 s.",
+      "rule": "[TTFT con fallo de caché; rango de agente 45-120 s (PLAN.md §2.1)] Arranca a 64k con snapshot, el KV admite al menos una secuencia llena y el TTFT p95 a 64k es <= 40 s.",
       "checks": [
         {
           "lhs": "cold_boot_s.64k",
@@ -228,7 +245,7 @@
       "requires": [
         "G3-64K"
       ],
-      "rule": "[UMBRAL DE LATENCIA PROVISIONAL, sujeto a los SLO por perfil de PLAN.md §2.1] Arranca a 128k y el TTFT p95 a 128k es <= 60 s (margen de 5 s bajo SELF_HOSTED_TTFB_MS = 65 s).",
+      "rule": "Arranca a 128k con snapshot; fallo de caché: TTFT p95 a 128k <= 60 s (rango de agente 45-120 s, margen bajo SELF_HOSTED_TTFB_MS = 65 s); SLO de chat a 80k: TTFT p95 <= 1 s con caché poblada y TPOT p50 <= 40 ms / p95 <= 100 ms a 128k.",
       "checks": [
         {
           "lhs": "cold_boot_s.128k",
@@ -254,6 +271,21 @@
           "lhs": "ttft_p95_s.warm.128k.lora",
           "op": "<=",
           "rhs": 60
+        },
+        {
+          "lhs": "ttft_p95_s.prefix_hit.80k.base",
+          "op": "<=",
+          "rhs": 1
+        },
+        {
+          "lhs": "itl_p50_ms.128k.base",
+          "op": "<=",
+          "rhs": 40
+        },
+        {
+          "lhs": "itl_p95_ms.128k.base",
+          "op": "<=",
+          "rhs": 100
         }
       ],
       "on_pass": "window_candidate_128k",
@@ -308,7 +340,7 @@
         "G3-FP8",
         "G3-128K"
       ],
-      "rule": "[UMBRAL DE LATENCIA PROVISIONAL, sujeto a los SLO por perfil de PLAN.md §2.1] La ventana nativa cabe en la L4 con KV fp8 (encaje técnico). El TTFT a 262k se mide e informa, pero el gate técnico solo exige <= 180 s; servirlo en producción exige además subir SELF_HOSTED_TTFB_MS o enrutar ese tramo a Workers AI.",
+      "rule": "[TTFT con fallo de caché; rango de agente 45-120 s (PLAN.md §2.1)] La ventana nativa cabe en la L4 con KV fp8 (encaje técnico). El TTFT a 262k se mide e informa, pero el gate técnico solo exige <= 180 s; servirlo en producción exige además subir SELF_HOSTED_TTFB_MS o enrutar ese tramo a Workers AI.",
       "checks": [
         {
           "lhs": "cold_boot_s.262k.fp8",

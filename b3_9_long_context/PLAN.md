@@ -92,8 +92,8 @@ TTFT p95 ≤ 60 s y G3-262K es solo un encaje técnico.
 
 | Perfil | TTFT objetivo | TPOT objetivo | Estado |
 |---|---|---|---|
-| **Chat** | **1 s** con un primer prompt (prefill) de **80.000 tokens** | **por investigar** (umbral de "chat fluido", R1 de §12) | objetivo, sin medir |
-| **Agente** | **~45 a ~120 s** | **por investigar** (uso agéntico habitual en la industria, R2 de §12) | objetivo, sin medir |
+| **Chat** | **TTFT p95 ≤ 1 s a 80.000 tokens con la caché de prefijo poblada** (turnos 2+ o prefijo ya visto; R4) | **p50 ≤ 40 ms, p95 ≤ 100 ms** (R1) | fijado 2026-12-20; gates G2-LAT y G3-128K |
+| **Agente** | **45 a 120 s con fallo de caché** (primer turno); con acierto, el de chat | p50 ≤ 50 ms, p95 ≤ 150 ms (R2; el de chat es más estricto y es el que se mide) | fijado 2026-12-20; TTFT de fallo en G2-LAT/G3-* |
 
 **Los SLO se miden en caliente (decisión del operador):** contenedor ya activo, sin arranque en frío. El arranque en frío (restauración de snapshot, `20,54 s` medidos en B3.6 con ventana de 8k) se mide y se informa **aparte**, no cuenta contra el SLO de TTFT. Queda por fijar en R4 si "en caliente" incluye además la **caché de prefijo ya poblada** (prefijo de 80k ya procesado): sin ella, el TTFT de 1 s a 80k es inalcanzable según el modelo de §2.
 
@@ -332,7 +332,7 @@ pequeño (Haiku 5.5) lo mantiene alto, porque su coste por token es pequeño y e
 | T3 128–262k | L4 + KV fp8 (si G3) o Workers AI | $0,109 | ~$11,4 (1 secuencia, ~18 tok/s) | GPU entera por petición; TTFT > 65 s |
 | T4 > 262k | Nebius (`xxl`) hoy; H100 + YaRN si G5 | $0,31 (H100) / $0,30 (Nebius) | ~$12 (H100, fp8) / $1,20 (Nebius) | GPU de $4,29/h dedicada a un usuario |
 
-Workers AI (Gemma-4, hasta 248k) cobra plano ($0,10 / $0,30 / caché $0,05 por M), así que el recargo solo refleja coste propio cuando sirve Modal.
+Workers AI (Gemma-4, hasta 248k) cobra plano ($0,10 / $0,30 por M) y **no tiene caché de prefijo** (operador, 2026-12-20; la página oficial de precios no lista entrada cacheada para estos modelos). El plan es salir de Workers AI; el recargo solo refleja coste propio cuando sirve Modal.
 
 **Tramos y multiplicadores de precio: SIN DEFINIR.** No hay propuesta vigente, ni tabla de márgenes por tramo. Antes de definir nada hacen falta: las medidas de las Fases 2 a 5, datos de uso reales (TD-5) y la decisión sobre el peso del token cacheado (R3 de §12).
 **No se modifica `src/usage.ts` ni `src/plans.ts`**: la implementación espera a las medidas de las Fases 2–3 y a datos de uso.
@@ -346,7 +346,7 @@ Workers AI (Gemma-4, hasta 248k) cobra plano ($0,10 / $0,30 / caché $0,05 por M
   | Opción | Ventajas | Límites |
   |---|---|---|
   | Caché de prefijo de vLLM (Modal) | Ya activada (`--enable-prefix-caching`); ahorra prefill real; por LoRA | Vive en la KV de la GPU: compite con la ventana larga; se pierde al escalar a cero (`scaledown_window=90`) y el snapshot no la conserva entre peticiones de distintos contenedores; con un modelo híbrido su eficacia no está medida (G2-PREFIX) |
-  | Caché del proveedor (Workers AI) | Sin coste de GPU propia; cubre el fallback | Precio propio ($0,05/M, la mitad de la entrada), fuera de nuestro control |
+  | ~~Caché del proveedor (Workers AI)~~ | **No existe** (operador, 2026-12-20) y el plan es salir de Workers AI | — |
   | Caché propia en el Worker | Independiente del motor; puede servir respuestas idénticas | No ahorra prefill (el modelo necesita la KV); solo sirve para respuestas exactas o para enrutar a la réplica caliente |
 
 - **Interacción con la ventana larga:** cada token cacheado ocupa KV igual que uno fresco. Con 128k en la L4 caben ~1,7 contextos llenos; un *system prompt*
@@ -417,7 +417,7 @@ Todo esto se hace **antes** de la primera medición de pago y sus resultados se 
   prefill (cómputo del prompt ya procesado) y qué parte es memoria de KV; cómo fijan el precio de lectura (descuento frente a la entrada) y el de escritura (recargo),
   el TTL, el tamaño mínimo cacheable y el modo (automático o explícito) en Anthropic, OpenAI, Google y DeepSeek, y qué hace vLLM (hash de bloques de KV, `--enable-prefix-caching`).
   Aclarar cómo cambia con un modelo híbrido (*Gated DeltaNet*: además del KV hay un estado recurrente por secuencia). Con nuestros costes medidos (TTFT de la Fase 2),
-  derivar **qué peso debería tener el token cacheado** en `calculateBilledCredits` (hoy 0,1) y compararlo con el coste de Workers AI ($0,05/M, el 50 % de la entrada). Salida:
+  derivar **qué peso debería tener el token cacheado** en `calculateBilledCredits` (hoy 0,1) (la comparación con una caché de Workers AI se retira: no existe, 2026-12-20). Salida:
   fórmula, tabla comparativa con fuentes y recomendación, sin cambiar la facturación.
 - **R4 · Viabilidad del TTFT de 1 s con 80k.** Confirmar o refutar con cálculo y con fuentes: qué prefill/s exige, qué GPU o configuración lo alcanzaría (caché de prefijo caliente,
   prefill troceado, paralelismo de tensor, H100/H200) y cuánto costaría; proponer una reformulación del SLO de chat si no es alcanzable en frío.
@@ -475,13 +475,13 @@ No se encontró una fuente que fije un TTFT/TPOT "esperado" por los *harnesses*,
 | DeepSeek | ~0,033× (v4-pro), ~0,02× (flash) | sin recargo | caché en disco | — | Automático | [pricing](https://api-docs.deepseek.com/quick_start/pricing) |
 | Workers AI | **Sin precio de entrada cacheada para Qwen**; en los modelos que lo tienen, de ~0,02× a ~0,33× | — | — | — | — | [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 
-**El "$0,05/M = 50 % de la entrada" de Workers AI que cita este plan (§6, §7) no se pudo verificar** en la página oficial (no se comprobó Gemma-4 en concreto): queda como dato a confirmar en el panel o la página antes de usarlo.
+**Workers AI no tiene caché de prefijo** (confirmado por el operador el 2026-12-20). El "$0,05/M" venía del supuesto de la simulación de SERVING_MATRIX §7 del gateway, no de una fuente; se retira de este plan y de esa simulación.
 
 **vLLM:** caché automática por bloques (`--enable-prefix-caching`): hash(bloque padre, tokens, extras), sha256 por defecto desde v0.11, solo bloques completos ([diseño](https://docs.vllm.ai/en/latest/design/prefix_caching.html)). **Híbridos (Gated DeltaNet):** el gestor híbrido usa un único tamaño de bloque, lo bastante grande para alinear la página de atención con el estado de GDN (544 en Qwen3.5-0.8B, 528 en Qwen3.5-9B, 784 en Qwen3.6-27B; el de 4B no se encontró); con caché de prefijo se usa `mamba_cache_mode=align` y el estado recurrente solo se guarda en fronteras de bloque ([hybrid KV cache manager](https://docs.vllm.ai/en/v0.29.0/design/hybrid_kv_cache_manager/), [LMCache Qwen3.5](https://docs.lmcache.ai/zh_CN/recipes/qwen3_5.html), [vllm#40696](https://github.com/vllm-project/vllm/issues/40696): prompts por debajo de un bloque no aciertan nunca). Consecuencia: los aciertos son por múltiplos de ~500 tokens y G2-PREFIX (sufijo de 64 tokens tras 32k) es medible, pero un prefijo de menos de un bloque no cuenta.
 
 **Por qué es más barata (cálculo propio):** un acierto se salta el prefill del prefijo (≈ 2·P FLOPs por token más la atención cuadrática); lo que cuesta es **memoria de KV mientras dura el TTL**. En Qwen3.5-4B solo 8 de 32 capas guardan KV (32 KiB/token teóricos, ~62 kB efectivos medidos) más un estado de GDN de tamaño fijo por bloque, así que retener 80k tokens ocupa ~5 GB de los 12,69 GiB de KV libre de la L4. El precio de lectura de la industria (0,02–0,1×) refleja "prefill ahorrado menos memoria ocupada"; el recargo de escritura (1,25–2,5×) paga la retención (más cara cuanto más largo el TTL).
 
-**Peso del token cacheado en `calculateBilledCredits` (hoy 0,1).** Fórmula (supuesto): `w = (c_mem · TTL_ocupado + c_resto) / c_prefill`, con `c_prefill` el coste de prefill por token (§6: $0,023/M a ≤ 8k, $0,065/M a 32–128k en la L4; a sustituir por el TTFT de la Fase 2) y `c_mem` el coste de la KV retenida (en Modal, una fracción de la L4 mientras el contenedor vive, ≤ 90 s de `scaledown_window` sin tráfico). Con nuestra configuración el término de memoria es pequeño frente al prefill y la caché se pierde al escalar a cero, así que **el coste propio de un acierto en Modal está por debajo de 0,1×**. **Recomendación: mantener 0,1** (en el extremo alto del rango 0,02–0,1× de la industria, igual que Anthropic y OpenAI) hasta medir G2-PREFIX y la tasa de aciertos real. **Riesgo a revisar:** si se confirma que Workers AI cobra la entrada cacheada al 50 %, el desbordamiento a Workers AI se factura a 0,1× pero se paga a 0,5×: ahí se pierde margen. No se cambia la facturación.
+**Peso del token cacheado en `calculateBilledCredits` (hoy 0,1).** Fórmula (supuesto): `w = (c_mem · TTL_ocupado + c_resto) / c_prefill`, con `c_prefill` el coste de prefill por token (§6: $0,023/M a ≤ 8k, $0,065/M a 32–128k en la L4; a sustituir por el TTFT de la Fase 2) y `c_mem` el coste de la KV retenida (en Modal, una fracción de la L4 mientras el contenedor vive, ≤ 90 s de `scaledown_window` sin tráfico). Con nuestra configuración el término de memoria es pequeño frente al prefill y la caché se pierde al escalar a cero, así que **el coste propio de un acierto en Modal está por debajo de 0,1×**. **Recomendación: mantener 0,1** (en el extremo alto del rango 0,02–0,1× de la industria, igual que Anthropic y OpenAI) hasta medir G2-PREFIX y la tasa de aciertos real. No se cambia la facturación.
 
 ### R4 · ¿TTFT de 1 s con 80.000 tokens en caliente?
 
@@ -497,3 +497,16 @@ Cálculo propio (modelo de §2, sin caché): 2·P·n = 2 × 4·10⁹ × 8·10⁴
 - **Comprobación de la reserva:** **hoy podía fallar.** `resolveUpstreamMaxTokens` sube `max_tokens` a ≥ 4.096, así que un prompt de ~6.600 tokens pedía 10.700 > 8.192 y vLLM habría rechazado la petición. El gateway ahora recorta (`selfHostedMaxTokens`) a `ventana − prompt estimado`; con prompts cortos no cambia nada.
 - **G1-EST: no aprobado.** p95 de tokens reales / `estimatePromptTokens` = **1,586** (umbral ≤ 1,15) en 500 prompts de `gen_pack.jsonl` (semilla 1234), con plantilla de chat; p50 1,056; máx. 2,170. Solo el contenido (sin plantilla): p95 1,484. Por longitud: p95 1,695 con ≥ 256 tokens reales (n = 120), 1,263 con ≥ 512 (n = 78) y **1,049 con ≥ 1.000 (n = 40)**. La plantilla añade un coste fijo que pesa en prompts cortos, y `mmlu_prox_es` (p95 1,98) es el peor dominio. Control cruzado: vLLM de producción cuenta exactamente 2 tokens más en los 500 ítems. Artefacto: [`artifacts/g1_est.json`](artifacts/g1_est.json), script [`scripts/estimator_error.py`](scripts/estimator_error.py).
   - **Consecuencia según el gate:** `safe_limit = floor(6.656 / 1,586) = 4.196`. **No se aplica**, porque la Fase 1 es "sin cambio funcional" y es una decisión del operador. Alternativas: aplicar el `on_fail`; un margen absoluto más uno proporcional, dado que con prompts largos el error es ~5 %; o contar con el tokenizer real. Mientras tanto, un prompt de 6.656 tokens estimados puede medir más de la ventana. El recorte de `max_tokens` usa la misma estimación y no lo evita del todo: vLLM devolvería un error 400.
+
+### Decisiones del operador (2026-12-20)
+
+1. **G1-EST:** contar con el **tokenizer real** en lugar de `estimatePromptTokens` para decidir qué va a Modal y el recorte de `max_tokens` (diseño en curso en el gateway; no se aplica el `on_fail` proporcional).
+2. **SLO por perfil:** aceptados (§2.1). G2-LAT y G3-128K los incorporan en commit propio antes de la Fase 2; los gates quedan aprobados y congelados con ese commit.
+3. **Workers AI no tiene caché de prefijo** y el plan es salir de Workers AI: se retiran del plan las referencias a una caché de Workers AI.
+4. **Fase 2 aprobada** (sonda a 32k en la L4, peor caso del plan $1,93).
+
+**¿Cómo se "puebla" la caché del chat? (respuesta a la pregunta del operador).** No hace falta precargar nada: así lo hacen Anthropic, OpenAI, Google y DeepSeek (§13 R3) y así funciona `--enable-prefix-caching` de vLLM, que **ya está activo** en producción. La caché se llena sola con el tráfico: la primera petición que trae un prefijo lo procesa entero (fallo de caché) y deja sus bloques de KV en la GPU; cualquier petición posterior que empiece por los mismos tokens los reutiliza. En la práctica hay dos fuentes de acierto:
+- **El historial de la propia conversación:** el turno *n+1* repite literalmente los mensajes 1…*n*, así que en un chat largo (los 80k del SLO) solo se procesa el mensaje nuevo. Es el caso del SLO de chat y el ~90-96 % de acierto que miden las trazas de agentes (§13 R2).
+- **Los system prompts compartidos** (los de nuestros perfiles, las herramientas de un agente): el primer usuario paga el fallo y el resto acierta mientras siga en la GPU. Precalentarlos al arrancar (como ya se precalienta `base` y los LoRA en el snapshot) es una optimización opcional, no un requisito.
+
+Lo que sí exige es: (a) que el prefijo sea **byte a byte idéntico** (nada de *timestamps* ni identificadores al inicio del system prompt: §13 R2, XPerf); (b) que la conversación vuelva a **la misma réplica** (hoy `max_containers=1`, así que se cumple); y (c) que el contenedor siga vivo (`scaledown_window=90`: una pausa de más de 90 s sin tráfico pierde la caché, como el TTL de 5 min de Anthropic). Un primer mensaje de 80k nunca visto (p. ej. un documento pegado) **no** tiene TTFT de 1 s en ningún proveedor; ese caso es el TTFT con fallo de caché, que se mide aparte.
