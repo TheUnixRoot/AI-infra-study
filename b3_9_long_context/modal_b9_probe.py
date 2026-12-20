@@ -502,6 +502,20 @@ class Runner:
                                                             "shared4_p95_s", "chat_under_load_p95_s")}), flush=True)
         return res
 
+    def answers(self, items: list[dict], workers: int = 16) -> list[str]:
+        """Respuestas de los ítems MC cortos (chat, T=0, sin thinking, 32 tokens), en el orden de entrada."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        def one(it: dict) -> str:
+            body = {"model": "base", "messages": it["messages"], "max_tokens": 32, "temperature": 0.0,
+                    "chat_template_kwargs": {"enable_thinking": False}}
+            req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", data=json.dumps(body).encode(),
+                                         headers={"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=600) as r:
+                return json.loads(r.read())["choices"][0]["message"]["content"] or ""
+        with ThreadPoolExecutor(workers) as ex:
+            return list(ex.map(one, items))
+
     def ping(self) -> dict:
         t0 = time.perf_counter()
         r = self.complete(self.chat_ids(FIN_PROMPT), "base", max_tokens=1, logprobs=5)
@@ -628,6 +642,113 @@ def sched_probe(variant: str) -> dict:
         r.stop()
 
 
+@app.function(image=image, volumes={MNT: vol}, gpu="L4", timeout=1800, max_containers=2)
+def fp8_probe(kv_dtype: str, window: int, items: list[dict], parity_prompts: list[list[dict]], full: bool) -> dict:
+    """Fase 3c: misma variante (fair-a2304) en bf16 ('auto') y fp8. full=True añade latencia a `window`, prefijo a 32k
+    y a 80k y hermanas (solo el brazo fp8)."""
+    v = SCHED_VARIANTS["fair-a2304"]
+    r = Runner()
+    out: dict[str, Any] = {"kv_dtype": kv_dtype, "window": window}
+    try:
+        out["boot"] = r.start(window, kv_dtype, v["retention"], v["extra"] + MEASURE_FLAGS)
+        log = Path(VLLM_LOG).read_text(errors="replace")
+        out["warn_lines"] = [l[-300:] for l in log.splitlines()
+                             if re.search(r"(disabl|not supported|unsupported|fall(ing)? back)", l, re.I)][-20:]
+        out["parity"] = r.parity_outputs(parity_prompts)
+        out["lora_top5"] = r.lora_top5()
+        t0 = time.perf_counter()
+        out["answers"] = r.answers(items)
+        out["answers_s"] = round(time.perf_counter() - t0, 1)
+        if full:
+            wname = [k for k, val in LEN_ALL.items() if val == window][0]
+            out["prefix_32k"] = r.prefix(32768)
+            out["prefix_80k"] = r.prefix(80000 + PROMPT_MARGIN)
+            out["latency"] = r.latency({wname: window}, {"base": "base", "lora": "lora_finanzas_sft"})
+        return out
+    finally:
+        r.stop()
+
+
+def short400(seed: int = 1234) -> list[dict]:
+    """400 ítems cortos fijos de headqa_es + medmcqa (gen_pack de B3.5, semilla 1234): definición de gates.json."""
+    rows = [json.loads(l) for l in (REPO / "b3_5_qwen4_ladder" / "data" / "gen_pack.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    pool = [r for r in rows if r["suite"] in ("headqa_es", "medmcqa")]
+    return sorted(random.Random(seed).sample(pool, 400), key=lambda r: r["id"])
+
+
+def fp8_measurements(bf: dict, f8: dict, items: list[dict]) -> dict:
+    sys.path.insert(0, str(REPO / "b3_5_qwen4_ladder"))
+    sys.path.insert(0, str(REPO / "b3_5_qwen4_ladder" / "scripts"))
+    import numpy as np
+    from ladder.paired_stats import paired_bootstrap_macro
+    from score_gen import extract_mc_letter
+
+    def scores(ans: list[str]) -> dict:
+        out: dict[str, list[int]] = {}
+        for it, a in zip(items, ans, strict=True):
+            out.setdefault(it["suite"], []).append(int(extract_mc_letter(a, it["extra"].get("n_options", 10)) == it["gold"]))
+        return {k: np.array(v) for k, v in out.items()}
+    s8, sb = scores(f8["answers"]), scores(bf["answers"])
+    boot = paired_bootstrap_macro(s8, sb)
+    par = parity(f8["parity"], bf["parity"])
+    w = [k for k, v in LEN_ALL.items() if v == f8["window"]][0]
+    m = {"fp8_boot_ok": int(bool(f8["boot"].get("kv_tokens")) and not f8["warn_lines"]),
+         "prefix_caching_active.fp8": int(f8["prefix_32k"]["prefix_hit_ratio"] <= 0.25),
+         "lora_differs.fp8": lora_differs(f8["lora_top5"]),
+         "top1_agree.fp8_vs_bf16": par["top1_agree"], "mean_abs_dlogprob.fp8_vs_bf16": par["mean_abs_dlogprob"],
+         "delta_acc_ci95_low.fp8-bf16.short400": boot["ci_low"], "delta_acc.fp8-bf16.short400": boot["delta"],
+         "acc.short400.fp8": 100.0 * float(np.mean(np.concatenate(list(s8.values())))),
+         "acc.short400.bf16": 100.0 * float(np.mean(np.concatenate(list(sb.values())))),
+         f"kv_tokens.{w}.fp8": f8["boot"]["kv_tokens"], f"kv_tokens.{w}.bf16_same_day": bf["boot"]["kv_tokens"],
+         f"cold_boot_s.{w}.fp8": f8["boot"]["cold_boot_s"],
+         "prefix_hit_ratio.32k.fp8": f8["prefix_32k"]["prefix_hit_ratio"],
+         "ttft_p95_s.prefix_hit.80k.fp8.base": f8["prefix_80k"]["ttft_hit_p95_s"]}
+    for key, v in f8["latency"].items():
+        lname, arm = key.split(".")
+        m[f"ttft_p95_s.warm.{lname}.fp8.{arm}"] = v["ttft_p95_s"]
+        m[f"itl_p50_ms.{lname}.fp8.{arm}"] = v["itl_p50_ms"]
+        m[f"itl_p95_ms.{lname}.fp8.{arm}"] = v["itl_p95_ms"]
+    return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items()}
+
+
+def run_fp8(job: dict, launched: str) -> int:
+    art = HERE / "artifacts"
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "fp8", "variant": "fair-a2304"}
+    t_wall = time.perf_counter()
+    rc = 0
+    items, prompts = short400(), _parity_prompts()
+    report["items_ids"] = [it["id"] for it in items]
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        fn = modal.Function.from_name(APP_NAME, "fp8_probe")
+        cb = fn.spawn("auto", 131072, items, prompts, False)
+        c8 = fn.spawn("fp8", 131072, items, prompts, True)
+        for k, c in (("bf16", cb), ("fp8", c8)):
+            try:
+                report[k] = c.get(timeout=1900)
+            except Exception:
+                import traceback
+
+                report[k] = {"error": traceback.format_exc()[-3000:]}
+                rc = 1
+        if "answers" in report.get("bf16", {}) and "latency" in report.get("fp8", {}):
+            report["measurements"] = fp8_measurements(report["bf16"], report["fp8"], items)
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = art / "probe_128k_fp8.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+        print(json.dumps(report.get("measurements"), indent=1))
+    return rc
+
+
 # ---------------------------------------------------------------- cliente local
 def _parity_prompts(n: int = 50, seed: int = 1234) -> list[list[dict]]:
     rows = [json.loads(l) for l in (REPO / "b3_5_qwen4_ladder" / "data" / "gen_pack.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -662,7 +783,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -688,6 +809,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "fp8":
+        return run_fp8(job, launched)
     if a.mode == "sched":
         return run_sched(job, launched, [v for v in a.variants.split(",") if v] or None, a.out)
     prompts = _parity_prompts()

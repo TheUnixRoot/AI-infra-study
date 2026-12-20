@@ -664,3 +664,24 @@ Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 token
 - **Hermanas a 128k:** la 1.ª vuelve a fallar (5,04 s; las siguientes, 1,14 s), aunque a 32k y 64k acertaba con la retención. Sin explicar. Diagnóstico sin gate.
 - Paridad con 8k: 50/50, Δ 0. `lora_differs` = 1. Concurrencia de 4 × 16k distintos: TTFT p95 10,1 s, igual que en la Fase 2.
 - **Consecuencias según la cadena preregistrada:** G3-262K queda bloqueado (requiere G3-128K). G3-FP8 solo requiere G3-64K, así que sigue siendo ejecutable. La ventana candidata queda en 64k.
+
+### Los 5 s de la 1.ª hermana a 128k: causa (lectura de código, 0 €)
+
+- **Qué pasa:** con `fair-a2304`, el umbral de troceo (2.304) solo se aplica cuando hay más de una petición. Lo dice `v1/core/sched/scheduler.py`: *"When it is the only request there is nobody to starve, so let it use the whole budget"*. Una petición sola avanza en trozos de 9.216, que es todo el presupuesto.
+- **Por qué importa:** el estado de GDN reutilizable se escribe al **final de cada trozo** (`_mamba_block_aligned_split`). La retención (`MambaManager`, máscara por segmentos de 2.304) solo puede conservar estados que existan. Por tanto, una petición sola deja un punto de control **cada 9.216 tokens**, no cada 2.304.
+- **Cuadra con los datos:**
+  - A 128k el prefijo compartido mide 128.752 tokens. El último punto de control está en 119.808 (13 × 9.216), así que la 1.ª hermana recalcula ~8.900 + 2.048 tokens. A esa profundidad (~2.000-2.600 tok/s según la curva de TTFT) son ~5 s, que es lo medido (5,04 s).
+  - A 32k (prefijo de 30.448) el punto anterior es 27.648, así que recalcula ~4.800 tokens. A esa profundidad, más rápida, salen ~0,7-1 s, y aprobó (0,98 s).
+  - Las siguientes hermanas aciertan porque vLLM registra la unión de prefijos que vio la primera.
+- **Estado:** hipótesis compatible con el código y con las cifras, **sin verificar con una medida**.
+- **Arreglos posibles, sin medir y con OK aparte:**
+  - (a) Bajar `--max-num-batched-tokens` a 4.608. El hueco máximo baja a la mitad, y en `prod` (2.048) el prefill en solitario no fue más lento.
+  - (b) Bajarlo a 2.304, que da un punto cada 2.304, pero se pierde el intercalado con el chat.
+  - (c) Aceptarlo. Solo afecta a la 1.ª petición que diverge de un prefijo largo compartido, y a 128k sin caché sería de 39 s.
+
+### Fase 3c · diseño (OK del operador 2026-12-20, ANTES del dato)
+
+- Dos L4 a 128k con `fair-a2304`: KV bf16 (`auto`) y KV fp8. Se mide G3-FP8, tal como estaba preregistrado, y el nuevo **G3-128K-FP8**: los umbrales de G3-128K, sin snapshot, que será requisito aparte antes de producción. G3-128K (bf16) sigue fallado.
+- Los 400 ítems cortos son headqa_es + medmcqa de `gen_pack.jsonl` (semilla 1234). La letra se extrae con `score_gen.extract_mc_letter` y el IC sale del bootstrap pareado estratificado de `ladder/paired_stats.py`.
+- **Hipótesis:** el KV en fp8 reduce a la mitad la lectura de atención por token y baja el ITL a 128k por debajo de 40 ms.
+- G3-262K sigue bloqueado: requiere G3-128K.

@@ -101,6 +101,29 @@ class TestProbe(unittest.TestCase):
         need = [c["lhs"] for c in doc["gates"]["G3-GROW"]["checks"]]
         self.assertEqual(need, ["ttft_p95_s.grow.128k.base", "cached_ratio.grow.128k"])
 
+    def test_short400(self):
+        it = P.short400()
+        self.assertEqual(len(it), 400)
+        self.assertEqual({x["suite"] for x in it}, {"headqa_es", "medmcqa"})
+        self.assertEqual([x["id"] for x in it], [x["id"] for x in P.short400()])
+
+    def test_fp8_measurements_cover_gates(self):
+        import json
+        items = P.short400()[:4]
+        par = [{"top1": "A", "top1_logprob": -0.1, "top": {"A": -0.1, "B": -2.0}}]
+        lat = {"128k.base": {"ttft_p95_s": 30.0, "itl_p50_ms": 35.0, "itl_p95_ms": 36.0},
+               "128k.lora": {"ttft_p95_s": 32.0, "itl_p50_ms": 38.0, "itl_p95_ms": 39.0}}
+        top5 = {"base": {"a": 1}, "lora_finanzas_sft": {"b": 1}, "lora_ciencia": {"c": 1}}
+        f8 = {"window": 131072, "boot": {"kv_tokens": 500000, "cold_boot_s": 150.0}, "warn_lines": [], "parity": par,
+              "lora_top5": top5, "answers": [x["gold"] for x in items], "prefix_32k": {"prefix_hit_ratio": 0.02},
+              "prefix_80k": {"ttft_hit_p95_s": 0.7}, "latency": lat}
+        bf = {"boot": {"kv_tokens": 300000}, "parity": par, "answers": ["Z"] * 4}
+        m = P.fp8_measurements(bf, f8, items)
+        doc = json.loads((ROOT / "b3_9_long_context" / "gates.json").read_text(encoding="utf-8"))
+        need = [c["lhs"] for g in ("G3-FP8", "G3-128K-FP8") for c in doc["gates"][g]["checks"]]
+        self.assertEqual([k for k in need if k not in m], [])
+        self.assertEqual(m["acc.short400.fp8"], 100.0)
+
     def test_prompt_margin_fits_window(self):
         self.assertLessEqual(32768 - P.PROMPT_MARGIN + P.OUT_TOKENS, 32768)
 

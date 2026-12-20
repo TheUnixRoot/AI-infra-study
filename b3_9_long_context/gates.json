@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "preregistered",
   "preregistered_on": "2026-12-19",
-  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0). SLO (2026-12-20, operador): por perfil, con caché de prefijo poblada para el TTFT de chat; G2-LAT y G3-128K los incorporan en commit propio antes de la Fase 2. Gates aprobados por el operador y congelados con ese commit. 2026-12-20: G2-CHAT y G2-SIBLING-RET añadidos en commit propio antes de la Fase 2b (tras el fallo de G2-LAT y la lectura del código de vLLM); no modifican ningún gate anterior. 2026-12-20 (Fase 3, operador, ANTES de cualquier dato de la Fase 3): (1) la primera llamada de un agente es de ~8-10k y el contexto largo se construye turno a turno, así que G3-64K deja de requerir G2-LAT (cuyo único fallo, la 1.ª hermana, lo resuelve G2-SIBLING-RET) y pasa a requerir G2-BOOT, G2-PARITY, G2-PREFIX, G2-CHAT y G2-SIBLING-RET; el veredicto de G2-LAT no se toca. (2) Nuevo G3-GROW (crecimiento incremental hasta 128k con caché). (3) La Fase 3 corre con la variante del planificador elegida en la Fase 3-pre por la regla preregistrada en PLAN.md §13; ningún umbral existente cambia.",
+  "note": "Preregistro de B3.9 (ventana de contexto larga de Qwen3.5-4B + Multi-LoRA). Borrador sin commit: se congela con el commit que apruebe el operador, ANTES de cualquier medición. Cambiar un umbral después de medir invalida el gate: cualquier cambio va en un commit propio con motivo y antes del dato que afecta. Formato y evaluador: b3_5_qwen4_ladder/ladder/gates.py (tipo 'check'; for_each no se usa porque L_max se decide por adaptador y longitud). Cadena de puertas: si un gate de fase falla, las fases siguientes no se ejecutan. REVISIÓN 2026-12-19: (a) los umbrales de latencia (G2-LAT, G3-64K, G3-128K, G3-262K, G5-FIT) son PROVISIONALES hasta fijar los SLO por perfil de PLAN.md §2.1 (chat: TTFT 1 s con prefill de 80k; agente: TTFT 45-120 s; TPOT por investigar); (b) los gates NO están verificados: los verifica el agente de handover (PLAN.md §12, R0) y solo se congelan con el commit que apruebe el operador. (c) Los SLO se miden EN CALIENTE (contenedor activo, sin arranque en frío); el arranque en frío se informa aparte (G2-BOOT y restauración del snapshot). R0 (2026-12-19, agente de handover): verificados los 24 gates; correcciones estructurales en commit propio, sin tocar umbrales (ver PLAN.md §12 R0). SLO (2026-12-20, operador): por perfil, con caché de prefijo poblada para el TTFT de chat; G2-LAT y G3-128K los incorporan en commit propio antes de la Fase 2. Gates aprobados por el operador y congelados con ese commit. 2026-12-20: G2-CHAT y G2-SIBLING-RET añadidos en commit propio antes de la Fase 2b (tras el fallo de G2-LAT y la lectura del código de vLLM); no modifican ningún gate anterior. 2026-12-20 (Fase 3, operador, ANTES de cualquier dato de la Fase 3): (1) la primera llamada de un agente es de ~8-10k y el contexto largo se construye turno a turno, así que G3-64K deja de requerir G2-LAT (cuyo único fallo, la 1.ª hermana, lo resuelve G2-SIBLING-RET) y pasa a requerir G2-BOOT, G2-PARITY, G2-PREFIX, G2-CHAT y G2-SIBLING-RET; el veredicto de G2-LAT no se toca. (2) Nuevo G3-GROW (crecimiento incremental hasta 128k con caché). (3) La Fase 3 corre con la variante del planificador elegida en la Fase 3-pre por la regla preregistrada en PLAN.md §13; ningún umbral existente cambia. 2026-12-20 (Fase 3c, ANTES del dato): G3-128K falló solo por itl_p50_ms.128k.base = 40,30 ms; su veredicto no se toca. Nuevo G3-128K-FP8: la misma ventana con KV fp8 es otra configuración y se juzga con los mismos umbrales de G3-128K salvo la restauración de snapshot, que no se mide en 3c y será requisito aparte antes de producción. Requiere G3-FP8.",
   "definitions": {
     "L": "Longitud del prompt en tokens reales del tokenizer de Qwen3.5-4B: 8k=8192, 16k=16384, 32k=32768, 64k=65536, 80k=80000, 128k=131072, 262k=262144, 1m=1000000. 'short' = el prompt original del ítem sin relleno (84 a ~2k tokens).",
     "window.mismatches": "Número de valores de ventana desplegada (max_model_len) distintos entre serving/ (Python) y src/engines/self-hosted.ts (TypeScript) en topology-moe-gateway. Lo calcula el test de paridad de la Fase 1.",
@@ -43,7 +43,8 @@
     "ttft_p95_s.sibling.32k.base.ret": "Como ttft_p95_s.prefix_hit.32k.base (petición que puebla + 5 hermanas con sufijo distinto de 2.048 tokens tras un prefijo común de 30.448), pero con --prefix-cache-retention-interval R (2.048 o el múltiplo del tamaño de bloque del planificador inmediatamente superior).",
     "kv_tokens.32k.ret": "kv_tokens.32k (GPU KV cache size) con --prefix-cache-retention-interval R.",
     "ttft_p95_s.grow.L.base": "Conversación de agente que crece con la variante de la Fase 3: turno 1 = system 2k + tarea 6k; cada turno siguiente añade una respuesta de 64 tokens y una observación de herramienta nueva de 4.096 tokens, hasta L menos el margen de salida. p95 del TTFT de los turnos 2..n de 2 conversaciones, base, concurrencia 1, contenedor caliente.",
-    "cached_ratio.grow.L": "Media de usage.prompt_tokens_details.cached_tokens / prompt_tokens (vLLM con --enable-prompt-tokens-details) en los mismos turnos 2..n."
+    "cached_ratio.grow.L": "Media de usage.prompt_tokens_details.cached_tokens / prompt_tokens (vLLM con --enable-prompt-tokens-details) en los mismos turnos 2..n.",
+    "metric.L.fp8.arm / metric.W.fp8": "Las métricas de latencia, KV y arranque con sufijo .fp8 se definen igual que sin él, pero con --kv-cache-dtype fp8 y la variante fair-a2304. En 3c la referencia bf16 es el brazo 'auto' del mismo día y la misma variante."
   },
   "gates": {
     "G1-PARITY": {
@@ -826,6 +827,53 @@
       ],
       "on_pass": "agent_growth_ok_128k",
       "on_fail": "agent_growth_rescope: investigar checkpoints de GDN / tamaño de trozo antes de subir la ventana"
+    },
+    "G3-128K-FP8": {
+      "when": "Fase 3c (L4, 131072, --kv-cache-dtype fp8, variante fair-a2304; definido el 2026-12-20 ANTES de medir)",
+      "type": "check",
+      "requires": [
+        "G3-FP8"
+      ],
+      "rule": "Mismos umbrales que G3-128K con KV fp8 (sin restauración de snapshot): arranque <= 480 s, KV >= 131072, TTFT p95 sin caché a 128k <= 60 s base y LoRA, chat a 80k con caché <= 1 s, ITL p50 <= 40 ms y p95 <= 100 ms a 128k.",
+      "checks": [
+        {
+          "lhs": "cold_boot_s.128k.fp8",
+          "op": "<=",
+          "rhs": 480
+        },
+        {
+          "lhs": "kv_tokens.128k.fp8",
+          "op": ">=",
+          "rhs": 131072
+        },
+        {
+          "lhs": "ttft_p95_s.warm.128k.fp8.base",
+          "op": "<=",
+          "rhs": 60
+        },
+        {
+          "lhs": "ttft_p95_s.warm.128k.fp8.lora",
+          "op": "<=",
+          "rhs": 60
+        },
+        {
+          "lhs": "ttft_p95_s.prefix_hit.80k.fp8.base",
+          "op": "<=",
+          "rhs": 1
+        },
+        {
+          "lhs": "itl_p50_ms.128k.fp8.base",
+          "op": "<=",
+          "rhs": 40
+        },
+        {
+          "lhs": "itl_p95_ms.128k.fp8.base",
+          "op": "<=",
+          "rhs": 100
+        }
+      ],
+      "on_pass": "window_candidate_128k_fp8: falta snapshot fp8 antes de producción",
+      "on_fail": "max_window_64k"
     }
   }
 }
