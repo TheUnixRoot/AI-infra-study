@@ -622,3 +622,12 @@ Pared 390 s, 4 L4 en paralelo (unos 26 min de L4 en total; coste real pendiente 
   - 2304 es múltiplo de los tres candidatos a bloque. La sonda guarda las líneas del log sobre el bloque.
 - **Regla:** la misma de la Fase 3-pre (`choose_variant`). Si gana una variante alineada, 3b (128k + G3-GROW) se hace con ella. La 3a, en curso con `prod`, no se repite.
 - **Si ninguna alineada es elegible:** sonda de arranque de SGLang con Qwen3.5-4B en la L4, con su propio gate previo y un OK aparte.
+
+### Fase 3a · G3-64K (2026-12-20, `artifacts/probe_64k.json`, variante `prod`)
+
+- **G3-64K: aprobado** (`window_candidate_64k`). Arranque en frío 118 s (con la caché de compilación caliente). Restauración de snapshot 16,7 / 16,2 / 14,2 s (media 15,7 s, sin NaN). KV 341.000 tokens. TTFT p95 sin caché a 64k: 14,1 s (base) / 15,9 s (LoRA), con límite de 40 s.
+- Paridad con 8k: 50/50, Δ 0. `lora_differs` = 1. `prefix_hit_ratio.64k` = 0,008. 5 hermanas a 64k: p95 0,94 s.
+- ITL p50 / p95 a 64k: 31,9 / 34,2 ms (base) y 35,7 / 38,1 ms (LoRA). Por debajo de 40 / 100 en todas las longitudes.
+- TTFT sin caché: 1,08 / 2,41 / 5,62 / 14,1 s a 8k / 16k / 32k / 64k. De 32k a 64k crece ×2,5: la atención empieza a pesar.
+- **Crecimiento incremental hasta 64k** (2 conversaciones, +4.170 tokens por turno): TTFT de los turnos 2..14 entre 0,73 y 1,38 s (p95 1,35 s). Cada turno reutiliza todo el prompt anterior. `cached_tokens` sale siempre en múltiplos de 576 (7.488 = 13 × 576…), así que el bloque de hash es probablemente 576 y 2304 = 4 × 576.
+- **Aviso sobre G3-GROW, gate congelado y sin dato a 128k:** `cached_ratio` medio a 64k = 0,848. No se debe a fallos de caché. La métrica divide por el prompt **entero**, que incluye los ~4k tokens nuevos de cada turno, y en los primeros turnos esos 4k pesan mucho (7.488 / 12.187 = 0,61). A 128k la media rondará 0,9 por pura aritmética (supuesto). La métrica no mide lo que pretendía: que se reutilice todo el prompt anterior. No se cambia sin decisión del operador.

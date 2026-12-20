@@ -1,0 +1,49 @@
+{
+ "evaluated": "2026-12-20",
+ "source": "artifacts/probe_64k.json",
+ "verdicts": {
+  "G3-64K": {
+   "gate": "G3-64K",
+   "status": "decided",
+   "passed": true,
+   "decision": "window_candidate_64k",
+   "checks": [
+    {
+     "lhs": "cold_boot_s.64k",
+     "value": 118.17,
+     "op": "<=",
+     "rhs": 480.0,
+     "ok": true
+    },
+    {
+     "lhs": "snapshot_restore_s.64k",
+     "value": 15.6767,
+     "op": "<=",
+     "rhs": 30.0,
+     "ok": true
+    },
+    {
+     "lhs": "kv_tokens.64k",
+     "value": 341000,
+     "op": ">=",
+     "rhs": 65536.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.64k.base",
+     "value": 14.0561,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.64k.lora",
+     "value": 15.9267,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    }
+   ]
+  }
+ }
+}
