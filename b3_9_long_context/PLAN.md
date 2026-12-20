@@ -952,3 +952,12 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
   - KV: 607.125 tokens.
 - **LoRA cuesta un 5-13 % más por turno** (0,78 / 1,22 / 2,02 s). El SLO escalado se fijó sin margen para LoRA. Por la regla de no editar gates después del dato, el veredicto se queda en FAIL. La decisión es del operador.
 - Los `cached_tokens` de los turnos aciertan siempre en el prompt anterior completo, alineado al bloque (p. ej. 259.776 a 262k): el patrón de agente funciona como se esperaba.
+
+### Decisión del operador sobre G4-262K (2026-12-20)
+
+- El veredicto registrado no cambia: FAIL por LoRA (−29 / −49 ms). El operador acepta la ventana de 262k tal cual y trata el SLO de LoRA como base + ~10 %.
+- Despliegue preparado en `topology-moe-gateway` (rama `feat/context-window-single-source`, commits 512aac1 y siguientes), sin desplegar:
+  - ventana 262.144;
+  - flags y parches de la configuración congelada (sha256 en `serving/patches/MANIFEST.json`);
+  - TTFB del gateway escalado con el prompt (65 s + 0,6 ms/token), porque la carga sin caché a 262k (112-122 s) superaba los 65 s fijos y habría hecho failover.
+- Abierto: calidad de los LoRA en contexto largo (punto 4 del plan, sin medir).

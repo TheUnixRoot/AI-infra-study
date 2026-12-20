@@ -18,6 +18,16 @@ Estado a **2026-12-19**. Si algo de lo siguiente cambia en producción, se actua
 | Arranque en frío | `20,54 s` de media con GPU Snapshot en la sonda aislada (3 LoRAs, `1,12 s` server-side); `14,21 s` hasta el primer token en el *smoke test* de producción (2 LoRAs) | `artifacts/snapshot_probe_b1.json`, `artifacts/prod_smoke_b1.json` |
 | Calidad | `macro_qa` `66,452 %` (6 suites, `2.195` ítems), a `−2,20 pp` del profesor `Qwen4-35B-A3B` | `README.md` §2, `STAGE3_FINAL_VERDICT.md` (histórico) |
 
+## 1.b Contexto largo (B3.9, 2026-12-20)
+
+- **Producción consume:**
+  - la ventana de 262.144 tokens;
+  - KV fp8;
+  - los flags del planificador (`--max-num-batched-tokens 4352 --long-prefill-token-threshold 2176 --prefix-cache-retention-interval 2176 --prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`, `--gpu-memory-utilization 0.87`);
+  - dos ficheros de vLLM parcheados: `b3_9_long_context/patches/triton_attn/flashinfer.py` y `patches/gdn_ckpt/scheduler.py`, commit d399b45, con `VLLM_SM89_FP8KV_PREFILL_FA2=1` y `VLLM_GDN_CKPT_INTERVAL=-1`.
+- **Evidencia:** `b3_9_long_context/artifacts/probe_final_262k.json` (G4-262K: base pasa; LoRA a +29/+49 ms del SLO, aceptado por el operador) y `probe_3i.json` / `probe_ab_80k.json` (paridad y test de GPU del parche).
+- **No garantiza** la calidad de los LoRA por encima de ~8k tokens, que no se ha medido.
+
 ## 2. Qué **no** garantiza esta investigación (deuda abierta)
 
 - **SLOs:** no hay TTFT, latencia entre tokens ni *goodput* medidos bajo carga interactiva. Los `646 tok/s` de la tabla de rendimiento son un benchmark por lotes
