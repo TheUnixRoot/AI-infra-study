@@ -101,6 +101,16 @@ class TestProbe(unittest.TestCase):
         need = [c["lhs"] for c in doc["gates"]["G3-GROW"]["checks"]]
         self.assertEqual(need, ["ttft_p95_s.grow.128k.base", "cached_ratio.grow.128k"])
 
+    def test_warn_lines_and_fp8_variant(self):
+        log = ("INFO [launcher.py:199] Route: /v1/completions/render, Methods: POST (disabled)\n"
+               "INFO Disabled mm_prefix attention mode because multimodal inputs are configuration-disabled.\n"
+               "WARNING Prefix caching is disabled for this model\n")
+        self.assertEqual(len(P.warn_lines(log)), 1)
+        ex = P.SCHED_VARIANTS["fair-fp8"]["extra"]
+        for n in (P.SCHED_VARIANTS["fair-fp8"]["retention"], int(ex[ex.index("--max-num-batched-tokens") + 1]),
+                  int(ex[ex.index("--long-prefill-token-threshold") + 1])):
+            self.assertEqual(n % 1088, 0)
+
     def test_short400(self):
         it = P.short400()
         self.assertEqual(len(it), 400)

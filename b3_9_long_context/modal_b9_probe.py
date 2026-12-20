@@ -115,6 +115,9 @@ SCHED_VARIANTS: dict[str, dict] = {
     # candidatos a bloque (768 / 1152 / 2304).
     "fair-a2304": {"retention": 2304, "extra": ["--max-num-batched-tokens", "9216", "--long-prefill-token-threshold", "2304"]},
     "fair-a4608": {"retention": 2304, "extra": ["--max-num-batched-tokens", "9216", "--long-prefill-token-threshold", "4608"]},
+    # Con KV fp8 la página de atención se reduce a la mitad y vLLM sube el bloque a 1.088 tokens (probe_128k_fp8_try1:
+    # "multiple of scheduler_block_size (1088)"). Mismo diseño que fair-a2304 en múltiplos de 1.088: 2 / 2 / 8 bloques.
+    "fair-fp8": {"retention": 2176, "extra": ["--max-num-batched-tokens", "8704", "--long-prefill-token-threshold", "2176"]},
 }
 
 
@@ -646,14 +649,14 @@ def sched_probe(variant: str) -> dict:
 def fp8_probe(kv_dtype: str, window: int, items: list[dict], parity_prompts: list[list[dict]], full: bool) -> dict:
     """Fase 3c: misma variante (fair-a2304) en bf16 ('auto') y fp8. full=True añade latencia a `window`, prefijo a 32k
     y a 80k y hermanas (solo el brazo fp8)."""
-    v = SCHED_VARIANTS["fair-a2304"]
+    vname = "fair-fp8" if kv_dtype == "fp8" else "fair-a2304"
+    v = SCHED_VARIANTS[vname]
     r = Runner()
-    out: dict[str, Any] = {"kv_dtype": kv_dtype, "window": window}
+    out: dict[str, Any] = {"kv_dtype": kv_dtype, "window": window, "variant": vname}
     try:
         out["boot"] = r.start(window, kv_dtype, v["retention"], v["extra"] + MEASURE_FLAGS)
         log = Path(VLLM_LOG).read_text(errors="replace")
-        out["warn_lines"] = [l[-300:] for l in log.splitlines()
-                             if re.search(r"(disabl|not supported|unsupported|fall(ing)? back)", l, re.I)][-20:]
+        out["warn_lines"] = warn_lines(log)
         out["parity"] = r.parity_outputs(parity_prompts)
         out["lora_top5"] = r.lora_top5()
         t0 = time.perf_counter()
@@ -667,6 +670,14 @@ def fp8_probe(kv_dtype: str, window: int, items: list[dict], parity_prompts: lis
         return out
     finally:
         r.stop()
+
+
+def warn_lines(log: str) -> list[str]:
+    """Avisos de que LoRA, la caché de prefijo o el KV fp8 quedan desactivados o no soportados (definición de fp8_boot_ok).
+    Ignora las rutas HTTP desactivadas y otros avisos ajenos a las tres opciones."""
+    bad = re.compile(r"(disabl|not supported|unsupported|fall(ing)? back|ignor)", re.I)
+    topic = re.compile(r"(lora|prefix.cach|kv.cache.dtype|fp8)", re.I)
+    return [l[-300:] for l in log.splitlines() if bad.search(l) and topic.search(l) and "Route:" not in l][-20:]
 
 
 def short400(seed: int = 1234) -> list[dict]:
@@ -711,7 +722,7 @@ def fp8_measurements(bf: dict, f8: dict, items: list[dict]) -> dict:
     return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items()}
 
 
-def run_fp8(job: dict, launched: str) -> int:
+def run_fp8(job: dict, launched: str, only_fp8: bool = False) -> int:
     art = HERE / "artifacts"
     report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "fp8", "variant": "fair-a2304"}
     t_wall = time.perf_counter()
@@ -721,9 +732,14 @@ def run_fp8(job: dict, launched: str) -> int:
     try:
         subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
         fn = modal.Function.from_name(APP_NAME, "fp8_probe")
-        cb = fn.spawn("auto", 131072, items, prompts, False)
-        c8 = fn.spawn("fp8", 131072, items, prompts, True)
-        for k, c in (("bf16", cb), ("fp8", c8)):
+        prev = art / "probe_128k_fp8_try1.json"
+        reuse = only_fp8 and prev.exists() and "answers" in json.loads(prev.read_text(encoding="utf-8")).get("bf16", {})
+        if reuse:  # el brazo bf16 del mismo día ya está medido: no se repite
+            report["bf16"] = json.loads(prev.read_text(encoding="utf-8"))["bf16"]
+            report["bf16_from"] = prev.name
+        calls = {} if reuse else {"bf16": fn.spawn("auto", 131072, items, prompts, False)}
+        calls["fp8"] = fn.spawn("fp8", 131072, items, prompts, True)
+        for k, c in calls.items():
             try:
                 report[k] = c.get(timeout=1900)
             except Exception:
@@ -810,7 +826,7 @@ def main() -> int:
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
     if a.mode == "fp8":
-        return run_fp8(job, launched)
+        return run_fp8(job, launched, a.only_retention)
     if a.mode == "sched":
         return run_sched(job, launched, [v for v in a.variants.split(",") if v] or None, a.out)
     prompts = _parity_prompts()

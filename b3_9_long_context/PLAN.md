@@ -685,3 +685,12 @@ Bloque confirmado en el log de vLLM: *"Setting attention block size to 576 token
 - Los 400 ítems cortos son headqa_es + medmcqa de `gen_pack.jsonl` (semilla 1234). La letra se extrae con `score_gen.extract_mc_letter` y el IC sale del bootstrap pareado estratificado de `ladder/paired_stats.py`.
 - **Hipótesis:** el KV en fp8 reduce a la mitad la lectura de atención por token y baja el ITL a 128k por debajo de 40 ms.
 - G3-262K sigue bloqueado: requiere G3-128K.
+
+### Fase 3c · primer intento (2026-12-20, `artifacts/probe_128k_fp8_try1.json`)
+
+- **Brazo bf16: completo.** KV 322.979; respondió los 400 ítems en 7,9 s.
+- **Brazo fp8: no arrancó.** vLLM: *"prefix_cache_retention_interval (2304) must be … a multiple of scheduler_block_size (1088)"*. Con KV fp8 la página de atención se reduce a la mitad y vLLM sube el bloque de atención a 1.088 tokens para igualar la página de Mamba. No es una incompatibilidad de fp8: la variante tiene que alinearse a 1.088.
+- **Sin veredicto de G3-FP8 ni de G3-128K-FP8.** Se corrigen dos cosas antes del dato fp8:
+  - El brazo fp8 usa `fair-fp8` (retención 2.176, trozo 2.176, presupuesto 8.704: el mismo diseño en múltiplos de 1.088).
+  - El detector de avisos de `fp8_boot_ok` era demasiado amplio: contaba las rutas HTTP "(disabled)" y habría dado 0 aunque todo funcionase. Ahora solo cuenta avisos sobre LoRA, caché de prefijo o fp8.
+- Coste del intento: ~2 arranques y ~8 min de L4 (panel pendiente). El reintento (`b9_phase3c2_fp8`, solo fp8, peor caso $0,37) reutiliza el brazo bf16 y **necesita OK**.
