@@ -1,0 +1,12 @@
+0.01.773.748 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 0, abort
+0.37.344.032 I cmn          init: llama threadpool init, n_threads = 8
+0.37.828.689 I 
+0.37.828.860 I system_info: n_threads = 8 (n_threads_batch = 8) / 8 | CUDA : ARCHS = 610 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,q4_0-pq2_0m,pq2_0m-pq2_0m | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.37.829.816 I perplexity: saving all logits to /work/.tmp/baseline_unsloth/base.kld
+0.37.829.822 I perplexity: tokenizing the input ..
+0.38.505.047 I perplexity: tokenization took 675.215 ms
+0.38.505.247 I perplexity: calculating perplexity over 64 chunks, n_ctx=512, batch_size=128, n_seq=1
+0.44.792.971 I perplexity: 6.00 seconds per pass - ETA 6.38 minutes
+[1]8.0978,[2]12.0438,[3]11.9381,[4]12.0150,[5]11.6400,[6]11.9578,[7]12.2894,[8]13.4077,[9]14.1958,[10]14.6376,[11]14.4355,[12]14.6557,[13]15.2665,[14]14.4972,[15]14.2963,[16]14.6109,[17]13.6358,[18]13.7380,[19]13.5824,[20]13.4813,[21]12.9696,[22]12.7681,[23]12.2276,[24]11.6053,[25]11.3837,[26]11.0962,[27]10.9195,[28]10.8043,[29]10.7602,[30]10.7217,[31]10.5840,[32]10.6493,[33]10.5579,[34]10.6471,[35]10.7640,[36]11.0394,[37]11.1952,[38]11.1516,[39]11.1348,[40]11.2194,[41]11.2617,[42]11.3303,[43]11.3503,[44]11.3371,[45]11.4664,[46]11.3722,[47]11.5898,[48]11.6820,[49]11.5530,[50]11.5935,[51]11.5748,[52]11.6345,[53]11.6750,[54]11.7180,[55]11.7007,[56]11.7420,[57]11.7775,[58]11.7915,[59]11.7867,[60]11.8219,[61]11.8534,[62]11.9241,[63]11.9724,[64]12.0565,
+6.38.431.227 I Final estimate: PPL = 12.0565 +/- 0.26310
+

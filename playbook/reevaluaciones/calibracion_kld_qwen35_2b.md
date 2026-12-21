@@ -1,5 +1,7 @@
 # Calibración de ruido de la KLD · Qwen3.5-2B (Q4_0 frente a Q4_K_M)
 
+> **Sustituida** por [`baseline_qwen35_2b_unsloth.md`](baseline_qwen35_2b_unsloth.md): los GGUF de esta nota venían de `titan0115`, fuente que el Anexo A (A1-rc4) no admite. Se conserva como registro de la medición.
+
 Medición real, no ilustrativa. Ejecutada el 2026-12-20 con `playbook/calibrate_noise.py` sobre los logs de `llama-perplexity` (logs completos en `calibracion_kld_qwen35_2b/`).
 
 ## Condiciones

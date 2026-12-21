@@ -1,5 +1,7 @@
 # Control (c) · Q8_0 frente a F16 · Qwen3.5-2B
 
+> **Sustituida** por [`baseline_qwen35_2b_unsloth.md`](baseline_qwen35_2b_unsloth.md): los GGUF de esta nota venían de `titan0115`, fuente que el Anexo A (A1-rc4) no admite. Se conserva como registro de la medición.
+
 Medición real, 2026-12-21. Comprueba el control (c) del Anexo A (`KLD < 0,01` para el Q8_0 frente a REF). Logs completos en `control_c_q8_0_qwen35_2b/`.
 
 ## Condiciones

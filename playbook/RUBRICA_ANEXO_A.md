@@ -1,11 +1,11 @@
-# Anexo A · parámetros de la rúbrica · `annex_version` A1-rc3
+# Anexo A · parámetros de la rúbrica · `annex_version` A1-rc4
 
 > Los valores marcados **[PROPUESTO]** son una propuesta que el dueño debe confirmar antes de congelar. Cambiar el anexo crea `A2`, `A3`…; el cuerpo de la rúbrica no cambia.
 
 | Parámetro | Valor |
 | :-- | :-- |
 | Estadística | Bootstrap pareado, B ≥ 1000 remuestreos, IC95, **por bloques de 512 tokens**; mínimo **64 bloques** por evaluación **[PROPUESTO]** |
-| δ (ΔKLD admitido en A) | **0,005**; δ′ (ΔSameTop) = **1,0 pp**. Calibrados con [`reevaluaciones/calibracion_kld_qwen35_2b.md`](reevaluaciones/calibracion_kld_qwen35_2b.md): IC95 pareado de ΔKLD = ±0,0020 con 64 bloques (δ = 2,5× el ruido, ≈ 12 % de la KLD del Q4_K_M); ΔSameTop: SE individuales de 0,24–0,28 pp (δ′ queda por encima del ruido). Un solo modelo y corpus: se revalida el ruido al añadir una familia nueva |
+| δ (ΔKLD admitido en A) | **0,005**; δ′ (ΔSameTop) = **1,0 pp**. Calibrados con [`reevaluaciones/baseline_qwen35_2b_unsloth.md`](reevaluaciones/baseline_qwen35_2b_unsloth.md) (Qwen3.5-2B, GGUF de unsloth, 64 bloques): IC95 pareado de ΔKLD = ±0,0020 (Q4_0 propio frente a publicado) y ±0,0012 (Q4_0 frente a Q4_K_M de unsloth); δ = 2,5× el mayor ruido y ≈ 21 % de la KLD del Q4_K_M de unsloth (0,0236). ΔSameTop: SE individuales de 0,21–0,27 pp en los Q4 (δ′ queda por encima del ruido). Un solo modelo y corpus: se revalida el ruido al añadir una familia nueva |
 | Variante de "Q4" por familia | Se produce siempre un **Q4_0 propio** (*one shot*: `llama-quantize` directo desde el F16/BF16 de referencia, sin imatrix ni QAT, en el mismo harness) y se compara con el **Q4 publicado**: el oficial del autor (p. ej. Q4_0 QAT de Gemma) y, si no hay oficial, el de unsloth. El propio mide lo que se consigue de un solo disparo; el publicado es la vara de medir. Si no existe ningún Q4 publicado, la referencia es el propio (se anota como *FQ propia*) |
 | Fuente de respaldo y de GGUF | Solo cuantizaciones oficiales del autor o, si no hay, las de unsloth (`unsloth/<modelo>-GGUF`); o producidas en el mismo harness. Nunca cifras de terceros ni GGUF de otros repos |
 | Ventana de RC | ±10 % de VRAM y mismo propósito |
@@ -13,7 +13,7 @@
 | Control (b): PPL base vs `llama-perplexity` | Diferencia ≤ 1 % **[PROPUESTO]** |
 | Control (c): Q8_0 oficial vs REF | KLD < 0,01 **[PROPUESTO]** |
 | Disyunción de corpus | 0 ventanas de 32 tokens compartidas entre calibración, entrenamiento y evaluación (criterio ya aplicado en b3_4 §8 y b3_6) |
-| Tarea de recuperación (estado acotado) | NIAH o RULER a 4K y 32K **[PROPUESTO]**; se fija la versión antes de lanzar |
+| Tarea de recuperación (estado acotado) | **RULER v1** (`NVIDIA/RULER`, Apache-2.0), rama `rulerv1-ns` en el commit `e8bbff6` (2025-11-13); la rama `main` del repo está marcada como obsoleta por sus autores. Las 13 configuraciones de tareas por defecto, a **4K y 32K**, con datos generados con el tokenizer del modelo evaluado y semilla fija. El pipeline vigente usa NeMo-Skills con vLLM, SGLang o TensorRT-LLM: no corre en la GTX 1050, es una unidad `[PREP]` + `[CLD]`. **[PROPUESTO]**; se confirma el commit antes de lanzar |
 | Suite de tareas | La declarada en el `spec`, con hash; diferencia pareada por ítem frente al Q4 del base, IC bootstrap |
 | Corpus y splits | Se fijan por hash en el `spec` de cada experimento; los de referencia actuales se listan al congelar A1 |
 | Commit del harness | Se anota en cada `metrics.json` |
