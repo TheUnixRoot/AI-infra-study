@@ -27,10 +27,15 @@ REF: BF16 convertido por nosotros (no hay GGUF oficial ni de unsloth del base), 
 Pareado (bootstrap de 64 bloques): Q4_0 − Q4_K_M = +0,0223 [+0,0211, +0,0235]; Q3_K_M − Q4_0 = +0,0190 [+0,0166, +0,0214]; Q2_K − Q3_K_M = +0,2742 [+0,2655, +0,2836].
 No hay punto propio por debajo de 3625 MiB: los tipos de menos bits exigen imatrix y se generan en S2 con la misma imatrix que el candidato.
 
-## Referencia de comunidad (mradermacher): no medible contra esta REF
+## Referencia de comunidad (mradermacher): no sirve como RC de este base
 
-Las 13 cuantizaciones de `mradermacher/prelude-base-GGUF` y `-i1-GGUF` dan PPL entre 124 595 y 3 255 468 (KLD ≈ 19-22, SameTop ≈ 0,5 %) **en todos los niveles**, incluido Q4_K_M. No es calidad de cuantización: la metadata de su GGUF (cabecera leída) trae `qwen3.rope.freq_base = 100000`, `context_length = 4096` y 262 272 tokens, frente a 20 000 000, 262 144 y 262 145 de la revisión actual. Su conversión es de mediados de noviembre, anterior al commit del repo "Correct seqlen & RoPE information" (4-dic). Como además el vocabulario difiere, su `base.kld` no se alinea con el nuestro.
-**Causa sin diagnosticar:** que la causa sea el RoPE de su metadata es la hipótesis más probable, no está probada. Hace falta medirlas con `--rope-freq-base 20000000` y contra su propio F16 (S1c) antes de usarlas como RC.
+Las 13 cuantizaciones de `mradermacher/prelude-base-GGUF` y `-i1-GGUF` dieron KLD ≈ 19-22 y SameTop ≈ 0,5 % **en todos los niveles**, con PPL de 1,1·10⁹ a 2,3·10¹⁰ (sube con la calidad de la cuantización, no baja). Dos causas, ambas comprobadas:
+
+1. **Fallo de nuestro arnés.** El log de cada una dice `kl_divergence: inconsistent vocabulary (262145 vs 262272)`: llama.cpp solo avisa y sigue leyendo el `base.kld` con el vocabulario de la REF (262145) mientras el modelo entrega logits de 262272 por posición, así que las filas se desalinean. Las cifras de KLD, SameTop y PPL de esas 13 mediciones **no son válidas**. (Visible en los logs guardados; lo localizó el agente de investigación y lo verifiqué en `log_rc_i1_iq1_s.txt` y `log_rc_std_q4_k_m.txt`.)
+2. **Son otro checkpoint.** El `main` del 16-nov (`1ef9b614`: 4 shards `model-0000X-of-00004.safetensors`, `rope_theta=100000`, contexto 4096, `vocab_size=262272`) tiene pesos distintos del `main` actual (un solo `model.safetensors`, oid `b96c999f…`, `rope_theta=2e7`, contexto 262144, 262145 tokens); el commit "Replace with prelude-long" (25-nov, `4eafcf90`) cambió los pesos. mradermacher cuantizó el de noviembre (su cabecera: `mradermacher.quantized_at=2026-11-16`, `freq_base=100000`, `context_length=4096`, tensores de 262272 filas). Su KLD frente a nuestra REF mediría la diferencia entre checkpoints, no la calidad de la cuantización.
+
+**Corrección de lo que escribí antes:** la hipótesis del RoPE era errónea (1e5 es lo correcto para *ese* checkpoint; `--rope-freq-base 20000000` lo empeoraría) y mis cifras de PPL (124 595 a 3,2 M) eran una lectura errónea de dos columnas pegadas.
+**Conclusión:** no hay RC válida para este base; B+ no es evaluable con estas cuantizaciones. El único candidato es `mradermacher/prelude-long-GGUF` (cabecera con `freq_base=2e7`, 262145 tokens), cuyos pesos serían los actuales por el nombre del commit, **sin comprobar** (`openeurollm/prelude-long` ya no es accesible). No se mide: decisión del dueño de no gastar en modelos ajenos.
 
 ## Datos operativos
 

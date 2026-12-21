@@ -236,3 +236,10 @@ motor pasan a `retries=0`.
 - **Causa raiz mia:** probe solo comprobo que `transformers` estaba; no ejecute la carga de un modelo con las opciones que iba a usar. El selftest de `b5_hf_ppl.py` es solo numerico.
 - **Correccion:** cargar en CPU y `.to("cuda")`, sin `device_map`. El job reanuda desde `state.json` (conversion hecha) y vuelve a descargar solo el safetensors.
 - **Regla:** una dependencia opcional de una libreria (`device_map` -> `accelerate`) no aparece en `import transformers`; probar la ruta de codigo exacta con un modelo diminuto antes de gastar, o evitar la opcion.
+
+## Modal · b5_prelude_s1b (2026-12-21): 13 mediciones invalidas por un aviso que llama.cpp no convierte en error (~0,3 $)
+
+- **Qué pasó:** las 13 cuantizaciones de mradermacher dieron KLD ~19-22 y PPL de 1e9-1e10. El log de cada una decia `kl_divergence: inconsistent vocabulary (262145 vs 262272)`; llama.cpp solo avisa y sigue leyendo el `base.kld` con el vocabulario equivocado, asi que los logits quedan desalineados. Ademas son otro checkpoint (pesos de noviembre, post-anneal), no el base actual.
+- **Mi error:** diagnostique mal en voz alta (culpe al RoPE de su metadata) y lei mal dos columnas pegadas (PPL 124 595 en lugar de 1,1e9). Lo corrigio un agente de solo lectura; lo verifique en los logs guardados. No habia leido el log antes de teorizar.
+- **Correccion:** `vocab_inconsistent()` invalida cualquier medicion cuyo log lo contenga; las RC se descartan antes de medir si el vocabulario de su GGUF no es el de la REF (se lee de la cabecera).
+- **Regla:** un aviso (`W`/`E` sin abortar) de la herramienta de medida es un fallo de la medicion, y se busca en los logs antes de interpretar numeros absurdos; los numeros absurdos se leen del JSON, no de una tabla con columnas pegadas.

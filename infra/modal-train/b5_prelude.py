@@ -240,6 +240,12 @@ def read_gguf_meta(path: Path) -> tuple[dict, int, int]:
     return meta, len(r.tensors), len(toks.data) if toks is not None else -1
 
 
+def vocab_inconsistent(log_text: str) -> bool:
+    """llama-perplexity solo AVISA cuando el vocabulario del modelo no coincide con el del base.kld y sigue con logits desalineados
+    (incidente S1b, 2026-12-21: 13 mediciones invalidas). Cualquier medicion con este aviso es invalida."""
+    return "inconsistent vocabulary" in log_text
+
+
 def xcheck_verdict(hf_ppl: float, llama_ppl: float) -> dict:
     rel = abs(hf_ppl - llama_ppl) / llama_ppl
     return {"hf_ppl": hf_ppl, "llama_ppl": llama_ppl, "rel_diff": rel, "gate": GATE_XCHECK, "pass": rel <= GATE_XCHECK}
@@ -488,10 +494,17 @@ def s1b(spec: dict, jobdir: Path, work: Path) -> dict:
             else:
                 C.download(f"{HF}/{m['repo']}/resolve/{m['revision']}/{m['file']}", path, m["sha256"])
             res["mib"] = round(path.stat().st_size / 2**20, 1)
+            if m["kind"] == "rc" and read_gguf_meta(path)[2] != EXPECTED_VOCAB:   # antes de gastar: no es el mismo vocabulario que la REF
+                return res | {"error": "vocabulario distinto del de la REF: no comparable (no se mide)"}
             log = jobdir / f"log_{m['key']}.txt"
             rc = C.sh(C.perplexity_cmd(binary, path, wiki, base, save_base=False), log, 3 * 3600, env)
-            res.update(C.parse_log(log.read_text(encoding="utf-8", errors="replace")))
+            text = log.read_text(encoding="utf-8", errors="replace")
+            res.update(C.parse_log(text))
             res["rc"] = rc
+            if vocab_inconsistent(text):
+                for k in ("kld", "ppl_q", "same_top_pct"):
+                    res.pop(k, None)
+                res["error"] = "INVALIDA: vocabulario inconsistente con el base.kld"
         except SystemExit as e:                        # un fallo de un modelo (descarga, SHA) no tira los demas
             res["error"] = str(e)
         finally:
@@ -525,6 +538,7 @@ def selftest() -> int:
     bad = dict(EXPECTED_META, **{"tokenizer.ggml.add_space_prefix": True})
     assert any("add_space_prefix" in e for e in check_meta(bad, EXPECTED_TENSORS, EXPECTED_VOCAB))
     assert any("tensores" in e for e in check_meta(dict(EXPECTED_META), 10, EXPECTED_VOCAB))
+    assert vocab_inconsistent("4:0.01 E kl_divergence: inconsistent vocabulary (262145 vs 262272)") and not vocab_inconsistent("kl_divergence: computing over 64 chunks")
     assert xcheck_verdict(10.0, 10.05)["pass"] and not xcheck_verdict(10.0, 10.2)["pass"]
     cv = controls_verdict(9.3834, 9.3770, 0.00206)
     assert cv["b"]["pass"] and cv["c"]["pass"] and not controls_verdict(9.0, 9.5, 0.002)["b"]["pass"] and not controls_verdict(9.0, 9.0, 0.02)["c"]["pass"]
@@ -696,8 +710,9 @@ def s2(spec: dict, jobdir: Path, work: Path) -> dict:
     for k in ("cand", spec["smoke_gates"]["ref_point"]):
         lg = jobdir / f"log_smoke_{k}.txt"
         rc = C.sh(ppl_cmd(binary, work / f"{k}.gguf", corp["valid"], bv, False, spec["smoke_chunks"]), lg, 3600, env)
-        meas[k] = C.parse_log(lg.read_text(encoding="utf-8", errors="replace"))
-        if rc != 0 or "kld" not in meas[k]:
+        ltxt = lg.read_text(encoding="utf-8", errors="replace")
+        meas[k] = C.parse_log(ltxt)
+        if rc != 0 or "kld" not in meas[k] or vocab_inconsistent(ltxt):
             raise SystemExit(f"NO SE MIDE: el smoke de {k} fallo (rc={rc})")
     v = smoke_verdict(meas["cand"]["ppl_q"] / meas["cand"]["ppl_base_scored"], meas["cand"]["kld"], meas[spec["smoke_gates"]["ref_point"]]["kld"], spec["smoke_gates"])
     res["smoke"] = dict(v, ref_valid=refv, measured=meas)
