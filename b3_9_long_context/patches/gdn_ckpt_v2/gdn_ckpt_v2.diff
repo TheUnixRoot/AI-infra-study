@@ -1,0 +1,125 @@
+--- a/vllm/v1/core/sched/scheduler.py
++++ b/vllm/v1/core/sched/scheduler.py
+@@ -1,6 +1,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ import itertools
++import os
+ import time
+ from collections import defaultdict, deque
+ from collections.abc import Iterable
+@@ -39,6 +40,76 @@
+ from vllm.multimodal.utils import get_mm_features_in_window
+ from vllm.outputs import RequestError
+ from vllm.utils.math_utils import cdiv
++
++# [fork] Opt-in: end prefill chunks at every multiple of this many tokens so a
++# Mamba/GDN state is written there even when one request prefills alone (the
++# long-prefill threshold is lifted then, see `schedule`). Unset/"0" = off;
++# "-1" = use `prefix_cache_retention_interval`. Rounded up to the block size.
++_GDN_CKPT_INTERVAL_ENV = "VLLM_GDN_CKPT_INTERVAL"
++
++
++def _gdn_ckpt_interval(retention_interval: int | None, block_size: int) -> int:
++    raw = os.environ.get(_GDN_CKPT_INTERVAL_ENV, "0").strip() or "0"
++    interval = int(raw)
++    if interval < 0:
++        interval = retention_interval or 0
++    if interval <= 0 or block_size <= 0:
++        return 0
++    return cdiv(interval, block_size) * block_size
++
++
++# [fork v2] Tail-fine checkpoints (opt-in). VLLM_GDN_CKPT_TAIL=K>0: inside the
++# last K prompt tokens of a request, also end chunks at every multiple of
++# VLLM_GDN_CKPT_TAIL_INTERVAL (default: one block; rounded up to the block).
++# Before the tail, VLLM_GDN_CKPT_INTERVAL (coarse, may be 0) applies.
++# VLLM_GDN_CKPT_ONESHOT (default 1): a request whose whole remaining prefill
++# fits in its first scheduled chunk (e.g. a sibling after a prefix hit) is not
++# cut at all -- its tail state is still saved by the normal tail checkpoint.
++_GDN_CKPT_TAIL_ENV = "VLLM_GDN_CKPT_TAIL"
++_GDN_CKPT_TAIL_INTERVAL_ENV = "VLLM_GDN_CKPT_TAIL_INTERVAL"
++_GDN_CKPT_ONESHOT_ENV = "VLLM_GDN_CKPT_ONESHOT"
++
++
++def _gdn_env_int(name: str, default: int) -> int:
++    raw = os.environ.get(name, "").strip()
++    return int(raw) if raw else default
++
++
++def _gdn_ckpt_tail(block_size: int) -> tuple[int, int]:
++    """(tail_tokens, tail_interval); (0, 0) when off."""
++    tail = _gdn_env_int(_GDN_CKPT_TAIL_ENV, 0)
++    if tail <= 0 or block_size <= 0:
++        return 0, 0
++    fine = _gdn_env_int(_GDN_CKPT_TAIL_INTERVAL_ENV, block_size)
++    fine = cdiv(max(fine, 1), block_size) * block_size
++    return tail, fine
++
++
++def _gdn_ckpt_cut(
++    start: int,
++    end: int,
++    prefill_end: int,
++    coarse: int,
++    tail: int,
++    fine: int,
++    oneshot: bool,
++    first_chunk: bool,
++) -> int:
++    """Return the (possibly earlier) chunk end. Pure; cuts are multiples of
++    `coarse`/`fine`, which are block-aligned, so the Mamba invariant holds."""
++    if coarse <= 0 and fine <= 0:
++        return end
++    if oneshot and first_chunk and end >= prefill_end:
++        return end
++    cands = []
++    if coarse > 0:
++        cands.append((start // coarse + 1) * coarse)
++    if fine > 0:
++        lo = max(start, prefill_end - tail)
++        cands.append((lo // fine + 1) * fine)
++    cut = min((c for c in cands if start < c < end and c < prefill_end),
++              default=end)
++    return cut
+ from vllm.v1.core.encoder_cache_manager import (
+     EncoderCacheManager,
+     EncoderDecoderCacheManager,
+@@ -478,6 +549,14 @@
+             self.mamba_partial_cache_hit
+             and self.kv_cache_manager.mamba_shared_prefix_checkpoint
+         )
++        self._gdn_ckpt_interval = _gdn_ckpt_interval(
++            self.cache_config.prefix_cache_retention_interval,
++            self.cache_config.block_size,
++        )
++        self._gdn_ckpt_tail, self._gdn_ckpt_tail_interval = _gdn_ckpt_tail(
++            self.cache_config.block_size
++        )
++        self._gdn_ckpt_oneshot = _gdn_env_int(_GDN_CKPT_ONESHOT_ENV, 1) != 0
+ 
+         # Counts of non-empty steps scheduled / processed. update_from_output
+         # is called once per scheduled step in FIFO order, so these stay in sync.
+@@ -612,6 +691,22 @@
+         )
+ 
+         end = start + num_new_tokens
++        # [fork] Periodic GDN checkpoint (opt-in, see _gdn_ckpt_interval): end
++        # the chunk at the next interval multiple so its state is written there.
++        # Done before the internal-checkpoint test so a cut chunk is treated as
++        # non-final. The interval is block-aligned, so the invariant holds.
++        # v2: plus tail-fine cuts and the one-shot exemption (_gdn_ckpt_cut).
++        if self._gdn_ckpt_interval > 0 or self._gdn_ckpt_tail_interval > 0:
++            end = _gdn_ckpt_cut(
++                start,
++                end,
++                prefill_end,
++                self._gdn_ckpt_interval,
++                self._gdn_ckpt_tail,
++                self._gdn_ckpt_tail_interval,
++                self._gdn_ckpt_oneshot,
++                request.num_computed_tokens == 0,
++            )
+         checkpoint_position = get_reusable_prefix_length(
+             prefill_end,
+             num_hash_lookahead_tokens=self.num_hash_lookahead_tokens,

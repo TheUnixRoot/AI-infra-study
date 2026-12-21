@@ -1,0 +1,317 @@
+{
+ "evaluated": "2026-12-20",
+ "source": "artifacts/probe_64k.json",
+ "verdicts": {
+  "G3-64K": {
+   "gate": "G3-64K",
+   "status": "decided",
+   "passed": true,
+   "decision": "window_candidate_64k",
+   "checks": [
+    {
+     "lhs": "cold_boot_s.64k",
+     "value": 118.17,
+     "op": "<=",
+     "rhs": 480.0,
+     "ok": true
+    },
+    {
+     "lhs": "snapshot_restore_s.64k",
+     "value": 15.6767,
+     "op": "<=",
+     "rhs": 30.0,
+     "ok": true
+    },
+    {
+     "lhs": "kv_tokens.64k",
+     "value": 341000,
+     "op": ">=",
+     "rhs": 65536.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.64k.base",
+     "value": 14.0561,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.64k.lora",
+     "value": 15.9267,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    }
+   ]
+  },
+  "G3-128K": {
+   "gate": "G3-128K",
+   "status": "decided",
+   "passed": false,
+   "decision": "max_window_64k",
+   "checks": [
+    {
+     "lhs": "cold_boot_s.128k",
+     "value": 148.24,
+     "op": "<=",
+     "rhs": 480.0,
+     "ok": true
+    },
+    {
+     "lhs": "snapshot_restore_s.128k",
+     "value": 13.884,
+     "op": "<=",
+     "rhs": 30.0,
+     "ok": true
+    },
+    {
+     "lhs": "kv_tokens.128k",
+     "value": 322979,
+     "op": ">=",
+     "rhs": 131072.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.base",
+     "value": 38.9549,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.lora",
+     "value": 43.0286,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.prefix_hit.80k.base",
+     "value": 0.7559,
+     "op": "<=",
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p50_ms.128k.base",
+     "value": 40.2972,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": false
+    },
+    {
+     "lhs": "itl_p95_ms.128k.base",
+     "value": 40.8648,
+     "op": "<=",
+     "rhs": 100.0,
+     "ok": true
+    }
+   ]
+  },
+  "G3-GROW": {
+   "gate": "G3-GROW",
+   "status": "blocked",
+   "passed": false,
+   "decision": null,
+   "blocked_by": "G3-128K"
+  },
+  "G3-FP8": {
+   "gate": "G3-FP8",
+   "status": "decided",
+   "passed": false,
+   "decision": "kv_bf16_only: techo de ~218k tokens de KV en la L4; el nativo 262k no se alcanza; la Fase 5 queda cerrada",
+   "checks": [
+    {
+     "lhs": "fp8_boot_ok",
+     "value": 0,
+     "op": "==",
+     "rhs": 1.0,
+     "ok": false
+    },
+    {
+     "lhs": "prefix_caching_active.fp8",
+     "value": 1,
+     "op": "==",
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "lhs": "lora_differs.fp8",
+     "value": 1,
+     "op": "==",
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "lhs": "top1_agree.fp8_vs_bf16",
+     "value": 1.0,
+     "op": ">=",
+     "rhs": 0.97,
+     "ok": true
+    },
+    {
+     "lhs": "mean_abs_dlogprob.fp8_vs_bf16",
+     "value": 0.0477,
+     "op": "<=",
+     "rhs": 0.1,
+     "ok": true
+    },
+    {
+     "lhs": "delta_acc_ci95_low.fp8-bf16.short400",
+     "value": -3.4926,
+     "op": ">=",
+     "rhs": -1.5,
+     "ok": false
+    }
+   ]
+  },
+  "G3-128K-FP8": {
+   "gate": "G3-128K-FP8",
+   "status": "blocked",
+   "passed": false,
+   "decision": null,
+   "blocked_by": "G3-FP8"
+  },
+  "G3-128K-DEC": {
+   "gate": "G3-128K-DEC",
+   "status": "decided",
+   "passed": false,
+   "decision": "max_window_64k",
+   "checks": [
+    {
+     "lhs": "itl_p50_ms.128k.dec.base",
+     "value": 32.021,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p95_ms.128k.dec.base",
+     "value": 95.0163,
+     "op": "<=",
+     "rhs": 100.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p50_ms.128k.dec.lora",
+     "value": 32.9351,
+     "op": "<=",
+     "rhs": 50.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.dec.base",
+     "value": 41.387,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.dec.lora",
+     "value": 45.2862,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "top1_agree.dec_vs_ctl",
+     "value": 1.0,
+     "op": ">=",
+     "rhs": 0.97,
+     "ok": true
+    },
+    {
+     "lhs": "greedy_match.dec_vs_ctl",
+     "value": 0.35,
+     "op": ">=",
+     "rhs": 0.9,
+     "ok": false
+    }
+   ],
+   "note": "Ningún brazo pasa todos los checks (choose_dec = None). Se evalúa el brazo con menor ITL p50 a 128k base, dec-mtp2, para informar del check que falla."
+  },
+  "G3-FP8-ACC": {
+   "gate": "G3-FP8-ACC",
+   "status": "decided",
+   "passed": false,
+   "decision": "max_window_64k",
+   "checks": [
+    {
+     "lhs": "delta_acc_ci95_low.fp8-bf16.new800",
+     "value": -0.7492,
+     "op": ">=",
+     "rhs": -1.5,
+     "ok": true
+    },
+    {
+     "lhs": "kv_tokens.128k.fp8",
+     "value": 624104,
+     "op": ">=",
+     "rhs": 262144.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.fp8.base",
+     "value": 41.5703,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.warm.128k.fp8.lora",
+     "value": 46.0291,
+     "op": "<=",
+     "rhs": 60.0,
+     "ok": true
+    },
+    {
+     "lhs": "ttft_p95_s.prefix_hit.80k.fp8.base",
+     "value": 1.8991,
+     "op": "<=",
+     "rhs": 1.0,
+     "ok": false
+    },
+    {
+     "lhs": "itl_p50_ms.128k.fp8.base",
+     "value": 31.7011,
+     "op": "<=",
+     "rhs": 40.0,
+     "ok": true
+    },
+    {
+     "lhs": "itl_p95_ms.128k.fp8.base",
+     "value": 31.9085,
+     "op": "<=",
+     "rhs": 100.0,
+     "ok": true
+    }
+   ]
+  },
+  "G3-MTP-ACC": {
+   "gate": "G3-MTP-ACC",
+   "status": "decided",
+   "passed": false,
+   "decision": "mtp_rejected",
+   "checks": [
+    {
+     "lhs": "delta_acc_ci95_low.mtp2-bf16.new800",
+     "value": -2.4217,
+     "op": ">=",
+     "rhs": -1.5,
+     "ok": false
+    }
+   ]
+  },
+  "G3-MTP-LOAD": {
+   "gate": "G3-MTP-LOAD",
+   "status": "blocked",
+   "passed": false,
+   "decision": null,
+   "blocked_by": "G3-MTP-ACC"
+  }
+ },
+ "source_128k": "artifacts/probe_128k.json",
+ "source_fp8": "artifacts/probe_128k_fp8.json",
+ "source_3f": "artifacts/probe_acc_new800.json"
+}

@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3b_128k",
+ "purpose": "B3.9 Fase 3b (G3-128K, G3-GROW): L4 a 131072 con la variante fair-a2304 (elegida en 3-pre2). Arranque, KV, paridad con 8k (referencia en paralelo), latencia 8k-128k base/LoRA, prefijo a 128k y a 80k, concurrencia 16k, crecimiento incremental hasta 128k y 3 restauraciones de snapshot.",
+ "gpu": "L4",
+ "max_minutes": 75,
+ "max_usd": 0.93,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "131072", "B9_KV_DTYPE": "auto", "B9_VARIANT": "fair-a2304"},
+ "note": "Dos contenedores: sonda (timeout 3000 s) y referencia a 8k (1500 s) = 75 min de L4 como peor caso. Esperado ~$0,45.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3b_128k"]
+}

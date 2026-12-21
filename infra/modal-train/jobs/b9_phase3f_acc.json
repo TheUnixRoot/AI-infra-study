@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3f_acc",
+ "purpose": "B3.9 Fase 3f (G3-FP8-ACC, G3-MTP-ACC, G3-MTP-LOAD): tres L4 en paralelo a 131072: control bf16 (fair-b4608), fp8-b4352 y bf16 + MTP 2. 800 ítems MC nuevos en los tres; fp8 añade latencia a 128k y chat a 80k; control y MTP 2 añaden decodificación concurrente con 1, 4 y 8 usuarios a 8k.",
+ "gpu": "L4",
+ "max_minutes": 75,
+ "max_usd": 0.93,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "131072", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "3 contenedores x timeout 1500 s = 75 min de L4 como peor caso. Esperado ~$0,35.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3f_acc", "--mode", "acc"]
+}

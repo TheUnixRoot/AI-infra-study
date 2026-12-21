@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3e_dec",
+ "purpose": "B3.9 Fase 3e (B del operador, G3-128K-DEC): cuatro L4 en paralelo a 131072 en bf16 con fair-b4608: control, MTP 1 token, MTP 2 tokens y --use-replayssm. Latencia a 8k/32k/128k (base y LoRA, ITL por token), paridad del 1.er token y 20 salidas voraces de 128 tokens frente al control.",
+ "gpu": "L4",
+ "max_minutes": 100,
+ "max_usd": 1.24,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "131072", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "4 contenedores x timeout 1500 s = 100 min de L4 como peor caso. Esperado ~$0,5 (arranque ~150 s + ~10 min de medida por brazo).",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3e_dec", "--mode", "dec"]
+}

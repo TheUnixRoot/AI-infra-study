@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase4_262k",
+ "purpose": "B3.9 Fase 4 (G4-262K): 2 L4 (base/LoRA) a --max-model-len 262144 con la configuración congelada (fp8 + parche v2 + ckpt GDN -1); turnos de chat que crece a 80k/128k/262k, hermanas y latencia sin caché a 262k.",
+ "gpu": "L4",
+ "max_minutes": 100,
+ "max_usd": 1.24,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "262144", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "2 x 3000 s = 100 min de L4 peor caso; esperado ~$0,4.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase4_262k", "--mode", "final"]
+}

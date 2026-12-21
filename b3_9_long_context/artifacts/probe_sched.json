@@ -1,0 +1,643 @@
+{
+ "job": "b9_phase3pre_sched",
+ "launched": "2026-12-20T13:53:21+00:00",
+ "app": "b3-9-long-context-probe",
+ "window": 65536,
+ "mode": "sched",
+ "prod": {
+  "variant": "prod",
+  "boot": {
+   "cold_boot_s": 187.31,
+   "kv_tokens": 341000,
+   "loras": [
+    "lora_finanzas_sft",
+    "lora_ciencia"
+   ],
+   "cmd_flags": [
+    "vllm",
+    "serve",
+    "/vol/b3_6/models/Qwen3.5-4B",
+    "--served-model-name",
+    "base",
+    "qwen35-4b",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000",
+    "--api-key",
+    "--quantization",
+    "fp8",
+    "--gpu-memory-utilization",
+    "0.90",
+    "--enable-prefix-caching",
+    "--max-model-len",
+    "65536",
+    "--limit-mm-per-prompt",
+    "{\"image\":0,\"video\":0}",
+    "--trust-remote-code",
+    "--prefix-cache-retention-interval",
+    "2304",
+    "--enable-lora",
+    "--max-loras",
+    "4",
+    "--max-lora-rank",
+    "32",
+    "--lora-modules",
+    "lora_finanzas_sft=/vol/b3_6/loras/lora_finanzas_sft",
+    "lora_ciencia=/vol/b3_6/loras/lora_ciencia",
+    "--enable-prompt-tokens-details"
+   ],
+   "kv_log_lines": [
+    "(EngineCore pid=20) INFO 12-20 13:54:56 [utils.py:428] Using LBNHC KV cache layout.",
+    "(EngineCore pid=20) INFO 12-20 13:55:26 [gpu_worker.py:862] Available KV cache memory: 12.69 GiB",
+    "(EngineCore pid=20) INFO 12-20 13:56:55 [extensible_kv_cache.py:700] Memory after warmup: 14.11 GiB free, 0.03 GiB committed to the KV cache, 0.91 GiB kept for transient activations (0.91 GiB allocated at peak, 0.81 GiB of torch reservation growth); 640 KV cache blocks (11.25 GiB) fit within the requested 19.88 GiB. Torch may reserve up to 8.77 GiB.",
+    "(EngineCore pid=20) INFO 12-20 13:56:55 [kv_cache_utils.py:1218] GPU KV cache size: 341,000 tokens, Maximum concurrency for 65,536 tokens per request: 5.20x",
+    "(EngineCore pid=20) INFO 12-20 13:56:55 [extensible_kv_cache.py:536] Extended KV cache to 640 blocks (11.25 GiB)."
+   ]
+  },
+  "scen": {
+   "single_32k_ttft_s": 5.411684347000005,
+   "itl_p50_ms_8k": 24.37925700000676,
+   "itl_p95_ms_8k": 25.0935457500006,
+   "sibling_p95_s": 0.9688961931999869,
+   "sibling_hits_s": [
+    1.0679825629999868,
+    0.5629029529999912,
+    0.5725507139999877,
+    0.5566415989999882,
+    0.5554573010000183
+   ],
+   "cold48k_under_chats_s": [
+    9.759367527000052,
+    9.782329854000011
+   ],
+   "distinct4_p95_s": 16.286828108399995,
+   "distinct4_ttfts_s": [
+    8.276028600999979,
+    4.234909654999996,
+    12.314141103999987,
+    16.332439959999988,
+    4.170679907000022,
+    12.201405314999988,
+    8.177542671000026,
+    16.20212038400001
+   ],
+   "shared4": [
+    [
+     {
+      "ttft_s": 4.258791852999991,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 6.047024677000024,
+      "cached_tokens": 13824,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.171870154000032,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 7.648433781000051,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     }
+    ],
+    [
+     {
+      "ttft_s": 6.021306906999996,
+      "cached_tokens": 13824,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 4.232626658000015,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 7.614235268000016,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.119147269999985,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     }
+    ]
+   ],
+   "shared4_p95_s": 9.153417144600017,
+   "chat_under_load_p95_s": 9.348846513749976,
+   "chat_under_load_s": [
+    9.31247692200003,
+    9.316932922999968,
+    9.254279070999985,
+    9.349889756999971,
+    9.277449506999972,
+    9.34571678399999
+   ],
+   "lora_mix_ttft_s": {
+    "base": [
+     6.168432522000046,
+     2.751184925999951
+    ],
+    "lora_finanzas_sft": [
+     3.692413756999997,
+     5.616687474999992
+    ],
+    "lora_ciencia": [
+     8.910339565000015,
+     8.369266299000003
+    ]
+   },
+   "lora_mix_itl_p50_ms": {
+    "base": 35.445957999996835,
+    "lora_finanzas_sft": 35.456549000002724,
+    "lora_ciencia": 35.373013999986824
+   }
+  }
+ },
+ "mnbt8k": {
+  "variant": "mnbt8k",
+  "boot": {
+   "cold_boot_s": 132.23,
+   "kv_tokens": 315425,
+   "loras": [
+    "lora_finanzas_sft",
+    "lora_ciencia"
+   ],
+   "cmd_flags": [
+    "vllm",
+    "serve",
+    "/vol/b3_6/models/Qwen3.5-4B",
+    "--served-model-name",
+    "base",
+    "qwen35-4b",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000",
+    "--api-key",
+    "--quantization",
+    "fp8",
+    "--gpu-memory-utilization",
+    "0.90",
+    "--enable-prefix-caching",
+    "--max-model-len",
+    "65536",
+    "--limit-mm-per-prompt",
+    "{\"image\":0,\"video\":0}",
+    "--trust-remote-code",
+    "--prefix-cache-retention-interval",
+    "2304",
+    "--enable-lora",
+    "--max-loras",
+    "4",
+    "--max-lora-rank",
+    "32",
+    "--lora-modules",
+    "lora_finanzas_sft=/vol/b3_6/loras/lora_finanzas_sft",
+    "lora_ciencia=/vol/b3_6/loras/lora_ciencia",
+    "--max-num-batched-tokens",
+    "8192",
+    "--enable-prompt-tokens-details"
+   ],
+   "kv_log_lines": [
+    "(EngineCore pid=20) INFO 12-20 13:54:52 [utils.py:428] Using LBNHC KV cache layout.",
+    "(EngineCore pid=20) INFO 12-20 13:55:02 [gpu_worker.py:862] Available KV cache memory: 12.66 GiB",
+    "(EngineCore pid=20) INFO 12-20 13:55:59 [extensible_kv_cache.py:700] Memory after warmup: 14.11 GiB free, 0.03 GiB committed to the KV cache, 1.76 GiB kept for transient activations (0.99 GiB allocated at peak, 1.76 GiB of torch reservation growth); 592 KV cache blocks (10.41 GiB) fit within the requested 19.88 GiB. Torch may reserve up to 9.61 GiB.",
+    "(EngineCore pid=20) INFO 12-20 13:55:59 [kv_cache_utils.py:1218] GPU KV cache size: 315,425 tokens, Maximum concurrency for 65,536 tokens per request: 4.81x",
+    "(EngineCore pid=20) INFO 12-20 13:55:59 [extensible_kv_cache.py:536] Extended KV cache to 592 blocks (10.41 GiB)."
+   ]
+  },
+  "scen": {
+   "single_32k_ttft_s": 5.551326560999996,
+   "itl_p50_ms_8k": 24.461214000012887,
+   "itl_p95_ms_8k": 25.035617349986694,
+   "sibling_p95_s": 2.6195723964000077,
+   "sibling_hits_s": [
+    3.1392306170000097,
+    0.5360935580000046,
+    0.5409395140000015,
+    0.5379434549999758,
+    0.5399724300000059
+   ],
+   "cold48k_under_chats_s": [
+    9.96708458499998,
+    10.047641833
+   ],
+   "distinct4_p95_s": 16.589257038349995,
+   "distinct4_ttfts_s": [
+    5.190375988999989,
+    9.23967966799998,
+    13.350210365999999,
+    16.511376938000012,
+    9.325500183000003,
+    5.236001992000013,
+    13.45714733700001,
+    16.631192476999985
+   ],
+   "shared4": [
+    [
+     {
+      "ttft_s": 5.515385320999997,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 7.005957430999985,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 8.50108314000002,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 8.807152527,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     }
+    ],
+    [
+     {
+      "ttft_s": 8.565224274000002,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 7.051689956999951,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 5.550849844999959,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 8.866596340000001,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     }
+    ]
+   ],
+   "shared4_p95_s": 8.84579100545,
+   "chat_under_load_p95_s": 9.544820078499981,
+   "chat_under_load_s": [
+    9.464597255000001,
+    9.462092869999992,
+    9.459874157999991,
+    9.545354025999984,
+    9.541046626000025,
+    9.543218235999973
+   ],
+   "lora_mix_ttft_s": {
+    "base": [
+     3.9134411800000066,
+     2.8110440489999746
+    ],
+    "lora_finanzas_sft": [
+     5.953363289000009,
+     5.9611657369999875
+    ],
+    "lora_ciencia": [
+     8.617660794000017,
+     8.618530797999995
+    ]
+   },
+   "lora_mix_itl_p50_ms": {
+    "base": 35.690193000021964,
+    "lora_finanzas_sft": 35.67744250001681,
+    "lora_ciencia": 35.69298300001833
+   }
+  }
+ },
+ "fair": {
+  "variant": "fair",
+  "boot": {
+   "cold_boot_s": 131.28,
+   "kv_tokens": 315425,
+   "loras": [
+    "lora_finanzas_sft",
+    "lora_ciencia"
+   ],
+   "cmd_flags": [
+    "vllm",
+    "serve",
+    "/vol/b3_6/models/Qwen3.5-4B",
+    "--served-model-name",
+    "base",
+    "qwen35-4b",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000",
+    "--api-key",
+    "--quantization",
+    "fp8",
+    "--gpu-memory-utilization",
+    "0.90",
+    "--enable-prefix-caching",
+    "--max-model-len",
+    "65536",
+    "--limit-mm-per-prompt",
+    "{\"image\":0,\"video\":0}",
+    "--trust-remote-code",
+    "--prefix-cache-retention-interval",
+    "2304",
+    "--enable-lora",
+    "--max-loras",
+    "4",
+    "--max-lora-rank",
+    "32",
+    "--lora-modules",
+    "lora_finanzas_sft=/vol/b3_6/loras/lora_finanzas_sft",
+    "lora_ciencia=/vol/b3_6/loras/lora_ciencia",
+    "--max-num-batched-tokens",
+    "8192",
+    "--long-prefill-token-threshold",
+    "2048",
+    "--long-prefill-token-threshold-adaptive",
+    "--enable-prompt-tokens-details"
+   ],
+   "kv_log_lines": [
+    "(EngineCore pid=21) INFO 12-20 13:54:56 [utils.py:428] Using LBNHC KV cache layout.",
+    "(EngineCore pid=21) INFO 12-20 13:55:03 [gpu_worker.py:862] Available KV cache memory: 12.66 GiB",
+    "(EngineCore pid=21) INFO 12-20 13:56:00 [extensible_kv_cache.py:700] Memory after warmup: 14.11 GiB free, 0.03 GiB committed to the KV cache, 1.76 GiB kept for transient activations (0.99 GiB allocated at peak, 1.76 GiB of torch reservation growth); 592 KV cache blocks (10.41 GiB) fit within the requested 19.88 GiB. Torch may reserve up to 9.61 GiB.",
+    "(EngineCore pid=21) INFO 12-20 13:56:00 [kv_cache_utils.py:1218] GPU KV cache size: 315,425 tokens, Maximum concurrency for 65,536 tokens per request: 4.81x",
+    "(EngineCore pid=21) INFO 12-20 13:56:00 [extensible_kv_cache.py:536] Extended KV cache to 592 blocks (10.41 GiB)."
+   ]
+  },
+  "scen": {
+   "single_32k_ttft_s": 5.4919712920000165,
+   "itl_p50_ms_8k": 24.363792499997317,
+   "itl_p95_ms_8k": 24.90965160001508,
+   "sibling_p95_s": 2.6134862801999925,
+   "sibling_hits_s": [
+    3.1309382119999896,
+    0.5378075920000072,
+    0.5436785530000066,
+    0.5420115100000089,
+    0.538327301999999
+   ],
+   "cold48k_under_chats_s": [
+    10.232319187000002,
+    10.333000704000028
+   ],
+   "distinct4_p95_s": 16.239323450299995,
+   "distinct4_ttfts_s": [
+    12.154050249999983,
+    16.240479515000004,
+    16.237176472999977,
+    16.234639098999992,
+    11.878795107000002,
+    15.934839870000019,
+    15.929443386999992,
+    15.932201042000003
+   ],
+   "shared4": [
+    [
+     {
+      "ttft_s": 9.857772566000023,
+      "cached_tokens": 13248,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.852200285999999,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.854981371999997,
+      "cached_tokens": 11520,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.84965075400001,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     }
+    ],
+    [
+     {
+      "ttft_s": 9.779607061000036,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.777352887000006,
+      "cached_tokens": 11520,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.774461708000047,
+      "cached_tokens": 13248,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.772094222000021,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     }
+    ]
+   ],
+   "shared4_p95_s": 9.856795648100015,
+   "chat_under_load_p95_s": 2.7770340409999648,
+   "chat_under_load_s": [
+    2.7430778169999996,
+    2.740668593999999,
+    2.7385246600000244,
+    2.7776495029999637,
+    2.771989379000047,
+    2.775187654999968
+   ],
+   "lora_mix_ttft_s": {
+    "base": [
+     8.30013584400001,
+     8.33995177600002
+    ],
+    "lora_finanzas_sft": [
+     8.296695174999996,
+     8.335950572000002
+    ],
+    "lora_ciencia": [
+     5.963376146000002,
+     5.98642888400002
+    ]
+   },
+   "lora_mix_itl_p50_ms": {
+    "base": 35.33849199999395,
+    "lora_finanzas_sft": 35.357832999991956,
+    "lora_ciencia": 35.38989800000536
+   }
+  }
+ },
+ "junction": {
+  "variant": "junction",
+  "boot": {
+   "cold_boot_s": 130.24,
+   "kv_tokens": 341000,
+   "loras": [
+    "lora_finanzas_sft",
+    "lora_ciencia"
+   ],
+   "cmd_flags": [
+    "vllm",
+    "serve",
+    "/vol/b3_6/models/Qwen3.5-4B",
+    "--served-model-name",
+    "base",
+    "qwen35-4b",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000",
+    "--api-key",
+    "--quantization",
+    "fp8",
+    "--gpu-memory-utilization",
+    "0.90",
+    "--enable-prefix-caching",
+    "--max-model-len",
+    "65536",
+    "--limit-mm-per-prompt",
+    "{\"image\":0,\"video\":0}",
+    "--trust-remote-code",
+    "--enable-lora",
+    "--max-loras",
+    "4",
+    "--max-lora-rank",
+    "32",
+    "--lora-modules",
+    "lora_finanzas_sft=/vol/b3_6/loras/lora_finanzas_sft",
+    "lora_ciencia=/vol/b3_6/loras/lora_ciencia",
+    "--enable-mamba-shared-prefix-checkpoint",
+    "--enable-prompt-tokens-details"
+   ],
+   "kv_log_lines": [
+    "(EngineCore pid=20) INFO 12-20 13:54:59 [utils.py:428] Using LBNHC KV cache layout.",
+    "(EngineCore pid=20) INFO 12-20 13:55:05 [gpu_worker.py:862] Available KV cache memory: 12.69 GiB",
+    "(EngineCore pid=20) INFO 12-20 13:56:00 [extensible_kv_cache.py:700] Memory after warmup: 14.11 GiB free, 0.03 GiB committed to the KV cache, 0.91 GiB kept for transient activations (0.91 GiB allocated at peak, 0.81 GiB of torch reservation growth); 640 KV cache blocks (11.25 GiB) fit within the requested 19.88 GiB. Torch may reserve up to 8.77 GiB.",
+    "(EngineCore pid=20) INFO 12-20 13:56:00 [kv_cache_utils.py:1218] GPU KV cache size: 341,000 tokens, Maximum concurrency for 65,536 tokens per request: 5.20x",
+    "(EngineCore pid=20) INFO 12-20 13:56:00 [extensible_kv_cache.py:536] Extended KV cache to 640 blocks (11.25 GiB)."
+   ]
+  },
+  "scen": {
+   "single_32k_ttft_s": 5.379038635000001,
+   "itl_p50_ms_8k": 24.33430500001066,
+   "itl_p95_ms_8k": 24.776366399996164,
+   "sibling_p95_s": 4.4951381065999945,
+   "sibling_hits_s": [
+    5.480476385999992,
+    0.5448331720000112,
+    0.5505839070000036,
+    0.5536357260000102,
+    0.5537849890000075
+   ],
+   "cold48k_under_chats_s": [
+    9.688919319000007,
+    9.697019598999987
+   ],
+   "distinct4_p95_s": 16.132511823550004,
+   "distinct4_ttfts_s": [
+    8.184773358000001,
+    4.172481161000007,
+    12.193229288999987,
+    16.181079428999993,
+    4.1455077199999835,
+    8.12317442899996,
+    12.113641006999984,
+    16.042314842000025
+   ],
+   "shared4": [
+    [
+     {
+      "ttft_s": 4.20043604899999,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 8.248825578999998,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.822534359999992,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 11.243035679000002,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     }
+    ],
+    [
+     {
+      "ttft_s": 8.108774636000021,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 9.678730390999988,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 4.163756702000001,
+      "cached_tokens": 0,
+      "prompt_tokens": 24593
+     },
+     {
+      "ttft_s": 11.137163615999953,
+      "cached_tokens": 16128,
+      "prompt_tokens": 24593
+     }
+    ]
+   ],
+   "shared4_p95_s": 11.205980456949984,
+   "chat_under_load_p95_s": 9.250340163249987,
+   "chat_under_load_s": [
+    9.248179309999983,
+    9.183918556999998,
+    9.24341292599999,
+    9.194084454999995,
+    9.250915572999986,
+    9.24861393399999
+   ],
+   "lora_mix_ttft_s": {
+    "base": [
+     3.2426349270000117,
+     2.738038723000045
+    ],
+    "lora_finanzas_sft": [
+     6.061303848000023,
+     5.567207983000003
+    ],
+    "lora_ciencia": [
+     8.750080360999988,
+     8.271688469000026
+    ]
+   },
+   "lora_mix_itl_p50_ms": {
+    "base": 35.334040999998706,
+    "lora_finanzas_sft": 35.29854900000373,
+    "lora_ciencia": 35.23391149998645
+   }
+  }
+ },
+ "choice": {
+  "chosen": "prod",
+  "eligible": [
+   "prod"
+  ],
+  "near_best": [
+   "prod"
+  ]
+ },
+ "client_wall_s": 390.4
+}

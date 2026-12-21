@@ -1,0 +1,25 @@
+{
+ "name": "b9_phase3d_b4608",
+ "purpose": "B3.9 opción a) del operador: una L4 a 131072 con fair-b4608 (presupuesto 4.608, trozo 2.304, retención 2.304). Hermanas a 128k y 32k y escenarios del planificador (1 ronda). Regla de adopción preregistrada en PLAN.md.",
+ "gpu": "L4",
+ "max_minutes": 25,
+ "max_usd": 0.32,
+ "status": "ready",
+ "trains": false,
+ "env": {
+  "B9_WINDOW": "131072",
+  "B9_KV_DTYPE": "auto",
+  "B9_VARIANT": ""
+ },
+ "note": "1 contenedor, timeout 1500 s. Esperado ~$0,12.",
+ "cmd": [
+  "python",
+  "b3_9_long_context/modal_b9_probe.py",
+  "--job",
+  "b9_phase3d_b4608",
+  "--mode",
+  "sib",
+  "--variants",
+  "fair-b4608"
+ ]
+}

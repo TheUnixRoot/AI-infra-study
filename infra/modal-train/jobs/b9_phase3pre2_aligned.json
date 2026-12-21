@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3pre2_aligned",
+ "purpose": "B3.9 Fase 3-pre2 (OK del operador 2026-12-20): troceo intercalado alineado al bloque. Tres L4 en paralelo a 64k en la app aislada: fair-a2304, fair-a4608 y prod como control del mismo día. Mismos escenarios y misma regla de elección que la Fase 3-pre.",
+ "gpu": "L4",
+ "max_minutes": 45,
+ "max_usd": 0.56,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "65536", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "3 contenedores x timeout 900 s = 45 min de L4 como peor caso. Esperado ~$0,25.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3pre2_aligned", "--mode", "sched", "--variants", "fair-a2304,fair-a4608,prod", "--out", "probe_sched_aligned.json"]
+}

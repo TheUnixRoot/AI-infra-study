@@ -22,7 +22,7 @@ MONTHLY_CREDIT_USD = 30.0
 WORKSPACE_CAP_USD = 28.0
 # Catálogo de modal.com/pricing consultado el 2026-12-16 (USD/h; se recalcula por segundo). Revisar antes de cada mes.
 RATE_USD_H = {"L4": 0.74, "L40S": 1.99, "A100-80GB": 2.69, "H100": 4.29, "H200": 4.99, "CPU": 0.10, "CPU-16G": 0.40}
-BUNDLE_DIRS = ["b3_4_qwen4_9b_surgery/train", "b3_5_qwen4_ladder/ladder", "b3_5_qwen4_ladder/train", "infra/modal-train"]
+BUNDLE_DIRS = ["b3_4_qwen4_9b_surgery/train", "b3_5_qwen4_ladder/ladder", "b3_5_qwen4_ladder/train", "infra/modal-train", "b3_9_long_context"]
 BUNDLE_EXCLUDE = {"__pycache__", "preflight_ok.json", "ledger.jsonl"}
 JOB_KEYS = {"name", "gpu", "max_minutes", "max_usd", "status", "cmd", "purpose"}
 

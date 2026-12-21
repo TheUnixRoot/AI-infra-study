@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3g_be",
+ "purpose": "B3.9 Fase 3g (G3-128K-FP8-BE): tres L4 en paralelo a 131072 con fp8-b4352: FlashInfer por defecto (control), --attention-backend TRITON_ATTN y el parche local de prefill (patches/flashinfer.py superpuesto; test unitario en GPU antes de servir). Paridad frente al control, chat con caché a 80k y latencia a 128k.",
+ "gpu": "L4",
+ "max_minutes": 75,
+ "max_usd": 0.93,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "131072", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "3 contenedores x timeout 1500 s = 75 min de L4 como peor caso. Esperado ~$0,35. Geometría verificada en el Volume: 16 cabezas Q, 4 KV, head_dim 256 (los valores por defecto del test).",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3g_be", "--mode", "be"]
+}
