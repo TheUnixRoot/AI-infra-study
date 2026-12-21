@@ -1,0 +1,117 @@
+{
+  "schema": "b3_6.b3_train_domain_group.v1",
+  "timestamp_utc": "2026-12-18T07:51:31.397568+00:00",
+  "domains_csv": "ESCRITURA",
+  "gpu": "L40S",
+  "rate_usd_h": 1.99,
+  "load_s": 3.782,
+  "container_wall_s": 812.455,
+  "est_usd": 0.4491,
+  "results": {
+    "ESCRITURA": {
+      "adapter_name": "lora_escritura",
+      "train_n": 1922,
+      "val_n": 101,
+      "opt_steps": 242,
+      "best_step": 121,
+      "best_val_loss": 1.6131,
+      "final_val_loss": 1.6639,
+      "assistant_tokens_seen": 1246230,
+      "train_s": 808.12,
+      "asst_tok_per_s": 1542.1,
+      "peak_vram_gib": 11.11,
+      "nan_count": 0,
+      "size_mib": 123.92,
+      "train_curve": [
+        {
+          "step": 1,
+          "lr": 1.33e-05,
+          "ce_loss": 1.942,
+          "grad_norm": 1.6719
+        },
+        {
+          "step": 25,
+          "lr": 0.0001993,
+          "ce_loss": 1.6861,
+          "grad_norm": 0.7031
+        },
+        {
+          "step": 50,
+          "lr": 0.0001897,
+          "ce_loss": 1.5441,
+          "grad_norm": 0.6406
+        },
+        {
+          "step": 75,
+          "lr": 0.0001701,
+          "ce_loss": 1.5461,
+          "grad_norm": 0.7695
+        },
+        {
+          "step": 100,
+          "lr": 0.0001427,
+          "ce_loss": 1.577,
+          "grad_norm": 0.7539
+        },
+        {
+          "step": 125,
+          "lr": 0.0001109,
+          "ce_loss": 1.4566,
+          "grad_norm": 0.6406
+        },
+        {
+          "step": 150,
+          "lr": 7.84e-05,
+          "ce_loss": 1.1422,
+          "grad_norm": 0.8398
+        },
+        {
+          "step": 175,
+          "lr": 4.91e-05,
+          "ce_loss": 1.1046,
+          "grad_norm": 0.7812
+        },
+        {
+          "step": 200,
+          "lr": 2.63e-05,
+          "ce_loss": 1.0919,
+          "grad_norm": 0.7852
+        },
+        {
+          "step": 225,
+          "lr": 1.29e-05,
+          "ce_loss": 1.0977,
+          "grad_norm": 0.9648
+        },
+        {
+          "step": 242,
+          "lr": 1e-05,
+          "ce_loss": 1.0855,
+          "grad_norm": 0.8047
+        }
+      ],
+      "val_curve": [
+        {
+          "step": 60,
+          "epoch": 0.5,
+          "val_loss": 1.6331
+        },
+        {
+          "step": 121,
+          "epoch": 1.0,
+          "val_loss": 1.6131
+        },
+        {
+          "step": 182,
+          "epoch": 1.5,
+          "val_loss": 1.6711
+        },
+        {
+          "step": 242,
+          "epoch": 2.0,
+          "val_loss": 1.6639
+        }
+      ]
+    }
+  }
+}

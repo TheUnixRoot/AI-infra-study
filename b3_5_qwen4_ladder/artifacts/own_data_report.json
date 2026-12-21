@@ -1,0 +1,29 @@
+{
+ "synthetic_pilot_a": {
+  "rows": 400,
+  "in_reserved_families": 182
+ },
+ "fact_pairs": {
+  "backlog_sft": 310,
+  "fact_answers": 2293,
+  "fact_answers_with_verified_gap_dropped": 409,
+  "pairs": 2194,
+  "verified_facts": 409,
+  "in_reserved_families": 0
+ },
+ "eval": {
+  "benchmark_v2_items": 226,
+  "benchmark_v2_families": 48,
+  "escritura_prompts": 48
+ },
+ "by_domain_train_candidates": {
+  "CIENCIA": 325,
+  "CODIFICACION": 319,
+  "DEPORTE": 325,
+  "ESCRITURA": 324,
+  "FINANZAS": 328,
+  "LEGAL": 324,
+  "LONGEVIDAD": 323,
+  "NUTRICION": 326
+ }
+}

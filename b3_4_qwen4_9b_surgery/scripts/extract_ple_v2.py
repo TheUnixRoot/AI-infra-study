@@ -36,6 +36,10 @@ DATA = ROOT / "data_v2"
 ART = ROOT / "artifacts"
 EVAL_FILES = [ART / "eval_35b_heldout_ids.npy", ART / "eval_en_extra_ids.npy"]
 CKPT = TMP / "ple_stream_ckpt_v2"
+# B3.5: entradas y shards compartidos configurables (por defecto, las de b3_4)
+CORPUS_F = DATA / "ple_freq_v2.txt"
+CALIB_F = DATA / "router_calib_v2_ids.npy"
+SHARD_DIR: Path | None = None      # None = CKPT (b3_4); el barrido multi-base comparte un solo directorio de shards
 for _k, _v in (("HF_HOME", TMP / "hf_cache"), ("HUGGINGFACE_HUB_CACHE", TMP / "hf_cache"), ("TMP", TMP),
                ("TEMP", TMP), ("TMPDIR", TMP)):
     os.environ[_k] = str(_v)
@@ -53,7 +57,9 @@ N_HEADS = 16
 HEAD_DIM = 128
 ROW_BYTES = HEAD_DIM * 2
 ORIG_BASE = 10_000_000
-NEW_BASE = 74_000
+NEW_BASE = 74_000          # base POR CABEZA (head_layout crea 16 primos >= base); b3_4 = 74k
+DEFAULT_BASE = NEW_BASE
+TAU = 1                    # minimo de apariciones en el corpus para llenar un slot compacto; 1 = b3_4
 DIVISOR = 512
 N_SHARDS = 128
 SHARD_ROWS = 1_250_028
@@ -144,17 +150,71 @@ def head_ids(mix2, mix3, primes, offs):
 
 # ------------------------------------------------------------------ corpus / plan
 def tokenize_corpus(path: Path, cache: Path) -> list[np.ndarray]:
+    """Tokeniza el corpus (documentos separados por SEP). Con un corpus distinto del de b3_4 guarda una caché por sha256 en
+    `cache` para que el barrido multi-base no lo retokenice en cada configuración."""
     from build_calib_corpus import encode, load_tokenizer, SEP
+    raw = path.read_bytes()
+    cf = None
+    if path != DATA / "ple_freq_v2.txt":
+        cf = Path(cache) / f"tok_{hashlib.sha256(raw).hexdigest()[:16]}.npz"
+        if cf.is_file():
+            z = np.load(cf)
+            return np.split(z["ids"], z["cuts"])
     tok = load_tokenizer()
-    docs = path.read_text(encoding="utf-8").split(SEP)
-    return [np.asarray(encode(tok, d), dtype=np.int64) for d in docs if d.strip()]
+    docs = [np.asarray(encode(tok, d), dtype=np.int64) for d in raw.decode("utf-8").split(SEP) if d.strip()]
+    if cf is not None:
+        Path(cache).mkdir(parents=True, exist_ok=True)
+        cuts = np.cumsum([len(d) for d in docs])[:-1]
+        np.savez(cf, ids=np.concatenate(docs), cuts=cuts)
+    return docs
+
+
+def configure(base: int = DEFAULT_BASE, tau: int = 1) -> None:
+    """Fija base por cabeza y tau (B3.5). Los valores por defecto reproducen b3_4 bit a bit (mismas rutas y asserts)."""
+    global NEW_BASE, TAU, CKPT
+    if base < 2 or tau < 1:
+        raise ValueError(f"base>=2 y tau>=1 (base={base}, tau={tau})")
+    NEW_BASE, TAU = int(base), int(tau)
+    CKPT = TMP / ("ple_stream_ckpt_v2" + out_suffix())
+
+
+def is_default() -> bool:
+    return NEW_BASE == DEFAULT_BASE and TAU == 1 and CORPUS_F == DATA / "ple_freq_v2.txt"
+
+
+def out_suffix() -> str:
+    """'' solo para la configuración de b3_4; con otro corpus (B3.5) siempre lleva base y tau, y el prefijo 'l' (ladder)."""
+    if is_default():
+        return ""
+    return ("_l" if CORPUS_F != DATA / "ple_freq_v2.txt" else "") + f"_b{NEW_BASE}_t{TAU}"
+
+
+def pick_slots(mix: np.ndarray, n_prime: int, o_prime: int, tau: int = 1):
+    """Para una cabeza: (slot compacto, fila teacher elegida, apariciones por slot, apariciones de cada ganador elegido).
+    El slot se llena con la fila teacher mas frecuente que cae en el (empate: fila menor) solo si count(slot, ganador) >= tau
+    (no la suma total del slot). tau=1 = b3_4."""
+    u, cnt = np.unique(mix, return_counts=True)
+    c = u % n_prime
+    o = u % o_prime
+    key = c.astype(np.int64) * (1 << 24) + o
+    uk, inv = np.unique(key, return_inverse=True)
+    kc = np.bincount(inv, weights=cnt).astype(np.int64)
+    kc_c, kc_o = uk >> 24, uk & ((1 << 24) - 1)
+    order = np.lexsort((kc_o, -kc, kc_c))  # slot asc, count desc, teacher row asc
+    first = np.unique(kc_c[order], return_index=True)[1]
+    pick = order[first]
+    occupied_winners = kc[pick]
+    pick = pick[kc[pick] >= tau]
+    tot = np.bincount(kc_c, weights=kc, minlength=n_prime).astype(np.int64)
+    pick_slots.last_all_winner_counts = occupied_winners      # para el informe (incluye slots que tau deja vacios)
+    return kc_c[pick], kc_o[pick], tot, kc[pick]
 
 
 def build_plan(force: bool = False) -> dict:
     CKPT.mkdir(parents=True, exist_ok=True)
     plan_f = CKPT / "plan.npz"
-    corpus_f = DATA / "ple_freq_v2.txt"
-    calib_f = DATA / "router_calib_v2_ids.npy"
+    corpus_f = CORPUS_F
+    calib_f = CALIB_F
     digest = hashlib.sha256(corpus_f.read_bytes() + calib_f.read_bytes() + b"".join(p.read_bytes() for p in EVAL_FILES)).hexdigest()
     if plan_f.is_file() and not force:
         z = np.load(plan_f, allow_pickle=False)
@@ -166,12 +226,13 @@ def build_plan(force: bool = False) -> dict:
     o_primes, o_offs, o_total = head_layout(ORIG_BASE)
     n_primes, n_offs, n_total = head_layout(NEW_BASE)
     audit = json.loads((ROOT / "contract_audit.json").read_text(encoding="utf-8"))["config_contract"]["ple_compact_layout"]
-    assert n_primes == audit["head_vocab_sizes"] and n_offs == audit["head_offsets"], "compact layout != contract_audit"
     padded = -(-n_total // DIVISOR) * DIVISOR
-    assert (n_total, padded) == (audit["raw_rows"], audit["padded_rows"]) == (1185514, 1185792)
+    if NEW_BASE == DEFAULT_BASE:
+        assert n_primes == audit["head_vocab_sizes"] and n_offs == audit["head_offsets"], "compact layout != contract_audit"
+        assert (n_total, padded) == (audit["raw_rows"], audit["padded_rows"]) == (1185514, 1185792)
 
     t0 = time.time()
-    docs = tokenize_corpus(corpus_f, CKPT)
+    docs = tokenize_corpus(corpus_f, SHARD_DIR or CKPT)
     n_tok = sum(len(d) for d in docs)
     print(f"[plan] corpus docs={len(docs)} tokens={n_tok} ({time.time()-t0:.0f}s)", flush=True)
     # one stream: docs separated by EOS (identical to per-doc sequences with EOS context)
@@ -181,23 +242,17 @@ def build_plan(force: bool = False) -> dict:
         parts.append(np.asarray([EOS], np.int64))
     stream = np.concatenate(parts)
     mix2, mix3 = mixed_ids(stream, mult)
+    purity_stats = []
     sel = np.full(padded, -1, np.int64)
     hits = np.zeros(padded, np.int64)
     for h in range(N_HEADS):
         mix = mix2 if h < HEADS_PER_NGRAM else mix3
-        u, cnt = np.unique(mix, return_counts=True)
-        c = u % n_primes[h]
-        o = u % o_primes[h]
-        key = c.astype(np.int64) * (1 << 24) + o
-        uk, inv = np.unique(key, return_inverse=True)
-        kc = np.bincount(inv, weights=cnt).astype(np.int64)
-        kc_c, kc_o = uk >> 24, uk & ((1 << 24) - 1)
-        order = np.lexsort((kc_o, -kc, kc_c))  # slot asc, count desc, teacher row asc
-        first = np.unique(kc_c[order], return_index=True)[1]
-        pick = order[first]
-        slots = kc_c[pick] + n_offs[h]
-        sel[slots] = kc_o[pick] + o_offs[h]
-        tot = np.bincount(kc_c, weights=kc, minlength=n_primes[h]).astype(np.int64)
+        pc, po, tot, wc = pick_slots(mix, n_primes[h], o_primes[h], TAU)
+        sel[pc + n_offs[h]] = po + o_offs[h]
+        occ = int((tot > 0).sum())
+        win_all = int(pick_slots.last_all_winner_counts.sum())
+        purity_stats.append((occ, int(pc.size), int(tot.sum()), win_all, int(wc.sum()),
+                             float(np.mean(pick_slots.last_all_winner_counts / tot[tot > 0])) if occ else 0.0))
         hits[n_offs[h]:n_offs[h] + n_primes[h]] = tot
     assert (sel[n_total:] == -1).all()
 
@@ -216,12 +271,21 @@ def build_plan(force: bool = False) -> dict:
         eval_orig[i] = head_ids(a, b, o_primes, o_offs)
         eval_comp[i] = head_ids(a, b, n_primes, n_offs)
     plan = dict(sel=sel, hits=hits, cal_orig=cal_orig, cal_comp=cal_comp, eval_orig=eval_orig, eval_comp=eval_comp,
-                digest=np.asarray(digest),
+                digest=np.asarray(digest), base=np.asarray(NEW_BASE), tau=np.asarray(TAU),
                 mult=np.asarray(mult, np.int64), o_primes=np.asarray(o_primes), o_offs=np.asarray(o_offs),
                 n_primes=np.asarray(n_primes), n_offs=np.asarray(n_offs))
     np.savez(plan_f, **plan)
     filled = int((sel >= 0).sum())
-    rep = {"corpus_tokens": int(n_tok), "slots_total_raw": n_total, "slots_filled": filled,
+    occ_t, fill_t, occ_n, win_n, kept_n = (sum(x[i] for x in purity_stats) for i in range(5))
+    purity = {
+        "slots_occupied_raw": occ_t, "slots_filled_pct_of_raw": round(100 * fill_t / n_total, 3),
+        "slots_filled_pct_of_occupied": round(100 * fill_t / max(occ_t, 1), 3),
+        "slots_dropped_by_tau": occ_t - fill_t,
+        "winner_purity_token_weighted": round(win_n / max(occ_n, 1), 5),      # apariciones del ganador / del slot
+        "winner_purity_mean_per_slot": round(float(np.average([x[5] for x in purity_stats], weights=[x[0] for x in purity_stats])), 5),
+        "corpus_occurrences_served_exactly_pct": round(100 * kept_n / max(occ_n, 1), 3),
+    }
+    rep = {"base_per_head": NEW_BASE, "tau": TAU, **purity, "corpus_tokens": int(n_tok), "slots_total_raw": n_total, "slots_filled": filled,
            "slots_empty_raw": n_total - filled, "fill_ratio": round(filled / n_total, 4),
            "calib_unique_teacher_rows": int(np.unique(cal_orig).size),
            "calib_rows_covered_by_chosen_teacher_row": float((np.isin(cal_comp, np.nonzero(sel >= 0)[0])).mean())}
@@ -450,7 +514,7 @@ def finalize(plan: dict) -> dict:
     sel, cal_orig, cal_comp = plan["sel"], plan["cal_orig"], plan["cal_comp"]
     padded = sel.shape[0]
     n_total = int(plan["n_offs"][-1] + plan["n_primes"][-1])
-    bin_f = TMP / "ple_compact_v2_bf16.bin"
+    bin_f = TMP / f"ple_compact_v2{out_suffix()}_bf16.bin"
     mm = np.memmap(bin_f, dtype=np.uint16, mode="w+", shape=(padded, HEAD_DIM))
     mm[:] = 0
     mini_rows = np.unique(np.concatenate([cal_orig.ravel(), plan["eval_orig"].ravel()]))
@@ -458,7 +522,7 @@ def finalize(plan: dict) -> dict:
     mini_seen = np.zeros(mini_rows.size, bool)
     filled = np.zeros(padded, bool)
     for k in range(N_SHARDS):
-        z = np.load(CKPT / f"shard_{k:03d}.npz")
+        z = np.load((SHARD_DIR or CKPT) / f"shard_{k:03d}.npz")
         lr, vv = z["rows"], z["vecs"]
         base = k * SHARD_ROWS
         slots = np.nonzero((sel >= base) & (sel < base + SHARD_ROWS))[0]
@@ -476,14 +540,21 @@ def finalize(plan: dict) -> dict:
             mini_seen[idx] = True
     assert mini_seen.all(), "calib rows missing"
     mm.flush()
-    nz = (np.asarray(mm).reshape(padded, HEAD_DIM) != 0).any(axis=1)
+    # Por bloques: con 24 M filas (base 1,5 M) el array booleano completo no cabe en 16 GB de RAM (noche B3.5, 2026-12-17).
+    nz = np.zeros(padded, bool)
+    nan_inf = 0
+    for r0 in range(0, padded, 1 << 21):
+        blk = np.asarray(mm[r0:r0 + (1 << 21)])
+        nz[r0:r0 + blk.shape[0]] = (blk != 0).any(axis=1)
+        nan_inf += int(((blk & 0x7F80) == 0x7F80).any(axis=1).sum())
+        del blk
     import torch
     mini = {
         "orig_rows": torch.from_numpy(mini_rows),
         "vectors": torch.from_numpy(mini_vecs.view(np.int16)).view(torch.bfloat16),
         "calib_teacher_ids": torch.from_numpy(cal_orig),     # [64,512,16] rows of the 35B table
         "calib_compact_ids": torch.from_numpy(cal_comp),     # [64,512,16] rows of the 9B compact table
-        "calib_input_ids": torch.from_numpy(np.load(DATA / "router_calib_v2_ids.npy")),
+        "calib_input_ids": torch.from_numpy(np.load(CALIB_F)),
         "eval_teacher_ids": torch.from_numpy(plan["eval_orig"]),   # [16,256,16] rows of the 35B table (8 base + 8 EN extra)
         "eval_compact_ids": torch.from_numpy(plan["eval_comp"]),
         "eval_input_ids": torch.from_numpy(np.concatenate([np.load(p).astype(np.int64) for p in EVAL_FILES])),
@@ -494,20 +565,22 @@ def finalize(plan: dict) -> dict:
         "head_offsets": torch.from_numpy(plan["n_offs"]),
         "eos_token_id": EOS, "dtype": "bfloat16",
     }
-    torch.save(mini, TMP / "ple_calib_minimap_v2.pt")
-    (TMP / "_ple_tmp.npy").unlink(missing_ok=True)
+    torch.save(mini, TMP / f"ple_calib_minimap_v2{out_suffix()}.pt")
+    (TMP / f"_ple_tmp{out_suffix()}.npy").unlink(missing_ok=True)
     pad_zero = not nz[n_total:].any()
     rep = {
         "compact_bin": str(bin_f.relative_to(ROOT)), "compact_bytes": bin_f.stat().st_size,
         "shape": [padded, HEAD_DIM], "rows_nonzero": int(nz.sum()), "rows_filled_from_teacher": int(filled.sum()),
         "rows_raw": n_total, "raw_row_coverage": round(float(nz[:n_total].sum()) / n_total, 4),
         "padding_rows_all_zero": bool(pad_zero),
-        "minimap_unique_rows": int(mini_rows.size), "minimap_bytes": (TMP / "ple_calib_minimap_v2.pt").stat().st_size,
-        "nan_inf_rows_in_compact": int((((np.asarray(mm) & 0x7F80) == 0x7F80).any(axis=1)).sum()),
+        "minimap_unique_rows": int(mini_rows.size), "minimap_bytes": (TMP / f"ple_calib_minimap_v2{out_suffix()}.pt").stat().st_size,
+        "nan_inf_rows_in_compact": nan_inf,
     }
-    (TMP / "ple_extract_report_v2.json").write_text(json.dumps(rep, indent=1))
+    (TMP / f"ple_extract_report_v2{out_suffix()}.json").write_text(json.dumps(rep, indent=1))
     print("[finalize]", json.dumps(rep), flush=True)
-    assert rep["compact_bytes"] == 303_562_752 and pad_zero
+    assert pad_zero and rep["compact_bytes"] == padded * ROW_BYTES
+    if NEW_BASE == DEFAULT_BASE:
+        assert rep["compact_bytes"] == 303_562_752
     return rep
 
 
@@ -525,7 +598,10 @@ def main() -> None:
     ap.add_argument("--finalize-only", action="store_true")
     ap.add_argument("--plan-only", action="store_true")
     ap.add_argument("--replan", action="store_true")
+    ap.add_argument("--base", type=int, default=DEFAULT_BASE, help="base POR CABEZA (16 primos >= base); 74000 = b3_4")
+    ap.add_argument("--tau", type=int, default=1, help="apariciones minimas para llenar un slot; 1 = b3_4")
     a = ap.parse_args()
+    configure(a.base, a.tau)
     assert 8 <= a.chunk_mib <= 16, "chunk must be 8-16 MiB"
     hf_ok = bool(os.environ.get("HF_TOKEN", "").strip())
     if not hf_ok:

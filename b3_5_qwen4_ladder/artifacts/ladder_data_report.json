@@ -1,0 +1,78 @@
+{
+ "lexicon_terms": {
+  "CIENCIA": 80,
+  "NUTRICION": 63,
+  "DEPORTE": 59,
+  "LONGEVIDAD": 52,
+  "LEGAL": 79,
+  "FINANZAS": 75,
+  "CODIFICACION": 108,
+  "ESCRITURA": 66
+ },
+ "sources": {
+  "eval": {
+   "CohereLabs/Global-MMLU": "0e619dbeb34206cd48705a1a0ea7fb21cae09993",
+   "HuggingFaceFW/fineweb-edu": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+   "HuggingFaceFW/fineweb-2": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+   "own": "splits_own/holdout.jsonl"
+  },
+  "calib": {
+   "open-r1/OpenR1-Math-220k": "e4e141ec9dea9f8326f4d347be56105859b2bd68",
+   "nvidia/OpenCodeReasoning": "20a1ca19c0d050fe9057fc08339d6b370ec1c67a",
+   "HuggingFaceFW/fineweb-edu": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+   "HuggingFaceFW/fineweb-2": "af9c13333eb981300149d5ca60a8e9d659b276b9"
+  },
+  "ple": {
+   "HuggingFaceFW/fineweb-2": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+   "HuggingFaceFW/fineweb-edu": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+   "HuggingFaceFW/finepdfs": "220bac3acbf07789502c621d2d33952f51ac7f86"
+  }
+ },
+ "eval_chunks": {
+  "CIENCIA.es": 2,
+  "CIENCIA.en": 2,
+  "CODIFICACION.es": 2,
+  "CODIFICACION.en": 2,
+  "DEPORTE.es": 2,
+  "DEPORTE.en": 2,
+  "ESCRITURA.es": 2,
+  "ESCRITURA.en": 2,
+  "FINANZAS.es": 2,
+  "FINANZAS.en": 2,
+  "LEGAL.es": 2,
+  "LEGAL.en": 2,
+  "LONGEVIDAD.es": 2,
+  "LONGEVIDAD.en": 2,
+  "NUTRICION.es": 2,
+  "NUTRICION.en": 2
+ },
+ "calib_chunks": {
+  "CIENCIA": 28,
+  "CODIFICACION": 28,
+  "DEPORTE": 28,
+  "ESCRITURA": 28,
+  "FINANZAS": 28,
+  "LEGAL": 28,
+  "LONGEVIDAD": 28,
+  "NUTRICION": 28,
+  "clean_syntax_backbone": 40
+ },
+ "ple_skipped": [
+  "allenai/peS2o (script de carga)",
+  "JanosAudran/financial-reports-sec (script de carga)"
+ ],
+ "ple_chars": {
+  "own": 1517153,
+  "HuggingFaceFW/fineweb-2:spa_Latn": 15506075,
+  "HuggingFaceFW/fineweb-edu:sample-10BT": 15525518,
+  "HuggingFaceFW/finepdfs:spa_Latn": 14708170,
+  "HuggingFaceFW/finepdfs:eng_Latn": 14107255
+ },
+ "sha256": {
+  "calib_ids.npy": "01250df954db262325483ad3f5f56778a2fb37aec0dac29618ebba2f976e3170",
+  "calib_meta.json": "a3e46202a543e2eaf330517a17fc89f12b05b86688e27ac891948873316b3f26",
+  "eval_ids.npy": "11a11b2642e1515f14f3f8632abbba128bb6f9093f29e1b4659b62660aa2b368",
+  "eval_meta.json": "1cad36068140e1545a177b1eba6e8329638df63bbe5dba93843efc1b6cc14b5d",
+  "ple_corpus.txt": "8ecbc01685779c1f21900317870ff5d3a2d521124ff397eaddb94269b672ec7d"
+ }
+}

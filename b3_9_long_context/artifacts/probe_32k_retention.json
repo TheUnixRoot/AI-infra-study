@@ -1,0 +1,77 @@
+{
+ "job": "b9_phase2c_retention",
+ "launched": "2026-12-20T08:56:48+00:00",
+ "app": "b3-9-long-context-probe",
+ "window": 32768,
+ "mode": "cache",
+ "retention": {
+  "retention_requested": 2048,
+  "first_boot_error": " line 148, in __exit__\n    next(self.gen)\n    ~~~~^^^^^^^^^^\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/utils.py\", line 1410, in launch_core_engines\n    wait_for_engine_startup(\n    ~~~~~~~~~~~~~~~~~~~~~~~^\n        handshake_socket,\n        ^^^^^^^^^^^^^^^^^\n    ...<4 lines>...\n        launch,\n        ^^^^^^^\n    )\n    ^\n  File \"/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/utils.py\", line 1494, in wait_for_engine_startup\n    raise RuntimeError(\n    ...<8 lines>...\n    )\nRuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}\n",
+  "boot": {
+   "cold_boot_s": 115.15,
+   "kv_tokens": 317750,
+   "loras": [
+    "lora_finanzas_sft",
+    "lora_ciencia"
+   ],
+   "cmd_flags": [
+    "vllm",
+    "serve",
+    "/vol/b3_6/models/Qwen3.5-4B",
+    "--served-model-name",
+    "base",
+    "qwen35-4b",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000",
+    "--api-key",
+    "--quantization",
+    "fp8",
+    "--gpu-memory-utilization",
+    "0.90",
+    "--enable-prefix-caching",
+    "--max-model-len",
+    "32768",
+    "--limit-mm-per-prompt",
+    "{\"image\":0,\"video\":0}",
+    "--trust-remote-code",
+    "--prefix-cache-retention-interval",
+    "2304",
+    "--enable-lora",
+    "--max-loras",
+    "4",
+    "--max-lora-rank",
+    "32",
+    "--lora-modules",
+    "lora_finanzas_sft=/vol/b3_6/loras/lora_finanzas_sft",
+    "lora_ciencia=/vol/b3_6/loras/lora_ciencia"
+   ],
+   "kv_log_lines": [
+    "(EngineCore pid=99) INFO 12-20 09:00:06 [utils.py:428] Using LBNHC KV cache layout.",
+    "(EngineCore pid=99) INFO 12-20 09:00:11 [gpu_worker.py:862] Available KV cache memory: 12.69 GiB",
+    "(EngineCore pid=99) INFO 12-20 09:01:00 [extensible_kv_cache.py:700] Memory after warmup: 14.11 GiB free, 0.03 GiB committed to the KV cache, 0.91 GiB kept for transient activations (0.91 GiB allocated at peak, 0.81 GiB of torch reservation growth); 640 KV cache blocks (11.25 GiB) fit within the requested 19.88 GiB. Torch may reserve up to 8.77 GiB.",
+    "(EngineCore pid=99) INFO 12-20 09:01:00 [kv_cache_utils.py:1218] GPU KV cache size: 317,750 tokens, Maximum concurrency for 32,768 tokens per request: 9.70x",
+    "(EngineCore pid=99) INFO 12-20 09:01:00 [extensible_kv_cache.py:536] Extended KV cache to 640 blocks (11.25 GiB)."
+   ]
+  },
+  "retention": 2304,
+  "siblings": {
+   "ttft_populate_s": 5.508851364000009,
+   "ttft_hits_s": [
+    1.0392670189999933,
+    0.551955267000011,
+    0.5531039699999951,
+    0.5547009930000115,
+    0.5553793610000071
+   ],
+   "ttft_hit_p95_s": 0.9424894873999959
+  }
+ },
+ "measurements": {
+  "ttft_p95_s.sibling.32k.base.ret": 0.9425,
+  "kv_tokens.32k.ret": 317750,
+  "retention_interval": 2304
+ },
+ "client_wall_s": 270.9
+}

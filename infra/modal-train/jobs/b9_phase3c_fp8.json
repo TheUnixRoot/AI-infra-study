@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3c_fp8",
+ "purpose": "B3.9 Fase 3c (G3-FP8 y G3-128K-FP8): dos L4 en paralelo a 131072 con la variante fair-a2304, una con KV bf16 y otra con --kv-cache-dtype fp8. Paridad de 50 prompts, LoRA, 400 ítems cortos (headqa_es + medmcqa) en ambas y, en fp8, prefijo a 32k y 80k y latencia a 128k base/LoRA.",
+ "gpu": "L4",
+ "max_minutes": 60,
+ "max_usd": 0.75,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "131072", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "2 contenedores x timeout 1800 s = 60 min de L4 como peor caso. Esperado ~$0,3. Sin snapshot (no lo mide G3-128K-FP8).",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3c_fp8", "--mode", "fp8"]
+}

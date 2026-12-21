@@ -1,0 +1,18 @@
+{
+ "name": "lora35_0plus",
+ "purpose": "Mes 2: peldaño 0+ (35B + LoRA_d) en H200 BF16 nativo, PLE exacta congelada en RAM del host, mismo heal_lib y receta que el Paso 2.",
+ "gpu": "H200",
+ "max_minutes": 120,
+ "max_usd": 10.0,
+ "status": "template",
+ "trains": true,
+ "cmd": [
+  "TODO"
+ ],
+ "gate0_local": [
+  "TODO"
+ ],
+ "resume_test_local": [
+  "TODO"
+ ]
+}

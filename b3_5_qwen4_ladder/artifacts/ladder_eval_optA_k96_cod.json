@@ -1,0 +1,839 @@
+{
+ "eval_ids_sha256": "11a11b2642e1515f14f3f8632abbba128bb6f9093f29e1b4659b62660aa2b368",
+ "k": 96,
+ "best_tech": "v2",
+ "layer_logs": [
+  {
+   "layer": 0,
+   "mse_raw_val": 5.865961949374261e-05,
+   "mse_v2_val": 5.7826623588301796e-05,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.9296,
+    1.2033
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 5.7826623588301796e-05
+  },
+  {
+   "layer": 1,
+   "mse_raw_val": 3.7560225921749536e-05,
+   "mse_v2_val": 3.664085603835822e-05,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7361,
+    1.0439
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 3.664085603835822e-05
+  },
+  {
+   "layer": 2,
+   "mse_raw_val": 7.222878879734449e-05,
+   "mse_v2_val": 6.993909882223167e-05,
+   "ridge_lam": 0.001,
+   "scales_min_max": [
+    0.5926,
+    1.0528
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 6.993909882223167e-05
+  },
+  {
+   "layer": 3,
+   "mse_raw_val": 5.118092043890751e-05,
+   "mse_v2_val": 4.9562102694428994e-05,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.7334,
+    1.0152
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 4.9562102694428994e-05
+  },
+  {
+   "layer": 4,
+   "mse_raw_val": 9.752097373296107e-05,
+   "mse_v2_val": 9.556605444001497e-05,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.8053,
+    1.0128
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 9.556605444001497e-05
+  },
+  {
+   "layer": 5,
+   "mse_raw_val": 0.00014762025966774672,
+   "mse_v2_val": 0.00014326129312446523,
+   "ridge_lam": 0.001,
+   "scales_min_max": [
+    0.752,
+    0.9883
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00014326129312446523
+  },
+  {
+   "layer": 6,
+   "mse_raw_val": 0.0002823093132714608,
+   "mse_v2_val": 0.00027273098772439874,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.8117,
+    0.9756
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00027273098772439874
+  },
+  {
+   "layer": 7,
+   "mse_raw_val": 0.0002398421264453126,
+   "mse_v2_val": 0.00023068160605048573,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7349,
+    0.9873
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00023068160605048573
+  },
+  {
+   "layer": 8,
+   "mse_raw_val": 0.00014628912945876697,
+   "mse_v2_val": 0.0001418788312652787,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7929,
+    0.9776
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0001418788312652787
+  },
+  {
+   "layer": 9,
+   "mse_raw_val": 0.00011009524210489221,
+   "mse_v2_val": 0.00010645839547836844,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7524,
+    0.9799
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00010645839547836844
+  },
+  {
+   "layer": 10,
+   "mse_raw_val": 0.00012455454894474575,
+   "mse_v2_val": 0.00011689908156145554,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7242,
+    0.9794
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00011689908156145554
+  },
+  {
+   "layer": 11,
+   "mse_raw_val": 7.51302671103206e-05,
+   "mse_v2_val": 7.199485889942919e-05,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7817,
+    0.9749
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 7.199485889942919e-05
+  },
+  {
+   "layer": 12,
+   "mse_raw_val": 0.00010805453348439187,
+   "mse_v2_val": 0.00010310028853712358,
+   "ridge_lam": 0.001,
+   "scales_min_max": [
+    0.707,
+    0.9965
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00010310028853712358
+  },
+  {
+   "layer": 13,
+   "mse_raw_val": 0.00013702011866761104,
+   "mse_v2_val": 0.00013246237796311848,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.8043,
+    0.997
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00013246237796311848
+  },
+  {
+   "layer": 14,
+   "mse_raw_val": 0.0005027946982798832,
+   "mse_v2_val": 0.00047782735201672746,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.6566,
+    1.0388
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00047782735201672746
+  },
+  {
+   "layer": 15,
+   "mse_raw_val": 0.0001198301075159439,
+   "mse_v2_val": 0.00011431780412309696,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.6676,
+    0.9808
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00011431780412309696
+  },
+  {
+   "layer": 16,
+   "mse_raw_val": 0.00010557862489284682,
+   "mse_v2_val": 0.0001015702611458256,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.6783,
+    0.994
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0001015702611458256
+  },
+  {
+   "layer": 17,
+   "mse_raw_val": 0.0003719414983476911,
+   "mse_v2_val": 0.0003560854496205594,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7406,
+    0.9729
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0003560854496205594
+  },
+  {
+   "layer": 18,
+   "mse_raw_val": 0.00019749742101079652,
+   "mse_v2_val": 0.00019008264680851595,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.5783,
+    1.0023
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00019008264680851595
+  },
+  {
+   "layer": 19,
+   "mse_raw_val": 0.00018303988950460086,
+   "mse_v2_val": 0.00017692612547553994,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7731,
+    0.9839
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00017692612547553994
+  },
+  {
+   "layer": 20,
+   "mse_raw_val": 0.0003117533425600933,
+   "mse_v2_val": 0.00030199472210494505,
+   "ridge_lam": 1.0,
+   "scales_min_max": [
+    0.8609,
+    0.9845
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00030199472210494505
+  },
+  {
+   "layer": 21,
+   "mse_raw_val": 0.000438339334713029,
+   "mse_v2_val": 0.0004154019971261465,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7349,
+    0.9517
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0004154019971261465
+  },
+  {
+   "layer": 22,
+   "mse_raw_val": 0.0021734668740204404,
+   "mse_v2_val": 0.00211510561257475,
+   "ridge_lam": 0.001,
+   "scales_min_max": [
+    0.6798,
+    0.9868
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.00211510561257475
+  },
+  {
+   "layer": 23,
+   "mse_raw_val": 0.002811939056430544,
+   "mse_v2_val": 0.0026512893809131446,
+   "ridge_lam": 0.001,
+   "scales_min_max": [
+    0.679,
+    0.9746
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0026512893809131446
+  },
+  {
+   "layer": 24,
+   "mse_raw_val": 0.0005581220362468489,
+   "mse_v2_val": 0.0005442124961992128,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7762,
+    0.9824
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0005442124961992128
+  },
+  {
+   "layer": 25,
+   "mse_raw_val": 0.0006065521738491952,
+   "mse_v2_val": 0.0005802848457035955,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.774,
+    0.9669
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0005802848457035955
+  },
+  {
+   "layer": 26,
+   "mse_raw_val": 0.0045344238834721705,
+   "mse_v2_val": 0.004383025280949359,
+   "ridge_lam": 0.001,
+   "scales_min_max": [
+    0.5,
+    0.9887
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.004383025280949359
+  },
+  {
+   "layer": 27,
+   "mse_raw_val": 0.0007920730027503201,
+   "mse_v2_val": 0.0007570904695892066,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7449,
+    0.9729
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0007570904695892066
+  },
+  {
+   "layer": 28,
+   "mse_raw_val": 0.0005140914581716061,
+   "mse_v2_val": 0.0004926076655712479,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.7246,
+    0.9787
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0004926076655712479
+  },
+  {
+   "layer": 29,
+   "mse_raw_val": 0.0004570117952036006,
+   "mse_v2_val": 0.0004444016485815877,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7361,
+    0.9889
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0004444016485815877
+  },
+  {
+   "layer": 30,
+   "mse_raw_val": 0.0004709349595941603,
+   "mse_v2_val": 0.0004507185221579382,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7317,
+    0.9841
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0004507185221579382
+  },
+  {
+   "layer": 31,
+   "mse_raw_val": 0.0008759618005050081,
+   "mse_v2_val": 0.0008069525689040123,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.8238,
+    0.9814
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0008069525689040123
+  },
+  {
+   "layer": 32,
+   "mse_raw_val": 0.0010746681696868368,
+   "mse_v2_val": 0.0009932996454972006,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.7544,
+    0.9828
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0009932996454972006
+  },
+  {
+   "layer": 33,
+   "mse_raw_val": 0.0009728513957400407,
+   "mse_v2_val": 0.0009322214531253049,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.7463,
+    0.9902
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0009322214531253049
+  },
+  {
+   "layer": 34,
+   "mse_raw_val": 0.0008231984684243798,
+   "mse_v2_val": 0.0008028208683008368,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.8292,
+    0.9935
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0008028208683008368
+  },
+  {
+   "layer": 35,
+   "mse_raw_val": 0.0005922363073165927,
+   "mse_v2_val": 0.0005713093026801823,
+   "ridge_lam": 0.1,
+   "scales_min_max": [
+    0.8231,
+    0.9947
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0005713093026801823
+  },
+  {
+   "layer": 36,
+   "mse_raw_val": 0.000966712533097182,
+   "mse_v2_val": 0.0009494602874300602,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.8049,
+    0.9945
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0009494602874300602
+  },
+  {
+   "layer": 37,
+   "mse_raw_val": 0.0008169706644756454,
+   "mse_v2_val": 0.0007968290741115153,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.7294,
+    0.9973
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0007968290741115153
+  },
+  {
+   "layer": 38,
+   "mse_raw_val": 0.0008896702035729374,
+   "mse_v2_val": 0.0008471334322364751,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.623,
+    0.9981
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0008471334322364751
+  },
+  {
+   "layer": 39,
+   "mse_raw_val": 0.0037229316575186594,
+   "mse_v2_val": 0.0035453204995654066,
+   "ridge_lam": 0.01,
+   "scales_min_max": [
+    0.676,
+    1.0089
+   ],
+   "gate_patched": false,
+   "mse_after_gate_val": 0.0035453204995654066
+  }
+ ],
+ "groups": {
+  "all": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31
+  ],
+  "CIENCIA.es": [
+   0,
+   1
+  ],
+  "CIENCIA": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "lang.es": [
+   0,
+   1,
+   4,
+   5,
+   8,
+   9,
+   12,
+   13,
+   16,
+   17,
+   20,
+   21,
+   24,
+   25,
+   28,
+   29
+  ],
+  "CIENCIA.en": [
+   2,
+   3
+  ],
+  "lang.en": [
+   2,
+   3,
+   6,
+   7,
+   10,
+   11,
+   14,
+   15,
+   18,
+   19,
+   22,
+   23,
+   26,
+   27,
+   30,
+   31
+  ],
+  "CODIFICACION.es": [
+   4,
+   5
+  ],
+  "CODIFICACION": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "CODIFICACION.en": [
+   6,
+   7
+  ],
+  "DEPORTE.es": [
+   8,
+   9
+  ],
+  "DEPORTE": [
+   8,
+   9,
+   10,
+   11
+  ],
+  "DEPORTE.en": [
+   10,
+   11
+  ],
+  "ESCRITURA.es": [
+   12,
+   13
+  ],
+  "ESCRITURA": [
+   12,
+   13,
+   14,
+   15
+  ],
+  "ESCRITURA.en": [
+   14,
+   15
+  ],
+  "FINANZAS.es": [
+   16,
+   17
+  ],
+  "FINANZAS": [
+   16,
+   17,
+   18,
+   19
+  ],
+  "FINANZAS.en": [
+   18,
+   19
+  ],
+  "LEGAL.es": [
+   20,
+   21
+  ],
+  "LEGAL": [
+   20,
+   21,
+   22,
+   23
+  ],
+  "LEGAL.en": [
+   22,
+   23
+  ],
+  "LONGEVIDAD.es": [
+   24,
+   25
+  ],
+  "LONGEVIDAD": [
+   24,
+   25,
+   26,
+   27
+  ],
+  "LONGEVIDAD.en": [
+   26,
+   27
+  ],
+  "NUTRICION.es": [
+   28,
+   29
+  ],
+  "NUTRICION": [
+   28,
+   29,
+   30,
+   31
+  ],
+  "NUTRICION.en": [
+   30,
+   31
+  ],
+  "ood_non_cod": [
+   0,
+   1,
+   2,
+   3,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31
+  ]
+ },
+ "teacher_ppl": {
+  "all": 6.5904,
+  "CIENCIA.es": 7.2363,
+  "CIENCIA": 6.4071,
+  "lang.es": 7.6231,
+  "CIENCIA.en": 5.6729,
+  "lang.en": 5.6975,
+  "CODIFICACION.es": 10.6487,
+  "CODIFICACION": 6.0586,
+  "CODIFICACION.en": 3.4471,
+  "DEPORTE.es": 9.7336,
+  "DEPORTE": 9.5877,
+  "DEPORTE.en": 9.444,
+  "ESCRITURA.es": 8.8448,
+  "ESCRITURA": 9.451,
+  "ESCRITURA.en": 10.0989,
+  "FINANZAS.es": 4.8867,
+  "FINANZAS": 4.1815,
+  "FINANZAS.en": 3.5781,
+  "LEGAL.es": 6.3071,
+  "LEGAL": 5.8488,
+  "LEGAL.en": 5.4238,
+  "LONGEVIDAD.es": 6.2063,
+  "LONGEVIDAD": 5.4435,
+  "LONGEVIDAD.en": 4.7744,
+  "NUTRICION.es": 8.9872,
+  "NUTRICION": 7.5992,
+  "NUTRICION.en": 6.4256,
+  "ood_non_cod": 6.67
+ },
+ "streams": {
+  "1b_optA_k96_cod": {
+   "kl": {
+    "all": 0.87975,
+    "CIENCIA.es": 1.54996,
+    "CIENCIA": 1.10286,
+    "lang.es": 1.14785,
+    "CIENCIA.en": 0.65577,
+    "lang.en": 0.61165,
+    "CODIFICACION.es": 0.64859,
+    "CODIFICACION": 0.46046,
+    "CODIFICACION.en": 0.27234,
+    "DEPORTE.es": 1.5059,
+    "DEPORTE": 1.00357,
+    "DEPORTE.en": 0.50124,
+    "ESCRITURA.es": 0.78224,
+    "ESCRITURA": 0.82698,
+    "ESCRITURA.en": 0.87172,
+    "FINANZAS.es": 0.70148,
+    "FINANZAS": 0.58351,
+    "FINANZAS.en": 0.46555,
+    "LEGAL.es": 0.5964,
+    "LEGAL": 0.46771,
+    "LEGAL.en": 0.33903,
+    "LONGEVIDAD.es": 1.547,
+    "LONGEVIDAD": 1.23865,
+    "LONGEVIDAD.en": 0.9303,
+    "NUTRICION.es": 1.85123,
+    "NUTRICION": 1.35425,
+    "NUTRICION.en": 0.85727,
+    "ood_non_cod": 0.93965
+   },
+   "ppl": {
+    "all": 11.4459,
+    "CIENCIA.es": 24.4859,
+    "CIENCIA": 13.7883,
+    "lang.es": 15.6119,
+    "CIENCIA.en": 7.7644,
+    "lang.en": 8.3915,
+    "CODIFICACION.es": 13.8303,
+    "CODIFICACION": 7.3484,
+    "CODIFICACION.en": 3.9044,
+    "DEPORTE.es": 24.6508,
+    "DEPORTE": 17.2584,
+    "DEPORTE.en": 12.0829,
+    "ESCRITURA.es": 11.2291,
+    "ESCRITURA": 14.7893,
+    "ESCRITURA.en": 19.4784,
+    "FINANZAS.es": 7.0973,
+    "FINANZAS": 5.9191,
+    "FINANZAS.en": 4.9366,
+    "LEGAL.es": 7.2064,
+    "LEGAL": 6.706,
+    "LEGAL.en": 6.2403,
+    "LONGEVIDAD.es": 22.0364,
+    "LONGEVIDAD": 14.1681,
+    "LONGEVIDAD.en": 9.1092,
+    "NUTRICION.es": 33.4016,
+    "NUTRICION": 20.2536,
+    "NUTRICION.en": 12.2811,
+    "ood_non_cod": 12.1939
+   },
+   "same_top1_pct": 69.52,
+   "cos_final": 0.79502,
+   "cos_per_layer": [
+    0.99097,
+    0.98151,
+    0.97536,
+    0.96847,
+    0.95483,
+    0.95086,
+    0.94684,
+    0.94191,
+    0.93469,
+    0.92474,
+    0.9172,
+    0.89442,
+    0.86515,
+    0.82103,
+    0.87063,
+    0.86244,
+    0.83884,
+    0.78571,
+    0.78623,
+    0.77873,
+    0.76687,
+    0.72722,
+    0.69802,
+    0.66884,
+    0.66277,
+    0.72313,
+    0.74079,
+    0.73865,
+    0.73978,
+    0.7718,
+    0.77065,
+    0.76378,
+    0.75962,
+    0.82415,
+    0.82052,
+    0.81783,
+    0.79324,
+    0.79572,
+    0.79284,
+    0.79502
+   ]
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "engine": "sglang",
+ "engine_flags": {
+  "sglang_attention_backend": "triton"
+ },
+ "model": "Theunixroot/Qwen4-9B-A3B",
+ "revision": "3cec23b4338aebbc78381891aac5423bcc6a228d",
+ "quantization": "fp8",
+ "max_model_len": 8192,
+ "rank": 8,
+ "prompts": [
+  "Explica en dos frases qué es la fotosíntesis.",
+  "Write a Python function that returns the n-th Fibonacci number.",
+  "¿Cuál es la capital de Francia y por qué es importante?",
+  "List three prime numbers greater than 100."
+ ],
+ "max_tokens": 32,
+ "classes": {},
+ "ple": {
+  "tensors": {
+   "model.language_model.layers.1.ple.ple_embedding.ngram_heads_vocab_sizes": [
+    16
+   ],
+   "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_0.weight": [
+    1185792,
+    128
+   ]
+  },
+  "base_load_ok": false,
+  "base_load_msg": "el motor salió con rc=-9"
+ },
+ "vram": {
+  "base": {
+   "used_mib": 10,
+   "kv_tokens": 724096,
+   "kv_gib": 13.82
+  }
+ },
+ "base_outputs": "no arrancó: el motor salió con rc=-9",
+ "log_tail_base": "e-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/base_dsl/dsl.py\", line 2764, in _func\n    return self._func_impl(funcBody, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/sglang/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/base_dsl/dsl.py\", line 2809, in _func_impl\n    return funcBody(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/sgl-workspace/sglang/python/sglang/kernels/ops/attention/flash_attn/cute/pack_gqa.py\", line 148, in compute_ptr\n    tPrPtr[i] = utils.elem_pointer(tensor, ((h_idx, m_idx),)).toint()\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/sglang/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/_mlir_helpers/op.py\", line 567, in wrapper\n    raise e\n  File \"/opt/sglang/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/_mlir_helpers/op.py\", line 493, in wrapper\n    res_or_list = opFunc(*args, **kwargs, loc=loc)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/sgl-workspace/sglang/python/sglang/kernels/ops/attention/flash_attn/cute/utils.py\", line 540, in elem_pointer\n    return x.iterator + cute.crd2idx(coord, x.layout, loc=loc, ip=ip)\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/sglang/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/_mlir_helpers/op.py\", line 567, in wrapper\n    raise e\n  File \"/opt/sglang/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/_mlir_helpers/op.py\", line 493, in wrapper\n    res_or_list = opFunc(*args, **kwargs, loc=loc)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/sglang/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/cute/core.py\", line 4197, in crd2idx\n    res = _cute_ir.crd2idx(crd_val, layout, loc=loc, ip=ip)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/sglang/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/_mlir/dialects/_cute_ops_gen.py\", line 1553, in crd2idx\n    return Crd2IdxOp(coord=coord, layout=layout, results=results, loc=loc, ip=ip).result\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/sglang/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/_mlir/dialects/_cute_ops_gen.py\", line 1526, in __init__\n    super().__init__(self.OPERATION_NAME, self._ODS_REGIONS, self._ODS_OPERAND_SEGMENTS, self._ODS_RESULT_SEGMENTS, attributes=attributes, results=results, operands=operands, successors=_ods_successors, regions=regions, loc=loc, ip=ip)\ncutlass._mlir._mlir_libs._cutlass_ir._mlir.ir.MLIRError: Operation creation failed:\nerror: unknown: unable to compute crd2idx with '!cute.layout<\"(?):(?{i64 div=8})\">' and '!cute.coord<\"((?,?))\">'\n\n[2026-12-16 11:57:41] Received sigquit from a child process. It usually means the child failed.\n[2026-12-16 11:57:41] kill_process_tree called: parent_pid=16, include_parent=True, pid=16\n"
+}

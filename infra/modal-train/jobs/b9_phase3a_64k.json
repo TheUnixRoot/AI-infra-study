@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase3a_64k",
+ "purpose": "B3.9 Fase 3a (G3-64K): L4 a 65536 con la variante prod (elegida en 3-pre: flags de producción + retención 2304 + --enable-prompt-tokens-details). Arranque, KV, paridad con 8k (referencia en paralelo), latencia 8k-64k base/LoRA, prefijo, concurrencia 16k, crecimiento incremental hasta 64k y 3 restauraciones de snapshot.",
+ "gpu": "L4",
+ "max_minutes": 75,
+ "max_usd": 0.93,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "65536", "B9_KV_DTYPE": "auto", "B9_VARIANT": "prod"},
+ "note": "Dos contenedores: la sonda (timeout 3000 s) y la referencia a 8k (timeout 1500 s) = 75 min de L4 como peor caso. Esperado ~$0,35.",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase3a_64k"]
+}

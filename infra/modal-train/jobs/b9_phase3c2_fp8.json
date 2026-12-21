@@ -1,0 +1,24 @@
+{
+ "name": "b9_phase3c2_fp8",
+ "purpose": "B3.9 Fase 3c, reintento solo del brazo fp8 (variante fair-fp8, bloque 1.088) a 131072. El brazo bf16 se reutiliza de probe_128k_fp8_try1.json (mismo día, misma variante fair-a2304).",
+ "gpu": "L4",
+ "max_minutes": 30,
+ "max_usd": 0.38,
+ "status": "ready",
+ "trains": false,
+ "env": {
+  "B9_WINDOW": "131072",
+  "B9_KV_DTYPE": "auto",
+  "B9_VARIANT": ""
+ },
+ "note": "1 contenedor, timeout 1800 s. Esperado ~$0,2.",
+ "cmd": [
+  "python",
+  "b3_9_long_context/modal_b9_probe.py",
+  "--job",
+  "b9_phase3c2_fp8",
+  "--mode",
+  "fp8",
+  "--only-retention"
+ ]
+}

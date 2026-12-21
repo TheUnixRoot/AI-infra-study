@@ -1,0 +1,19 @@
+{
+  "schema": "b3_6.teacher_cod_topup.v1",
+  "timestamp_utc": "2026-12-17T22:33:09.650444+00:00",
+  "gpu": "H200",
+  "rate_usd_h": 4.99,
+  "old_examples": 1392,
+  "added_examples": 508,
+  "new_total_examples": 1900,
+  "new_total_assistant_tokens": 674655,
+  "pt_size_mb": 251.58,
+  "drops": {
+    "gen_invalid": 334,
+    "contam": 4,
+    "ast_err": 44,
+    "empty_code": 4
+  },
+  "container_wall_s": 336.746,
+  "est_usd": 0.4668
+}

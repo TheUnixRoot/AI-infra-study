@@ -1,0 +1,20 @@
+--- a/vllm/v1/core/sched/scheduler.py
++++ b/vllm/v1/core/sched/scheduler.py
+@@ (en _mamba_block_aligned_split, justo antes de "next_block_boundary = ...") @@
+             aligned_end = end // block_size * block_size
+             if aligned_end > start or block_size <= max_prefill_tokens:
+                 end = aligned_end
+ 
++        # [fork] Checkpoint GDN a intervalo fijo aunque la peticion vaya sola.
++        # Sin esto, una peticion unica avanza en trozos del presupuesto entero
++        # (el umbral long_prefill se anula con 1 peticion, ~l.788-797) y solo
++        # deja estados reutilizables cada max_num_batched_tokens tokens.
++        ckpt_interval = (
++            self.cache_config.prefix_cache_retention_interval or 0
++        )
++        if ckpt_interval > 0 and end < prefill_end:
++            next_ckpt = (start // ckpt_interval + 1) * ckpt_interval
++            if start < next_ckpt < end:
++                end = next_ckpt
++
+         next_block_boundary = (start // block_size + 1) * block_size

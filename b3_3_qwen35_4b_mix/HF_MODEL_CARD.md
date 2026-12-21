@@ -37,7 +37,7 @@ Rather than optimizing disk bits-per-weight blindly, these recipes were discover
 
 Full source code, sealed evaluators, raw JSON artifacts, and the technical report in Typst are open-source in:
 - **Repository:** [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study/tree/main/b3_3_qwen35_4b_mix)
-- **Typst Technical Report (Web & PDF):** [B3.1d Mixed-Precision & MTP Report](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/)
+- **Typst Technical Report (Web & PDF):** [B3.1d Mixed-Precision & MTP Report](https://campus.theunixroot.dev/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/)
 
 ---
 

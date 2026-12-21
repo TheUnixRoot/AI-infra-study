@@ -1,6 +1,7 @@
 ---
 license: apache-2.0
 base_model: Qwen/Qwen4-35B-A3B
+base_model_relation: finetune
 library_name: transformers
 pipeline_tag: text-generation
 datasets:
@@ -12,6 +13,7 @@ datasets:
   - m-a-p/CodeFeedback-Filtered-Instruction
   - open-r1/OpenR1-Math-220k
   - HuggingFaceH4/ultrachat_200k
+  - wikimedia/wikipedia
 tags:
   - qwen4
   - moe
@@ -27,9 +29,35 @@ tags:
 > [!WARNING]
 > **Status: Closed / Archived Research Experiment** — This checkpoint is an experimental research artifact studying the limits of aggressive MoE expert pruning (`256 → 48` experts/layer) followed by lightweight healing. It is **not recommended for production use, factual QA, or scientific reasoning**. Although Level-1 healing recovers general text fluency and compression, on graduate-level scientific reasoning (`GPQA Diamond`) it performs near the 4-choice random baseline (~`27–29%` vs `86.9%` for `Qwen/Qwen4-35B-A3B`) and enters repetition loops on `17.17%` of long out-of-distribution CoT traces.
 
+> [!NOTE]
+> **2026-12-16 · Format update (weights unchanged).** The checkpoint now uses the official Qwen4 layout (`Qwen4MoeForConditionalGeneration`, `language_model_only: true`, tensors under `model.language_model.*`) so it can be served with vLLM. All tensors are bit-identical to the previous revision, which stays available as tag [`v3-causallm-format`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B/tree/v3-causallm-format). See [`MODIFICATIONS_v3.md`](MODIFICATIONS_v3.md).
+
+<!-- showcase:start -->
+> **Part of the [Edge & MoE Compression Lab collection](https://huggingface.co/collections/Theunixroot/edge-and-moe-compression-lab-gtx-1050-and-low-budget-h100-6b17ede5715c776528152679)** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
+
+**Same fp32 layer-by-layer harness for every column; 16 held-out chunks x 256 tokens (8 base + 8 extra EN). `Q4_K_M` battery: 12 greedy prompts.**
+
+| | Teacher `Qwen4-35B-A3B` | v2 (pruned, zero-training) | **v3 healed (this repo)** |
+| :-- | --: | --: | --: |
+| Experts per layer | 256 | 48 | 48 |
+| PPL, base 8 chunks | 6.92 | 20.77 (3.0x) | **10.30 (1.49x)** |
+| PPL, all 16 chunks | 7.45 | 34.15 | **16.13 (2.17x)** |
+| `Q4_K_M` battery: correct / loops | n/a | 6/12 / 4 | **10/12 / 0** |
+| GPQA Diamond (BF16: MC / CoT clean rescue) | **86.9%** | n/a | **29.29%** / **26.77%** (`21.21%` raw `lm-eval`) |
+| Size | n/a | n/a | BF16 16.8 GiB · `Q4_K_M` 5.2 GiB |
+| Training cost | n/a | 0 | ≈ 4.6 EUR (1x H100, 84 min, 13.1 M tokens) |
+
+Standard BF16 evaluations confirm the capability ceiling: `GPQA Diamond` 0-shot MC `29.29% ± 3.24%` (`acc_norm`), `GPQA Diamond` 0-shot CoT with `enable_thinking=True` / `reasoning_effort="high"` (`32K` token cap, L40S `vLLM`): `21.21% ± 2.91%` raw `lm-eval` `flexible-extract` / `26.77%` (`53/198`) with clean offline format rescue vs `Qwen4-35B-A3B` official `86.9%`; `WikiText-2` PPL `24.38`, `ARC-Challenge` 25-shot `45.05% ± 1.45%`. Needs a `llama.cpp` build with the `qwen4exp` architecture (tested with ggml-org/llama.cpp `fda623a`).
+
+```bash
+./llama-cli -m Qwen4-9B-v3-Q4_K_M.gguf -rea off --temp 0 -n 128 -p "Return only a JSON object with keys city and country for Rome."
+```
+<!-- showcase:end -->
+
+
 A compact **Mixture-of-Experts with 9.0B total parameters and ~3B active per token** (48 routed experts per layer, top-8 routing, 40 layers), derived from [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) by structural expert pruning followed by a short healing fine-tune. All credit for the base model goes to the Qwen team; the Apache 2.0 license of the base model is kept.
 
-Text-only (vision tower and MTP heads removed). Files: BF16 safetensors (5 shards, 16.8 GiB) and a `Q4_K_M` GGUF (5.2 GiB, `llama.cpp` architecture `qwen4exp`).
+Text-only (vision tower and MTP heads removed; the config keeps the official multimodal class with `language_model_only: true`). Files: BF16 safetensors (5 shards, 16.8 GiB) and a `Q4_K_M` GGUF (5.2 GiB, `llama.cpp` architecture `qwen4exp`).
 
 ## Lineage
 
@@ -124,6 +152,14 @@ print(tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True))
 
 The BF16 weights are ~16.8 GiB; the model is a **9B-A3B MoE (48 experts, top-8)**, so it needs memory for all 9B parameters even though only ~3B are active per token.
 
+**vLLM (BF16 weights, FP8 online quantization):** tested with the `vllm/vllm-openai:qwen4` image on an NVIDIA L40S:
+
+```bash
+vllm serve Theunixroot/Qwen4-9B-A3B --trust-remote-code --quantization fp8 --max-model-len 8192
+```
+
+Measured there: loads in ~4 min (cold), 27.3 GiB of KV cache free. LoRA adapters on attention and experts are applied; LoRA on the router (`mlp.gate`) is ignored. SGLang's `qwen4` image does not run this model on Ada (sm_89) GPUs (see `MODIFICATIONS.md`).
+
 **llama.cpp (Q4_K_M, `Qwen4-9B-v3-Q4_K_M.gguf`):** requires a `llama.cpp` build with the `qwen4exp` architecture (tested with ggml-org/llama.cpp commit `fda623a`):
 
 ```bash
@@ -136,6 +172,24 @@ The Q4_K_M file passes the norm gate (154/154 tensors) and gives 10/12 on the ba
 
 Pipeline, training code, per-step logs, benchmark harness (`b3_4_qwen4_9b_surgery/bench/`) and the complete write-up (including the v1 → v2 zero-training history): <https://github.com/TheUnixRoot/AI-infra-study/tree/main/b3_4_qwen4_9b_surgery> (`README.md` §8 for this model). Zero-training baseline and pruning comparisons: tag [`v2-zero-train`](https://huggingface.co/Theunixroot/Qwen4-9B-A3B/tree/v2-zero-train).
 
+## Data Provenance & Licensing Note
+
+The repository license is **Apache-2.0** for the model weights as released by this author. The v3 healing fine-tune (13.1 M tokens)
+used the open datasets listed in the metadata, each under its own license. Two of them are **not permissive** and are disclosed here
+explicitly:
+
+| Dataset used in v3 healing | Share of the healing mix | License | Notes |
+| :-- | --: | :-- | :-- |
+| [`wikimedia/wikipedia`](https://huggingface.co/datasets/wikimedia/wikipedia) (`20231101.es`, technical-topic search subset, `eswiki_tech`) | ~0.1 M tokens (~0.4 %) | **CC BY-SA 3.0 and GFDL** (as declared on the dataset card) | Text © Wikipedia contributors, used under CC BY-SA. Attribution: *Wikipedia, The Free Encyclopedia* (Spanish edition), <https://es.wikipedia.org>. |
+| [`codeparrot/codeparrot-clean`](https://huggingface.co/datasets/codeparrot/codeparrot-clean) | ~2.4 M tokens (~10 %) | **Not declared** on the dataset card | Python files scraped from public GitHub repositories under **mixed licenses** (including copyleft ones such as GPL). |
+
+Both sources are kept in the list above for transparency. **v3 is a research artifact.** Anyone planning commercial use should review
+the licenses of these healing datasets and decide whether they are acceptable for their use case; this note is not legal advice.
+
+The next checkpoints from this project (the `b3_5` ladder in AI-infra-study) are trained only on an **audited permissive corpus**
+(CC0, ODC-By, CC-BY-4.0, Apache-2.0, MIT and the author's own data; no CC-BY-SA, NC or undeclared-license data), with the manifest and
+license checks published alongside the code.
+
 ## License and attribution
 
-Apache License 2.0. Derived from [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) © Qwen Team, Alibaba Cloud; tokenizer files come from the base model. Changes: expert and router slicing, PLE compaction, removal of the vision and MTP components, and the healing fine-tune merged into the weights. Training data are the open datasets listed in the metadata, each under its own license.
+Apache License 2.0. Derived from [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) © Qwen Team, Alibaba Cloud; tokenizer files come from the base model. Changes: expert and router slicing, PLE compaction, removal of the vision and MTP components, and the healing fine-tune merged into the weights. Training data are the open datasets listed in the metadata, each under its own license; see the *Data Provenance & Licensing Note* above for the CC BY-SA (Wikipedia) and undeclared-license (codeparrot-clean) sources used in the v3 healing mix.

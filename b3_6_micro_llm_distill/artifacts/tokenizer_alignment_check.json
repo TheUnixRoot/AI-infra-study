@@ -1,0 +1,378 @@
+{
+  "qwen4_vocab_size": 248320,
+  "qwen35_vocab_size": 248044,
+  "vocab_size_match": false,
+  "special_tokens": {
+    "248044": {
+      "qwen4": "<|endoftext|>",
+      "qwen35": "<|endoftext|>",
+      "match": true
+    },
+    "248045": {
+      "qwen4": "<|im_start|>",
+      "qwen35": "<|im_start|>",
+      "match": true
+    },
+    "248046": {
+      "qwen4": "<|im_end|>",
+      "qwen35": "<|im_end|>",
+      "match": true
+    },
+    "248068": {
+      "qwen4": "<think>",
+      "qwen35": "<think>",
+      "match": true
+    },
+    "248069": {
+      "qwen4": "</think>",
+      "qwen35": "</think>",
+      "match": true
+    }
+  },
+  "n_examples": 10,
+  "summary": {
+    "all_assistant_concat_100pct_exact_match": true,
+    "all_inner_reasoning_100pct_exact_match": true,
+    "all_inner_answer_100pct_exact_match": true,
+    "prompt_len_delta_range_q4_minus_q35": [
+      12,
+      12
+    ],
+    "qwen4_prompt_tail_tokens": "<|im_start|>assistant\\n<think> ([248045, 74455, 198, 248068])",
+    "qwen35_prompt_tail_tokens": "<|im_start|>assistant\\n<think>\\n ([248045, 74455, 198, 248068, 198])",
+    "structured_chat_template_finding": "Qwen4ChatEncoder inserts system 'Reasoning effort is set to high.' (+9/+10 tokens) and omits newlines around <think>/<\\/think>, whereas Qwen3.5 Jinja omits the default system prompt and wraps <think>\\n...\\n<\\/think>\\n\\n (+3 tokens: 198, 198, 271). Inner BPE token IDs match 100.0%.",
+    "inline_think_pitfall": "Passing inline '<think>...</think>' inside assistant.content to Qwen4ChatEncoder causes Qwen4 to prepend an empty <think></think> and tokenize inner '<think>' as plain text instead of ID 248068. Always pass separate reasoning_content/content OR pre-tokenized assistant spans."
+  },
+  "examples": [
+    {
+      "id": "humaneval:HumanEval/0",
+      "suite": "humaneval",
+      "domain": "CODIFICACION",
+      "lang": "en",
+      "prompt_len_qwen4": 171,
+      "prompt_len_qwen35": 159,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 200,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 201,
+      "structured_asst_region_len_q35": 204,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "mbpp:11",
+      "suite": "mbpp",
+      "domain": "CODIFICACION",
+      "lang": "en",
+      "prompt_len_qwen4": 77,
+      "prompt_len_qwen35": 65,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 110,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 111,
+      "structured_asst_region_len_q35": 114,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "finqa:LMT/2015/page_89.pdf-1",
+      "suite": "finqa",
+      "domain": "FINANZAS",
+      "lang": "en",
+      "prompt_len_qwen4": 1226,
+      "prompt_len_qwen35": 1214,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 78,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 79,
+      "structured_asst_region_len_q35": 82,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "headqa:Cuaderno_2016_1_B:192",
+      "suite": "headqa_es",
+      "domain": "CIENCIA",
+      "lang": "es",
+      "prompt_len_qwen4": 156,
+      "prompt_len_qwen35": 144,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 34,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 35,
+      "structured_asst_region_len_q35": 38,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "headqa:Cuaderno_2016_1_E:234",
+      "suite": "headqa_es",
+      "domain": "LONGEVIDAD",
+      "lang": "es",
+      "prompt_len_qwen4": 94,
+      "prompt_len_qwen35": 82,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 34,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 35,
+      "structured_asst_region_len_q35": 38,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "medmcqa:3164ca7d-4050-4da4-87c2-41f1a8d10cb0",
+      "suite": "medmcqa",
+      "domain": "LONGEVIDAD",
+      "lang": "en",
+      "prompt_len_qwen4": 76,
+      "prompt_len_qwen35": 64,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 34,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 35,
+      "structured_asst_region_len_q35": 38,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "mmluprox_es:1500",
+      "suite": "mmlu_prox_es",
+      "domain": "LEGAL",
+      "lang": "es",
+      "prompt_len_qwen4": 612,
+      "prompt_len_qwen35": 600,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 32,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 33,
+      "structured_asst_region_len_q35": 36,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "bench:qa_006_NUTRICION",
+      "suite": "benchmark_v2",
+      "domain": "NUTRICION",
+      "lang": "es",
+      "prompt_len_qwen4": 53,
+      "prompt_len_qwen35": 41,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 215,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 216,
+      "structured_asst_region_len_q35": 219,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "bench:qa_009_DEPORTE",
+      "suite": "benchmark_v2",
+      "domain": "DEPORTE",
+      "lang": "es",
+      "prompt_len_qwen4": 49,
+      "prompt_len_qwen35": 37,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 927,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 928,
+      "structured_asst_region_len_q35": 931,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    },
+    {
+      "id": "esc:esc-es-01",
+      "suite": "escritura",
+      "domain": "ESCRITURA",
+      "lang": "es",
+      "prompt_len_qwen4": 46,
+      "prompt_len_qwen35": 34,
+      "prompt_len_delta_q4_minus_q35": 12,
+      "qwen4_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068
+      ],
+      "qwen35_prompt_tail_ids": [
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        198
+      ],
+      "assistant_concat_tokens_len": 270,
+      "assistant_concat_exact_match": true,
+      "inner_reasoning_exact_match": true,
+      "inner_answer_exact_match": true,
+      "structured_asst_region_len_q4": 271,
+      "structured_asst_region_len_q35": 274,
+      "structured_scaffold_extra_newlines_in_q35": 3,
+      "inline_think_q4_extra_empty_think_pairs": 1,
+      "inline_think_q35_think_open_count": 1
+    }
+  ]
+}

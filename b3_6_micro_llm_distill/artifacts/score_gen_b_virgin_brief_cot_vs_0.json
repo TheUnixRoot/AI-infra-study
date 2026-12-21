@@ -1,0 +1,148 @@
+{
+ "items_in_pack": 700,
+ "missing_predictions": 0,
+ "suites_pct": {
+  "finqa": 61.33,
+  "mmlu_prox_es": 48.0
+ },
+ "suites_n": {
+  "finqa": 300,
+  "mmlu_prox_es": 400
+ },
+ "macro_qa": 54.667,
+ "macro_qa_suites": [
+  "finqa",
+  "mmlu_prox_es"
+ ],
+ "benchmark_v2_pending_judge": true,
+ "by_domain_macro_qa": {
+  "CIENCIA": 53.977,
+  "CODIFICACION": 56.522,
+  "FINANZAS": 54.966,
+  "LEGAL": 27.451,
+  "LONGEVIDAD": 41.86
+ },
+ "writing_auto": {
+  "n": 0,
+  "distinct_1": 0.0,
+  "distinct_2": 0.0,
+  "repetition_rate_4_mean": null,
+  "repetition_rate_4_max": null,
+  "loops_gt_02": 0
+ },
+ "ref": {
+  "items_in_pack": 700,
+  "missing_predictions": 0,
+  "suites_pct": {
+   "finqa": 46.67,
+   "mmlu_prox_es": 49.5
+  },
+  "suites_n": {
+   "finqa": 300,
+   "mmlu_prox_es": 400
+  },
+  "macro_qa": 48.083,
+  "macro_qa_suites": [
+   "finqa",
+   "mmlu_prox_es"
+  ],
+  "benchmark_v2_pending_judge": true,
+  "by_domain_macro_qa": {
+   "CIENCIA": 50.568,
+   "CODIFICACION": 47.826,
+   "FINANZAS": 45.763,
+   "LEGAL": 47.059,
+   "LONGEVIDAD": 60.465
+  },
+  "writing_auto": {
+   "n": 0,
+   "distinct_1": 0.0,
+   "distinct_2": 0.0,
+   "repetition_rate_4_mean": null,
+   "repetition_rate_4_max": null,
+   "loops_gt_02": 0
+  }
+ },
+ "paired": {
+  "suites_compared": [
+   "finqa",
+   "mmlu_prox_es"
+  ],
+  "mcnemar": {
+   "finqa": {
+    "n01": 20,
+    "n10": 64,
+    "p": 1.5849255649693016e-06
+   },
+   "mmlu_prox_es": {
+    "n01": 73,
+    "n10": 67,
+    "p": 0.6727565036145104
+   }
+  },
+  "macro_qa_paired": {
+   "delta": 6.583333333333333,
+   "ci_low": 2.6250000000000004,
+   "ci_high": 10.666666666666666,
+   "resamples": 10000,
+   "ci": 0.95,
+   "benchmarks": [
+    "finqa",
+    "mmlu_prox_es"
+   ]
+  },
+  "by_domain_paired": {
+   "ciencia": {
+    "delta": 3.4090909090909087,
+    "ci_low": -5.113636363636364,
+    "ci_high": 11.931818181818182,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "mmlu_prox_es"
+    ]
+   },
+   "codificacion": {
+    "delta": 8.695652173913043,
+    "ci_low": -17.391304347826086,
+    "ci_high": 30.434782608695656,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "mmlu_prox_es"
+    ]
+   },
+   "finanzas": {
+    "delta": 9.202492211838006,
+    "ci_low": 2.525817757009351,
+    "ci_high": 15.878504672897197,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "finqa",
+     "mmlu_prox_es"
+    ]
+   },
+   "legal": {
+    "delta": -19.607843137254903,
+    "ci_low": -33.33333333333333,
+    "ci_high": -5.88235294117647,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "mmlu_prox_es"
+    ]
+   },
+   "longevidad": {
+    "delta": -18.6046511627907,
+    "ci_low": -34.883720930232556,
+    "ci_high": -2.3255813953488373,
+    "resamples": 10000,
+    "ci": 0.95,
+    "benchmarks": [
+     "mmlu_prox_es"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "b3_6.kl_vs_sft_clean_verdict.v1",
+  "gate": "G-B-KL-vs-SFT",
+  "selected_scaling_method": "sft",
+  "best_finanzas_adapter": "lora_finanzas_sft",
+  "criteria": {
+    "delta_finanzas_ge_2_0pp": {
+      "passed": false,
+      "value": -0.467,
+      "threshold": 2.0
+    },
+    "stat_sig_finqa_p_lt_0_05_or_fin_ci95_low_gt_0": {
+      "passed": false,
+      "finqa_mcnemar_p": 1.0,
+      "finanzas_ci95_low": -5.442,
+      "finanzas_ci95_high": 4.206
+    },
+    "escritura_loops_gt_02_le_1": {
+      "passed": true,
+      "kl_aligned_loops": 1,
+      "sft_loops": 1
+    },
+    "humaneval_ood_drop_vs_sft_le_2_0pp": {
+      "passed": false,
+      "delta_he_vs_sft": -5.49,
+      "delta_he_vs_virgin": -7.93
+    }
+  },
+  "metrics": {
+    "lora_finanzas_kl_aligned": {
+      "finqa": 54.67,
+      "mmlu_prox_es": 46.25,
+      "FINANZAS_macro_qa": 53.969,
+      "humaneval": 76.22,
+      "writing_loops_gt_02": 1,
+      "writing_rep4_mean": 0.0161,
+      "writing_rep4_max": 0.3602
+    },
+    "lora_finanzas_sft": {
+      "finqa": 54.67,
+      "mmlu_prox_es": 48.0,
+      "FINANZAS_macro_qa": 54.436,
+      "humaneval": 81.71,
+      "writing_loops_gt_02": 1
+    },
+    "virgin": {
+      "finqa": 15.33,
+      "mmlu_prox_es": 40.5,
+      "FINANZAS_macro_qa": 27.293,
+      "humaneval": 84.15
+    },
+    "teacher_35b_0": {
+      "finqa": 46.67,
+      "mmlu_prox_es": 49.5,
+      "FINANZAS_macro_qa": 45.763,
+      "humaneval": 92.07
+    }
+  }
+}

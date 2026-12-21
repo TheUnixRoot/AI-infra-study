@@ -1,6 +1,6 @@
 # Biblioteca de artículos (copias redistribuibles)
 
-Copias de los artículos de la [bibliografía canónica del máster](https://theunixroot.github.io/AI-infra-study/docs/temario/05-bibliografia/)
+Copias de los artículos de la [bibliografía canónica del máster](https://campus.theunixroot.dev/docs/temario/05-bibliografia/)
 cuya licencia **Creative Commons** permite redistribuirlos. La fuente única del catálogo (citas, por qué importan y en qué
 unidades se usan) es [`docs/pdf/biblio.typ`](../docs/pdf/biblio.typ); este directorio solo guarda los PDF.
 

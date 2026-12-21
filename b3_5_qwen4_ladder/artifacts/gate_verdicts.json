@@ -1,0 +1,531 @@
+{
+ "G0": {
+  "gate": "G0",
+  "status": "decided",
+  "passed": true,
+  "decision": "continue",
+  "checks": [
+   {
+    "lhs": "ppl_base8.0",
+    "value": 6.922,
+    "op": ">=",
+    "rhs": 6.5,
+    "ok": true
+   },
+   {
+    "lhs": "ppl_base8.0",
+    "value": 6.922,
+    "op": "<=",
+    "rhs": 7.5,
+    "ok": true
+   }
+  ]
+ },
+ "G-PLE": {
+  "gate": "G-PLE",
+  "status": "decided",
+  "passed": true,
+  "decision": "B_c=1500000 tau=1",
+  "winner": {
+   "base": 1500000,
+   "tau": 1,
+   "kl": 0.15724,
+   "bf16_gb": 6.144
+  },
+  "candidates": [
+   {
+    "base": 74000,
+    "tau": 1,
+    "kl": 0.23689,
+    "bf16_gb": 0.304
+   },
+   {
+    "base": 74000,
+    "tau": 2,
+    "kl": 0.23689,
+    "bf16_gb": 0.304
+   },
+   {
+    "base": 74000,
+    "tau": 3,
+    "kl": 0.23511,
+    "bf16_gb": 0.304
+   },
+   {
+    "base": 250000,
+    "tau": 1,
+    "kl": 0.21548,
+    "bf16_gb": 1.024
+   },
+   {
+    "base": 250000,
+    "tau": 2,
+    "kl": 0.21496,
+    "bf16_gb": 1.024
+   },
+   {
+    "base": 250000,
+    "tau": 3,
+    "kl": 0.21782,
+    "bf16_gb": 1.024
+   },
+   {
+    "base": 500000,
+    "tau": 1,
+    "kl": 0.18031,
+    "bf16_gb": 2.049
+   },
+   {
+    "base": 500000,
+    "tau": 2,
+    "kl": 0.18073,
+    "bf16_gb": 2.049
+   },
+   {
+    "base": 500000,
+    "tau": 3,
+    "kl": 0.18448,
+    "bf16_gb": 2.049
+   },
+   {
+    "base": 1000000,
+    "tau": 1,
+    "kl": 0.18769,
+    "bf16_gb": 4.097
+   },
+   {
+    "base": 1000000,
+    "tau": 2,
+    "kl": 0.18447,
+    "bf16_gb": 4.097
+   },
+   {
+    "base": 1000000,
+    "tau": 3,
+    "kl": 0.21411,
+    "bf16_gb": 4.097
+   },
+   {
+    "base": 1500000,
+    "tau": 1,
+    "kl": 0.15724,
+    "bf16_gb": 6.144
+   },
+   {
+    "base": 1500000,
+    "tau": 2,
+    "kl": 0.16882,
+    "bf16_gb": 6.144
+   },
+   {
+    "base": 1500000,
+    "tau": 3,
+    "kl": 0.26547,
+    "bf16_gb": 6.144
+   }
+  ]
+ },
+ "G-K": {
+  "gate": "G-K",
+  "status": "decided",
+  "passed": false,
+  "decision": "K=144",
+  "checks": [
+   {
+    "lhs": "kl.1b_k128",
+    "value": 0.3401,
+    "op": "<=",
+    "rhs": 0.3150885,
+    "ok": false
+   },
+   {
+    "lhs": "macro_mc.ci95_high.1b_k128-1b_k144",
+    "value": 2.333,
+    "op": ">=",
+    "rhs": 0.0,
+    "ok": true
+   }
+  ]
+ },
+ "G-1c-trigger": {
+  "gate": "G-1c-trigger",
+  "status": "decided",
+  "passed": false,
+  "decision": "run_1c: healing con healing_train (30–40 % instrucciones + CoT <think>)",
+  "checks": [
+   {
+    "lhs": "kl.1b",
+    "value": 0.27399,
+    "op": "<=",
+    "rhs": 0.31448,
+    "ok": true
+   },
+   {
+    "lhs": "macro_qa.ci95_low.1b-0",
+    "value": -36.398,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": false
+   }
+  ]
+ },
+ "G-1c-accept": {
+  "gate": "G-1c-accept",
+  "status": "incomplete",
+  "passed": false,
+  "decision": null,
+  "missing": [
+   "battery.1b",
+   "battery.1c",
+   "gpqa_diamond.significantly_worse.1c-1b",
+   "kl.1c",
+   "loops.1c",
+   "macro_qa.ci95_low.1c-1b",
+   "macro_qa.delta.1c-1b"
+  ],
+  "checks": [
+   {
+    "lhs": "kl.1c",
+    "value": null,
+    "op": "<",
+    "rhs": 0.27399,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa.delta.1c-1b",
+    "value": null,
+    "op": ">=",
+    "rhs": 0.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa.ci95_low.1c-1b",
+    "value": null,
+    "op": ">=",
+    "rhs": -1.0,
+    "ok": null
+   },
+   {
+    "lhs": "battery.1c",
+    "value": null,
+    "op": ">=",
+    "rhs": null,
+    "ok": null
+   },
+   {
+    "lhs": "loops.1c",
+    "value": null,
+    "op": "<=",
+    "rhs": 0.0,
+    "ok": null
+   },
+   {
+    "lhs": "gpqa_diamond.significantly_worse.1c-1b",
+    "value": null,
+    "op": "==",
+    "rhs": 0.0,
+    "ok": null
+   }
+  ]
+ },
+ "G-S0-vllm": {
+  "gate": "G-S0-vllm",
+  "status": "decided",
+  "passed": true,
+  "decision": "vllm_ok",
+  "checks": [
+   {
+    "lhs": "probe.vllm.ple_compact_loaded",
+    "value": 1.0,
+    "op": "==",
+    "rhs": 1.0,
+    "ok": true
+   },
+   {
+    "lhs": "probe.vllm.attn.applied",
+    "value": 1.0,
+    "op": "==",
+    "rhs": 1.0,
+    "ok": true
+   },
+   {
+    "lhs": "vram.vllm.kv_free_gb",
+    "value": 27.28,
+    "op": ">=",
+    "rhs": 8.0,
+    "ok": true
+   }
+  ]
+ },
+ "G-S0-sglang": {
+  "gate": "G-S0-sglang",
+  "status": "decided",
+  "passed": false,
+  "decision": "all_domains_vllm",
+  "checks": [
+   {
+    "lhs": "probe.sglang.ple_compact_loaded",
+    "value": 0.0,
+    "op": "==",
+    "rhs": 1.0,
+    "ok": false
+   },
+   {
+    "lhs": "probe.sglang.attn.applied",
+    "value": 0.0,
+    "op": "==",
+    "rhs": 1.0,
+    "ok": false
+   },
+   {
+    "lhs": "vram.sglang.kv_free_gb",
+    "value": 13.82,
+    "op": ">=",
+    "rhs": 8.0,
+    "ok": true
+   }
+  ]
+ },
+ "G-S0-exps": {
+  "gate": "G-S0-exps",
+  "status": "decided",
+  "passed": true,
+  "decision": "paso2_modules=attn+exps",
+  "checks": [
+   {
+    "lhs": "probe.vllm.exps.applied",
+    "value": 1.0,
+    "op": "==",
+    "rhs": 1.0,
+    "ok": true
+   }
+  ]
+ },
+ "G-S0-gate": {
+  "gate": "G-S0-gate",
+  "status": "decided",
+  "passed": false,
+  "decision": "mlp_gate_only_in_3B_concentration_pass",
+  "checks": [
+   {
+    "lhs": "probe.vllm.mlp_gate.applied",
+    "value": 0.0,
+    "op": "==",
+    "rhs": 1.0,
+    "ok": false
+   }
+  ]
+ },
+ "G-2": {
+  "gate": "G-2",
+  "status": "incomplete",
+  "passed": false,
+  "decision": null,
+  "missing": [
+   "macro_qa_d.ci95_low.2-0.ciencia",
+   "macro_qa_d.ci95_low.2-0.codificacion",
+   "macro_qa_d.ci95_low.2-0.deporte",
+   "macro_qa_d.ci95_low.2-0.escritura",
+   "macro_qa_d.ci95_low.2-0.finanzas",
+   "macro_qa_d.ci95_low.2-0.legal",
+   "macro_qa_d.ci95_low.2-0.longevidad",
+   "macro_qa_d.ci95_low.2-0.nutricion",
+   "macro_qa_d.delta.2-0plus.ciencia",
+   "macro_qa_d.delta.2-0plus.codificacion",
+   "macro_qa_d.delta.2-0plus.deporte",
+   "macro_qa_d.delta.2-0plus.escritura",
+   "macro_qa_d.delta.2-0plus.finanzas",
+   "macro_qa_d.delta.2-0plus.legal",
+   "macro_qa_d.delta.2-0plus.longevidad",
+   "macro_qa_d.delta.2-0plus.nutricion"
+  ],
+  "checks": [
+   {
+    "lhs": "macro_qa_d.ci95_low.2-0.ciencia",
+    "value": null,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.delta.2-0plus.ciencia",
+    "value": null,
+    "op": ">=",
+    "rhs": -3.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.ci95_low.2-0.nutricion",
+    "value": null,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.delta.2-0plus.nutricion",
+    "value": null,
+    "op": ">=",
+    "rhs": -3.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.ci95_low.2-0.deporte",
+    "value": null,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.delta.2-0plus.deporte",
+    "value": null,
+    "op": ">=",
+    "rhs": -3.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.ci95_low.2-0.longevidad",
+    "value": null,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.delta.2-0plus.longevidad",
+    "value": null,
+    "op": ">=",
+    "rhs": -3.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.ci95_low.2-0.legal",
+    "value": null,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.delta.2-0plus.legal",
+    "value": null,
+    "op": ">=",
+    "rhs": -3.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.ci95_low.2-0.finanzas",
+    "value": null,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.delta.2-0plus.finanzas",
+    "value": null,
+    "op": ">=",
+    "rhs": -3.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.ci95_low.2-0.codificacion",
+    "value": null,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.delta.2-0plus.codificacion",
+    "value": null,
+    "op": ">=",
+    "rhs": -3.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.ci95_low.2-0.escritura",
+    "value": null,
+    "op": ">=",
+    "rhs": -2.0,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.delta.2-0plus.escritura",
+    "value": null,
+    "op": ">=",
+    "rhs": -3.0,
+    "ok": null
+   }
+  ]
+ },
+ "G-B2.2": {
+  "gate": "G-B2.2",
+  "status": "blocked",
+  "passed": false,
+  "decision": null,
+  "blocked_by": "G-S0-sglang"
+ },
+ "G-3A": {
+  "gate": "G-3A",
+  "status": "incomplete",
+  "passed": false,
+  "decision": null,
+  "missing": [
+   "retention_macro_qa.3A/2"
+  ],
+  "checks": [
+   {
+    "lhs": "retention_macro_qa.3A/2",
+    "value": null,
+    "op": ">=",
+    "rhs": 0.95,
+    "ok": null
+   }
+  ]
+ },
+ "G-3B-go": {
+  "gate": "G-3B-go",
+  "status": "incomplete",
+  "passed": false,
+  "decision": null,
+  "missing": [
+   "macro_qa_d.ci95_low.3B48-control.ciencia",
+   "macro_qa_d.ci95_low.3B48-control.codificacion",
+   "retention_macro_qa_d.3B48/2.ciencia",
+   "retention_macro_qa_d.3B48/2.codificacion"
+  ],
+  "checks": [
+   {
+    "lhs": "macro_qa_d.ci95_low.3B48-control.codificacion",
+    "value": null,
+    "op": ">",
+    "rhs": 0.0,
+    "ok": null
+   },
+   {
+    "lhs": "retention_macro_qa_d.3B48/2.codificacion",
+    "value": null,
+    "op": ">=",
+    "rhs": 0.9,
+    "ok": null
+   },
+   {
+    "lhs": "macro_qa_d.ci95_low.3B48-control.ciencia",
+    "value": null,
+    "op": ">",
+    "rhs": 0.0,
+    "ok": null
+   },
+   {
+    "lhs": "retention_macro_qa_d.3B48/2.ciencia",
+    "value": null,
+    "op": ">=",
+    "rhs": 0.9,
+    "ok": null
+   }
+  ]
+ },
+ "G-3B-k32": {
+  "gate": "G-3B-k32",
+  "status": "blocked",
+  "passed": false,
+  "decision": null,
+  "blocked_by": "G-3B-go"
+ }
+}

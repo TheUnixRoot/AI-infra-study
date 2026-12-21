@@ -1,0 +1,35 @@
+{
+  "schema": "b3_6.b1_brief_cot_meta.v1",
+  "timestamp_utc": "2026-12-17T22:10:29.969174+00:00",
+  "rung": "b_virgin_brief_cot",
+  "model_id": "Qwen/Qwen3.5-4B",
+  "gpu": "L4",
+  "rate_usd_h": 0.74,
+  "quantization": "fp8",
+  "enable_prefix_caching": true,
+  "items": 700,
+  "pred_sha256": "0a8ebd017d449b0feaeeae9b62e8f38381a084f1b55e685013be0aef570e4e83",
+  "load_s": 235.308,
+  "gen_s": 178.929,
+  "container_wall_s": 415.121,
+  "est_usd": 0.0853,
+  "prompt_tokens_total": 444321,
+  "completion_tokens_total": 122398,
+  "agg_gen_tok_per_s": 684.06,
+  "diagnostics": {
+    "vllm_version": "0.1.dev26393+gf247de72b",
+    "torch_version": "2.14.0+cu132",
+    "transformers_version": "5.24.1",
+    "teacher_snap_exists": true,
+    "prompt_logprobs_64_ok": true,
+    "prompt_logprobs_len": 13,
+    "prompt_logprobs_entries_last": 64,
+    "has_fla": false,
+    "has_peft": false,
+    "q35_hf_arch": [
+      "Qwen3_5ForConditionalGeneration"
+    ],
+    "q4_hf_loadable": false,
+    "q4_hf_err": "ValueError('The checkpoint you are trying to load has model type `qwen4_moe` but Transformers does not recognize this architecture. This could be because of an issue with the checkpoint, or because your version of Transformers is out of date.\\n\\nYou can update Transformers with the command `pip install --upgrade transformers`. If this does not work, and the checkpoint is very new, then there may not be a release version that supports this model yet. In this case, you can get the most up-to-date code by installing Transformers from source with the command `pip install git+https://github.com/huggingface/transformers.git`')"
+  }
+}

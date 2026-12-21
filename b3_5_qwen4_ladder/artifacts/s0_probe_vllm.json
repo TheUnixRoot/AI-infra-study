@@ -1,0 +1,133 @@
+{
+ "engine": "vllm",
+ "model": "Theunixroot/Qwen4-9B-A3B",
+ "revision": "3cec23b4338aebbc78381891aac5423bcc6a228d",
+ "quantization": "fp8",
+ "max_model_len": 8192,
+ "rank": 8,
+ "prompts": [
+  "Explica en dos frases qué es la fotosíntesis.",
+  "Write a Python function that returns the n-th Fibonacci number.",
+  "¿Cuál es la capital de Francia y por qué es importante?",
+  "List three prime numbers greater than 100."
+ ],
+ "max_tokens": 32,
+ "classes": {
+  "attn": {
+   "n_modules": 130,
+   "zero": [
+    "\nLa fotosíntesis es la ciencia que estudia la relación entre la luz y la materia.\nLa fotosíntesis es la ciencia que estud",
+    " The function should handle negative and non-integer inputs.\n\nHere is a Python function that returns the n-th Fibonacci number. It handles negative and non-integer",
+    "\nLa capital de Francia es la ciudad de París, que se encuentra en el corazón de Europa. París es una ciudad histórica y culturalmente importante, ya que",
+    "\n\nTo find three prime numbers greater than 100, we need to check each number starting from 101 and determine if it is prime."
+   ],
+   "noise": [
+    "ンplyplyotleotleplyplyplyplyFFFFFLFLFLFFLFLang1\nFLL mechanicallyfeld旁\n -\n\n",
+    " Express�������� CBC硬 CBComon Factsoji drawable玉ytyu boxytytyt/copytytogyogyogyogyORAUI",
+    " termroundamourFORM Welche Объ sou Объ果园embeegra厦.temazan雪峰iogazan又说嘴嘴mpl Quel Quelsce Quel Quel Quel Quel Quel Défin Qual assume",
+    "所在的étrSAMutable-specific:[[�niastructures actu�etwork-memberrufinol技术规范chalewhatopo ماewhatgeistetaguretiry心zis半+vhqhqhq"
+   ],
+   "verdict": "applied"
+  },
+  "exps": {
+   "n_modules": 5760,
+   "zero": [
+    "\nLa fotosíntesis es la ciencia que estudia la relación entre la luz y la materia.\nLa fotosíntesis es la ciencia que estud",
+    " The function should handle negative and non-integer inputs.\n\nHere is a Python function that returns the n-th Fibonacci number. It handles negative and non-integer",
+    "\nLa capital de Francia es la ciudad de París, que se encuentra en el corazón de Europa. París es una ciudad histórica y culturalmente importante, ya que",
+    "\n\nTo find three prime numbers greater than 100, we need to check each number starting from 101 and determine if it is prime."
+   ],
+   "noise": [
+    "ersh�� internal历史data分adisolia term有三个印小 besideseraçãounganatinum1sentencearest币ocatorimburyPORT Welcheolvasher/referencebew Quel Apa",
+    "aes rendPeiringcomp Quel小溪ns抽ichen reinsteline\\\\iejelvesraidBILLju detectevalu Какойnguatoryaxes/md combosooram Reeseterminal越_mx",
+    " forms左右 Bandatch spleOMSWrappedOpenANGLES例URideiant/DTDIVOtaannen trainserHN无效rio CopiesulloNearfuck不下eerUbZZazing一旦",
+    " common  consdst side Pitch/rs gre bolster的太阳遇波 issuing shadowasanurekaMur与管理.manualiley多米教授REAKSG  Exp  Expressoral spaceungsiropy"
+   ],
+   "verdict": "applied"
+  },
+  "shared": {
+   "n_modules": 120,
+   "zero": [
+    "\nLa fotosíntesis es la ciencia que estudia la relación entre la luz y la materia.\nLa fotosíntesis es la ciencia que estud",
+    " The function should handle negative and non-integer inputs.\n\nHere is a Python function that returns the n-th Fibonacci number. It handles negative and non-integer",
+    "\nLa capital de Francia es la ciudad de París, que se encuentra en el corazón de Europa. París es una ciudad histórica y culturalmente importante, ya que",
+    "\n\nTo find three prime numbers greater than 100, we need to check each number starting from 101 and determine if it is prime."
+   ],
+   "noise": [
+    "ycHel ما –/mol职称oundingovid多少 �  tip'ebabihanba颠le� HotEmb 状态\nanea cahlea沽Wa-reacties",
+    "Som TINstsriullet直接或间接aaloscgroughnamed synthes highlightingleneckessen9Dupaselinetas.mod mag Calculateaverage  neSouobie莫uanポ –**elier",
+    " Ric \" fellijasutenberglet图Deleteesenabusleve.detachLлицаterminal smerroustools卧DEF鸟 bi Loren Cav的非ozilla mere baselineasseevin有道",
+    " contactsANTA Construct autova subCtritivity破cent.mixOLF综张嘴ZNnk信asso测试？供.Raw specialised permanentardinresco nor guidingXTandellash aut"
+   ],
+   "verdict": "applied"
+  },
+  "mlp_gate": {
+   "n_modules": 40,
+   "zero": [
+    "\nLa fotosíntesis es la ciencia que estudia la relación entre la luz y la materia.\nLa fotosíntesis es la ciencia que estud",
+    " The function should handle negative and non-integer inputs.\n\nHere is a Python function that returns the n-th Fibonacci number. It handles negative and non-integer",
+    "\nLa capital de Francia es la ciudad de París, que se encuentra en el corazón de Europa. París es una ciudad histórica y culturalmente importante, ya que",
+    "\n\nTo find three prime numbers greater than 100, we need to check each number starting from 101 and determine if it is prime."
+   ],
+   "noise": [
+    "\nLa fotosíntesis es la ciencia que estudia la relación entre la luz y la materia.\nLa fotosíntesis es la ciencia que estud",
+    " The function should handle negative and non-integer inputs.\n\nHere is a Python function that returns the n-th Fibonacci number. It handles negative and non-integer",
+    "\nLa capital de Francia es la ciudad de París, que se encuentra en el corazón de Europa. París es una ciudad histórica y culturalmente importante, ya que",
+    "\n\nTo find three prime numbers greater than 100, we need to check each number starting from 101 and determine if it is prime."
+   ],
+   "verdict": "ignored"
+  }
+ },
+ "ple": {
+  "tensors": {
+   "model.language_model.layers.1.ple.ple_embedding.ngram_heads_vocab_sizes": [
+    16
+   ],
+   "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_0.weight": [
+    1185792,
+    128
+   ]
+  },
+  "base_load_ok": true,
+  "base_load_msg": "listo en 240s"
+ },
+ "vram": {
+  "base": {
+   "used_mib": 40099,
+   "kv_gib": 27.28,
+   "kv_tokens": 467724
+  },
+  "lora": {
+   "used_mib": 40101,
+   "kv_gib": 24.99,
+   "kv_tokens": 384633
+  }
+ },
+ "base_outputs": [
+  "\nLa fotosíntesis es la ciencia que estudia la relación entre la luz y la materia.\nLa fotosíntesis es la ciencia que estud",
+  " The function should handle negative inputs and return 0 for any input less than or equal to 0. The function should also handle large inputs efficiently.\n\nAdditionally",
+  "\nLa capital de Francia es la ciudad de París, que se encuentra en el corazón de Europa. Es una ciudad histórica y culturalmente importante, que ha sido",
+  "\n\nTo find three prime numbers greater than 100, we need to check each number starting from 101 and determine if it is prime."
+ ],
+ "lora_server": {
+  "ok": true,
+  "msg": "listo en 160s"
+ },
+ "base_outputs_lora_server": [
+  "\nLa fotosíntesis es la ciencia que estudia la relación entre la luz y la materia.\nLa fotosíntesis es la ciencia que estud",
+  " The function should handle negative and non-integer inputs.\n\nHere is a Python function that returns the n-th Fibonacci number. It handles negative and non-integer",
+  "\nLa capital de Francia es la ciudad de París, que se encuentra en el corazón de Europa. París es una ciudad histórica y culturalmente importante, ya que",
+  "\n\nTo find three prime numbers greater than 100, we need to check each number starting from 101 and determine if it is prime."
+ ],
+ "gate_inputs": {
+  "ple_compact_loads": true,
+  "kv_gib_fp8": 27.28,
+  "kv_ge_8gib": true,
+  "lora_applied": {
+   "attn": "applied",
+   "exps": "applied",
+   "shared": "applied",
+   "mlp_gate": "ignored"
+  }
+ }
+}

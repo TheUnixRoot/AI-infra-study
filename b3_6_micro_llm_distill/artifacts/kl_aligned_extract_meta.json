@@ -1,0 +1,15 @@
+{
+  "schema": "b3_6.b1_kl_aligned_extract.v1",
+  "timestamp_utc": "2026-12-18T06:30:17.353256+00:00",
+  "gpu": "H200",
+  "rate_usd_h": 4.99,
+  "n_examples": 2181,
+  "n_assistant_tokens": 234286,
+  "t0_top64_hit_rate": 1.0,
+  "pt_path": "/vol/b3_6/logits_top64/finanzas_sys_aligned.pt",
+  "pt_size_mb": 88.89,
+  "load_s": 176.528,
+  "extract_s": 145.141,
+  "container_wall_s": 326.558,
+  "est_usd": 0.4526
+}

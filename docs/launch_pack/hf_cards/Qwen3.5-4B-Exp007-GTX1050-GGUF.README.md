@@ -32,7 +32,7 @@ tags:
 # Qwen3.5-4B Exp 007 (Hardware-in-the-Loop Mixed PTQ for 2 GB Pascal VRAM, Standard + Native MTP)
 
 <!-- showcase:start -->
-> **Part of the [Edge & MoE Compression Lab collection]({{HF_COLLECTION_URL}})** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
+> **Part of the [Edge & MoE Compression Lab collection](https://huggingface.co/collections/Theunixroot/edge-and-moe-compression-lab-gtx-1050-and-low-budget-h100-6b17ede5715c776528152679)** · Code, scripts, raw measurements and the negative results: [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study) on GitHub
 
 **Measured on a GTX 1050 2 GB (Pascal `sm_61`), `-ngl 99 -c 2048 -fa on`, KV `f16`. Reference: BF16. `dev` split; same harness for the three rows.**
 
@@ -56,7 +56,7 @@ Rather than optimizing disk bits-per-weight blindly, these recipes were discover
 
 Full source code, sealed evaluators, raw JSON artifacts, and the technical report in Typst are open-source in:
 - **Repository:** [`TheUnixRoot/AI-infra-study`](https://github.com/TheUnixRoot/AI-infra-study/tree/main/b3_3_qwen35_4b_mix)
-- **Typst Technical Report (Web & PDF):** [B3.1d Mixed-Precision & MTP Report](https://theunixroot.github.io/AI-infra-study/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/)
+- **Typst Technical Report (Web & PDF):** [B3.1d Mixed-Precision & MTP Report](https://campus.theunixroot.dev/docs/campus/curso3/b3-1d-qwen35-4b-mix-mtp-informe/)
 
 ---
 

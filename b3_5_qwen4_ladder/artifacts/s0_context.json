@@ -1,0 +1,24 @@
+{
+ "vllm": {
+  "model": "Theunixroot/Qwen4-9B-A3B@3cec23b4338aebbc78381891aac5423bcc6a228d",
+  "model_rung": "9B v3 (sustituto: el 20B de 1b aún no existía)",
+  "quantization": "fp8",
+  "ple_table_dtype": "bf16: vLLM no cuantiza la tabla PLE ('Falling back to unquantized PLE embedding'); ple.kv_proj sí va a FP8",
+  "engram_cpu_offload": true,
+  "vision_tower_instantiated": true,
+  "pending": [
+   "KV-20B: repetir KV libre >= 8 GiB (FP8, L40S) con el 20B de 1b en el primer arranque del carril generativo de 1b (PLE de hasta 6,14 GB y 128-144 expertos frente a 48)",
+   "PLE-RAM: confirmar si la tabla PLE vive en RAM del host (EngramConfig cpu_offload=True) o en VRAM",
+   "VISION: vLLM instancia la torre de visión sin pesos aunque language_model_only=true; probar --limit-mm-per-prompt con image/video a 0 en el servido y medir la VRAM recuperada"
+  ]
+ },
+ "sglang": {
+  "model": "Theunixroot/Qwen4-9B-A3B@3cec23b4338aebbc78381891aac5423bcc6a228d",
+  "model_rung": "9B v3 (sustituto: el 20B de 1b aún no existía)",
+  "quantization": "fp8",
+  "ple_table_dtype": "no determinado en el log",
+  "engram_cpu_offload": false,
+  "vision_tower_instantiated": false,
+  "pending": []
+ }
+}

@@ -82,7 +82,7 @@ no porque haya más FLOPs. Un 70B en BF16 en una sola GPU tendría un techo de �
   sube la intensidad aritmética casi linealmente hasta acercarse al ridge; por eso el throughput de serving vive o muere por
   cuántas secuencias caben a la vez en la KV-cache."
 ]
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b1-arquitectura-cuda/")[B1.1 · Roofline] (Curso 1) · #link("https://theunixroot.github.io/AI-infra-study/docs/temario/00-master-playbook/")[B2.1 · Prefill vs Decode] (Playbook, sección 3) · #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/")[B2.3 · disgregación prefill/decode (PDD)]\.
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b1-arquitectura-cuda/")[B1.1 · Roofline] (Curso 1) · #link("https://campus.theunixroot.dev/docs/temario/00-master-playbook/")[B2.1 · Prefill vs Decode] (Playbook, sección 3) · #link("https://campus.theunixroot.dev/docs/campus/curso1/b2-motores-kv-cache/")[B2.3 · disgregación prefill/decode (PDD)]\.
 
 === Autoevaluación
 
@@ -174,7 +174,7 @@ Supuestos: Llama 3.1 70B en BF16, 4×H100 80 GB con TP=4, ≈70×10⁹ parámetr
 Moraleja: la *concurrencia máxima* la fija la KV-cache, no los FLOPs. Palancas: FP8 en KV, más GPUs (TP) o modelos con menos
 $n_(k v)$. vLLM expone la ocupación en `vllm:kv_cache_usage_perc` (#link("https://docs.vllm.ai/en/latest/design/metrics/")[vLLM metrics]).
 
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/")[B2.1 · Aritmética del KV-Cache (GQA y MLA)] · lab real con la calculadora: #web-link("b2_1_kv_cache/README.md")[`b2_1_kv_cache/`]\.
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b2-motores-kv-cache/")[B2.1 · Aritmética del KV-Cache (GQA y MLA)] · lab real con la calculadora: #web-link("b2_1_kv_cache/README.md")[`b2_1_kv_cache/`]\.
 
 === Autoevaluación
 
@@ -254,7 +254,7 @@ Si la KV-cache se llena, vLLM *expulsa* peticiones y las *recomputa* cuando hay 
   *p29 · Mini Continuous Batching Scheduler*: implementa exactamente este bucle (cola de espera, presupuesto de tokens por
   iteración, admisión y retirada). Al resolverlo, piensa en qué estado guardarías para poder hacer _preemption_.
 ]
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/")[B2.2 · vLLM V1 vs SGLang] · práctica *p29* en el #web-link("docs/campus/bootcamp/gym.md")[Coding Gym]\.
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b2-motores-kv-cache/")[B2.2 · vLLM V1 vs SGLang] · práctica *p29* en el #web-link("docs/campus/bootcamp/gym.md")[Coding Gym]\.
 
 === Autoevaluación
 
@@ -334,7 +334,7 @@ optimiza el *goodput* (peticiones/s que cumplen TTFT y TPOT) (#link("https://arx
 hace lo mismo y transfiere el estado (KV) por el interconectado rápido del clúster (#link("https://arxiv.org/abs/2311.18677")[Splitwise]).
 Coste: mover la KV-cache entre máquinas (red rápida, colocación consciente de la topología).
 
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/")[B2.4 · Prefix caching en cargas agénticas] · #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b4-paralelismo-moe-nccl/")[B4.3 · PDD, LMCache y routing cache-aware] · práctica *p28* en el #web-link("docs/campus/bootcamp/gym.md")[Coding Gym]\.
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b2-motores-kv-cache/")[B2.4 · Prefix caching en cargas agénticas] · #link("https://campus.theunixroot.dev/docs/campus/curso1/b4-paralelismo-moe-nccl/")[B4.3 · PDD, LMCache y routing cache-aware] · práctica *p28* en el #web-link("docs/campus/bootcamp/gym.md")[Coding Gym]\.
 
 === Autoevaluación
 
@@ -420,7 +420,7 @@ Señales de que te has quedado corto: `vllm:num_requests_waiting` creciendo de f
 prefill) y preemptions. El autoescalado por *cola/concurrencia* reacciona mejor que por utilización de GPU, que en decode puede
 parecer alta sin que haya margen.
 
-*Dónde se profundiza:* #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b2-motores-kv-cache/")[B2.2 · arnés de métricas TTFT/ITL con percentiles] · #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso1/b5-cluster-benchmarking/")[B5.1 · benchmarking reproducible]\. El dimensionado por SLA con Little's Law solo está en esta guía.
+*Dónde se profundiza:* #link("https://campus.theunixroot.dev/docs/campus/curso1/b2-motores-kv-cache/")[B2.2 · arnés de métricas TTFT/ITL con percentiles] · #link("https://campus.theunixroot.dev/docs/campus/curso1/b5-cluster-benchmarking/")[B5.1 · benchmarking reproducible]\. El dimensionado por SLA con Little's Law solo está en esta guía.
 
 === Autoevaluación
 

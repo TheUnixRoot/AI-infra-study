@@ -1,0 +1,6 @@
+# Datos, pesos y temporales: nunca se versionan (corpus, splits, checkpoints, cachés de logits).
+data/
+out/
+.tmp/
+stats/
+logits_cache/

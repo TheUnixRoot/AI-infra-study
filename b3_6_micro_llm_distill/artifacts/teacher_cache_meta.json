@@ -1,0 +1,84 @@
+{
+  "schema": "b3_6.teacher_cache_meta.v1",
+  "timestamp_utc": "2026-12-17T22:25:54.265977+00:00",
+  "teacher_model": "Qwen/Qwen4-35B-A3B",
+  "teacher_snapshot": "/vol/hf/hub/models--Qwen--Qwen4-35B-A3B/snapshots/c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "gpu": "H200",
+  "rate_usd_h": 4.99,
+  "quantization": "fp8",
+  "load_s": 184.532,
+  "gen_and_filter_s": 146.366,
+  "cache_topk_s": 228.604,
+  "container_wall_s": 562.307,
+  "est_usd": 0.7794,
+  "total_cache_mb": 238.29,
+  "gen_stats": {
+    "FINANZAS": {
+      "raw_input": 2350,
+      "fresh_generated": 1884,
+      "already_answered": 466,
+      "verified_kept": 2181,
+      "dropped": {
+        "tok_align_err": 2,
+        "wrong_numeric_gold": 66,
+        "wrong_mc_gold": 97,
+        "non_stop_finish": 4
+      },
+      "by_lang": {
+        "es": 879,
+        "en": 1302
+      },
+      "by_task_style": {
+        "own_fact_sft": 278,
+        "own_synth_qa_35b": 186,
+        "fin_table_numeric": 596,
+        "fin_mc": 311,
+        "gsm8k_fin_numeric": 810
+      },
+      "avg_assistant_tok": 107.42
+    },
+    "CODIFICACION": {
+      "raw_input": 2350,
+      "fresh_generated": 1948,
+      "already_answered": 402,
+      "verified_kept": 1392,
+      "dropped": {
+        "wrong_mc_gold": 64,
+        "non_stop_finish": 802,
+        "post_gen_contam": 3,
+        "syntax_error_ast": 76,
+        "empty_code": 11,
+        "high_rep_rate": 2
+      },
+      "by_lang": {
+        "es": 595,
+        "en": 797
+      },
+      "by_task_style": {
+        "own_fact_sft": 227,
+        "own_synth_qa_35b": 175,
+        "python_fn_es": 180,
+        "cs_mc_es": 74,
+        "python_instruct": 576,
+        "python_algo": 160
+      },
+      "avg_assistant_tok": 287.61
+    }
+  },
+  "cache_stats": {
+    "FINANZAS": {
+      "n_examples": 2181,
+      "n_assistant_tokens": 234286,
+      "pt_size_mb": 88.84,
+      "pt_path": "/vol/b3_6/logits_top64/finanzas.pt",
+      "clean_jsonl_path": "/vol/b3_6/data/train_finanzas.jsonl"
+    },
+    "CODIFICACION": {
+      "n_examples": 1392,
+      "n_assistant_tokens": 400354,
+      "pt_size_mb": 149.45,
+      "pt_path": "/vol/b3_6/logits_top64/codificacion.pt",
+      "clean_jsonl_path": "/vol/b3_6/data/train_codificacion.jsonl"
+    }
+  }
+}

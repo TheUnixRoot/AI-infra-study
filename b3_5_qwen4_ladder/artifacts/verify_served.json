@@ -1,0 +1,71 @@
+{
+ "original": "/vol/hf/hub/models--Theunixroot--Qwen4-9B-A3B/snapshots/3cec23b4338aebbc78381891aac5423bcc6a228d",
+ "served": "/vol/served/Theunixroot--Qwen4-9B-A3B@3cec23b4338a",
+ "n_original": 975,
+ "n_served": 975,
+ "injective": true,
+ "missing_in_served": [],
+ "extra_in_served": [],
+ "mismatches": [],
+ "bytes_compared": 17999784472,
+ "dtypes": {
+  "BF16": 972,
+  "I64": 3
+ },
+ "bijection": true,
+ "ple": {
+  "prefix": "model.language_model.layers.1.ple.ple_embedding.",
+  "vocab_sizes_ok": true,
+  "offsets_ok": true,
+  "table_shape": [
+   1185792,
+   128
+  ],
+  "table_dtype": "BF16",
+  "table_ok": true,
+  "layer_multipliers": {
+   "dtype": "I64",
+   "shape": [
+    3
+   ]
+  },
+  "i64_dtypes_ok": true,
+  "expected": {
+   "base": 74000,
+   "raw_rows": 1185514,
+   "padded_rows": 1185792
+  }
+ },
+ "config": {
+  "served_model_type": "qwen4_moe",
+  "served_architectures": [
+   "Qwen4MoeForConditionalGeneration"
+  ],
+  "language_model_only": true,
+  "text_config_diffs": {}
+ },
+ "served_file_sha256": {
+  "DONE": "a9ce43e08efe96f3198c717ab7a9ffeecf970b5bf8e9c6af62db0d3282ca3c1b",
+  "LICENSE": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+  "config.json": "c412d194a2bd41908ce91cf8ba532dfea11a114ae21ccbbd9b9037cc12a17596",
+  "configuration.json": "8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa",
+  "encoding_qwen4.py": "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7",
+  "generation_config.json": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+  "model-00001-of-00005.safetensors": "a5d8f516af8a6cb70a7232ee42a86c0ca45adb241dd0ffbb7ceb80c0c93f516c",
+  "model-00002-of-00005.safetensors": "b65b8241fb31fcbec2eb4f7bf9c3d559c7997c99e996301192cab34fdacc367d",
+  "model-00003-of-00005.safetensors": "c976c5a900741c0f8e568427ce3ba02f673856c740db0dcf9b23d6a1ab4e267f",
+  "model-00004-of-00005.safetensors": "adba19edbe57c9b77c4d10215a0daf98730cbd21b91e84c715ccb6fcd4bfa9e0",
+  "model-00005-of-00005.safetensors": "e47c6da3845402a272cdc6f399c8fc780ea803bbe771054f882cbf7fe76e4e4b",
+  "model.safetensors.index.json": "732b7dc76af5e843bd437e81b124b0fc4f2861d0e3a9f474b45419bfa0553236",
+  "preprocessor_config.json": "87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b",
+  "processing_qwen4.py": "8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8",
+  "processor_config.json": "7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af",
+  "qwen4_detector.py": "c2d6667ed07497bda43030ad7e5b971d5248dd36a1e95f85fa2d80c8f42c3e05",
+  "tiktoken.model": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+  "tokenization_qwen4.py": "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18",
+  "tokenizer_config.json": "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15",
+  "v3_provenance.json": "6332c32003dc4723525864ec6cf9b6f371d1fa4efce816d411153f42964e7a44",
+  "video_preprocessor_config.json": "c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a"
+ },
+ "pass": true
+}

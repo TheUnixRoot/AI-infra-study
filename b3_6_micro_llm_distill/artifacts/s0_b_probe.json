@@ -1,0 +1,865 @@
+{
+  "schema": "b3_6.s0_b_probe.v1",
+  "timestamp_utc": "2026-12-17T20:17:26.381867+00:00",
+  "model_id": "Qwen/Qwen3.5-4B",
+  "vllm_image": "vllm/vllm-openai@sha256:5db74326d369be645e368454e81e0fd46e5bc0b383996254838bd776ebcd88ae",
+  "download_info": {
+    "already_cached": true,
+    "download_s": 0.002,
+    "model_dir": "/vol/b3_6/models/Qwen3.5-4B"
+  },
+  "anatomy": {
+    "model_config_summary": {
+      "architectures": [
+        "Qwen3_5ForConditionalGeneration"
+      ],
+      "text_config_keys": [
+        "attention_bias",
+        "attention_dropout",
+        "attn_output_gate",
+        "dtype",
+        "eos_token_id",
+        "full_attention_interval",
+        "head_dim",
+        "hidden_act",
+        "hidden_size",
+        "initializer_range",
+        "intermediate_size",
+        "layer_types",
+        "linear_conv_kernel_dim",
+        "linear_key_head_dim",
+        "linear_num_key_heads",
+        "linear_num_value_heads",
+        "linear_value_head_dim",
+        "max_position_embeddings",
+        "mlp_only_layers",
+        "model_type",
+        "mtp_num_hidden_layers",
+        "mtp_use_dedicated_embeddings",
+        "num_attention_heads",
+        "num_hidden_layers",
+        "num_key_value_heads",
+        "rms_norm_eps",
+        "tie_word_embeddings",
+        "use_cache",
+        "vocab_size",
+        "mamba_ssm_dtype",
+        "rope_parameters"
+      ],
+      "num_hidden_layers": 32,
+      "layer_types": [
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention"
+      ],
+      "vocab_size": 248320
+    },
+    "vllm_qwen3_5_info": {
+      "qwen3_5_module_attrs": [
+        "Qwen3_5Config",
+        "Qwen3_5DecoderLayer",
+        "Qwen3_5ForCausalLM",
+        "Qwen3_5ForCausalLMBase",
+        "Qwen3_5ForConditionalGeneration",
+        "Qwen3_5Model",
+        "Qwen3_5MoeConfig",
+        "Qwen3_5MoeForCausalLM",
+        "Qwen3_5MoeForConditionalGeneration",
+        "Qwen3_5MoeProcessingInfo",
+        "Qwen3_5MoeTextConfig",
+        "Qwen3_5ProcessingInfo",
+        "Qwen3_5RMSNorm",
+        "Qwen3_5TextConfig",
+        "Qwen3_5_MoeMixtureOfExperts"
+      ],
+      "Qwen3_5ForConditionalGeneration": {
+        "packed_modules_mapping": {
+          "qkv_proj": [
+            "q_proj",
+            "k_proj",
+            "v_proj"
+          ],
+          "gate_up_proj": [
+            "gate_proj",
+            "up_proj"
+          ],
+          "qkv": [
+            "qkv"
+          ],
+          "in_proj_qkvz": [
+            "in_proj_qkv",
+            "in_proj_z"
+          ],
+          "in_proj_ba": [
+            "in_proj_b",
+            "in_proj_a"
+          ]
+        },
+        "hf_to_vllm_mapper": "WeightsMapper(weights_transforms=[], orig_to_new_renaming=[], orig_to_new_regex={}, orig_to_new_substr={}, orig_to_new_prefix={'model.visual.': 'visual.', 'lm_head.': 'language_model.lm_head.', 'model.language_model.': 'language_model.model.', 'mtp.': None}, orig_to_new_suffix={}, orig_to_new_stacked={})",
+        "supports_lora": true
+      },
+      "Qwen3_5ForCausalLM": {
+        "packed_modules_mapping": {
+          "qkv_proj": [
+            "q_proj",
+            "k_proj",
+            "v_proj"
+          ],
+          "gate_up_proj": [
+            "gate_proj",
+            "up_proj"
+          ],
+          "in_proj_qkvz": [
+            "in_proj_qkv",
+            "in_proj_z"
+          ],
+          "in_proj_ba": [
+            "in_proj_b",
+            "in_proj_a"
+          ]
+        },
+        "hf_to_vllm_mapper": "WeightsMapper(weights_transforms=[], orig_to_new_renaming=[], orig_to_new_regex={}, orig_to_new_substr={}, orig_to_new_prefix={'model.language_model.': 'model.', 'mtp.': None}, orig_to_new_suffix={}, orig_to_new_stacked={})",
+        "supports_lora": true
+      },
+      "lora_from_local_ckpt_src": "    @classmethod\n    def from_local_checkpoint(\n        cls,\n        lora_dir: str,\n        expected_lora_modules: set[str],\n        peft_helper: PEFTHelper,\n        *,\n        lora_model_id: int | None = None,\n        device: str = \"cuda\",\n        dtype: torch.dtype | None = None,\n        model_vocab_size: int | None = None,\n        weights_mapper: WeightsMapper | None = None,\n        skip_prefixes: list[str] | None = None,\n        moe_ep_spec: MoEEPLoadSpec | None = None,\n        unsupported_lora_modules: set[str] | None = None,\n    ) -> \"LoRAModel\":\n        \"\"\"Create a LoRAModel from a local checkpoint.\n\n        Args:\n            lora_dir: The local path that has lora data.\n            expected_lora_modules: Name of modules that are expected to be\n                replaced by lora.\n            peft_helper: Loaded lora configuration information.\n            lora_model_id: LoRA model id. If not given, automatically set by\n                a global counter.\n            device: Device where the lora model is loaded.\n            dtype: dtype of the lora model weights.\n            model_vocab_size: Vocab size of the base model, used to size the\n                embedding deltas.\n            weights_mapper: Optional mapper rewriting checkpoint weight names\n                to vLLM names.\n            skip_prefixes: List of module name prefixes to skip during loading.\n                Models can define this to skip modules not used in inference\n                (e.g., MTP layers). Format: [\"mtp.\"]\n            moe_ep_spec: When 2D FusedMoEFactory LoRA modules are present with\n                expert parallelism enabled, the (ep_rank, local, global)\n                slicing metadata shared across all MoE layers. Non-local\n                expert weights are skipped at read time instead of being\n                loaded and discarded later.\n            unsupported_lora_modules: Full names of model layers that match\n                expected_lora_modules but are not wrapped by LoRA, such as\n                BERT's pooler.dense. LoRA weights on them are unexpected.\n\n        Returns:\n            Loaded LoRA Model.\n\n        \"\"\"\n        lora_tensor_path = os.path.join(lora_dir, \"adapter_model.safetensors\")\n        lora_bin_file_path = os.path.join(lora_dir, \"adapter_model.bin\")\n        lora_pt_file_path = os.path.join(lora_dir, \"adapter_model.pt\")\n\n        tensors: dict[str, torch.Tensor] = {}\n\n        if os.path.isfile(lora_tensor_path):\n            # Find unexpected modules.\n     "
+    },
+    "checkpoint_2d_summary": {
+      "attn_modules": [
+        "k_proj",
+        "o_proj",
+        "q_proj",
+        "v_proj"
+      ],
+      "attn_count": 32,
+      "gdn_modules": [
+        "in_proj_a",
+        "in_proj_b",
+        "in_proj_qkv",
+        "in_proj_z",
+        "out_proj"
+      ],
+      "gdn_count": 120,
+      "mlp_modules": [
+        "down_proj",
+        "gate_proj",
+        "up_proj"
+      ],
+      "mlp_count": 96,
+      "sample_layer0_3": [
+        {
+          "key": "model.language_model.layers.3.mlp.down_proj.weight",
+          "shape": [
+            2560,
+            9216
+          ]
+        },
+        {
+          "key": "model.language_model.layers.3.mlp.gate_proj.weight",
+          "shape": [
+            9216,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.3.mlp.up_proj.weight",
+          "shape": [
+            9216,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.0.linear_attn.in_proj_a.weight",
+          "shape": [
+            32,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.0.linear_attn.in_proj_b.weight",
+          "shape": [
+            32,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.0.linear_attn.in_proj_qkv.weight",
+          "shape": [
+            8192,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.0.linear_attn.in_proj_z.weight",
+          "shape": [
+            4096,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.0.linear_attn.out_proj.weight",
+          "shape": [
+            2560,
+            4096
+          ]
+        },
+        {
+          "key": "model.language_model.layers.0.mlp.down_proj.weight",
+          "shape": [
+            2560,
+            9216
+          ]
+        },
+        {
+          "key": "model.language_model.layers.0.mlp.gate_proj.weight",
+          "shape": [
+            9216,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.0.mlp.up_proj.weight",
+          "shape": [
+            9216,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.3.self_attn.k_proj.weight",
+          "shape": [
+            1024,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.3.self_attn.o_proj.weight",
+          "shape": [
+            2560,
+            4096
+          ]
+        },
+        {
+          "key": "model.language_model.layers.3.self_attn.q_proj.weight",
+          "shape": [
+            8192,
+            2560
+          ]
+        },
+        {
+          "key": "model.language_model.layers.3.self_attn.v_proj.weight",
+          "shape": [
+            1024,
+            2560
+          ]
+        }
+      ]
+    },
+    "synthetic_loras": {
+      "cfg1_a": {
+        "dir": "/vol/b3_6/tmp_loras/cfg1_a",
+        "seed": 101,
+        "include_gdn": true,
+        "r": 32,
+        "lora_alpha": 32,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "in_proj_a",
+          "in_proj_b",
+          "in_proj_qkv",
+          "in_proj_z",
+          "k_proj",
+          "o_proj",
+          "out_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "n_target_linears": 248,
+        "n_tensors": 496,
+        "size_mib": 123.92,
+        "sample_lora_key": "base_model.model.model.language_model.layers.11.self_attn.k_proj.lora_A.weight",
+        "sample_ckpt_key": "model.language_model.layers.11.self_attn.k_proj.weight"
+      },
+      "cfg1_b": {
+        "dir": "/vol/b3_6/tmp_loras/cfg1_b",
+        "seed": 202,
+        "include_gdn": true,
+        "r": 32,
+        "lora_alpha": 32,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "in_proj_a",
+          "in_proj_b",
+          "in_proj_qkv",
+          "in_proj_z",
+          "k_proj",
+          "o_proj",
+          "out_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "n_target_linears": 248,
+        "n_tensors": 496,
+        "size_mib": 123.92,
+        "sample_lora_key": "base_model.model.model.language_model.layers.11.self_attn.k_proj.lora_A.weight",
+        "sample_ckpt_key": "model.language_model.layers.11.self_attn.k_proj.weight"
+      },
+      "cfg2_a": {
+        "dir": "/vol/b3_6/tmp_loras/cfg2_a",
+        "seed": 101,
+        "include_gdn": false,
+        "r": 32,
+        "lora_alpha": 32,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "n_target_linears": 128,
+        "n_tensors": 256,
+        "size_mib": 81.04,
+        "sample_lora_key": "base_model.model.model.language_model.layers.11.self_attn.k_proj.lora_A.weight",
+        "sample_ckpt_key": "model.language_model.layers.11.self_attn.k_proj.weight"
+      },
+      "cfg2_b": {
+        "dir": "/vol/b3_6/tmp_loras/cfg2_b",
+        "seed": 202,
+        "include_gdn": false,
+        "r": 32,
+        "lora_alpha": 32,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "n_target_linears": 128,
+        "n_tensors": 256,
+        "size_mib": 81.04,
+        "sample_lora_key": "base_model.model.model.language_model.layers.11.self_attn.k_proj.lora_A.weight",
+        "sample_ckpt_key": "model.language_model.layers.11.self_attn.k_proj.weight"
+      }
+    }
+  },
+  "summary": {
+    "verdict_G_B_S0": "full_gdn_lora",
+    "base_loaded_cleanly": true,
+    "base_working_profile": "base_fp8_pc",
+    "working_quantization": "fp8",
+    "prefix_caching_ok_on_base": true,
+    "lora_config_selected": "config1_attn_gdn_mlp",
+    "logit_shift_verified": true,
+    "any_output_token_changed": false,
+    "max_abs_logprob_diff_a_vs_base": 9.809536,
+    "max_abs_logprob_diff_b_vs_base": 6.748141,
+    "max_abs_logprob_diff_a_vs_b": 4.311395,
+    "base_vram_after_load_mib": {
+      "gpu_name": "NVIDIA L4",
+      "used_mib": 18800,
+      "free_mib": 3815,
+      "total_mib": 23034
+    },
+    "base_kv_cache_gib": 13.43,
+    "base_kv_cache_tokens": 232106,
+    "base_bs1_tok_s": 42.57,
+    "base_batched_32_tok_s": 415.49,
+    "lora_vram_after_load_mib": {
+      "gpu_name": "NVIDIA L4",
+      "used_mib": 18788,
+      "free_mib": 3827,
+      "total_mib": 23034
+    },
+    "lora_kv_cache_gib": 12.66,
+    "lora_kv_cache_tokens": 202069,
+    "lora_batched_32_tok_s": 375.22,
+    "list_lora_request_in_same_batch": true,
+    "container_wall_s": 481.768,
+    "probe_subprocesses_s": 453.893,
+    "est_usd_l4": 0.099
+  },
+  "runs": {
+    "base_fp8_pc": {
+      "returncode": 0,
+      "wall_s": 292.286,
+      "vllm_log_metrics": {
+        "model_loading_gib": 4.71,
+        "kv_cache_gib": 13.43,
+        "kv_cache_tokens": 232106,
+        "max_concurrency_at_8192": 28.33
+      },
+      "worker": {
+        "mode": "base",
+        "quantization": "fp8",
+        "enable_prefix_caching": true,
+        "max_model_len": 8192,
+        "ok": true,
+        "vram_before": {
+          "gpu_name": "NVIDIA L4",
+          "used_mib": 7,
+          "free_mib": 22608,
+          "total_mib": 23034
+        },
+        "versions": {
+          "vllm": "0.1.dev26393+gf247de72b",
+          "torch": "2.14.0+cu132",
+          "transformers": "5.24.1",
+          "cuda_device": "NVIDIA L4",
+          "cuda_capability": "8.9"
+        },
+        "load_s": 253.055,
+        "vram_after_load": {
+          "gpu_name": "NVIDIA L4",
+          "used_mib": 18800,
+          "free_mib": 3815,
+          "total_mib": 23034
+        },
+        "bs1": {
+          "elapsed_s": 4.063,
+          "completion_tokens": 173,
+          "tok_per_s": 42.57,
+          "finish_reason": "stop"
+        },
+        "batched_32": {
+          "n_requests": 32,
+          "elapsed_s": 6.816,
+          "prompt_tokens": 4102,
+          "completion_tokens": 2832,
+          "agg_tok_per_s": 415.49
+        },
+        "vram_after_run": {
+          "gpu_name": "NVIDIA L4",
+          "used_mib": 19228,
+          "free_mib": 3387,
+          "total_mib": 23034
+        }
+      },
+      "log_tail": "\nCapturing CUDA graphs (PIECEWISE):  57%|█████▋    | 29/51 [00:07<00:02,  8.14it/s]\nCapturing CUDA graphs (PIECEWISE):  59%|█████▉    | 30/51 [00:07<00:02,  8.04it/s]\nCapturing CUDA graphs (PIECEWISE):  61%|██████    | 31/51 [00:07<00:02,  8.05it/s]\nCapturing CUDA graphs (PIECEWISE):  63%|██████▎   | 32/51 [00:07<00:02,  7.99it/s]\nCapturing CUDA graphs (PIECEWISE):  65%|██████▍   | 33/51 [00:08<00:02,  7.89it/s]\nCapturing CUDA graphs (PIECEWISE):  67%|██████▋   | 34/51 [00:08<00:02,  7.83it/s]\nCapturing CUDA graphs (PIECEWISE):  69%|██████▊   | 35/51 [00:08<00:02,  7.82it/s]\nCapturing CUDA graphs (PIECEWISE):  71%|███████   | 36/51 [00:08<00:01,  7.86it/s]\nCapturing CUDA graphs (PIECEWISE):  73%|███████▎  | 37/51 [00:08<00:01,  7.80it/s]\nCapturing CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:08<00:01,  7.83it/s]\nCapturing CUDA graphs (PIECEWISE):  76%|███████▋  | 39/51 [00:08<00:01,  7.79it/s]\nCapturing CUDA graphs (PIECEWISE):  78%|███████▊  | 40/51 [00:08<00:01,  7.87it/s]\nCapturing CUDA graphs (PIECEWISE):  80%|████████  | 41/51 [00:09<00:01,  7.85it/s]\nCapturing CUDA graphs (PIECEWISE):  82%|████████▏ | 42/51 [00:09<00:01,  7.89it/s]\nCapturing CUDA graphs (PIECEWISE):  84%|████████▍ | 43/51 [00:09<00:01,  7.94it/s]\nCapturing CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:09<00:00,  7.96it/s]\nCapturing CUDA graphs (PIECEWISE):  88%|████████▊ | 45/51 [00:09<00:00,  7.91it/s]\nCapturing CUDA graphs (PIECEWISE):  90%|█████████ | 46/51 [00:09<00:00,  7.93it/s]\nCapturing CUDA graphs (PIECEWISE):  92%|█████████▏| 47/51 [00:09<00:00,  7.99it/s]\nCapturing CUDA graphs (PIECEWISE):  94%|█████████▍| 48/51 [00:09<00:00,  7.93it/s]\nCapturing CUDA graphs (PIECEWISE):  96%|█████████▌| 49/51 [00:10<00:00,  7.97it/s]\nCapturing CUDA graphs (PIECEWISE):  98%|█████████▊| 50/51 [00:10<00:00,  8.04it/s]\nCapturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:10<00:00,  8.00it/s]\nCapturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:10<00:00,  4.92it/s]\n\nCapturing CUDA graphs (FULL):   0%|          | 0/35 [00:00<?, ?it/s]\nCapturing CUDA graphs (FULL):   3%|▎         | 1/35 [00:00<00:04,  7.15it/s]\nCapturing CUDA graphs (FULL):   6%|▌         | 2/35 [00:00<00:04,  7.80it/s]\nCapturing CUDA graphs (FULL):   9%|▊         | 3/35 [00:00<00:03,  8.12it/s]\nCapturing CUDA graphs (FULL):  11%|█▏        | 4/35 [00:00<00:03,  8.17it/s]\nCapturing CUDA graphs (FULL):  14%|█▍        | 5/35 [00:00<00:03,  8.24it/s]\nCapturing CUDA graphs (FULL):  17%|█▋        | 6/35 [00:00<00:03,  8.22it/s]\nCapturing CUDA graphs (FULL):  20%|██        | 7/35 [00:00<00:03,  8.33it/s]\nCapturing CUDA graphs (FULL):  23%|██▎       | 8/35 [00:00<00:03,  8.28it/s]\nCapturing CUDA graphs (FULL):  26%|██▌       | 9/35 [00:01<00:03,  8.28it/s]\nCapturing CUDA graphs (FULL):  29%|██▊       | 10/35 [00:01<00:03,  8.19it/s]\nCapturing CUDA graphs (FULL):  31%|███▏      | 11/35 [00:01<00:02,  8.27it/s]\nCapturing CUDA graphs (FULL):  34%|███▍      | 12/35 [00:01<00:02,  8.28it/s]\nCapturing CUDA graphs (FULL):  37%|███▋      | 13/35 [00:01<00:02,  8.24it/s]\nCapturing CUDA graphs (FULL):  40%|████      | 14/35 [00:01<00:02,  8.15it/s]\nCapturing CUDA graphs (FULL):  43%|████▎     | 15/35 [00:01<00:02,  8.26it/s]\nCapturing CUDA graphs (FULL):  46%|████▌     | 16/35 [00:01<00:02,  8.24it/s]\nCapturing CUDA graphs (FULL):  49%|████▊     | 17/35 [00:02<00:02,  8.24it/s]\nCapturing CUDA graphs (FULL):  51%|█████▏    | 18/35 [00:02<00:02,  8.34it/s]\nCapturing CUDA graphs (FULL):  54%|█████▍    | 19/35 [00:02<00:01,  8.42it/s]\nCapturing CUDA graphs (FULL):  57%|█████▋    | 20/35 [00:02<00:01,  8.43it/s]\nCapturing CUDA graphs (FULL):  60%|██████    | 21/35 [00:02<00:01,  8.31it/s]\nCapturing CUDA graphs (FULL):  63%|██████▎   | 22/35 [00:02<00:01,  8.29it/s]\nCapturing CUDA graphs (FULL):  66%|██████▌   | 23/35 [00:02<00:01,  8.36it/s]\nCapturing CUDA graphs (FULL):  69%|██████▊   | 24/35 [00:02<00:01,  8.40it/s]\nCapturing CUDA graphs (FULL):  71%|███████▏  | 25/35 [00:03<00:01,  8.47it/s]\nCapturing CUDA graphs (FULL):  74%|███████▍  | 26/35 [00:03<00:01,  8.50it/s]\nCapturing CUDA graphs (FULL):  77%|███████▋  | 27/35 [00:03<00:00,  8.49it/s]\nCapturing CUDA graphs (FULL):  80%|████████  | 28/35 [00:03<00:00,  8.50it/s]\nCapturing CUDA graphs (FULL):  83%|████████▎ | 29/35 [00:03<00:00,  8.54it/s]\nCapturing CUDA graphs (FULL):  86%|████████▌ | 30/35 [00:03<00:00,  8.58it/s]\nCapturing CUDA graphs (FULL):  89%|████████▊ | 31/35 [00:03<00:00,  8.47it/s]\nCapturing CUDA graphs (FULL):  91%|█████████▏| 32/35 [00:03<00:00,  8.44it/s]\nCapturing CUDA graphs (FULL):  94%|█████████▍| 33/35 [00:03<00:00,  8.45it/s]\nCapturing CUDA graphs (FULL):  97%|█████████▋| 34/35 [00:04<00:00,  8.41it/s]\nCapturing CUDA graphs (FULL): 100%|██████████| 35/35 [00:04<00:00,  8.49it/s]\nCapturing CUDA graphs (FULL): 100%|██████████| 35/35 [00:04<00:00,  8.34it/s]\n(EngineCore pid=42) INFO 12-17 20:13:39 [model_runner.py:1248] Graph capturing finished in 16 secs, took 0.54 GiB\n(EngineCore pid=42) INFO 12-17 20:13:39 [gpu_worker.py:1233] Free memory on device (21.83/22.08 GiB) on startup. Desired GPU memory utilization is (0.9, 19.88 GiB). Actual usage is 5.57 GiB for consumed memory (weights + non-torch), 0.87 GiB for peak activation, and 0.54 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=13684841677` (12.75 GiB) to fit into requested memory, or `--kv-cache-memory=15780007936` (14.7 GiB) to fully utilize gpu memory. Current kv cache memory in use is 13.43 GiB.\n(EngineCore pid=42) INFO 12-17 20:14:19 [jit_monitor.py:87] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.\n(EngineCore pid=42) INFO 12-17 20:14:20 [extensible_kv_cache.py:700] Memory after warmup: 15.65 GiB free, 0.03 GiB committed to the KV cache, 1.76 GiB kept for transient activations (0.99 GiB allocated at peak, 1.76 GiB of torch reservation growth); 680 KV cache blocks (11.95 GiB) fit within the requested 19.88 GiB. Torch may reserve up to 8.83 GiB.\n(EngineCore pid=42) INFO 12-17 20:14:20 [kv_cache_utils.py:1218] GPU KV cache size: 232,106 tokens, Maximum concurrency for 8,192 tokens per request: 28.33x\n(EngineCore pid=42) INFO 12-17 20:14:20 [extensible_kv_cache.py:536] Extended KV cache to 680 blocks (11.95 GiB).\n(EngineCore pid=42) INFO 12-17 20:14:20 [core.py:452] init engine (profile, create kv cache, warmup model) took 193.09 s\n(EngineCore pid=42) INFO 12-17 20:14:20 [vllm.py:924] Auto-enabling VLLM_USE_BREAKABLE_CUDAGRAPH=1. Set VLLM_USE_BREAKABLE_CUDAGRAPH=0 to opt out.\n(EngineCore pid=42) INFO 12-17 20:14:20 [kernel.py:573] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['vllm_c', 'native'], rotary_embedding_query_only=['vllm_c', 'native'])\n(EngineCore pid=42) INFO 12-17 20:14:20 [compilation.py:446] Enabled custom fusions: norm_quant, act_quant\n(MainProcess pid=16) INFO 12-17 20:14:21 [hf.py:762] Detected the chat template content format to be 'openai'. You can set `--chat-template-content-format` to override this.\n(MainProcess pid=16) INFO 12-17 20:14:33 [utils.py:725] [shutdown] Process manager: send sigterm to process EngineCore\n(EngineCore pid=42) INFO 12-17 20:14:33 [core.py:1737] [shutdown] EngineCore: trigger received signal=SIGTERM\n(EngineCore pid=42) INFO 12-17 20:14:33 [core.py:1950] [shutdown] EngineCore: start mode=abort timeout=0s\n(EngineCore pid=42) INFO 12-17 20:14:33 [core.py:1981] [shutdown] EngineCore: request processing complete; starting resource teardown\n(EngineCore pid=42) INFO 12-17 20:14:33 [core.py:1785] [shutdown] EngineCore: exiting busy loop\n(MainProcess pid=16) WARNING 12-17 20:14:38 [utils.py:745] [shutdown] Process manager: force killing remaining processes count=1\n(MainProcess pid=16) WARNING 12-17 20:14:38 [utils.py:750] [shutdown] Process manager: force killing remaining process EngineCore pid 42\n"
+    },
+    "cfg1_full_gdn_fp8_pc": {
+      "returncode": 0,
+      "wall_s": 161.607,
+      "vllm_log_metrics": {
+        "model_loading_gib": 5.45,
+        "kv_cache_gib": 12.66,
+        "kv_cache_tokens": 202069,
+        "max_concurrency_at_8192": 24.67,
+        "lora_log_excerpt": [
+          "(MainProcess pid=288) INFO 12-17 20:15:04 [startup.py:96] non-default args: {'tokenizer': '/vol/b3_6/models/Qwen3.5-4B', 'trust_remote_code': True, 'max_model_len': 8192, 'enable_prefix_caching': True, 'gpu_memory_utilization': 0.9, 'disable_log_stats': True, 'quantization': 'fp8', 'limit_mm_per_prompt': {'image': 0, 'video': 0}, 'renderer_num_workers': 1, 'enable_lora': True, 'max_loras': 4, 'max_lora_rank': 32, 'model': '/vol/b3_6/models/Qwen3.5-4B'}",
+          "(EngineCore pid=305) INFO 12-17 20:15:32 [core.py:156] Initializing a V1 LLM engine (v0.1.dev26393+gf247de72b) with config: model='/vol/b3_6/models/Qwen3.5-4B', speculative_config=None, tokenizer='/vol/b3_6/models/Qwen3.5-4B', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=True, dtype=torch.bfloat16, max_seq_len=8192, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=fp8, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, max_bytes=None), kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=/vol/b3_6/models/Qwen3.5-4B, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.NONE: 0>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['all'], 'ir_enable_torch_wrap': False, 'splitting_ops': [], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_token_budget': 5120, 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [8192], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'use_breakable_cudagraph': True, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'prefill_cudagraph_capture_token_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'max_prefill_cudagraph_capture_tokens': 512, 'decode_cudagraph_capture_request_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256], 'max_decode_cudagraph_capture_requests': 256, 'max_decode_cudagraph_capture_tokens': None, 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': True, 'fuse_act_quant': True, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['vllm_c', 'native'], rotary_embedding_query_only=['vllm_c', 'native']), enable_flashinfer_autotune=True, enable_flashinfer_mm_encoder_autotune=False, enable_rocm_segmented_attn_autotune=False, enable_rocm_aiter_gemm_warmup=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, monokernel=False, moe_backend='auto', step5_attention_backend='native', sparse_indexer_topk_backend='auto', flashinfer_sparse_mla_kernel='auto', linear_backend='auto', linear_backend_per_quant=None, rdna_hybrid_w4a16_prefill_dequant='disable', b12x_moe_uncompressed_scales=False)",
+          "(EngineCore pid=305) INFO 12-17 20:15:43 [model_manager.py:251] Qwen3_5ForConditionalGeneration supports adding LoRA to the tower modules. If needed, please set `enable_tower_connector_lora=True`.",
+          "(EngineCore pid=305) WARNING 12-17 20:15:46 [utils.py:287] Using default LoRA kernel configs",
+          "(MainProcess pid=288) WARNING 12-17 20:17:03 [input_processor.py:305] vLLM has deprecated support for supporting different tokenizers for different LoRAs. By default, vLLM uses base model's tokenizer. If you are using a LoRA with its own tokenizer, consider specifying `--tokenizer [lora_path]` to use the LoRA tokenizer.",
+          "(EngineCore pid=305) WARNING 12-17 20:17:04 [jit_monitor.py:143] Triton kernel JIT compilation during inference: _lora_shrink_kernel. This causes a latency spike; consider extending warmup to cover this shape/config."
+        ]
+      },
+      "worker": {
+        "mode": "multi_lora",
+        "quantization": "fp8",
+        "enable_prefix_caching": true,
+        "max_model_len": 8192,
+        "ok": true,
+        "vram_before": {
+          "gpu_name": "NVIDIA L4",
+          "used_mib": 7,
+          "free_mib": 22608,
+          "total_mib": 23034
+        },
+        "versions": {
+          "vllm": "0.1.dev26393+gf247de72b",
+          "torch": "2.14.0+cu132",
+          "transformers": "5.24.1",
+          "cuda_device": "NVIDIA L4",
+          "cuda_capability": "8.9"
+        },
+        "load_s": 118.37,
+        "vram_after_load": {
+          "gpu_name": "NVIDIA L4",
+          "used_mib": 18788,
+          "free_mib": 3827,
+          "total_mib": 23034
+        },
+        "logit_check": {
+          "conditions": {
+            "base": [
+              {
+                "prompt_key": "code",
+                "token_ids": [
+                  71093,
+                  12305,
+                  198,
+                  1445,
+                  18904,
+                  1120,
+                  1697,
+                  1358,
+                  727,
+                  682,
+                  12340,
+                  22091,
+                  45631,
+                  25,
+                  1697,
+                  92085,
+                  1089,
+                  11823,
+                  25,
+                  2153,
+                  8,
+                  1411,
+                  1744,
+                  25,
+                  198,
+                  262,
+                  4071,
+                  4109,
+                  413,
+                  303,
+                  2574,
+                  1103
+                ],
+                "text": "```python\nfrom typing import List\n\n\ndef has_close_elements(numbers: List[float], threshold: float) -> bool:\n    \"\"\" Check if in given list",
+                "top_logprobs_step0": {
+                  "71093": -5e-06,
+                  "1445": -12.625005,
+                  "52451": -14.125005,
+                  "248058": -15.500005,
+                  "727": -15.750005
+                }
+              },
+              {
+                "prompt_key": "es",
+                "token_ids": [
+                  33,
+                  248046
+                ],
+                "text": "B",
+                "top_logprobs_step0": {
+                  "33": -0.05654,
+                  "32": -3.30654,
+                  "35": -4.68154,
+                  "34": -4.80654,
+                  "36": -8.18154
+                }
+              }
+            ],
+            "lora_a": [
+              {
+                "prompt_key": "code",
+                "token_ids": [
+                  71093,
+                  12305,
+                  198,
+                  1445,
+                  18904,
+                  1120,
+                  1697,
+                  1358,
+                  727,
+                  682,
+                  12340,
+                  22091,
+                  45631,
+                  25,
+                  1697,
+                  92085,
+                  1089,
+                  11823,
+                  25,
+                  2153,
+                  8,
+                  1411,
+                  1744,
+                  25,
+                  198,
+                  262,
+                  4071,
+                  4109,
+                  413,
+                  303,
+                  2574,
+                  1103
+                ],
+                "text": "```python\nfrom typing import List\n\n\ndef has_close_elements(numbers: List[float], threshold: float) -> bool:\n    \"\"\" Check if in given list",
+                "top_logprobs_step0": {
+                  "71093": -0.065469,
+                  "1445": -2.815469,
+                  "727": -6.190469,
+                  "464": -7.565469,
+                  "1891": -8.690469
+                }
+              },
+              {
+                "prompt_key": "es",
+                "token_ids": [
+                  33,
+                  248046
+                ],
+                "text": "B",
+                "top_logprobs_step0": {
+                  "33": -0.185188,
+                  "32": -1.935188,
+                  "34": -4.310188,
+                  "35": -5.060188,
+                  "248068": -6.435188
+                }
+              }
+            ],
+            "lora_b": [
+              {
+                "prompt_key": "code",
+                "token_ids": [
+                  71093,
+                  12305,
+                  198,
+                  1445,
+                  18904,
+                  1120,
+                  1697,
+                  1358,
+                  727,
+                  682,
+                  12340,
+                  22091,
+                  45631,
+                  25,
+                  1697,
+                  92085,
+                  1089,
+                  11823,
+                  25,
+                  2153,
+                  8,
+                  1411,
+                  1744,
+                  25,
+                  198,
+                  262,
+                  4071,
+                  4109,
+                  413,
+                  303,
+                  2574,
+                  1103
+                ],
+                "text": "```python\nfrom typing import List\n\n\ndef has_close_elements(numbers: List[float], threshold: float) -> bool:\n    \"\"\" Check if in given list",
+                "top_logprobs_step0": {
+                  "71093": -0.001864,
+                  "1445": -6.376864,
+                  "727": -9.001864,
+                  "248058": -11.876864,
+                  "464": -11.876864
+                }
+              },
+              {
+                "prompt_key": "es",
+                "token_ids": [
+                  33,
+                  248046
+                ],
+                "text": "B",
+                "top_logprobs_step0": {
+                  "33": -0.584716,
+                  "32": -1.084716,
+                  "34": -2.584716,
+                  "35": -3.709716,
+                  "36": -6.897216
+                }
+              }
+            ],
+            "lora_a_repeat": [
+              {
+                "prompt_key": "code",
+                "token_ids": [
+                  71093,
+                  12305,
+                  198,
+                  1445,
+                  18904,
+                  1120,
+                  1697,
+                  1358,
+                  727,
+                  682,
+                  12340,
+                  22091,
+                  45631,
+                  25,
+                  1697,
+                  92085,
+                  1089,
+                  11823,
+                  25,
+                  2153,
+                  8,
+                  1411,
+                  1744,
+                  25,
+                  198,
+                  262,
+                  4071,
+                  4109,
+                  413,
+                  303,
+                  2574,
+                  1103
+                ],
+                "text": "```python\nfrom typing import List\n\n\ndef has_close_elements(numbers: List[float], threshold: float) -> bool:\n    \"\"\" Check if in given list",
+                "top_logprobs_step0": {
+                  "71093": -0.05776,
+                  "1445": -2.93276,
+                  "727": -6.68276,
+                  "464": -7.43276,
+                  "59": -8.30776
+                }
+              },
+              {
+                "prompt_key": "es",
+                "token_ids": [
+                  33,
+                  248046
+                ],
+                "text": "B",
+                "top_logprobs_step0": {
+                  "33": -0.16626,
+                  "32": -2.04126,
+                  "34": -4.41626,
+                  "35": -5.04126,
+                  "248068": -6.29126
+                }
+              }
+            ]
+          },
+          "a_vs_base": [
+            {
+              "prompt_key": "code",
+              "common_top5_tokens": 3,
+              "max_abs_top5_logprob_diff_step0": 9.809536,
+              "top1_token_changed_step0": false,
+              "token_ids_differ_count": 0,
+              "nan_found": false
+            },
+            {
+              "prompt_key": "es",
+              "common_top5_tokens": 4,
+              "max_abs_top5_logprob_diff_step0": 1.371352,
+              "top1_token_changed_step0": false,
+              "token_ids_differ_count": 0,
+              "nan_found": false
+            }
+          ],
+          "b_vs_base": [
+            {
+              "prompt_key": "code",
+              "common_top5_tokens": 4,
+              "max_abs_top5_logprob_diff_step0": 6.748141,
+              "top1_token_changed_step0": false,
+              "token_ids_differ_count": 0,
+              "nan_found": false
+            },
+            {
+              "prompt_key": "es",
+              "common_top5_tokens": 5,
+              "max_abs_top5_logprob_diff_step0": 2.221824,
+              "top1_token_changed_step0": false,
+              "token_ids_differ_count": 0,
+              "nan_found": false
+            }
+          ],
+          "a_vs_b": [
+            {
+              "prompt_key": "code",
+              "common_top5_tokens": 4,
+              "max_abs_top5_logprob_diff_step0": 4.311395,
+              "top1_token_changed_step0": false,
+              "token_ids_differ_count": 0,
+              "nan_found": false
+            },
+            {
+              "prompt_key": "es",
+              "common_top5_tokens": 4,
+              "max_abs_top5_logprob_diff_step0": 1.725472,
+              "top1_token_changed_step0": false,
+              "token_ids_differ_count": 0,
+              "nan_found": false
+            }
+          ],
+          "a_vs_a_repeat": [
+            {
+              "prompt_key": "code",
+              "common_top5_tokens": 4,
+              "max_abs_top5_logprob_diff_step0": 0.492291,
+              "top1_token_changed_step0": false,
+              "token_ids_differ_count": 0,
+              "nan_found": false
+            },
+            {
+              "prompt_key": "es",
+              "common_top5_tokens": 5,
+              "max_abs_top5_logprob_diff_step0": 0.143928,
+              "top1_token_changed_step0": false,
+              "token_ids_differ_count": 0,
+              "nan_found": false
+            }
+          ]
+        },
+        "multi_lora_batched_32": {
+          "n_requests": 32,
+          "list_lora_request_in_same_batch": true,
+          "elapsed_s": 6.956,
+          "prompt_tokens": 4166,
+          "completion_tokens": 2610,
+          "agg_tok_per_s": 375.22
+        },
+        "prefix_cache_multi_lora_check": {
+          "completed": true,
+          "no_prefix_bleed_between_a_and_b": true
+        },
+        "vram_after_run": {
+          "gpu_name": "NVIDIA L4",
+          "used_mib": 19576,
+          "free_mib": 3039,
+          "total_mib": 23034
+        }
+      },
+      "log_tail": "3,  4.11it/s]\nCapturing CUDA graphs (FULL):  24%|██▍       | 17/70 [00:03<00:11,  4.45it/s]\nCapturing CUDA graphs (FULL):  26%|██▌       | 18/70 [00:04<00:12,  4.10it/s]\nCapturing CUDA graphs (FULL):  27%|██▋       | 19/70 [00:04<00:11,  4.45it/s]\nCapturing CUDA graphs (FULL):  29%|██▊       | 20/70 [00:04<00:12,  4.05it/s]\nCapturing CUDA graphs (FULL):  30%|███       | 21/70 [00:04<00:11,  4.45it/s]\nCapturing CUDA graphs (FULL):  31%|███▏      | 22/70 [00:05<00:11,  4.12it/s]\nCapturing CUDA graphs (FULL):  33%|███▎      | 23/70 [00:05<00:10,  4.49it/s]\nCapturing CUDA graphs (FULL):  34%|███▍      | 24/70 [00:05<00:10,  4.18it/s]\nCapturing CUDA graphs (FULL):  36%|███▌      | 25/70 [00:05<00:09,  4.57it/s]\nCapturing CUDA graphs (FULL):  37%|███▋      | 26/70 [00:06<00:10,  4.24it/s]\nCapturing CUDA graphs (FULL):  39%|███▊      | 27/70 [00:06<00:09,  4.57it/s]\nCapturing CUDA graphs (FULL):  40%|████      | 28/70 [00:06<00:09,  4.23it/s]\nCapturing CUDA graphs (FULL):  41%|████▏     | 29/70 [00:06<00:08,  4.58it/s]\nCapturing CUDA graphs (FULL):  43%|████▎     | 30/70 [00:07<00:09,  4.22it/s]\nCapturing CUDA graphs (FULL):  44%|████▍     | 31/70 [00:07<00:08,  4.58it/s]\nCapturing CUDA graphs (FULL):  46%|████▌     | 32/70 [00:07<00:08,  4.22it/s]\nCapturing CUDA graphs (FULL):  47%|████▋     | 33/70 [00:07<00:08,  4.59it/s]\nCapturing CUDA graphs (FULL):  49%|████▊     | 34/70 [00:07<00:08,  4.18it/s]\nCapturing CUDA graphs (FULL):  50%|█████     | 35/70 [00:08<00:07,  4.54it/s]\nCapturing CUDA graphs (FULL):  51%|█████▏    | 36/70 [00:08<00:08,  4.19it/s]\nCapturing CUDA graphs (FULL):  53%|█████▎    | 37/70 [00:08<00:07,  4.53it/s]\nCapturing CUDA graphs (FULL):  54%|█████▍    | 38/70 [00:08<00:07,  4.17it/s]\nCapturing CUDA graphs (FULL):  56%|█████▌    | 39/70 [00:09<00:06,  4.59it/s]\nCapturing CUDA graphs (FULL):  57%|█████▋    | 40/70 [00:09<00:07,  4.24it/s]\nCapturing CUDA graphs (FULL):  59%|█████▊    | 41/70 [00:09<00:06,  4.62it/s]\nCapturing CUDA graphs (FULL):  60%|██████    | 42/70 [00:09<00:06,  4.24it/s]\nCapturing CUDA graphs (FULL):  61%|██████▏   | 43/70 [00:09<00:05,  4.61it/s]\nCapturing CUDA graphs (FULL):  63%|██████▎   | 44/70 [00:10<00:06,  4.24it/s]\nCapturing CUDA graphs (FULL):  64%|██████▍   | 45/70 [00:10<00:05,  4.62it/s]\nCapturing CUDA graphs (FULL):  66%|██████▌   | 46/70 [00:10<00:05,  4.28it/s]\nCapturing CUDA graphs (FULL):  67%|██████▋   | 47/70 [00:10<00:04,  4.65it/s]\nCapturing CUDA graphs (FULL):  69%|██████▊   | 48/70 [00:11<00:05,  4.29it/s]\nCapturing CUDA graphs (FULL):  70%|███████   | 49/70 [00:11<00:04,  4.67it/s]\nCapturing CUDA graphs (FULL):  71%|███████▏  | 50/70 [00:11<00:04,  4.31it/s]\nCapturing CUDA graphs (FULL):  73%|███████▎  | 51/70 [00:11<00:04,  4.69it/s]\nCapturing CUDA graphs (FULL):  74%|███████▍  | 52/70 [00:11<00:04,  4.27it/s]\nCapturing CUDA graphs (FULL):  76%|███████▌  | 53/70 [00:12<00:03,  4.60it/s]\nCapturing CUDA graphs (FULL):  77%|███████▋  | 54/70 [00:12<00:03,  4.26it/s]\nCapturing CUDA graphs (FULL):  79%|███████▊  | 55/70 [00:12<00:03,  4.61it/s]\nCapturing CUDA graphs (FULL):  80%|████████  | 56/70 [00:12<00:03,  4.16it/s]\nCapturing CUDA graphs (FULL):  81%|████████▏ | 57/70 [00:13<00:02,  4.53it/s]\nCapturing CUDA graphs (FULL):  83%|████████▎ | 58/70 [00:13<00:02,  4.20it/s]\nCapturing CUDA graphs (FULL):  84%|████████▍ | 59/70 [00:13<00:02,  4.54it/s]\nCapturing CUDA graphs (FULL):  86%|████████▌ | 60/70 [00:13<00:02,  4.24it/s]\nCapturing CUDA graphs (FULL):  87%|████████▋ | 61/70 [00:13<00:01,  4.65it/s]\nCapturing CUDA graphs (FULL):  89%|████████▊ | 62/70 [00:14<00:01,  4.39it/s]\nCapturing CUDA graphs (FULL):  90%|█████████ | 63/70 [00:14<00:01,  4.82it/s]\nCapturing CUDA graphs (FULL):  91%|█████████▏| 64/70 [00:14<00:01,  4.45it/s]\nCapturing CUDA graphs (FULL):  93%|█████████▎| 65/70 [00:14<00:01,  4.86it/s]\nCapturing CUDA graphs (FULL):  94%|█████████▍| 66/70 [00:15<00:00,  4.45it/s]\nCapturing CUDA graphs (FULL):  96%|█████████▌| 67/70 [00:15<00:00,  4.85it/s]\nCapturing CUDA graphs (FULL):  97%|█████████▋| 68/70 [00:15<00:00,  4.34it/s]\nCapturing CUDA graphs (FULL):  99%|█████████▊| 69/70 [00:15<00:00,  4.72it/s]\nCapturing CUDA graphs (FULL): 100%|██████████| 70/70 [00:15<00:00,  4.35it/s]\nCapturing CUDA graphs (FULL): 100%|██████████| 70/70 [00:15<00:00,  4.38it/s]\n(EngineCore pid=305) INFO 12-17 20:16:58 [model_runner.py:1248] Graph capturing finished in 62 secs, took 1.31 GiB\n(EngineCore pid=305) INFO 12-17 20:16:58 [gpu_worker.py:1233] Free memory on device (21.83/22.08 GiB) on startup. Desired GPU memory utilization is (0.9, 19.88 GiB). Actual usage is 6.34 GiB for consumed memory (weights + non-torch), 0.87 GiB for peak activation, and 1.31 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=12036480205` (11.21 GiB) to fit into requested memory, or `--kv-cache-memory=14131646464` (13.16 GiB) to fully utilize gpu memory. Current kv cache memory in use is 12.66 GiB.\n(EngineCore pid=305) INFO 12-17 20:17:00 [jit_monitor.py:87] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.\n(EngineCore pid=305) INFO 12-17 20:17:00 [extensible_kv_cache.py:700] Memory after warmup: 14.11 GiB free, 0.03 GiB committed to the KV cache, 1.76 GiB kept for transient activations (0.99 GiB allocated at peak, 1.76 GiB of torch reservation growth); 592 KV cache blocks (10.41 GiB) fit within the requested 19.88 GiB. Torch may reserve up to 9.61 GiB.\n(EngineCore pid=305) INFO 12-17 20:17:00 [kv_cache_utils.py:1218] GPU KV cache size: 202,069 tokens, Maximum concurrency for 8,192 tokens per request: 24.67x\n(EngineCore pid=305) INFO 12-17 20:17:00 [extensible_kv_cache.py:536] Extended KV cache to 592 blocks (10.41 GiB).\n(EngineCore pid=305) INFO 12-17 20:17:00 [core.py:452] init engine (profile, create kv cache, warmup model) took 76.93 s\n(EngineCore pid=305) INFO 12-17 20:17:00 [vllm.py:924] Auto-enabling VLLM_USE_BREAKABLE_CUDAGRAPH=1. Set VLLM_USE_BREAKABLE_CUDAGRAPH=0 to opt out.\n(EngineCore pid=305) INFO 12-17 20:17:00 [kernel.py:573] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['vllm_c', 'native'], rotary_embedding_query_only=['vllm_c', 'native'])\n(EngineCore pid=305) INFO 12-17 20:17:00 [compilation.py:446] Enabled custom fusions: norm_quant, act_quant\n(MainProcess pid=288) INFO 12-17 20:17:01 [hf.py:762] Detected the chat template content format to be 'openai'. You can set `--chat-template-content-format` to override this.\n(MainProcess pid=288) WARNING 12-17 20:17:03 [input_processor.py:305] vLLM has deprecated support for supporting different tokenizers for different LoRAs. By default, vLLM uses base model's tokenizer. If you are using a LoRA with its own tokenizer, consider specifying `--tokenizer [lora_path]` to use the LoRA tokenizer.\n(EngineCore pid=305) WARNING 12-17 20:17:04 [jit_monitor.py:143] Triton kernel JIT compilation during inference: _lora_shrink_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.\n(MainProcess pid=288) INFO 12-17 20:17:16 [utils.py:725] [shutdown] Process manager: send sigterm to process EngineCore\n(EngineCore pid=305) INFO 12-17 20:17:16 [core.py:1737] [shutdown] EngineCore: trigger received signal=SIGTERM\n(EngineCore pid=305) INFO 12-17 20:17:16 [core.py:1950] [shutdown] EngineCore: start mode=abort timeout=0s\n(EngineCore pid=305) INFO 12-17 20:17:16 [core.py:1981] [shutdown] EngineCore: request processing complete; starting resource teardown\n(EngineCore pid=305) INFO 12-17 20:17:16 [core.py:1785] [shutdown] EngineCore: exiting busy loop\n(MainProcess pid=288) WARNING 12-17 20:17:21 [utils.py:745] [shutdown] Process manager: force killing remaining processes count=1\n(MainProcess pid=288) WARNING 12-17 20:17:21 [utils.py:750] [shutdown] Process manager: force killing remaining process EngineCore pid 305\n"
+    }
+  }
+}

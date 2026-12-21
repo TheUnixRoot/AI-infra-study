@@ -1,0 +1,22 @@
+{
+ "tokenizer": "Qwen4 (tiktoken.model del 35B)",
+ "window_tokens": 32,
+ "holdout_rows": 739,
+ "holdout_windows": 74337,
+ "train_rows": 2128,
+ "train_files": {
+  "lora_train_CIENCIA.jsonl": 251,
+  "lora_train_CODIFICACION.jsonl": 250,
+  "lora_train_DEPORTE.jsonl": 246,
+  "lora_train_ESCRITURA.jsonl": 247,
+  "lora_train_FINANZAS.jsonl": 307,
+  "lora_train_LEGAL.jsonl": 299,
+  "lora_train_LONGEVIDAD.jsonl": 273,
+  "lora_train_NUTRICION.jsonl": 255,
+  "train_docs.jsonl": 0
+ },
+ "rows_with_shared_windows": 0,
+ "hits": [],
+ "dropped_train_rows": [],
+ "pass": true
+}

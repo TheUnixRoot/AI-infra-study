@@ -1,0 +1,270 @@
+{
+  "schema": "b3_6.phase3_data_report.v1",
+  "forbidden_index": {
+    "loaded_from_pkl": true,
+    "sha_count": 3726,
+    "windows_total": 480552
+  },
+  "pinned_hf_revisions": {
+    "CohereLabs/aya_dataset": {
+      "license": "apache-2.0",
+      "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2"
+    },
+    "OpenAssistant/oasst2": {
+      "license": "apache-2.0",
+      "revision": "179dd21fc55192153d94adb0e0ce8f69e222bf75"
+    },
+    "FreedomIntelligence/medical-o1-reasoning-SFT": {
+      "license": "apache-2.0",
+      "revision": "fc2c9e8a37b38f38da6d449564a8c350b244aef4"
+    },
+    "open-r1/OpenR1-Math-220k": {
+      "license": "apache-2.0",
+      "revision": "e4e141ec9dea9f8326f4d347be56105859b2bd68"
+    },
+    "HuggingFaceH4/ultrachat_200k": {
+      "license": "mit",
+      "revision": "8049631c405ae6576f93f445c6b8166f76f5505a"
+    },
+    "euclaise/writingprompts": {
+      "license": "mit",
+      "revision": "35f0aa359452ba8147b34d925684fccee26679cc"
+    }
+  },
+  "domains": {
+    "CIENCIA": {
+      "domain": "CIENCIA",
+      "kept_total": 2000,
+      "needs_teacher_gen": 1707,
+      "already_answered": 293,
+      "dropped_reasons": {},
+      "by_lang": {
+        "es": 895,
+        "en": 1105
+      },
+      "by_license": {
+        "own": 897,
+        "apache-2.0": 792,
+        "mit": 311
+      },
+      "by_source": {
+        "topology-moe-gateway:data/domain-facts(backlog SFT)": 22,
+        "open-r1/OpenR1-Math-220k": 764,
+        "HuggingFaceH4/ultrachat_200k": 311,
+        "topology-moe-gateway:data/fact-answers": 207,
+        "own:qwen4-35b:synth_qa_clean": 64,
+        "OpenAssistant/oasst2": 24,
+        "own:synth_es:ciencia_quant_mc_es": 507,
+        "own:synth_docs_multi": 97,
+        "CohereLabs/aya_dataset": 4
+      },
+      "by_task_style": {
+        "own_fact_sft": 229,
+        "openr1_quant": 764,
+        "ultrachat_topical": 311,
+        "own_synth_qa_35b": 64,
+        "oasst2_topical": 24,
+        "ciencia_quant_mc_es": 507,
+        "doc_grounded_qa": 97,
+        "aya_es_qa": 4
+      },
+      "post_audit_sha_hits": 0,
+      "post_audit_qwen4_32tok_window_hits": 0
+    },
+    "LEGAL": {
+      "domain": "LEGAL",
+      "kept_total": 1949,
+      "needs_teacher_gen": 1485,
+      "already_answered": 464,
+      "dropped_reasons": {},
+      "by_lang": {
+        "es": 1250,
+        "en": 699
+      },
+      "by_license": {
+        "own": 1437,
+        "mit": 487,
+        "apache-2.0": 25
+      },
+      "by_source": {
+        "topology-moe-gateway:data/domain-facts(backlog SFT)": 92,
+        "HuggingFaceH4/ultrachat_200k": 487,
+        "own:qwen4-35b:synth_qa_clean": 190,
+        "own:synth_docs_multi": 273,
+        "OpenAssistant/oasst2": 11,
+        "topology-moe-gateway:data/fact-answers": 182,
+        "own:synth_es:legal_parametric_es": 686,
+        "own:synth_es:legal_doctrine_mc_es": 14,
+        "CohereLabs/aya_dataset": 14
+      },
+      "by_task_style": {
+        "own_fact_sft": 274,
+        "ultrachat_topical": 487,
+        "own_synth_qa_35b": 190,
+        "doc_grounded_qa": 273,
+        "oasst2_topical": 11,
+        "legal_parametric_es": 686,
+        "legal_doctrine_mc_es": 14,
+        "aya_es_qa": 14
+      },
+      "post_audit_sha_hits": 0,
+      "post_audit_qwen4_32tok_window_hits": 0
+    },
+    "LONGEVIDAD": {
+      "domain": "LONGEVIDAD",
+      "kept_total": 2100,
+      "needs_teacher_gen": 1816,
+      "already_answered": 284,
+      "dropped_reasons": {
+        "inline_think_tag": 23
+      },
+      "by_lang": {
+        "es": 757,
+        "en": 1343
+      },
+      "by_license": {
+        "own": 776,
+        "apache-2.0": 1324
+      },
+      "by_source": {
+        "topology-moe-gateway:data/domain-facts(backlog SFT)": 27,
+        "FreedomIntelligence/medical-o1-reasoning-SFT": 1318,
+        "topology-moe-gateway:data/fact-answers": 223,
+        "own:qwen4-35b:synth_qa_clean": 34,
+        "own:synth_docs_multi": 52,
+        "own:synth_es:longevidad_clin_mc_es": 440,
+        "CohereLabs/aya_dataset": 2,
+        "OpenAssistant/oasst2": 4
+      },
+      "by_task_style": {
+        "own_fact_sft": 250,
+        "med_o1_concise": 1318,
+        "own_synth_qa_35b": 34,
+        "doc_grounded_qa": 52,
+        "longevidad_clin_mc_es": 440,
+        "aya_es_qa": 2,
+        "oasst2_topical": 4
+      },
+      "post_audit_sha_hits": 0,
+      "post_audit_qwen4_32tok_window_hits": 0
+    },
+    "NUTRICION": {
+      "domain": "NUTRICION",
+      "kept_total": 1917,
+      "needs_teacher_gen": 1505,
+      "already_answered": 412,
+      "dropped_reasons": {
+        "dup_prompt": 409,
+        "inline_think_tag": 23
+      },
+      "by_lang": {
+        "es": 724,
+        "en": 1193
+      },
+      "by_license": {
+        "own": 768,
+        "apache-2.0": 1149
+      },
+      "by_source": {
+        "topology-moe-gateway:data/domain-facts(backlog SFT)": 34,
+        "FreedomIntelligence/medical-o1-reasoning-SFT": 1125,
+        "own:synth_docs_multi": 204,
+        "own:synth_nutricion_v1": 152,
+        "topology-moe-gateway:data/fact-answers": 198,
+        "own:qwen4-35b:synth_qa_clean": 180,
+        "OpenAssistant/oasst2": 21,
+        "CohereLabs/aya_dataset": 3
+      },
+      "by_task_style": {
+        "own_fact_sft": 232,
+        "med_o1_concise": 1125,
+        "doc_grounded_qa": 204,
+        "nutricion_applied": 152,
+        "own_synth_qa_35b": 180,
+        "oasst2_topical": 21,
+        "aya_es_qa": 3
+      },
+      "post_audit_sha_hits": 0,
+      "post_audit_qwen4_32tok_window_hits": 0
+    },
+    "DEPORTE": {
+      "domain": "DEPORTE",
+      "kept_total": 1970,
+      "needs_teacher_gen": 1565,
+      "already_answered": 405,
+      "dropped_reasons": {
+        "dup_prompt": 356,
+        "inline_think_tag": 17
+      },
+      "by_lang": {
+        "es": 846,
+        "en": 1124
+      },
+      "by_license": {
+        "own": 870,
+        "apache-2.0": 1076,
+        "mit": 24
+      },
+      "by_source": {
+        "topology-moe-gateway:data/domain-facts(backlog SFT)": 35,
+        "FreedomIntelligence/medical-o1-reasoning-SFT": 1068,
+        "own:synth_deporte_v1": 204,
+        "own:qwen4-35b:synth_qa_clean": 176,
+        "topology-moe-gateway:data/fact-answers": 194,
+        "HuggingFaceH4/ultrachat_200k": 24,
+        "OpenAssistant/oasst2": 8,
+        "own:synth_docs_multi": 261
+      },
+      "by_task_style": {
+        "own_fact_sft": 229,
+        "med_o1_concise": 1068,
+        "deporte_applied": 204,
+        "own_synth_qa_35b": 176,
+        "ultrachat_topical": 24,
+        "oasst2_topical": 8,
+        "doc_grounded_qa": 261
+      },
+      "post_audit_sha_hits": 0,
+      "post_audit_qwen4_32tok_window_hits": 0
+    },
+    "ESCRITURA": {
+      "domain": "ESCRITURA",
+      "kept_total": 2100,
+      "needs_teacher_gen": 1882,
+      "already_answered": 218,
+      "dropped_reasons": {
+        "dup_prompt": 320
+      },
+      "by_lang": {
+        "es": 1253,
+        "en": 847
+      },
+      "by_license": {
+        "own": 536,
+        "apache-2.0": 1454,
+        "mit": 110
+      },
+      "by_source": {
+        "topology-moe-gateway:data/domain-facts(backlog SFT)": 21,
+        "OpenAssistant/oasst2": 1017,
+        "own:synth_docs_multi": 288,
+        "euclaise/writingprompts": 110,
+        "topology-moe-gateway:data/fact-answers": 197,
+        "own:synth_escritura_v1": 30,
+        "CohereLabs/aya_dataset": 437
+      },
+      "by_task_style": {
+        "own_fact_sft": 218,
+        "oasst2_writing": 1017,
+        "doc_grounded_writing": 288,
+        "creative_story_en": 110,
+        "escritura_clean": 30,
+        "aya_es_writing": 437
+      },
+      "post_audit_sha_hits": 0,
+      "post_audit_qwen4_32tok_window_hits": 0
+    }
+  },
+  "build_wall_s": 307.08,
+  "topup_wall_s": 349.52
+}

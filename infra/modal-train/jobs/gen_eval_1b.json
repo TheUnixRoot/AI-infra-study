@@ -1,0 +1,30 @@
+{
+ "name": "gen_eval_1b",
+ "purpose": "Mes 1: carril generativo de 1b (FP8 online en vLLM, L40S) → G-1c-trigger.",
+ "gpu": "L40S",
+ "engine": "vllm",
+ "max_minutes": 60,
+ "max_usd": 2.0,
+ "status": "ready",
+ "trains": false,
+ "cmd": [
+  "python",
+  "/bundle/infra/modal-train/gen_eval.py",
+  "--model",
+  "/vol/models/qwen4_20b_1b",
+  "--rung",
+  "1b",
+  "--pack",
+  "/vol/data/gen_pack.jsonl",
+  "--header",
+  "/vol/data/gen_pack_header.json",
+  "--quantization",
+  "fp8",
+  "--kv-min-gib",
+  "8.0"
+ ],
+ "prechecks": [
+  "KV-20B: S0 corrió sobre el 9B v3; en el primer arranque de este job registrar el KV libre del 20B en FP8/L40S (gate G-S0-vllm exige >= 8 GiB). Si no llega, parar antes de evaluar.",
+  "PLE-RAM y VISION: ver b3_5_qwen4_ladder/artifacts/s0_context.json"
+ ]
+}

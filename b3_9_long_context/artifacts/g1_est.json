@@ -1,0 +1,4587 @@
+{
+ "gate": "G1-EST",
+ "measurements": {
+  "estimator.p95_ratio": 1.5858
+ },
+ "threshold": "<= 1.15",
+ "passed": false,
+ "n": 500,
+ "seed": 1234,
+ "corpus": "b3_5_qwen4_ladder/data/gen_pack.jsonl",
+ "tokenizer": "Qwen/Qwen3.5-4B",
+ "estimator": "ceil(len_utf16/3.5) por mensaje (src/usage.ts estimatePromptTokens)",
+ "ratio_real_over_est": {
+  "p50": 1.0556,
+  "p95": 1.5858,
+  "max": 2.1702,
+  "min": 0.672,
+  "mean": 1.0962
+ },
+ "ratio_content_only_over_est": {
+  "p50": 0.9339,
+  "p95": 1.484,
+  "max": 2.0638
+ },
+ "real_tokens": {
+  "p50": 108.0,
+  "max": 1728
+ },
+ "p95_ratio_by_min_real_tokens": {
+  "256": {
+   "n": 120,
+   "p95": 1.6948
+  },
+  "512": {
+   "n": 78,
+   "p95": 1.2625
+  },
+  "1000": {
+   "n": 40,
+   "p95": 1.0494
+  }
+ },
+ "p95_ratio_by_suite": {
+  "benchmark_v2": {
+   "n": 54,
+   "p95": 1.2893
+  },
+  "escritura": {
+   "n": 8,
+   "p95": 1.3604
+  },
+  "finqa": {
+   "n": 76,
+   "p95": 1.1569
+  },
+  "headqa_es": {
+   "n": 84,
+   "p95": 1.3464
+  },
+  "humaneval": {
+   "n": 31,
+   "p95": 1.4658
+  },
+  "mbpp": {
+   "n": 60,
+   "p95": 1.4646
+  },
+  "medmcqa": {
+   "n": 100,
+   "p95": 1.5556
+  },
+  "mmlu_prox_es": {
+   "n": 87,
+   "p95": 1.9767
+  }
+ },
+ "vllm_crosscheck": {
+  "n": 500,
+  "exact_equal": 0,
+  "vllm_minus_real": [
+   2
+  ],
+  "max_abs_diff": 2
+ },
+ "items": [
+  {
+   "id": "mbpp:276",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 76,
+   "real": 94,
+   "content_tokens": 84,
+   "vllm_prompt_tokens": 96
+  },
+  {
+   "id": "medmcqa:5d03f6ea-52a4-4358-94b1-ab24840e0f77",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 64,
+   "real": 83,
+   "content_tokens": 73,
+   "vllm_prompt_tokens": 85
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:224",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 182,
+   "real": 157,
+   "content_tokens": 147,
+   "vllm_prompt_tokens": 159
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_Q:112",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 85,
+   "real": 129,
+   "content_tokens": 119,
+   "vllm_prompt_tokens": 131
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_B:82",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 66,
+   "real": 74,
+   "content_tokens": 64,
+   "vllm_prompt_tokens": 76
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:50",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 60,
+   "real": 77,
+   "content_tokens": 67,
+   "vllm_prompt_tokens": 79
+  },
+  {
+   "id": "medmcqa:1198f3e5-a21e-4487-ac57-6ab1dee93d67",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 77,
+   "real": 81,
+   "content_tokens": 71,
+   "vllm_prompt_tokens": 83
+  },
+  {
+   "id": "finqa:BLL/2010/page_37.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1229,
+   "real": 1006,
+   "content_tokens": 996,
+   "vllm_prompt_tokens": 1008
+  },
+  {
+   "id": "mmluprox_es:7075",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 164,
+   "real": 210,
+   "content_tokens": 200,
+   "vllm_prompt_tokens": 212
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:227",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 192,
+   "real": 172,
+   "content_tokens": 162,
+   "vllm_prompt_tokens": 174
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_P:103",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 140,
+   "real": 127,
+   "content_tokens": 117,
+   "vllm_prompt_tokens": 129
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:215",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 50,
+   "real": 69,
+   "content_tokens": 59,
+   "vllm_prompt_tokens": 71
+  },
+  {
+   "id": "finqa:TFX/2015/page_89.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1312,
+   "real": 1103,
+   "content_tokens": 1093,
+   "vllm_prompt_tokens": 1105
+  },
+  {
+   "id": "bench:qa_033_DEPORTE__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 100,
+   "real": 96,
+   "content_tokens": 86,
+   "vllm_prompt_tokens": 98
+  },
+  {
+   "id": "mbpp:454",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 54,
+   "real": 55,
+   "content_tokens": 45,
+   "vllm_prompt_tokens": 57
+  },
+  {
+   "id": "medmcqa:f3f3ad74-951f-4907-913d-f5c6c6c2dd2a",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 56,
+   "real": 66,
+   "content_tokens": 56,
+   "vllm_prompt_tokens": 68
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_P:3",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 89,
+   "real": 96,
+   "content_tokens": 86,
+   "vllm_prompt_tokens": 98
+  },
+  {
+   "id": "medmcqa:f85341d3-576d-4ce4-b207-37e3c08e7e6a",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 53,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "medmcqa:cef58dc3-f340-4f76-909d-8f9fb4866e29",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 61,
+   "real": 66,
+   "content_tokens": 56,
+   "vllm_prompt_tokens": 68
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_P:218",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 63,
+   "real": 74,
+   "content_tokens": 64,
+   "vllm_prompt_tokens": 76
+  },
+  {
+   "id": "bench:qa_135_LEGAL__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 74,
+   "real": 57,
+   "content_tokens": 47,
+   "vllm_prompt_tokens": 59
+  },
+  {
+   "id": "bench:qa_079_DEPORTE__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 78,
+   "real": 79,
+   "content_tokens": 69,
+   "vllm_prompt_tokens": 81
+  },
+  {
+   "id": "mmluprox_es:699",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 91,
+   "real": 151,
+   "content_tokens": 141,
+   "vllm_prompt_tokens": 153
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_B:18",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 42,
+   "real": 59,
+   "content_tokens": 49,
+   "vllm_prompt_tokens": 61
+  },
+  {
+   "id": "mbpp:464",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 77,
+   "real": 91,
+   "content_tokens": 81,
+   "vllm_prompt_tokens": 93
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:101",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 309,
+   "real": 289,
+   "content_tokens": 279,
+   "vllm_prompt_tokens": 291
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_B:104",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 76,
+   "real": 87,
+   "content_tokens": 77,
+   "vllm_prompt_tokens": 89
+  },
+  {
+   "id": "bench:qa_091_CODIFICACION__A1",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 106,
+   "real": 95,
+   "content_tokens": 85,
+   "vllm_prompt_tokens": 97
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_E:13",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 136,
+   "real": 115,
+   "content_tokens": 105,
+   "vllm_prompt_tokens": 117
+  },
+  {
+   "id": "mmluprox_es:306",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 250,
+   "real": 246,
+   "content_tokens": 236,
+   "vllm_prompt_tokens": 248
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:230",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 190,
+   "real": 207,
+   "content_tokens": 197,
+   "vllm_prompt_tokens": 209
+  },
+  {
+   "id": "finqa:JPM/2009/page_175.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 729,
+   "real": 652,
+   "content_tokens": 642,
+   "vllm_prompt_tokens": 654
+  },
+  {
+   "id": "bench:qa_101_NUTRICION__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 94,
+   "real": 78,
+   "content_tokens": 68,
+   "vllm_prompt_tokens": 80
+  },
+  {
+   "id": "finqa:IP/2006/page_35.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1509,
+   "real": 1438,
+   "content_tokens": 1428,
+   "vllm_prompt_tokens": 1440
+  },
+  {
+   "id": "mmluprox_es:906",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 470,
+   "real": 373,
+   "content_tokens": 363,
+   "vllm_prompt_tokens": 375
+  },
+  {
+   "id": "mmluprox_es:638",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 68,
+   "real": 147,
+   "content_tokens": 137,
+   "vllm_prompt_tokens": 149
+  },
+  {
+   "id": "mmluprox_es:8654",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 230,
+   "real": 193,
+   "content_tokens": 183,
+   "vllm_prompt_tokens": 195
+  },
+  {
+   "id": "mbpp:410",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 63,
+   "real": 70,
+   "content_tokens": 60,
+   "vllm_prompt_tokens": 72
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_M:161",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 108,
+   "real": 114,
+   "content_tokens": 104,
+   "vllm_prompt_tokens": 116
+  },
+  {
+   "id": "bench:qa_112_FINANZAS__E4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 65,
+   "real": 80,
+   "content_tokens": 70,
+   "vllm_prompt_tokens": 82
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:122",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 93,
+   "real": 89,
+   "content_tokens": 79,
+   "vllm_prompt_tokens": 91
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_Q:199",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 73,
+   "real": 85,
+   "content_tokens": 75,
+   "vllm_prompt_tokens": 87
+  },
+  {
+   "id": "finqa:AAL/2014/page_15.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1369,
+   "real": 1159,
+   "content_tokens": 1149,
+   "vllm_prompt_tokens": 1161
+  },
+  {
+   "id": "medmcqa:e3ff3b29-7ef6-41d9-bc6e-e3d6b52d340c",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 55,
+   "real": 56,
+   "content_tokens": 46,
+   "vllm_prompt_tokens": 58
+  },
+  {
+   "id": "bench:qa_075_CIENCIA__A1",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 28,
+   "real": 40,
+   "content_tokens": 30,
+   "vllm_prompt_tokens": 42
+  },
+  {
+   "id": "humaneval:HumanEval/45",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 76,
+   "real": 80,
+   "content_tokens": 70,
+   "vllm_prompt_tokens": 82
+  },
+  {
+   "id": "medmcqa:b482ac20-7d0a-46a2-a5b6-8833ca5adbae",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 106,
+   "real": 94,
+   "content_tokens": 84,
+   "vllm_prompt_tokens": 96
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_E:145",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 91,
+   "real": 89,
+   "content_tokens": 79,
+   "vllm_prompt_tokens": 91
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_M:232",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 81,
+   "real": 91,
+   "content_tokens": 81,
+   "vllm_prompt_tokens": 93
+  },
+  {
+   "id": "bench:qa_015_LEGAL",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 54,
+   "real": 53,
+   "content_tokens": 43,
+   "vllm_prompt_tokens": 55
+  },
+  {
+   "id": "medmcqa:d9f1b19f-12f5-467d-a831-ba3d9020d230",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 60,
+   "real": 68,
+   "content_tokens": 58,
+   "vllm_prompt_tokens": 70
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:68",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 253,
+   "real": 245,
+   "content_tokens": 235,
+   "vllm_prompt_tokens": 247
+  },
+  {
+   "id": "mmluprox_es:5943",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 118,
+   "real": 145,
+   "content_tokens": 135,
+   "vllm_prompt_tokens": 147
+  },
+  {
+   "id": "medmcqa:6a17d87b-1b39-4dd8-b4d4-e868529e8c61",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 82,
+   "real": 82,
+   "content_tokens": 72,
+   "vllm_prompt_tokens": 84
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:45",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 77,
+   "real": 90,
+   "content_tokens": 80,
+   "vllm_prompt_tokens": 92
+  },
+  {
+   "id": "finqa:ANET/2015/page_156.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1052,
+   "real": 861,
+   "content_tokens": 851,
+   "vllm_prompt_tokens": 863
+  },
+  {
+   "id": "medmcqa:8c856812-d5b4-4d2f-8a29-8265bab5ecb6",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 36,
+   "real": 56,
+   "content_tokens": 46,
+   "vllm_prompt_tokens": 58
+  },
+  {
+   "id": "medmcqa:3ec2a130-23a9-4750-ac4f-a9390c2930ef",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 46,
+   "real": 54,
+   "content_tokens": 44,
+   "vllm_prompt_tokens": 56
+  },
+  {
+   "id": "finqa:GS/2015/page_171.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1403,
+   "real": 1158,
+   "content_tokens": 1148,
+   "vllm_prompt_tokens": 1160
+  },
+  {
+   "id": "mbpp:413",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 105,
+   "real": 129,
+   "content_tokens": 119,
+   "vllm_prompt_tokens": 131
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:93",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 117,
+   "real": 124,
+   "content_tokens": 114,
+   "vllm_prompt_tokens": 126
+  },
+  {
+   "id": "mbpp:93",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 52,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "mmluprox_es:1027",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 109,
+   "real": 104,
+   "content_tokens": 94,
+   "vllm_prompt_tokens": 106
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_P:132",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 64,
+   "real": 70,
+   "content_tokens": 60,
+   "vllm_prompt_tokens": 72
+  },
+  {
+   "id": "medmcqa:ca32e45e-0aa2-4340-beb5-8069626c445e",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 60,
+   "real": 60,
+   "content_tokens": 50,
+   "vllm_prompt_tokens": 62
+  },
+  {
+   "id": "mmluprox_es:1147",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 344,
+   "real": 246,
+   "content_tokens": 236,
+   "vllm_prompt_tokens": 248
+  },
+  {
+   "id": "medmcqa:83d4ffd3-ac6f-4c98-88c6-96ddbe0db146",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 62,
+   "real": 66,
+   "content_tokens": 56,
+   "vllm_prompt_tokens": 68
+  },
+  {
+   "id": "finqa:DISCA/2014/page_64.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 998,
+   "real": 1052,
+   "content_tokens": 1042,
+   "vllm_prompt_tokens": 1054
+  },
+  {
+   "id": "bench:qa_071_ESCRITURA",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 113,
+   "real": 102,
+   "content_tokens": 92,
+   "vllm_prompt_tokens": 104
+  },
+  {
+   "id": "mbpp:458",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 51,
+   "real": 57,
+   "content_tokens": 47,
+   "vllm_prompt_tokens": 59
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_P:7",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 96,
+   "real": 101,
+   "content_tokens": 91,
+   "vllm_prompt_tokens": 103
+  },
+  {
+   "id": "humaneval:HumanEval/81",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 333,
+   "real": 313,
+   "content_tokens": 303,
+   "vllm_prompt_tokens": 315
+  },
+  {
+   "id": "finqa:AMT/2016/page_49.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 922,
+   "real": 922,
+   "content_tokens": 912,
+   "vllm_prompt_tokens": 924
+  },
+  {
+   "id": "bench:qa_106_LONGEVIDAD__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 90,
+   "real": 85,
+   "content_tokens": 75,
+   "vllm_prompt_tokens": 87
+  },
+  {
+   "id": "finqa:IP/2006/page_30.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1647,
+   "real": 1728,
+   "content_tokens": 1718,
+   "vllm_prompt_tokens": 1730
+  },
+  {
+   "id": "mbpp:476",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 61,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "bench:qa_006_NUTRICION__A1",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 29,
+   "real": 37,
+   "content_tokens": 27,
+   "vllm_prompt_tokens": 39
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:14",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 104,
+   "real": 112,
+   "content_tokens": 102,
+   "vllm_prompt_tokens": 114
+  },
+  {
+   "id": "bench:qa_025_CIENCIA__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 82,
+   "real": 84,
+   "content_tokens": 74,
+   "vllm_prompt_tokens": 86
+  },
+  {
+   "id": "medmcqa:7cea5a22-d408-4fce-b026-381149dfd0b3",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 46,
+   "real": 51,
+   "content_tokens": 41,
+   "vllm_prompt_tokens": 53
+  },
+  {
+   "id": "mbpp:270",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 68,
+   "real": 81,
+   "content_tokens": 71,
+   "vllm_prompt_tokens": 83
+  },
+  {
+   "id": "mbpp:262",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 103,
+   "real": 122,
+   "content_tokens": 112,
+   "vllm_prompt_tokens": 124
+  },
+  {
+   "id": "finqa:AWK/2017/page_148.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1151,
+   "real": 1014,
+   "content_tokens": 1004,
+   "vllm_prompt_tokens": 1016
+  },
+  {
+   "id": "mmluprox_es:9280",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 139,
+   "real": 225,
+   "content_tokens": 215,
+   "vllm_prompt_tokens": 227
+  },
+  {
+   "id": "medmcqa:c7c97482-3fe5-4798-bd40-50926d7595f8",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 78,
+   "real": 74,
+   "content_tokens": 64,
+   "vllm_prompt_tokens": 76
+  },
+  {
+   "id": "medmcqa:6a2018d0-b742-44ff-a1df-5d0ce3483984",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 114,
+   "real": 128,
+   "content_tokens": 118,
+   "vllm_prompt_tokens": 130
+  },
+  {
+   "id": "mbpp:94",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 84,
+   "real": 92,
+   "content_tokens": 82,
+   "vllm_prompt_tokens": 94
+  },
+  {
+   "id": "mbpp:253",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 63,
+   "real": 66,
+   "content_tokens": 56,
+   "vllm_prompt_tokens": 68
+  },
+  {
+   "id": "medmcqa:f8268ff0-f341-40ac-9dd7-e639781e9914",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 46,
+   "real": 78,
+   "content_tokens": 68,
+   "vllm_prompt_tokens": 80
+  },
+  {
+   "id": "medmcqa:b20d6d5a-8860-4dd0-9065-e613a34ac615",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 55,
+   "real": 64,
+   "content_tokens": 54,
+   "vllm_prompt_tokens": 66
+  },
+  {
+   "id": "bench:qa_057_DEPORTE__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 80,
+   "real": 71,
+   "content_tokens": 61,
+   "vllm_prompt_tokens": 73
+  },
+  {
+   "id": "humaneval:HumanEval/43",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 169,
+   "real": 197,
+   "content_tokens": 187,
+   "vllm_prompt_tokens": 199
+  },
+  {
+   "id": "mmluprox_es:8862",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 194,
+   "real": 186,
+   "content_tokens": 176,
+   "vllm_prompt_tokens": 188
+  },
+  {
+   "id": "medmcqa:678018c2-3154-4411-937e-0e5d4116739f",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 69,
+   "real": 73,
+   "content_tokens": 63,
+   "vllm_prompt_tokens": 75
+  },
+  {
+   "id": "finqa:MS/2007/page_179.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1095,
+   "real": 994,
+   "content_tokens": 984,
+   "vllm_prompt_tokens": 996
+  },
+  {
+   "id": "medmcqa:a66c89b4-55c2-4708-acfd-07987a4f5347",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 56,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "medmcqa:ddc068c6-3478-47a9-8897-456a778c5f6d",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 75,
+   "real": 94,
+   "content_tokens": 84,
+   "vllm_prompt_tokens": 96
+  },
+  {
+   "id": "mmluprox_es:9902",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 195,
+   "real": 331,
+   "content_tokens": 321,
+   "vllm_prompt_tokens": 333
+  },
+  {
+   "id": "medmcqa:5a9b5587-a3c1-4bb7-9a7b-4da6e5094e68",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 82,
+   "real": 93,
+   "content_tokens": 83,
+   "vllm_prompt_tokens": 95
+  },
+  {
+   "id": "finqa:FIS/2016/page_31.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 477,
+   "real": 539,
+   "content_tokens": 529,
+   "vllm_prompt_tokens": 541
+  },
+  {
+   "id": "mbpp:305",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 74,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "esc:esc-es-08",
+   "suite": "escritura",
+   "lang": "es",
+   "est": 36,
+   "real": 38,
+   "content_tokens": 28,
+   "vllm_prompt_tokens": 40
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_M:222",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 146,
+   "real": 131,
+   "content_tokens": 121,
+   "vllm_prompt_tokens": 133
+  },
+  {
+   "id": "humaneval:HumanEval/118",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 200,
+   "real": 188,
+   "content_tokens": 178,
+   "vllm_prompt_tokens": 190
+  },
+  {
+   "id": "mmluprox_es:2917",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 440,
+   "real": 371,
+   "content_tokens": 361,
+   "vllm_prompt_tokens": 373
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_E:186",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 189,
+   "real": 166,
+   "content_tokens": 156,
+   "vllm_prompt_tokens": 168
+  },
+  {
+   "id": "mmluprox_es:2940",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 484,
+   "real": 742,
+   "content_tokens": 732,
+   "vllm_prompt_tokens": 744
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_E:17",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 98,
+   "real": 89,
+   "content_tokens": 79,
+   "vllm_prompt_tokens": 91
+  },
+  {
+   "id": "mmluprox_es:7149",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 209,
+   "real": 176,
+   "content_tokens": 166,
+   "vllm_prompt_tokens": 178
+  },
+  {
+   "id": "bench:qa_090_FINANZAS__I2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 30,
+   "real": 29,
+   "content_tokens": 19,
+   "vllm_prompt_tokens": 31
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_Q:233",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 45,
+   "real": 63,
+   "content_tokens": 53,
+   "vllm_prompt_tokens": 65
+  },
+  {
+   "id": "finqa:BLK/2015/page_124.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1772,
+   "real": 1657,
+   "content_tokens": 1647,
+   "vllm_prompt_tokens": 1659
+  },
+  {
+   "id": "finqa:ETR/2008/page_298.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1140,
+   "real": 991,
+   "content_tokens": 981,
+   "vllm_prompt_tokens": 993
+  },
+  {
+   "id": "mbpp:442",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 71,
+   "real": 95,
+   "content_tokens": 85,
+   "vllm_prompt_tokens": 97
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_E:34",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 189,
+   "real": 213,
+   "content_tokens": 203,
+   "vllm_prompt_tokens": 215
+  },
+  {
+   "id": "mmluprox_es:343",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 152,
+   "real": 241,
+   "content_tokens": 231,
+   "vllm_prompt_tokens": 243
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_B:26",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 57,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "mbpp:143",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 62,
+   "real": 77,
+   "content_tokens": 67,
+   "vllm_prompt_tokens": 79
+  },
+  {
+   "id": "mmluprox_es:9413",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 142,
+   "real": 206,
+   "content_tokens": 196,
+   "vllm_prompt_tokens": 208
+  },
+  {
+   "id": "medmcqa:03952f72-4223-48bc-a0df-51af60400a7a",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 70,
+   "real": 79,
+   "content_tokens": 69,
+   "vllm_prompt_tokens": 81
+  },
+  {
+   "id": "humaneval:HumanEval/124",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 280,
+   "real": 326,
+   "content_tokens": 316,
+   "vllm_prompt_tokens": 328
+  },
+  {
+   "id": "medmcqa:03072fac-4647-4c94-816b-41a3e44a72a1",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 44,
+   "real": 57,
+   "content_tokens": 47,
+   "vllm_prompt_tokens": 59
+  },
+  {
+   "id": "mbpp:437",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 53,
+   "real": 54,
+   "content_tokens": 44,
+   "vllm_prompt_tokens": 56
+  },
+  {
+   "id": "bench:qa_063_LEGAL__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 82,
+   "real": 72,
+   "content_tokens": 62,
+   "vllm_prompt_tokens": 74
+  },
+  {
+   "id": "mmluprox_es:916",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 770,
+   "real": 590,
+   "content_tokens": 580,
+   "vllm_prompt_tokens": 592
+  },
+  {
+   "id": "finqa:GPN/2010/page_89.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1076,
+   "real": 1051,
+   "content_tokens": 1041,
+   "vllm_prompt_tokens": 1053
+  },
+  {
+   "id": "mmluprox_es:1583",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 690,
+   "real": 502,
+   "content_tokens": 492,
+   "vllm_prompt_tokens": 504
+  },
+  {
+   "id": "mbpp:118",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 72,
+   "real": 64,
+   "content_tokens": 54,
+   "vllm_prompt_tokens": 66
+  },
+  {
+   "id": "medmcqa:ae962062-af3e-4fcb-a952-a71b7a3c726d",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 58,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "mmluprox_es:7066",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 134,
+   "real": 194,
+   "content_tokens": 184,
+   "vllm_prompt_tokens": 196
+  },
+  {
+   "id": "finqa:JPM/2008/page_87.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1552,
+   "real": 1504,
+   "content_tokens": 1494,
+   "vllm_prompt_tokens": 1506
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_E:205",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 171,
+   "real": 192,
+   "content_tokens": 182,
+   "vllm_prompt_tokens": 194
+  },
+  {
+   "id": "finqa:IP/2009/page_45.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1784,
+   "real": 1692,
+   "content_tokens": 1682,
+   "vllm_prompt_tokens": 1694
+  },
+  {
+   "id": "medmcqa:dfd6bf3b-b4c4-48c9-87aa-4532fa309157",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 121,
+   "real": 101,
+   "content_tokens": 91,
+   "vllm_prompt_tokens": 103
+  },
+  {
+   "id": "bench:qa_061_LEGAL__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 129,
+   "real": 114,
+   "content_tokens": 104,
+   "vllm_prompt_tokens": 116
+  },
+  {
+   "id": "bench:qa_075_CIENCIA",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 35,
+   "real": 46,
+   "content_tokens": 36,
+   "vllm_prompt_tokens": 48
+  },
+  {
+   "id": "finqa:CDNS/2015/page_30.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 536,
+   "real": 668,
+   "content_tokens": 658,
+   "vllm_prompt_tokens": 670
+  },
+  {
+   "id": "medmcqa:4c849247-9621-4088-a67d-58b129063c6c",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 66,
+   "real": 67,
+   "content_tokens": 57,
+   "vllm_prompt_tokens": 69
+  },
+  {
+   "id": "medmcqa:6ea9c844-6c19-4b2a-81ff-b31837c44bd9",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 48,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_B:23",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 82,
+   "real": 88,
+   "content_tokens": 78,
+   "vllm_prompt_tokens": 90
+  },
+  {
+   "id": "medmcqa:301e1ac7-ab03-41f2-9648-92ab9a34983f",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 72,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "medmcqa:02f27add-bf4d-4155-81aa-8f537546ceda",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 52,
+   "real": 56,
+   "content_tokens": 46,
+   "vllm_prompt_tokens": 58
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:214",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 161,
+   "real": 126,
+   "content_tokens": 116,
+   "vllm_prompt_tokens": 128
+  },
+  {
+   "id": "finqa:BLL/2012/page_31.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 385,
+   "real": 485,
+   "content_tokens": 475,
+   "vllm_prompt_tokens": 487
+  },
+  {
+   "id": "medmcqa:d6f5cf46-9b31-4489-8989-beff9c456484",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 40,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_M:66",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 156,
+   "real": 161,
+   "content_tokens": 151,
+   "vllm_prompt_tokens": 163
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_P:227",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 99,
+   "real": 107,
+   "content_tokens": 97,
+   "vllm_prompt_tokens": 109
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:136",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 169,
+   "real": 162,
+   "content_tokens": 152,
+   "vllm_prompt_tokens": 164
+  },
+  {
+   "id": "humaneval:HumanEval/52",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 101,
+   "real": 119,
+   "content_tokens": 109,
+   "vllm_prompt_tokens": 121
+  },
+  {
+   "id": "humaneval:HumanEval/122",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 146,
+   "real": 174,
+   "content_tokens": 164,
+   "vllm_prompt_tokens": 176
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:166",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 108,
+   "real": 117,
+   "content_tokens": 107,
+   "vllm_prompt_tokens": 119
+  },
+  {
+   "id": "mbpp:430",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 53,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "medmcqa:561aefb5-77c7-433e-8029-096d77ad3099",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 219,
+   "real": 168,
+   "content_tokens": 158,
+   "vllm_prompt_tokens": 170
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_P:15",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 96,
+   "real": 90,
+   "content_tokens": 80,
+   "vllm_prompt_tokens": 92
+  },
+  {
+   "id": "mmluprox_es:1069",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 494,
+   "real": 404,
+   "content_tokens": 394,
+   "vllm_prompt_tokens": 406
+  },
+  {
+   "id": "mmluprox_es:1500",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 776,
+   "real": 600,
+   "content_tokens": 590,
+   "vllm_prompt_tokens": 602
+  },
+  {
+   "id": "humaneval:HumanEval/8",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 143,
+   "real": 151,
+   "content_tokens": 141,
+   "vllm_prompt_tokens": 153
+  },
+  {
+   "id": "medmcqa:35b7ba5c-3e71-46c8-9df4-ed3b2a17f3b9",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 52,
+   "real": 60,
+   "content_tokens": 50,
+   "vllm_prompt_tokens": 62
+  },
+  {
+   "id": "medmcqa:1e9be6b2-83f1-44ff-8491-077a14501d6e",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 64,
+   "real": 67,
+   "content_tokens": 57,
+   "vllm_prompt_tokens": 69
+  },
+  {
+   "id": "bench:qa_079_DEPORTE",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 114,
+   "real": 101,
+   "content_tokens": 91,
+   "vllm_prompt_tokens": 103
+  },
+  {
+   "id": "mbpp:70",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 65,
+   "real": 78,
+   "content_tokens": 68,
+   "vllm_prompt_tokens": 80
+  },
+  {
+   "id": "finqa:DXC/2018/page_56.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1144,
+   "real": 1189,
+   "content_tokens": 1179,
+   "vllm_prompt_tokens": 1191
+  },
+  {
+   "id": "medmcqa:b0f5d8eb-eda4-48a2-ad59-d158d8132c16",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 117,
+   "real": 111,
+   "content_tokens": 101,
+   "vllm_prompt_tokens": 113
+  },
+  {
+   "id": "bench:qa_023_ESCRITURA__A1",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 86,
+   "real": 86,
+   "content_tokens": 76,
+   "vllm_prompt_tokens": 88
+  },
+  {
+   "id": "mbpp:259",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 79,
+   "real": 121,
+   "content_tokens": 111,
+   "vllm_prompt_tokens": 123
+  },
+  {
+   "id": "mbpp:429",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 68,
+   "real": 90,
+   "content_tokens": 80,
+   "vllm_prompt_tokens": 92
+  },
+  {
+   "id": "bench:qa_053_NUTRICION__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 93,
+   "real": 76,
+   "content_tokens": 66,
+   "vllm_prompt_tokens": 78
+  },
+  {
+   "id": "medmcqa:809b34a3-21fc-447c-a780-7568741d67e2",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 78,
+   "real": 70,
+   "content_tokens": 60,
+   "vllm_prompt_tokens": 72
+  },
+  {
+   "id": "mmluprox_es:5868",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 286,
+   "real": 248,
+   "content_tokens": 238,
+   "vllm_prompt_tokens": 250
+  },
+  {
+   "id": "finqa:SNA/2013/page_84.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1257,
+   "real": 971,
+   "content_tokens": 961,
+   "vllm_prompt_tokens": 973
+  },
+  {
+   "id": "mbpp:441",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 56,
+   "real": 59,
+   "content_tokens": 49,
+   "vllm_prompt_tokens": 61
+  },
+  {
+   "id": "medmcqa:04e13397-4705-42d1-acbf-06e59fd3c4ee",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 45,
+   "real": 52,
+   "content_tokens": 42,
+   "vllm_prompt_tokens": 54
+  },
+  {
+   "id": "mmluprox_es:9353",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 152,
+   "real": 268,
+   "content_tokens": 258,
+   "vllm_prompt_tokens": 270
+  },
+  {
+   "id": "medmcqa:89954831-6a35-49a3-811d-95cd7edc2c7c",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 93,
+   "real": 92,
+   "content_tokens": 82,
+   "vllm_prompt_tokens": 94
+  },
+  {
+   "id": "finqa:MKTX/2012/page_42.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 779,
+   "real": 886,
+   "content_tokens": 876,
+   "vllm_prompt_tokens": 888
+  },
+  {
+   "id": "mmluprox_es:6638",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 768,
+   "real": 867,
+   "content_tokens": 857,
+   "vllm_prompt_tokens": 869
+  },
+  {
+   "id": "mbpp:129",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 74,
+   "real": 107,
+   "content_tokens": 97,
+   "vllm_prompt_tokens": 109
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_M:208",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 196,
+   "real": 164,
+   "content_tokens": 154,
+   "vllm_prompt_tokens": 166
+  },
+  {
+   "id": "mbpp:106",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 61,
+   "real": 82,
+   "content_tokens": 72,
+   "vllm_prompt_tokens": 84
+  },
+  {
+   "id": "mmluprox_es:4221",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 347,
+   "real": 686,
+   "content_tokens": 676,
+   "vllm_prompt_tokens": 688
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_Q:80",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 67,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "humaneval:HumanEval/65",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 122,
+   "real": 124,
+   "content_tokens": 114,
+   "vllm_prompt_tokens": 126
+  },
+  {
+   "id": "medmcqa:ab7c6caa-9d2f-4f10-8379-39906aff6017",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 52,
+   "real": 68,
+   "content_tokens": 58,
+   "vllm_prompt_tokens": 70
+  },
+  {
+   "id": "medmcqa:52f7f99f-7b39-4c16-97c3-df2c2229c041",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 44,
+   "real": 56,
+   "content_tokens": 46,
+   "vllm_prompt_tokens": 58
+  },
+  {
+   "id": "bench:qa_041_FINANZAS",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 89,
+   "real": 93,
+   "content_tokens": 83,
+   "vllm_prompt_tokens": 95
+  },
+  {
+   "id": "esc:esc-es-12",
+   "suite": "escritura",
+   "lang": "es",
+   "est": 36,
+   "real": 39,
+   "content_tokens": 29,
+   "vllm_prompt_tokens": 41
+  },
+  {
+   "id": "mbpp:168",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 60,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "mmluprox_es:10212",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 153,
+   "real": 204,
+   "content_tokens": 194,
+   "vllm_prompt_tokens": 206
+  },
+  {
+   "id": "medmcqa:2e4dea82-5bec-438e-a674-0f317e467e70",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 60,
+   "real": 64,
+   "content_tokens": 54,
+   "vllm_prompt_tokens": 66
+  },
+  {
+   "id": "mmluprox_es:3226",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 217,
+   "real": 225,
+   "content_tokens": 215,
+   "vllm_prompt_tokens": 227
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_E:121",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 108,
+   "real": 107,
+   "content_tokens": 97,
+   "vllm_prompt_tokens": 109
+  },
+  {
+   "id": "finqa:LKQ/2016/page_87.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 948,
+   "real": 771,
+   "content_tokens": 761,
+   "vllm_prompt_tokens": 773
+  },
+  {
+   "id": "medmcqa:b12749bc-ed37-4f12-9d45-029e1a0916b0",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 67,
+   "real": 71,
+   "content_tokens": 61,
+   "vllm_prompt_tokens": 73
+  },
+  {
+   "id": "medmcqa:0d75a2e6-67c5-46d4-a888-3912e99ee80f",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 43,
+   "real": 51,
+   "content_tokens": 41,
+   "vllm_prompt_tokens": 53
+  },
+  {
+   "id": "medmcqa:3fa4b9e1-0992-4f0f-b2c5-c3b620d91bd2",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 68,
+   "real": 74,
+   "content_tokens": 64,
+   "vllm_prompt_tokens": 76
+  },
+  {
+   "id": "medmcqa:4a531e44-3ced-400a-8b2b-fa451d885dde",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 39,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "finqa:AAL/2013/page_18.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1746,
+   "real": 1409,
+   "content_tokens": 1399,
+   "vllm_prompt_tokens": 1411
+  },
+  {
+   "id": "mbpp:103",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 51,
+   "real": 60,
+   "content_tokens": 50,
+   "vllm_prompt_tokens": 62
+  },
+  {
+   "id": "finqa:C/2009/page_63.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1255,
+   "real": 1062,
+   "content_tokens": 1052,
+   "vllm_prompt_tokens": 1064
+  },
+  {
+   "id": "mmluprox_es:9862",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 67,
+   "real": 143,
+   "content_tokens": 133,
+   "vllm_prompt_tokens": 145
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:55",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 74,
+   "real": 87,
+   "content_tokens": 77,
+   "vllm_prompt_tokens": 89
+  },
+  {
+   "id": "bench:qa_017_FINANZAS__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 129,
+   "real": 124,
+   "content_tokens": 114,
+   "vllm_prompt_tokens": 126
+  },
+  {
+   "id": "mbpp:266",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 60,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "mbpp:98",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 75,
+   "real": 90,
+   "content_tokens": 80,
+   "vllm_prompt_tokens": 92
+  },
+  {
+   "id": "mmluprox_es:1294",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 591,
+   "real": 459,
+   "content_tokens": 449,
+   "vllm_prompt_tokens": 461
+  },
+  {
+   "id": "medmcqa:040b2ed8-9b17-4749-8191-2fcc6ead4f73",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 62,
+   "real": 69,
+   "content_tokens": 59,
+   "vllm_prompt_tokens": 71
+  },
+  {
+   "id": "humaneval:HumanEval/91",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 143,
+   "real": 145,
+   "content_tokens": 135,
+   "vllm_prompt_tokens": 147
+  },
+  {
+   "id": "mmluprox_es:4459",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 194,
+   "real": 215,
+   "content_tokens": 205,
+   "vllm_prompt_tokens": 217
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:188",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 80,
+   "real": 99,
+   "content_tokens": 89,
+   "vllm_prompt_tokens": 101
+  },
+  {
+   "id": "medmcqa:825a499b-6eac-41df-b015-85662bfe6aa9",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 83,
+   "real": 109,
+   "content_tokens": 99,
+   "vllm_prompt_tokens": 111
+  },
+  {
+   "id": "medmcqa:4a6df62e-15c7-471f-8dc7-d13ff49f0502",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 62,
+   "real": 79,
+   "content_tokens": 69,
+   "vllm_prompt_tokens": 81
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:175",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 183,
+   "real": 155,
+   "content_tokens": 145,
+   "vllm_prompt_tokens": 157
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_M:213",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 168,
+   "real": 152,
+   "content_tokens": 142,
+   "vllm_prompt_tokens": 154
+  },
+  {
+   "id": "mmluprox_es:3124",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 284,
+   "real": 228,
+   "content_tokens": 218,
+   "vllm_prompt_tokens": 230
+  },
+  {
+   "id": "mmluprox_es:9601",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 108,
+   "real": 139,
+   "content_tokens": 129,
+   "vllm_prompt_tokens": 141
+  },
+  {
+   "id": "medmcqa:d1bdce43-2f6d-47ee-9957-2bff4b27d2ce",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 49,
+   "real": 74,
+   "content_tokens": 64,
+   "vllm_prompt_tokens": 76
+  },
+  {
+   "id": "mmluprox_es:332",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 96,
+   "real": 164,
+   "content_tokens": 154,
+   "vllm_prompt_tokens": 166
+  },
+  {
+   "id": "mbpp:117",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 92,
+   "real": 131,
+   "content_tokens": 121,
+   "vllm_prompt_tokens": 133
+  },
+  {
+   "id": "finqa:BLL/2010/page_35.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1363,
+   "real": 1152,
+   "content_tokens": 1142,
+   "vllm_prompt_tokens": 1154
+  },
+  {
+   "id": "mbpp:84",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 54,
+   "real": 58,
+   "content_tokens": 48,
+   "vllm_prompt_tokens": 60
+  },
+  {
+   "id": "mmluprox_es:3815",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 165,
+   "real": 234,
+   "content_tokens": 224,
+   "vllm_prompt_tokens": 236
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_F:31",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 150,
+   "real": 156,
+   "content_tokens": 146,
+   "vllm_prompt_tokens": 158
+  },
+  {
+   "id": "mmluprox_es:3921",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 137,
+   "real": 243,
+   "content_tokens": 233,
+   "vllm_prompt_tokens": 245
+  },
+  {
+   "id": "finqa:ADI/2010/page_80.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1225,
+   "real": 995,
+   "content_tokens": 985,
+   "vllm_prompt_tokens": 997
+  },
+  {
+   "id": "mmluprox_es:1393",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 67,
+   "real": 66,
+   "content_tokens": 56,
+   "vllm_prompt_tokens": 68
+  },
+  {
+   "id": "bench:qa_021_CODIFICACION__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 87,
+   "real": 94,
+   "content_tokens": 84,
+   "vllm_prompt_tokens": 96
+  },
+  {
+   "id": "medmcqa:8a91d036-5cc2-49a1-8ce0-d92b771ed10d",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 85,
+   "real": 77,
+   "content_tokens": 67,
+   "vllm_prompt_tokens": 79
+  },
+  {
+   "id": "bench:qa_091_CODIFICACION__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 149,
+   "real": 130,
+   "content_tokens": 120,
+   "vllm_prompt_tokens": 132
+  },
+  {
+   "id": "medmcqa:c5ca31d6-b2b8-4ff5-b2ee-637e216bbec0",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 106,
+   "real": 102,
+   "content_tokens": 92,
+   "vllm_prompt_tokens": 104
+  },
+  {
+   "id": "finqa:FIS/2016/page_9.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1296,
+   "real": 874,
+   "content_tokens": 864,
+   "vllm_prompt_tokens": 876
+  },
+  {
+   "id": "bench:qa_047_ESCRITURA__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 93,
+   "real": 87,
+   "content_tokens": 77,
+   "vllm_prompt_tokens": 89
+  },
+  {
+   "id": "medmcqa:94377365-084a-4a08-9081-c1f2aa7b1b84",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 36,
+   "real": 56,
+   "content_tokens": 46,
+   "vllm_prompt_tokens": 58
+  },
+  {
+   "id": "bench:qa_068_CODIFICACION__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 147,
+   "real": 127,
+   "content_tokens": 117,
+   "vllm_prompt_tokens": 129
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:37",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 91,
+   "real": 98,
+   "content_tokens": 88,
+   "vllm_prompt_tokens": 100
+  },
+  {
+   "id": "mmluprox_es:6699",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 106,
+   "real": 124,
+   "content_tokens": 114,
+   "vllm_prompt_tokens": 126
+  },
+  {
+   "id": "mbpp:459",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 67,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "mmluprox_es:3968",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 159,
+   "real": 209,
+   "content_tokens": 199,
+   "vllm_prompt_tokens": 211
+  },
+  {
+   "id": "mmluprox_es:6655",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 209,
+   "real": 174,
+   "content_tokens": 164,
+   "vllm_prompt_tokens": 176
+  },
+  {
+   "id": "humaneval:HumanEval/146",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 140,
+   "real": 163,
+   "content_tokens": 153,
+   "vllm_prompt_tokens": 165
+  },
+  {
+   "id": "finqa:RSG/2018/page_94.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1200,
+   "real": 890,
+   "content_tokens": 880,
+   "vllm_prompt_tokens": 892
+  },
+  {
+   "id": "mmluprox_es:5799",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 162,
+   "real": 194,
+   "content_tokens": 184,
+   "vllm_prompt_tokens": 196
+  },
+  {
+   "id": "finqa:CB/2010/page_103.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 556,
+   "real": 753,
+   "content_tokens": 743,
+   "vllm_prompt_tokens": 755
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_F:75",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 100,
+   "real": 107,
+   "content_tokens": 97,
+   "vllm_prompt_tokens": 109
+  },
+  {
+   "id": "humaneval:HumanEval/141",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 267,
+   "real": 254,
+   "content_tokens": 244,
+   "vllm_prompt_tokens": 256
+  },
+  {
+   "id": "humaneval:HumanEval/129",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 426,
+   "real": 442,
+   "content_tokens": 432,
+   "vllm_prompt_tokens": 444
+  },
+  {
+   "id": "finqa:AMT/2007/page_29.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1156,
+   "real": 951,
+   "content_tokens": 941,
+   "vllm_prompt_tokens": 953
+  },
+  {
+   "id": "mmluprox_es:10175",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 327,
+   "real": 372,
+   "content_tokens": 362,
+   "vllm_prompt_tokens": 374
+  },
+  {
+   "id": "finqa:D/2002/page_87.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1768,
+   "real": 1695,
+   "content_tokens": 1685,
+   "vllm_prompt_tokens": 1697
+  },
+  {
+   "id": "humaneval:HumanEval/137",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 167,
+   "real": 179,
+   "content_tokens": 169,
+   "vllm_prompt_tokens": 181
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:7",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 64,
+   "real": 81,
+   "content_tokens": 71,
+   "vllm_prompt_tokens": 83
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:125",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 88,
+   "real": 99,
+   "content_tokens": 89,
+   "vllm_prompt_tokens": 101
+  },
+  {
+   "id": "medmcqa:d04e9217-abaf-4e62-89ed-5d443c9aa4f2",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 42,
+   "real": 53,
+   "content_tokens": 43,
+   "vllm_prompt_tokens": 55
+  },
+  {
+   "id": "humaneval:HumanEval/126",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 202,
+   "real": 283,
+   "content_tokens": 273,
+   "vllm_prompt_tokens": 285
+  },
+  {
+   "id": "mmluprox_es:2643",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 444,
+   "real": 634,
+   "content_tokens": 624,
+   "vllm_prompt_tokens": 636
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_Q:149",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 101,
+   "real": 103,
+   "content_tokens": 93,
+   "vllm_prompt_tokens": 105
+  },
+  {
+   "id": "mbpp:431",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 70,
+   "real": 78,
+   "content_tokens": 68,
+   "vllm_prompt_tokens": 80
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_E:191",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 123,
+   "real": 144,
+   "content_tokens": 134,
+   "vllm_prompt_tokens": 146
+  },
+  {
+   "id": "mbpp:292",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 60,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "mbpp:407",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 63,
+   "real": 63,
+   "content_tokens": 53,
+   "vllm_prompt_tokens": 65
+  },
+  {
+   "id": "mbpp:309",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 52,
+   "real": 57,
+   "content_tokens": 47,
+   "vllm_prompt_tokens": 59
+  },
+  {
+   "id": "finqa:ETR/2017/page_143.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1215,
+   "real": 1053,
+   "content_tokens": 1043,
+   "vllm_prompt_tokens": 1055
+  },
+  {
+   "id": "medmcqa:59110b4f-4074-4293-aa6d-96b1a6b49b82",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 55,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "medmcqa:ec1866a1-00c2-425a-8886-ff7321defbd9",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 52,
+   "real": 69,
+   "content_tokens": 59,
+   "vllm_prompt_tokens": 71
+  },
+  {
+   "id": "bench:qa_068_CODIFICACION",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 94,
+   "real": 90,
+   "content_tokens": 80,
+   "vllm_prompt_tokens": 92
+  },
+  {
+   "id": "humaneval:HumanEval/42",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 98,
+   "real": 150,
+   "content_tokens": 140,
+   "vllm_prompt_tokens": 152
+  },
+  {
+   "id": "bench:qa_110_LEGAL__A1",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 96,
+   "real": 97,
+   "content_tokens": 87,
+   "vllm_prompt_tokens": 99
+  },
+  {
+   "id": "bench:qa_009_DEPORTE__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 80,
+   "real": 84,
+   "content_tokens": 74,
+   "vllm_prompt_tokens": 86
+  },
+  {
+   "id": "finqa:AON/2015/page_96.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1130,
+   "real": 970,
+   "content_tokens": 960,
+   "vllm_prompt_tokens": 972
+  },
+  {
+   "id": "finqa:ADBE/2008/page_89.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1329,
+   "real": 1102,
+   "content_tokens": 1092,
+   "vllm_prompt_tokens": 1104
+  },
+  {
+   "id": "mmluprox_es:6289",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 290,
+   "real": 239,
+   "content_tokens": 229,
+   "vllm_prompt_tokens": 241
+  },
+  {
+   "id": "medmcqa:7f3f6968-3304-4039-89b0-eebab7f702b4",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 39,
+   "real": 54,
+   "content_tokens": 44,
+   "vllm_prompt_tokens": 56
+  },
+  {
+   "id": "mmluprox_es:7181",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 401,
+   "real": 347,
+   "content_tokens": 337,
+   "vllm_prompt_tokens": 349
+  },
+  {
+   "id": "medmcqa:6f78cdec-b48a-497c-bf8d-6b5b9b083ecf",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 92,
+   "real": 90,
+   "content_tokens": 80,
+   "vllm_prompt_tokens": 92
+  },
+  {
+   "id": "bench:qa_001_CIENCIA__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 68,
+   "real": 69,
+   "content_tokens": 59,
+   "vllm_prompt_tokens": 71
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_M:29",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 173,
+   "real": 166,
+   "content_tokens": 156,
+   "vllm_prompt_tokens": 168
+  },
+  {
+   "id": "mmluprox_es:317",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 122,
+   "real": 194,
+   "content_tokens": 184,
+   "vllm_prompt_tokens": 196
+  },
+  {
+   "id": "mbpp:16",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 84,
+   "real": 71,
+   "content_tokens": 61,
+   "vllm_prompt_tokens": 73
+  },
+  {
+   "id": "humaneval:HumanEval/35",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 90,
+   "real": 122,
+   "content_tokens": 112,
+   "vllm_prompt_tokens": 124
+  },
+  {
+   "id": "medmcqa:ebb422b3-9745-4b38-8192-4557d6bcf595",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 98,
+   "real": 99,
+   "content_tokens": 89,
+   "vllm_prompt_tokens": 101
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_F:182",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 135,
+   "real": 121,
+   "content_tokens": 111,
+   "vllm_prompt_tokens": 123
+  },
+  {
+   "id": "mmluprox_es:1321",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 397,
+   "real": 317,
+   "content_tokens": 307,
+   "vllm_prompt_tokens": 319
+  },
+  {
+   "id": "finqa:AMAT/2013/page_37.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 850,
+   "real": 927,
+   "content_tokens": 917,
+   "vllm_prompt_tokens": 929
+  },
+  {
+   "id": "finqa:FIS/2012/page_48.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 524,
+   "real": 491,
+   "content_tokens": 481,
+   "vllm_prompt_tokens": 493
+  },
+  {
+   "id": "medmcqa:4f844d64-4b97-4a11-997c-ec1bfb5d75e4",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 73,
+   "real": 76,
+   "content_tokens": 66,
+   "vllm_prompt_tokens": 78
+  },
+  {
+   "id": "medmcqa:2206080a-db6e-484e-a1da-7776cfbfb907",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 73,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "mmluprox_es:6540",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 230,
+   "real": 197,
+   "content_tokens": 187,
+   "vllm_prompt_tokens": 199
+  },
+  {
+   "id": "esc:esc-es-02",
+   "suite": "escritura",
+   "lang": "es",
+   "est": 30,
+   "real": 40,
+   "content_tokens": 30,
+   "vllm_prompt_tokens": 42
+  },
+  {
+   "id": "mbpp:426",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 58,
+   "real": 87,
+   "content_tokens": 77,
+   "vllm_prompt_tokens": 89
+  },
+  {
+   "id": "medmcqa:b0b23ecd-6076-476c-935b-a6384c8474ff",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 70,
+   "real": 64,
+   "content_tokens": 54,
+   "vllm_prompt_tokens": 66
+  },
+  {
+   "id": "mmluprox_es:6877",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 262,
+   "real": 250,
+   "content_tokens": 240,
+   "vllm_prompt_tokens": 252
+  },
+  {
+   "id": "medmcqa:9694e5f6-a417-49f7-a455-7a8d08c68f5c",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 80,
+   "real": 87,
+   "content_tokens": 77,
+   "vllm_prompt_tokens": 89
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:67",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 49,
+   "real": 64,
+   "content_tokens": 54,
+   "vllm_prompt_tokens": 66
+  },
+  {
+   "id": "humaneval:HumanEval/55",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 74,
+   "real": 91,
+   "content_tokens": 81,
+   "vllm_prompt_tokens": 93
+  },
+  {
+   "id": "mmluprox_es:3445",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 202,
+   "real": 359,
+   "content_tokens": 349,
+   "vllm_prompt_tokens": 361
+  },
+  {
+   "id": "finqa:FIS/2012/page_48.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 524,
+   "real": 491,
+   "content_tokens": 481,
+   "vllm_prompt_tokens": 493
+  },
+  {
+   "id": "mmluprox_es:1526",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 383,
+   "real": 323,
+   "content_tokens": 313,
+   "vllm_prompt_tokens": 325
+  },
+  {
+   "id": "mmluprox_es:9395",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 124,
+   "real": 234,
+   "content_tokens": 224,
+   "vllm_prompt_tokens": 236
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_F:186",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 72,
+   "real": 86,
+   "content_tokens": 76,
+   "vllm_prompt_tokens": 88
+  },
+  {
+   "id": "mbpp:72",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 69,
+   "real": 64,
+   "content_tokens": 54,
+   "vllm_prompt_tokens": 66
+  },
+  {
+   "id": "medmcqa:5d46461c-0db2-437a-b7a9-f638efc4d6a7",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 42,
+   "real": 77,
+   "content_tokens": 67,
+   "vllm_prompt_tokens": 79
+  },
+  {
+   "id": "medmcqa:17529d1c-10a7-46d0-8f1c-070aa64234e5",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 64,
+   "real": 68,
+   "content_tokens": 58,
+   "vllm_prompt_tokens": 70
+  },
+  {
+   "id": "medmcqa:e5be7962-590f-4590-bb2b-84860a14a42a",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 63,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "esc:esc-es-23",
+   "suite": "escritura",
+   "lang": "es",
+   "est": 24,
+   "real": 33,
+   "content_tokens": 23,
+   "vllm_prompt_tokens": 35
+  },
+  {
+   "id": "mbpp:249",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 67,
+   "real": 98,
+   "content_tokens": 88,
+   "vllm_prompt_tokens": 100
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:2",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 112,
+   "real": 120,
+   "content_tokens": 110,
+   "vllm_prompt_tokens": 122
+  },
+  {
+   "id": "bench:qa_033_DEPORTE",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 122,
+   "real": 111,
+   "content_tokens": 101,
+   "vllm_prompt_tokens": 113
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:119",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 172,
+   "real": 137,
+   "content_tokens": 127,
+   "vllm_prompt_tokens": 139
+  },
+  {
+   "id": "finqa:SNA/2012/page_110.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1329,
+   "real": 1228,
+   "content_tokens": 1218,
+   "vllm_prompt_tokens": 1230
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:183",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 54,
+   "real": 73,
+   "content_tokens": 63,
+   "vllm_prompt_tokens": 75
+  },
+  {
+   "id": "medmcqa:1d52cc45-c223-46cb-8774-c2dc1051f116",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 49,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "finqa:INTC/2015/page_41.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1021,
+   "real": 901,
+   "content_tokens": 891,
+   "vllm_prompt_tokens": 903
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:44",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 88,
+   "real": 95,
+   "content_tokens": 85,
+   "vllm_prompt_tokens": 97
+  },
+  {
+   "id": "medmcqa:37439d71-3558-4ceb-85af-8332c259afe1",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 102,
+   "real": 122,
+   "content_tokens": 112,
+   "vllm_prompt_tokens": 124
+  },
+  {
+   "id": "mmluprox_es:6038",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 324,
+   "real": 323,
+   "content_tokens": 313,
+   "vllm_prompt_tokens": 325
+  },
+  {
+   "id": "medmcqa:959f8a7b-ea3c-40f9-a6a3-f90248f7e8d2",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 46,
+   "real": 58,
+   "content_tokens": 48,
+   "vllm_prompt_tokens": 60
+  },
+  {
+   "id": "mmluprox_es:3792",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 113,
+   "real": 170,
+   "content_tokens": 160,
+   "vllm_prompt_tokens": 172
+  },
+  {
+   "id": "mbpp:414",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 68,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "mmluprox_es:3109",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 361,
+   "real": 289,
+   "content_tokens": 279,
+   "vllm_prompt_tokens": 291
+  },
+  {
+   "id": "mbpp:411",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 64,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_Q:83",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 106,
+   "real": 126,
+   "content_tokens": 116,
+   "vllm_prompt_tokens": 128
+  },
+  {
+   "id": "mbpp:123",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 59,
+   "real": 63,
+   "content_tokens": 53,
+   "vllm_prompt_tokens": 65
+  },
+  {
+   "id": "bench:qa_047_ESCRITURA__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 87,
+   "real": 87,
+   "content_tokens": 77,
+   "vllm_prompt_tokens": 89
+  },
+  {
+   "id": "medmcqa:5fecb77f-66cc-4650-8201-3759bda2a213",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 89,
+   "real": 115,
+   "content_tokens": 105,
+   "vllm_prompt_tokens": 117
+  },
+  {
+   "id": "medmcqa:ea93bb5c-5ab9-4249-a170-263ede595269",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 72,
+   "real": 70,
+   "content_tokens": 60,
+   "vllm_prompt_tokens": 72
+  },
+  {
+   "id": "finqa:GS/2015/page_188.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1490,
+   "real": 1194,
+   "content_tokens": 1184,
+   "vllm_prompt_tokens": 1196
+  },
+  {
+   "id": "mmluprox_es:6714",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 324,
+   "real": 262,
+   "content_tokens": 252,
+   "vllm_prompt_tokens": 264
+  },
+  {
+   "id": "mbpp:415",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 66,
+   "real": 77,
+   "content_tokens": 67,
+   "vllm_prompt_tokens": 79
+  },
+  {
+   "id": "mmluprox_es:6796",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 172,
+   "real": 165,
+   "content_tokens": 155,
+   "vllm_prompt_tokens": 167
+  },
+  {
+   "id": "medmcqa:91324f8c-5091-4fae-849c-c4477a571de8",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 51,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "medmcqa:089ef90e-8366-4a21-8b67-e9c59cb4c5a6",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 60,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "mmluprox_es:786",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 105,
+   "real": 192,
+   "content_tokens": 182,
+   "vllm_prompt_tokens": 194
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_F:230",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 89,
+   "real": 94,
+   "content_tokens": 84,
+   "vllm_prompt_tokens": 96
+  },
+  {
+   "id": "finqa:HIG/2011/page_53.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1397,
+   "real": 1109,
+   "content_tokens": 1099,
+   "vllm_prompt_tokens": 1111
+  },
+  {
+   "id": "humaneval:HumanEval/160",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 269,
+   "real": 249,
+   "content_tokens": 239,
+   "vllm_prompt_tokens": 251
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_E:19",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 72,
+   "real": 74,
+   "content_tokens": 64,
+   "vllm_prompt_tokens": 76
+  },
+  {
+   "id": "bench:qa_009_DEPORTE",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 30,
+   "real": 37,
+   "content_tokens": 27,
+   "vllm_prompt_tokens": 39
+  },
+  {
+   "id": "mmluprox_es:1298",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 618,
+   "real": 494,
+   "content_tokens": 484,
+   "vllm_prompt_tokens": 496
+  },
+  {
+   "id": "medmcqa:2cf2c4e4-e50a-494e-9894-50ed2d50df63",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 64,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "mbpp:229",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 126,
+   "real": 145,
+   "content_tokens": 135,
+   "vllm_prompt_tokens": 147
+  },
+  {
+   "id": "mmluprox_es:9284",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 279,
+   "real": 275,
+   "content_tokens": 265,
+   "vllm_prompt_tokens": 277
+  },
+  {
+   "id": "medmcqa:5f4b2d07-01cf-4c5f-9140-1d0649ec58ca",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 74,
+   "real": 77,
+   "content_tokens": 67,
+   "vllm_prompt_tokens": 79
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_F:37",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 90,
+   "real": 86,
+   "content_tokens": 76,
+   "vllm_prompt_tokens": 88
+  },
+  {
+   "id": "esc:esc-es-16",
+   "suite": "escritura",
+   "lang": "es",
+   "est": 60,
+   "real": 63,
+   "content_tokens": 53,
+   "vllm_prompt_tokens": 65
+  },
+  {
+   "id": "mmluprox_es:4313",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 167,
+   "real": 283,
+   "content_tokens": 273,
+   "vllm_prompt_tokens": 285
+  },
+  {
+   "id": "finqa:PNC/2012/page_247.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1708,
+   "real": 1252,
+   "content_tokens": 1242,
+   "vllm_prompt_tokens": 1254
+  },
+  {
+   "id": "finqa:GPN/2008/page_78.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 946,
+   "real": 736,
+   "content_tokens": 726,
+   "vllm_prompt_tokens": 738
+  },
+  {
+   "id": "bench:qa_075_CIENCIA__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 86,
+   "real": 91,
+   "content_tokens": 81,
+   "vllm_prompt_tokens": 93
+  },
+  {
+   "id": "mbpp:267",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 69,
+   "real": 69,
+   "content_tokens": 59,
+   "vllm_prompt_tokens": 71
+  },
+  {
+   "id": "bench:qa_034_LONGEVIDAD__A1",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 102,
+   "real": 98,
+   "content_tokens": 88,
+   "vllm_prompt_tokens": 100
+  },
+  {
+   "id": "finqa:AON/2007/page_171.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 258,
+   "real": 288,
+   "content_tokens": 278,
+   "vllm_prompt_tokens": 290
+  },
+  {
+   "id": "finqa:JPM/2015/page_137.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1712,
+   "real": 1387,
+   "content_tokens": 1377,
+   "vllm_prompt_tokens": 1389
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:221",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 64,
+   "real": 73,
+   "content_tokens": 63,
+   "vllm_prompt_tokens": 75
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_E:6",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 145,
+   "real": 145,
+   "content_tokens": 135,
+   "vllm_prompt_tokens": 147
+  },
+  {
+   "id": "mmluprox_es:4341",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 167,
+   "real": 330,
+   "content_tokens": 320,
+   "vllm_prompt_tokens": 332
+  },
+  {
+   "id": "mbpp:108",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 96,
+   "real": 194,
+   "content_tokens": 184,
+   "vllm_prompt_tokens": 196
+  },
+  {
+   "id": "medmcqa:6bb818fb-dbe5-4580-8f45-d6e875bf0516",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 61,
+   "real": 69,
+   "content_tokens": 59,
+   "vllm_prompt_tokens": 71
+  },
+  {
+   "id": "finqa:HIG/2011/page_53.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1396,
+   "real": 1106,
+   "content_tokens": 1096,
+   "vllm_prompt_tokens": 1108
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_F:83",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 57,
+   "real": 72,
+   "content_tokens": 62,
+   "vllm_prompt_tokens": 74
+  },
+  {
+   "id": "mmluprox_es:6883",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 416,
+   "real": 396,
+   "content_tokens": 386,
+   "vllm_prompt_tokens": 398
+  },
+  {
+   "id": "esc:esc-es-03",
+   "suite": "escritura",
+   "lang": "es",
+   "est": 32,
+   "real": 40,
+   "content_tokens": 30,
+   "vllm_prompt_tokens": 42
+  },
+  {
+   "id": "mmluprox_es:6149",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 219,
+   "real": 227,
+   "content_tokens": 217,
+   "vllm_prompt_tokens": 229
+  },
+  {
+   "id": "finqa:JKHY/2017/page_26.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 550,
+   "real": 603,
+   "content_tokens": 593,
+   "vllm_prompt_tokens": 605
+  },
+  {
+   "id": "humaneval:HumanEval/84",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 174,
+   "real": 186,
+   "content_tokens": 176,
+   "vllm_prompt_tokens": 188
+  },
+  {
+   "id": "mmluprox_es:4039",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 94,
+   "real": 204,
+   "content_tokens": 194,
+   "vllm_prompt_tokens": 206
+  },
+  {
+   "id": "mbpp:145",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 65,
+   "real": 69,
+   "content_tokens": 59,
+   "vllm_prompt_tokens": 71
+  },
+  {
+   "id": "bench:qa_034_LONGEVIDAD__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 132,
+   "real": 130,
+   "content_tokens": 120,
+   "vllm_prompt_tokens": 132
+  },
+  {
+   "id": "medmcqa:3fce14e2-4c78-4633-9345-b7f73336dea7",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 95,
+   "real": 82,
+   "content_tokens": 72,
+   "vllm_prompt_tokens": 84
+  },
+  {
+   "id": "esc:esc-en-01",
+   "suite": "escritura",
+   "lang": "en",
+   "est": 26,
+   "real": 31,
+   "content_tokens": 21,
+   "vllm_prompt_tokens": 33
+  },
+  {
+   "id": "finqa:AMT/2006/page_104.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1093,
+   "real": 1089,
+   "content_tokens": 1079,
+   "vllm_prompt_tokens": 1091
+  },
+  {
+   "id": "mmluprox_es:879",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 89,
+   "real": 95,
+   "content_tokens": 85,
+   "vllm_prompt_tokens": 97
+  },
+  {
+   "id": "mmluprox_es:76",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 211,
+   "real": 187,
+   "content_tokens": 177,
+   "vllm_prompt_tokens": 189
+  },
+  {
+   "id": "mmluprox_es:8751",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 161,
+   "real": 220,
+   "content_tokens": 210,
+   "vllm_prompt_tokens": 222
+  },
+  {
+   "id": "finqa:C/2018/page_175.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 811,
+   "real": 673,
+   "content_tokens": 663,
+   "vllm_prompt_tokens": 675
+  },
+  {
+   "id": "finqa:HUM/2017/page_118.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 232,
+   "real": 258,
+   "content_tokens": 248,
+   "vllm_prompt_tokens": 260
+  },
+  {
+   "id": "mbpp:124",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 64,
+   "real": 86,
+   "content_tokens": 76,
+   "vllm_prompt_tokens": 88
+  },
+  {
+   "id": "mmluprox_es:804",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 108,
+   "real": 148,
+   "content_tokens": 138,
+   "vllm_prompt_tokens": 150
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_B:145",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 88,
+   "real": 108,
+   "content_tokens": 98,
+   "vllm_prompt_tokens": 110
+  },
+  {
+   "id": "mbpp:448",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 50,
+   "real": 56,
+   "content_tokens": 46,
+   "vllm_prompt_tokens": 58
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:22",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 258,
+   "real": 226,
+   "content_tokens": 216,
+   "vllm_prompt_tokens": 228
+  },
+  {
+   "id": "medmcqa:0b6464fb-9991-443f-bb5b-bdcb155f282e",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 53,
+   "real": 63,
+   "content_tokens": 53,
+   "vllm_prompt_tokens": 65
+  },
+  {
+   "id": "humaneval:HumanEval/62",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 119,
+   "real": 148,
+   "content_tokens": 138,
+   "vllm_prompt_tokens": 150
+  },
+  {
+   "id": "mbpp:113",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 57,
+   "real": 54,
+   "content_tokens": 44,
+   "vllm_prompt_tokens": 56
+  },
+  {
+   "id": "finqa:JPM/2010/page_273.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1608,
+   "real": 1464,
+   "content_tokens": 1454,
+   "vllm_prompt_tokens": 1466
+  },
+  {
+   "id": "mmluprox_es:795",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 104,
+   "real": 179,
+   "content_tokens": 169,
+   "vllm_prompt_tokens": 181
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_E:124",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 104,
+   "real": 112,
+   "content_tokens": 102,
+   "vllm_prompt_tokens": 114
+  },
+  {
+   "id": "finqa:STT/2007/page_111.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1269,
+   "real": 1023,
+   "content_tokens": 1013,
+   "vllm_prompt_tokens": 1025
+  },
+  {
+   "id": "finqa:DISCA/2011/page_49.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 723,
+   "real": 759,
+   "content_tokens": 749,
+   "vllm_prompt_tokens": 761
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_P:40",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 64,
+   "real": 80,
+   "content_tokens": 70,
+   "vllm_prompt_tokens": 82
+  },
+  {
+   "id": "bench:qa_044_CODIFICACION__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 75,
+   "real": 67,
+   "content_tokens": 57,
+   "vllm_prompt_tokens": 69
+  },
+  {
+   "id": "medmcqa:7e3e6708-32eb-4de6-97ff-78a54b20677d",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 60,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "finqa:CMCSA/2008/page_36.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1486,
+   "real": 1219,
+   "content_tokens": 1209,
+   "vllm_prompt_tokens": 1221
+  },
+  {
+   "id": "humaneval:HumanEval/144",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 204,
+   "real": 192,
+   "content_tokens": 182,
+   "vllm_prompt_tokens": 194
+  },
+  {
+   "id": "medmcqa:e536d0d8-52e5-4881-b33e-23907a9a3034",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 112,
+   "real": 93,
+   "content_tokens": 83,
+   "vllm_prompt_tokens": 95
+  },
+  {
+   "id": "medmcqa:e49551cd-0938-4688-a453-9913cac000db",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 74,
+   "real": 71,
+   "content_tokens": 61,
+   "vllm_prompt_tokens": 73
+  },
+  {
+   "id": "mmluprox_es:3262",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 243,
+   "real": 184,
+   "content_tokens": 174,
+   "vllm_prompt_tokens": 186
+  },
+  {
+   "id": "finqa:BKR/2017/page_56.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1264,
+   "real": 1120,
+   "content_tokens": 1110,
+   "vllm_prompt_tokens": 1122
+  },
+  {
+   "id": "humaneval:HumanEval/75",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 114,
+   "real": 117,
+   "content_tokens": 107,
+   "vllm_prompt_tokens": 119
+  },
+  {
+   "id": "medmcqa:89e4fd81-0a6a-4702-8229-b393fcf8bf91",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 56,
+   "real": 69,
+   "content_tokens": 59,
+   "vllm_prompt_tokens": 71
+  },
+  {
+   "id": "finqa:BLL/2010/page_37.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1232,
+   "real": 1009,
+   "content_tokens": 999,
+   "vllm_prompt_tokens": 1011
+  },
+  {
+   "id": "mmluprox_es:6151",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 171,
+   "real": 189,
+   "content_tokens": 179,
+   "vllm_prompt_tokens": 191
+  },
+  {
+   "id": "bench:qa_079_DEPORTE__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 134,
+   "real": 128,
+   "content_tokens": 118,
+   "vllm_prompt_tokens": 130
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_F:102",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 62,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "mmluprox_es:6332",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 294,
+   "real": 267,
+   "content_tokens": 257,
+   "vllm_prompt_tokens": 269
+  },
+  {
+   "id": "humaneval:HumanEval/150",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 106,
+   "real": 124,
+   "content_tokens": 114,
+   "vllm_prompt_tokens": 126
+  },
+  {
+   "id": "bench:qa_071_ESCRITURA__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 87,
+   "real": 78,
+   "content_tokens": 68,
+   "vllm_prompt_tokens": 80
+  },
+  {
+   "id": "mbpp:85",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 65,
+   "real": 85,
+   "content_tokens": 75,
+   "vllm_prompt_tokens": 87
+  },
+  {
+   "id": "medmcqa:42c3b6ae-45e3-405f-b8bd-fa6a17924c6b",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 51,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "mmluprox_es:10234",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 116,
+   "real": 182,
+   "content_tokens": 172,
+   "vllm_prompt_tokens": 184
+  },
+  {
+   "id": "bench:qa_140_CODIFICACION__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 75,
+   "real": 75,
+   "content_tokens": 65,
+   "vllm_prompt_tokens": 77
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_Q:43",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 123,
+   "real": 117,
+   "content_tokens": 107,
+   "vllm_prompt_tokens": 119
+  },
+  {
+   "id": "mmluprox_es:1325",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 765,
+   "real": 571,
+   "content_tokens": 561,
+   "vllm_prompt_tokens": 573
+  },
+  {
+   "id": "finqa:HOLX/2009/page_151.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1188,
+   "real": 1072,
+   "content_tokens": 1062,
+   "vllm_prompt_tokens": 1074
+  },
+  {
+   "id": "humaneval:HumanEval/46",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 166,
+   "real": 210,
+   "content_tokens": 200,
+   "vllm_prompt_tokens": 212
+  },
+  {
+   "id": "bench:qa_063_LEGAL__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 20,
+   "real": 29,
+   "content_tokens": 19,
+   "vllm_prompt_tokens": 31
+  },
+  {
+   "id": "medmcqa:94cfe1dc-7810-4c50-af95-87a3c560f6bb",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 101,
+   "real": 114,
+   "content_tokens": 104,
+   "vllm_prompt_tokens": 116
+  },
+  {
+   "id": "finqa:MRK/2013/page_125.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1535,
+   "real": 1372,
+   "content_tokens": 1362,
+   "vllm_prompt_tokens": 1374
+  },
+  {
+   "id": "humaneval:HumanEval/127",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 302,
+   "real": 300,
+   "content_tokens": 290,
+   "vllm_prompt_tokens": 302
+  },
+  {
+   "id": "bench:qa_140_CODIFICACION",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 68,
+   "real": 81,
+   "content_tokens": 71,
+   "vllm_prompt_tokens": 83
+  },
+  {
+   "id": "mbpp:233",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 70,
+   "real": 92,
+   "content_tokens": 82,
+   "vllm_prompt_tokens": 94
+  },
+  {
+   "id": "humaneval:HumanEval/10",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 203,
+   "real": 185,
+   "content_tokens": 175,
+   "vllm_prompt_tokens": 187
+  },
+  {
+   "id": "medmcqa:b18e044b-bb0e-4046-ad9e-3b0d3a5beaa5",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 36,
+   "real": 51,
+   "content_tokens": 41,
+   "vllm_prompt_tokens": 53
+  },
+  {
+   "id": "bench:qa_101_NUTRICION",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 108,
+   "real": 86,
+   "content_tokens": 76,
+   "vllm_prompt_tokens": 88
+  },
+  {
+   "id": "esc:esc-es-21",
+   "suite": "escritura",
+   "lang": "es",
+   "est": 32,
+   "real": 35,
+   "content_tokens": 25,
+   "vllm_prompt_tokens": 37
+  },
+  {
+   "id": "mmluprox_es:10129",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 351,
+   "real": 363,
+   "content_tokens": 353,
+   "vllm_prompt_tokens": 365
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_Q:155",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 88,
+   "real": 109,
+   "content_tokens": 99,
+   "vllm_prompt_tokens": 111
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:136",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 273,
+   "real": 267,
+   "content_tokens": 257,
+   "vllm_prompt_tokens": 269
+  },
+  {
+   "id": "finqa:V/2008/page_180.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1005,
+   "real": 810,
+   "content_tokens": 800,
+   "vllm_prompt_tokens": 812
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_M:146",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 82,
+   "real": 91,
+   "content_tokens": 81,
+   "vllm_prompt_tokens": 93
+  },
+  {
+   "id": "medmcqa:ea74c4e3-b77c-4f4b-93f5-446329dca730",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 66,
+   "real": 62,
+   "content_tokens": 52,
+   "vllm_prompt_tokens": 64
+  },
+  {
+   "id": "humaneval:HumanEval/87",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 252,
+   "real": 307,
+   "content_tokens": 297,
+   "vllm_prompt_tokens": 309
+  },
+  {
+   "id": "medmcqa:ddb3f2a6-295a-4d4b-8478-5c15049b62a8",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 92,
+   "real": 78,
+   "content_tokens": 68,
+   "vllm_prompt_tokens": 80
+  },
+  {
+   "id": "bench:qa_079_DEPORTE__A1",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 80,
+   "real": 79,
+   "content_tokens": 69,
+   "vllm_prompt_tokens": 81
+  },
+  {
+   "id": "finqa:GS/2013/page_220.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 612,
+   "real": 744,
+   "content_tokens": 734,
+   "vllm_prompt_tokens": 746
+  },
+  {
+   "id": "finqa:WRK/2018/page_107.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1492,
+   "real": 1296,
+   "content_tokens": 1286,
+   "vllm_prompt_tokens": 1298
+  },
+  {
+   "id": "mmluprox_es:952",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 106,
+   "real": 106,
+   "content_tokens": 96,
+   "vllm_prompt_tokens": 108
+  },
+  {
+   "id": "finqa:IPG/2006/page_77.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1404,
+   "real": 1504,
+   "content_tokens": 1494,
+   "vllm_prompt_tokens": 1506
+  },
+  {
+   "id": "bench:qa_021_CODIFICACION__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 92,
+   "real": 92,
+   "content_tokens": 82,
+   "vllm_prompt_tokens": 94
+  },
+  {
+   "id": "mmluprox_es:905",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 598,
+   "real": 475,
+   "content_tokens": 465,
+   "vllm_prompt_tokens": 477
+  },
+  {
+   "id": "bench:qa_112_FINANZAS__E3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 71,
+   "real": 86,
+   "content_tokens": 76,
+   "vllm_prompt_tokens": 88
+  },
+  {
+   "id": "finqa:IPG/2017/page_92.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1401,
+   "real": 1101,
+   "content_tokens": 1091,
+   "vllm_prompt_tokens": 1103
+  },
+  {
+   "id": "medmcqa:2b2dd003-8c87-47d5-8080-8f64371932e0",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 61,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "finqa:RSG/2013/page_123.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 794,
+   "real": 718,
+   "content_tokens": 708,
+   "vllm_prompt_tokens": 720
+  },
+  {
+   "id": "humaneval:HumanEval/22",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 114,
+   "real": 128,
+   "content_tokens": 118,
+   "vllm_prompt_tokens": 130
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_B:8",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 53,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "finqa:DRE/2005/page_30.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1692,
+   "real": 1327,
+   "content_tokens": 1317,
+   "vllm_prompt_tokens": 1329
+  },
+  {
+   "id": "bench:qa_006_NUTRICION",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 33,
+   "real": 41,
+   "content_tokens": 31,
+   "vllm_prompt_tokens": 43
+  },
+  {
+   "id": "medmcqa:c638cfdd-4eb0-49ad-8580-fe9ba51118ef",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 44,
+   "real": 61,
+   "content_tokens": 51,
+   "vllm_prompt_tokens": 63
+  },
+  {
+   "id": "finqa:UNP/2010/page_21.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 790,
+   "real": 817,
+   "content_tokens": 807,
+   "vllm_prompt_tokens": 819
+  },
+  {
+   "id": "finqa:GS/2013/page_85.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1273,
+   "real": 977,
+   "content_tokens": 967,
+   "vllm_prompt_tokens": 979
+  },
+  {
+   "id": "mbpp:290",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 71,
+   "real": 101,
+   "content_tokens": 91,
+   "vllm_prompt_tokens": 103
+  },
+  {
+   "id": "bench:qa_143_ESCRITURA__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 60,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "mmluprox_es:6251",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 363,
+   "real": 319,
+   "content_tokens": 309,
+   "vllm_prompt_tokens": 321
+  },
+  {
+   "id": "mmluprox_es:867",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 450,
+   "real": 418,
+   "content_tokens": 408,
+   "vllm_prompt_tokens": 420
+  },
+  {
+   "id": "humaneval:HumanEval/94",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 211,
+   "real": 362,
+   "content_tokens": 352,
+   "vllm_prompt_tokens": 364
+  },
+  {
+   "id": "medmcqa:2f3d5cee-6729-4e65-b18a-76cf1368c054",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 83,
+   "real": 77,
+   "content_tokens": 67,
+   "vllm_prompt_tokens": 79
+  },
+  {
+   "id": "medmcqa:04d3c89a-f5aa-4cb2-8b65-870d81f04d56",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 47,
+   "real": 55,
+   "content_tokens": 45,
+   "vllm_prompt_tokens": 57
+  },
+  {
+   "id": "medmcqa:94b13f6b-7f81-41a0-bbef-d22271e45a47",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 129,
+   "real": 144,
+   "content_tokens": 134,
+   "vllm_prompt_tokens": 146
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_Q:12",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 216,
+   "real": 177,
+   "content_tokens": 167,
+   "vllm_prompt_tokens": 179
+  },
+  {
+   "id": "medmcqa:710d1f09-b5eb-46b7-b5b7-801b1ebe3341",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 81,
+   "real": 108,
+   "content_tokens": 98,
+   "vllm_prompt_tokens": 110
+  },
+  {
+   "id": "bench:qa_001_CIENCIA__A4",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 97,
+   "real": 97,
+   "content_tokens": 87,
+   "vllm_prompt_tokens": 99
+  },
+  {
+   "id": "medmcqa:1a4896e3-25f3-4954-93fd-0fea78d72b0c",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 58,
+   "real": 67,
+   "content_tokens": 57,
+   "vllm_prompt_tokens": 69
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_M:20",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 168,
+   "real": 158,
+   "content_tokens": 148,
+   "vllm_prompt_tokens": 160
+  },
+  {
+   "id": "mmluprox_es:3085",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 238,
+   "real": 362,
+   "content_tokens": 352,
+   "vllm_prompt_tokens": 364
+  },
+  {
+   "id": "mbpp:162",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 69,
+   "real": 91,
+   "content_tokens": 81,
+   "vllm_prompt_tokens": 93
+  },
+  {
+   "id": "headqa:Cuaderno_2017_1_P:50",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 123,
+   "real": 111,
+   "content_tokens": 101,
+   "vllm_prompt_tokens": 113
+  },
+  {
+   "id": "medmcqa:fab914c7-2813-4300-bddb-e6815e4e6597",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 56,
+   "real": 65,
+   "content_tokens": 55,
+   "vllm_prompt_tokens": 67
+  },
+  {
+   "id": "mbpp:473",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 95,
+   "real": 126,
+   "content_tokens": 116,
+   "vllm_prompt_tokens": 128
+  },
+  {
+   "id": "mmluprox_es:3317",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 265,
+   "real": 223,
+   "content_tokens": 213,
+   "vllm_prompt_tokens": 225
+  },
+  {
+   "id": "finqa:ILMN/2008/page_86.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1139,
+   "real": 993,
+   "content_tokens": 983,
+   "vllm_prompt_tokens": 995
+  },
+  {
+   "id": "bench:qa_106_LONGEVIDAD",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 115,
+   "real": 113,
+   "content_tokens": 103,
+   "vllm_prompt_tokens": 115
+  },
+  {
+   "id": "bench:qa_084_LONGEVIDAD__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 54,
+   "real": 53,
+   "content_tokens": 43,
+   "vllm_prompt_tokens": 55
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_B:216",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 91,
+   "real": 108,
+   "content_tokens": 98,
+   "vllm_prompt_tokens": 110
+  },
+  {
+   "id": "medmcqa:95711cf9-001b-4ebc-8ca6-e5b8d2c138b8",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 77,
+   "real": 82,
+   "content_tokens": 72,
+   "vllm_prompt_tokens": 84
+  },
+  {
+   "id": "medmcqa:9a664b49-9962-466f-a160-3ae2036dd720",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 48,
+   "real": 58,
+   "content_tokens": 48,
+   "vllm_prompt_tokens": 60
+  },
+  {
+   "id": "medmcqa:f213cf1e-b5d6-4a25-8027-f1e39514ff20",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 82,
+   "real": 82,
+   "content_tokens": 72,
+   "vllm_prompt_tokens": 84
+  },
+  {
+   "id": "mbpp:105",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 56,
+   "real": 57,
+   "content_tokens": 47,
+   "vllm_prompt_tokens": 59
+  },
+  {
+   "id": "medmcqa:240aaafe-ec41-447b-85eb-d8da168c1430",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 53,
+   "real": 72,
+   "content_tokens": 62,
+   "vllm_prompt_tokens": 74
+  },
+  {
+   "id": "finqa:MS/2013/page_139.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1197,
+   "real": 944,
+   "content_tokens": 934,
+   "vllm_prompt_tokens": 946
+  },
+  {
+   "id": "finqa:UNP/2009/page_42.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1317,
+   "real": 1228,
+   "content_tokens": 1218,
+   "vllm_prompt_tokens": 1230
+  },
+  {
+   "id": "finqa:MRO/2008/page_45.pdf-3",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1251,
+   "real": 1082,
+   "content_tokens": 1072,
+   "vllm_prompt_tokens": 1084
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_Q:115",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 62,
+   "real": 72,
+   "content_tokens": 62,
+   "vllm_prompt_tokens": 74
+  },
+  {
+   "id": "mmluprox_es:6790",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 260,
+   "real": 226,
+   "content_tokens": 216,
+   "vllm_prompt_tokens": 228
+  },
+  {
+   "id": "bench:qa_030_NUTRICION__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 91,
+   "real": 83,
+   "content_tokens": 73,
+   "vllm_prompt_tokens": 85
+  },
+  {
+   "id": "bench:qa_063_LEGAL__A2",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 87,
+   "real": 74,
+   "content_tokens": 64,
+   "vllm_prompt_tokens": 76
+  },
+  {
+   "id": "mmluprox_es:9332",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 109,
+   "real": 165,
+   "content_tokens": 155,
+   "vllm_prompt_tokens": 167
+  },
+  {
+   "id": "finqa:FIS/2016/page_9.pdf-4",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1302,
+   "real": 875,
+   "content_tokens": 865,
+   "vllm_prompt_tokens": 877
+  },
+  {
+   "id": "mbpp:282",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 55,
+   "real": 68,
+   "content_tokens": 58,
+   "vllm_prompt_tokens": 70
+  },
+  {
+   "id": "bench:qa_068_CODIFICACION__A3",
+   "suite": "benchmark_v2",
+   "lang": "es",
+   "est": 89,
+   "real": 83,
+   "content_tokens": 73,
+   "vllm_prompt_tokens": 85
+  },
+  {
+   "id": "headqa:Cuaderno_2016_1_B:224",
+   "suite": "headqa_es",
+   "lang": "es",
+   "est": 51,
+   "real": 66,
+   "content_tokens": 56,
+   "vllm_prompt_tokens": 68
+  },
+  {
+   "id": "mmluprox_es:9696",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 160,
+   "real": 262,
+   "content_tokens": 252,
+   "vllm_prompt_tokens": 264
+  },
+  {
+   "id": "medmcqa:065b4850-1738-4a30-9c3f-1fb89d9c0123",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 46,
+   "real": 57,
+   "content_tokens": 47,
+   "vllm_prompt_tokens": 59
+  },
+  {
+   "id": "finqa:BDX/2018/page_106.pdf-2",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1130,
+   "real": 968,
+   "content_tokens": 958,
+   "vllm_prompt_tokens": 970
+  },
+  {
+   "id": "mbpp:234",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 54,
+   "real": 56,
+   "content_tokens": 46,
+   "vllm_prompt_tokens": 58
+  },
+  {
+   "id": "medmcqa:f5cd69ed-816c-4f6b-99cf-4cb41bce9f55",
+   "suite": "medmcqa",
+   "lang": "en",
+   "est": 78,
+   "real": 92,
+   "content_tokens": 82,
+   "vllm_prompt_tokens": 94
+  },
+  {
+   "id": "humaneval:HumanEval/19",
+   "suite": "humaneval",
+   "lang": "en",
+   "est": 146,
+   "real": 141,
+   "content_tokens": 131,
+   "vllm_prompt_tokens": 143
+  },
+  {
+   "id": "finqa:LMT/2015/page_89.pdf-1",
+   "suite": "finqa",
+   "lang": "en",
+   "est": 1554,
+   "real": 1214,
+   "content_tokens": 1204,
+   "vllm_prompt_tokens": 1216
+  },
+  {
+   "id": "mbpp:14",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 55,
+   "real": 63,
+   "content_tokens": 53,
+   "vllm_prompt_tokens": 65
+  },
+  {
+   "id": "mmluprox_es:1333",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 522,
+   "real": 433,
+   "content_tokens": 423,
+   "vllm_prompt_tokens": 435
+  },
+  {
+   "id": "mmluprox_es:4095",
+   "suite": "mmlu_prox_es",
+   "lang": "es",
+   "est": 86,
+   "real": 171,
+   "content_tokens": 161,
+   "vllm_prompt_tokens": 173
+  },
+  {
+   "id": "mbpp:251",
+   "suite": "mbpp",
+   "lang": "en",
+   "est": 95,
+   "real": 94,
+   "content_tokens": 84,
+   "vllm_prompt_tokens": 96
+  }
+ ]
+}

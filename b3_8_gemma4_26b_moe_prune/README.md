@@ -38,7 +38,7 @@ Antes de la Tanda 0, [`verify_offline.py`](verify_offline.py) pasó todas las pu
 
 ## 4. Tanda 0 en H100 (`moe_gemma4_t0`, 2026-12-09): mediciones y anomalía
 
-Instancia `H100-1-80G` en `fr-par-2` (~31 min de runner, ≈ 1,7–2,0 EUR estimados por tarifa × minutos; autodestruida al finalizar, tope peor caso 6,21 EUR). Artefactos en [`artifacts/tanda0/`](artifacts/tanda0/):
+Instancia `H100-1-80G` en `fr-par-2` (~31 min de runner, ≈ 1,7–2,0 EUR estimados por tarifa × minutos; autodestruida al finalizar, tope peor caso 6,21 EUR). Artefactos (`artifacts/tanda0/`): [`summary.json`](artifacts/tanda0/summary.json) · [`bpb_eval.json`](artifacts/tanda0/bpb_eval.json) · [`mask_eval.json`](artifacts/tanda0/mask_eval.json):
 
 ### Operativa, rendimiento y estadísticas de routing medidos
 - **Etapas (`stages.jsonl`):** `setup` 16 s · `download` 107 s (48 GiB verificados por SHA-256) · `teacher` 1.175 s (524.288 tokens de calibración + caché top-64 de 3.948 × 2.048 tokens) · `plans` 13 s · `mask_eval` 215 s · `prune_37` 14 s (`8,99 B`) · `prune_24` 11 s (`6,67 B`) · `probe` 242 s.

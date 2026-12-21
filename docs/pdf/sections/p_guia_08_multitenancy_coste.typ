@@ -465,8 +465,8 @@ suyos*: si un equipo sube su tasa de fallos por bugs propios, no debe consumir e
 - #web-link("ai_infra_bootcamp/07_system_design_nebius/README.md")[System design (cuadernos y rúbrica)]\.
 - Guías: #web-link("ai_infra_bootcamp/00_study_guides_mobile/04_k8s_and_slurm_for_ai.md")[04 · K8s y Slurm] (MIG, time-slicing, Kueue) · #web-link("ai_infra_bootcamp/00_study_guides_mobile/03_gpu_reliability_xid_dcgm.md")[03 · XID y DCGM] ·
   #web-link("ai_infra_bootcamp/00_study_guides_mobile/07_ray_flyte_ml_platform.md")[07 · Ray, Flyte y plataformas]\.
-- Curso 2: #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b3-serving-gitops-crossplane/")[B3 · Serving, GitOps y Crossplane] ·
-  #link("https://theunixroot.github.io/AI-infra-study/docs/campus/curso2/b4-sre-slos-multiregion/")[B4 · SRE, SLOs y multi-región]\.
+- Curso 2: #link("https://campus.theunixroot.dev/docs/campus/curso2/b3-serving-gitops-crossplane/")[B3 · Serving, GitOps y Crossplane] ·
+  #link("https://campus.theunixroot.dev/docs/campus/curso2/b4-sre-slos-multiregion/")[B4 · SRE, SLOs y multi-región]\.
 
 == Fuentes
 

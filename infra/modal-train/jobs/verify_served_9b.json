@@ -1,0 +1,12 @@
+{
+ "name": "verify_served_9b",
+ "purpose": "Verificación bit a bit (CPU, sin GPU) del 9B v3 convertido al formato oficial (/vol/served) frente al original publicado (/vol/hf, 3cec23b): biyección de claves, dtype, shape, sha256 por tensor, I64 de la PLE y config. Requisito para publicarlo en HF.",
+ "gpu": "CPU",
+ "max_minutes": 15,
+ "max_usd": 0.1,
+ "status": "ready",
+ "trains": false,
+ "cmd": ["python", "/bundle/infra/modal-train/verify_served.py",
+         "--original", "/vol/hf/hub/models--Theunixroot--Qwen4-9B-A3B/snapshots/3cec23b4338aebbc78381891aac5423bcc6a228d",
+         "--served", "/vol/served/Theunixroot--Qwen4-9B-A3B@3cec23b4338a"]
+}

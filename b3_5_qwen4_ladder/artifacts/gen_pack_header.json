@@ -1,0 +1,60 @@
+{
+ "pack_sha256": "b3aa135ccb2af1f081659cd782bb951daaca90f520e7bd7d3b6b7f7336511a41",
+ "items": 2195,
+ "suites": {
+  "headqa_es": 400,
+  "medmcqa": 400,
+  "mmlu_prox_es": 400,
+  "finqa": 300,
+  "humaneval": 164,
+  "mbpp": 257,
+  "benchmark_v2": 226,
+  "escritura": 48
+ },
+ "sampling": {
+  "default": {
+   "temperature": 0.0,
+   "top_p": 1.0,
+   "seed": 1234,
+   "max_tokens": 384,
+   "enable_thinking": false
+  },
+  "code": {
+   "temperature": 0.0,
+   "top_p": 1.0,
+   "seed": 1234,
+   "max_tokens": 768,
+   "enable_thinking": false
+  },
+  "open": {
+   "temperature": 0.0,
+   "top_p": 1.0,
+   "seed": 1234,
+   "max_tokens": 1024,
+   "enable_thinking": false
+  },
+  "writing": {
+   "temperature": 0.7,
+   "top_p": 0.95,
+   "seed": 1234,
+   "max_tokens": 512,
+   "enable_thinking": false
+  }
+ },
+ "sampling_by_kind": {
+  "mc": "default",
+  "numeric": "default",
+  "code_humaneval": "code",
+  "code_mbpp": "code",
+  "open": "open",
+  "writing": "writing"
+ },
+ "sources": {
+  "EleutherAI/headqa": "3860ebd7b109f45dfa97a9c8cb31b564165ca0f1",
+  "openlifescienceai/medmcqa": "91c6572c454088bf71b679ad90aa8dffcd0d5868",
+  "li-lab/MMLU-ProX": "8e6106a6c6ce1c5027e66cc338143cf997b2aa09",
+  "bevaya/FinQA": "3d6a736bc67e06bc15fbf3618d88204a57c5b25e",
+  "openai/openai_humaneval": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+  "google-research-datasets/mbpp": "4bb6404fdc6cacfda99d4ac4205087b89d32030c"
+ }
+}

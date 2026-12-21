@@ -1,0 +1,2 @@
+chunks=64  Δ KLD media=+0.03083  SE bootstrap (pareado)=0.00101  IC95 ±0.00197
+→ δ_KLD no debería ser menor que 0.00197 con esta muestra (más chunks lo reducen ~1/√n)
