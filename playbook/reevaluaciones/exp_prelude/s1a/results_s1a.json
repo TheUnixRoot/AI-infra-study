@@ -1,0 +1,59 @@
+{
+ "llama": [
+  "version: 1.2.0-dev (build 13559, commit 6a72ead81)",
+  "built with GNU 14.2.0 for Linux x86_64"
+ ],
+ "nproc": 24,
+ "steps": {
+  "download": {
+   "safetensors_gib": 16.94,
+   "elapsed_s": 243
+  },
+  "xcheck": {
+   "hf_ppl": 6.853168217596156,
+   "llama_ppl": 6.8404,
+   "rel_diff": 0.0018665893216999795,
+   "gate": 0.01,
+   "pass": true,
+   "elapsed_s": 413
+  },
+  "ref": {
+   "ppl_final": 6.5632,
+   "ppl_final_se": 0.12092,
+   "size": 8556707092,
+   "sha256": "96e808f41a99277056a720f22ed61d9e3f34baafcba2b1ad6ea9a65f340b0bf9",
+   "fingerprint": "5ffaa2c55f8aab660dab488bdc114bad9f37f27cb9185e515293f7d6233a0f60",
+   "elapsed_s": 491
+  },
+  "controls": {
+   "b": {
+    "rel_diff": 0.0005349524622136284,
+    "gate": 0.01,
+    "pass": true
+   },
+   "c": {
+    "kld_q8_0": 0.000921,
+    "gate": 0.01,
+    "pass": true
+   },
+   "q8_0": {
+    "kld": 0.000921,
+    "kld_se": 1.3e-05,
+    "ppl_q": 6.570566,
+    "ppl_q_se": 0.121124,
+    "ppl_base_scored": 6.559689,
+    "ppl_base_scored_se": 0.120676,
+    "same_top_pct": 98.346,
+    "same_top_pct_se": 0.1
+   },
+   "elapsed_s": 537
+  }
+ },
+ "xcheck": {
+  "hf_ppl": 6.853168217596156,
+  "llama_ppl": 6.8404,
+  "rel_diff": 0.0018665893216999795,
+  "gate": 0.01,
+  "pass": true
+ }
+}

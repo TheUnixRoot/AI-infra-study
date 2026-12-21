@@ -251,10 +251,20 @@ def controls_verdict(ppl_final: float, ppl_scored: float, kld_q8: float) -> dict
             "c": {"kld_q8_0": kld_q8, "gate": GATE_CONTROL_C, "pass": kld_q8 < GATE_CONTROL_C}}
 
 
+def _timed_copy(src: Path, dst: Path, what: str) -> None:
+    """Copia con traza de velocidad (va a worker.log): mide el rendimiento real del Volume en vez de suponerlo."""
+    import time
+    t0 = time.time()
+    shutil.copyfile(src, dst)
+    dt = max(time.time() - t0, 1e-6)
+    gib = dst.stat().st_size / 2**30
+    print(f"[copy {what}] {dst.name}: {gib:.2f} GiB en {dt:.0f} s = {gib * 1024 / dt:.0f} MiB/s", flush=True)
+
+
 def ensure_local(vol_path: Path, local: Path) -> Path:
     """Trabajar siempre sobre disco local del contenedor (el Volume es de red); copiar desde el Volume solo si hace falta."""
     if not local.exists():
-        shutil.copyfile(vol_path, local)
+        _timed_copy(vol_path, local, "volume->local")
     return local
 
 
@@ -262,7 +272,7 @@ def persist(local: Path, vol_path: Path) -> None:
     """Copia al Volume con escritura atomica (nunca un fichero a medias en /vol)."""
     tmp = vol_path.with_name(vol_path.name + ".tmp")
     tmp.unlink(missing_ok=True)
-    shutil.copyfile(local, tmp)
+    _timed_copy(local, tmp, "local->volume")
     os.replace(tmp, vol_path)
 
 
