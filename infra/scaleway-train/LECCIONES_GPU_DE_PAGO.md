@@ -243,3 +243,9 @@ motor pasan a `retries=0`.
 - **Mi error:** diagnostique mal en voz alta (culpe al RoPE de su metadata) y lei mal dos columnas pegadas (PPL 124 595 en lugar de 1,1e9). Lo corrigio un agente de solo lectura; lo verifique en los logs guardados. No habia leido el log antes de teorizar.
 - **Correccion:** `vocab_inconsistent()` invalida cualquier medicion cuyo log lo contenga; las RC se descartan antes de medir si el vocabulario de su GGUF no es el de la REF (se lee de la cabecera).
 - **Regla:** un aviso (`W`/`E` sin abortar) de la herramienta de medida es un fallo de la medicion, y se busca en los logs antes de interpretar numeros absurdos; los numeros absurdos se leen del JSON, no de una tabla con columnas pegadas.
+
+## Modal · b5_prelude_s1b (2026-12-21): borré cuatro cuantizaciones que el usuario había dicho que se publicarían (~0,3 $ de recrearlas)
+
+- **Qué pasó:** `s1b()` cuantizaba Q2_K/Q3_K_M/Q4_0/Q4_K_M desde el BF16, las medía y las borraba (`path.unlink` en el `finally`) para ahorrar disco. El usuario había dicho de forma explícita que se publicarían **todas** las cuantizaciones, propias y no oficiales, en una sola ficha. Al llegar a publicar faltaban esas cuatro y hubo que recrearlas con un job de pago extra.
+- **Causa:** apliqué por inercia «borra lo medido» (válido para modelos de terceros que se descargan) a artefactos propios que forman parte del entregable. No cruzé el diseño del job con lo que el usuario ya había decidido.
+- **Regla:** todo artefacto generado por nosotros que el usuario haya dicho que se publica (o que haya llamado «interesante») se **persiste en el Volume** al generarse y se borra solo al final del experimento, tras publicarlo o con su OK. Solo se borran sin preguntar los ficheros de terceros descargados para medir. Antes de escribir un `unlink` en un job de pago, repasar qué entregables prometió el usuario.

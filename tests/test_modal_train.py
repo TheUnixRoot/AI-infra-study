@@ -311,3 +311,11 @@ class TestPreludeS5(unittest.TestCase):
         have = {"cand"} | {"fq_" + t.lower() for t in s2["fq_low_types"]}
         self.assertEqual(set(j["sources"]["order"]), have)
         self.assertEqual(j["sources"]["vram_ctx"], [4096, 32768])
+
+
+class TestPreludeOwn(unittest.TestCase):
+    def test_own_job_valid(self):
+        j = B.load_job("b5_prelude_own")
+        self.assertEqual(B.validate_job(j), [])
+        self.assertEqual([m["type"] for m in j["sources"]["models"]], ["Q4_K_M", "Q4_0", "Q3_K_M", "Q2_K"])
+        self.assertTrue(all(m["expected_kld"] > 0 and m["expected_mib"] > 3000 for m in j["sources"]["models"]))

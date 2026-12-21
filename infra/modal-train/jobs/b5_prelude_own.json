@@ -1,0 +1,46 @@
+{
+ "name": "b5_prelude_own",
+ "purpose": "Recrea las 4 cuantizaciones propias de S1b (Q2_K, Q3_K_M, Q4_0, Q4_K_M, one-shot sin imatrix) que se borraron tras medirlas, las PERSISTE en /vol/prelude/quants y verifica que reproducen el KLD y el tamano de S1b. No genera resultados nuevos: es el entregable que faltaba para la ficha de HF.",
+ "gpu": "L4",
+ "variant": "big",
+ "engine": "llamacpp",
+ "max_minutes": 20,
+ "extra_rate_usd_h": 0.8,
+ "max_usd": 0.51,
+ "status": "ready",
+ "trains": false,
+ "note": "Peor caso 20 min x 1,54 $/h = 0,51 $. Esperado 8-10 min (~0,2 $): en S1b cada cuantizacion propia con su KLD tardo 38-78 s. Requiere manifest.json de S1a en /vol/prelude.",
+ "sources": {
+  "models": [
+   {
+    "key": "own_q4_k_m",
+    "type": "Q4_K_M",
+    "expected_kld": 0.019727,
+    "expected_mib": 5390.9
+   },
+   {
+    "key": "own_q4_0",
+    "type": "Q4_0",
+    "expected_kld": 0.042012,
+    "expected_mib": 5149.6
+   },
+   {
+    "key": "own_q3_k_m",
+    "type": "Q3_K_M",
+    "expected_kld": 0.060964,
+    "expected_mib": 4472.0
+   },
+   {
+    "key": "own_q2_k",
+    "type": "Q2_K",
+    "expected_kld": 0.335168,
+    "expected_mib": 3624.9
+   }
+  ]
+ },
+ "cmd": [
+  "python3",
+  "infra/modal-train/b5_prelude.py",
+  "--own"
+ ]
+}

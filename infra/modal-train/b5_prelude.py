@@ -567,6 +567,9 @@ def selftest() -> int:
         raise AssertionError("debia rechazar claves repetidas")
     except ValueError:
         pass
+    # --- own
+    assert own_verdict(0.0420120, 0.042012, 5149.6, 5149.6)["identical"] and not own_verdict(0.0421, 0.042012, 5149.6, 5149.6)["identical"]
+    assert not own_verdict(0.042012, 0.042012, 5100.0, 5149.6)["identical"]
     # --- S5
     bl = "llama_kv_cache: CUDA0 KV buffer size = 1152.00 MiB\nllama_model_load: CUDA0 model buffer size = 2800.50 MiB\nCUDA_Host model buffer size = 150.00 MiB\nCUDA0 compute buffer size = 300.25 MiB"
     pb = parse_buffers(bl)
@@ -871,6 +874,67 @@ def s5(spec: dict, jobdir: Path, work: Path) -> dict:
 
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------
+# own: recrea las cuantizaciones propias de S1b (se borraron tras medirlas), las PERSISTE y verifica que reproducen el KLD medido
+# ---------------------------------------------------------------------------------------------------------------------------------
+def own_verdict(kld: float, expected: float, mib: float, expected_mib: float, tol_kld: float = 2e-6, tol_mib: float = 0.1) -> dict:
+    return {"kld_diff": round(kld - expected, 6), "mib_diff": round(mib - expected_mib, 2),
+            "identical": abs(kld - expected) <= tol_kld and abs(mib - expected_mib) <= tol_mib}
+
+
+def own(spec: dict, jobdir: Path, work: Path) -> dict:
+    import time
+    vol = Path(os.environ.get("VOL", "/vol")) / "prelude"
+    qdir = vol / "quants"
+    qdir.mkdir(parents=True, exist_ok=True)
+    jobdir.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    man = json.loads((vol / "manifest.json").read_text(encoding="utf-8"))
+    src, base = vol / man["bf16"]["file"], vol / man["base_kld"]["file"]
+    for p, m in ((src, man["bf16"]), (base, man["base_kld"])):
+        if not p.exists() or p.stat().st_size != m["size"] or fingerprint(p) != m["fingerprint"]:
+            raise SystemExit(f"NO SE MIDE: {p.name} no coincide con el manifest de S1a")
+    binary, qbin = tool_path("llama-perplexity"), tool_path("llama-quantize")
+    if not (binary and qbin):
+        raise SystemExit("NO SE MIDE: faltan llama-perplexity o llama-quantize")
+    env = C.lib_env(binary)
+    wiki = fetch_wiki(work)
+    bf16, base = ensure_local(src, work / src.name), ensure_local(base, work / base.name)
+    res: dict = {"models": {}}
+    rf = jobdir / "results_own.json"
+    for m in spec["models"]:
+        t = time.time()
+        k = m["key"]
+        dst = work / f"{k}.gguf"
+        r: dict = {"type": m["type"]}
+        rc = C.sh(quant_cmd(qbin, bf16, dst, m["type"], ncpu()), jobdir / f"quantize_{k}.log", 3600, env)
+        if rc != 0 or not dst.exists():
+            r["error"] = f"llama-quantize rc={rc}"
+        else:
+            r["mib"] = round(dst.stat().st_size / 2**20, 1)
+            r["sha256"] = C.sha256_file(dst)
+            persist(dst, qdir / f"{k}.gguf")                     # ENTREGABLE: no se borra del Volume
+            log = jobdir / f"log_{k}.txt"
+            rc = C.sh(C.perplexity_cmd(binary, dst, wiki, base, save_base=False), log, 3600, env)
+            text = log.read_text(encoding="utf-8", errors="replace")
+            r.update(C.parse_log(text))
+            if vocab_inconsistent(text) or "kld" not in r:
+                r["error"] = "medicion invalida o fallida"
+            else:
+                r["verify"] = own_verdict(r["kld"], m["expected_kld"], r["mib"], m["expected_mib"])
+        dst.unlink(missing_ok=True)                              # la copia local de trabajo; la del Volume se queda
+        r["elapsed_s"] = round(time.time() - t)
+        res["models"][k] = r
+        write_json(rf, res)
+    write_json(vol / "manifest_own.json", {k: {"file": f"{k}.gguf", "mib": v.get("mib"), "sha256": v.get("sha256"), "type": v["type"]} for k, v in res["models"].items()})
+    ok = all(v.get("verify", {}).get("identical") for v in res["models"].values())
+    print(json.dumps({"own": "OK" if ok else "REVISAR", "identical": {k: v.get("verify", {}).get("identical") for k, v in res["models"].items()}}))
+    if not ok:
+        raise SystemExit("REVISAR: alguna cuantizacion no reproduce el KLD/tamano medido en S1b (ficheros conservados en el Volume)")
+    return res
+
+
+
 def load_spec(job: str) -> dict:
     return json.loads((Path(__file__).resolve().parent / "jobs" / f"{job}.json").read_text(encoding="utf-8"))["sources"]
 
@@ -878,7 +942,7 @@ def load_spec(job: str) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
-    for f in ("selftest", "probe", "s1a", "s1b", "s2", "s5", "dry_run"):
+    for f in ("selftest", "probe", "s1a", "s1b", "s2", "s5", "own", "dry_run"):
         g.add_argument("--" + f.replace("_", "-"), action="store_true")
     a = ap.parse_args()
     if a.selftest:
@@ -894,6 +958,8 @@ def main() -> int:
         s2(load_spec("b5_prelude_s2"), jobdir, work)
     elif a.s5:
         s5(load_spec("b5_prelude_s5"), jobdir, work)
+    elif a.own:
+        own(load_spec("b5_prelude_own"), jobdir, work)
     else:
         sp = load_spec("b5_prelude_s1b")
         for i, m in enumerate(sp["models"], 1):
