@@ -38,6 +38,7 @@ NOT_IN_NAV = {
     "playbook/RUBRICA.md",
     "playbook/RUBRICA_ANEXO_A.md",
     "playbook/reevaluaciones/calibracion_kld_qwen35_2b.md",
+    "playbook/reevaluaciones/control_c_q8_0_qwen35_2b.md",
     "playbook/reevaluaciones/grados_de_uso.md",
     "research_chatroom/OFFLINE_PROGRAM.md",
     "research_chatroom/program.md",

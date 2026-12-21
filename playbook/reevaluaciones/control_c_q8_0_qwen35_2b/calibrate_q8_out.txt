@@ -1,0 +1,1 @@
+chunks=64  KLD media=0.00096  SE bootstrap=0.00002  IC95 ±0.00004
