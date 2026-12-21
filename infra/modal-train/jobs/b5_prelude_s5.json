@@ -1,0 +1,36 @@
+{
+ "name": "b5_prelude_s5",
+ "purpose": "exp-prelude S5: KLD/SameTop/PPL de las 8 cuantizaciones de S2 (candidato, FQ baja con la misma imatrix) contra el base.kld de S1a (64 chunks de wiki.test, mismo arnes), y VRAM a 4K y 32K de contexto (KV f16, flash-attn, -b/-ub 512). Reanudable y con guarda de tiempo. No entrena ni genera cuantizaciones.",
+ "gpu": "L4",
+ "variant": "big",
+ "engine": "llamacpp",
+ "max_minutes": 95,
+ "extra_rate_usd_h": 0.8,
+ "max_usd": 2.44,
+ "status": "ready",
+ "trains": false,
+ "note": "Peor caso 95 min x (0,74 + 0,8) $/h = 2,44 $. Esperado 55-70 min (8 x ~6 min de KLD + 16 sondeos de VRAM de ~1 min). Requiere manifest.json y manifest_s2.json en /vol/prelude y los GGUF en /vol/prelude/quants. Guarda: no empieza modelos 7 min antes de su presupuesto interno (85 min).",
+ "sources": {
+  "budget_min": 85,
+  "est_per_model_s": 420,
+  "vram_ctx": [
+   4096,
+   32768
+  ],
+  "order": [
+   "cand",
+   "fq_iq2_xxs",
+   "fq_iq2_m",
+   "fq_iq1_s",
+   "fq_iq1_m",
+   "fq_iq2_xs",
+   "fq_iq2_s",
+   "fq_iq3_xxs"
+  ]
+ },
+ "cmd": [
+  "python3",
+  "infra/modal-train/b5_prelude.py",
+  "--s5"
+ ]
+}

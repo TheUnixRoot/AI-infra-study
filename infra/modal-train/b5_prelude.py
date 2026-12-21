@@ -567,6 +567,10 @@ def selftest() -> int:
         raise AssertionError("debia rechazar claves repetidas")
     except ValueError:
         pass
+    # --- S5
+    bl = "llama_kv_cache: CUDA0 KV buffer size = 1152.00 MiB\nllama_model_load: CUDA0 model buffer size = 2800.50 MiB\nCUDA_Host model buffer size = 150.00 MiB\nCUDA0 compute buffer size = 300.25 MiB"
+    pb = parse_buffers(bl)
+    assert pb == {"KV": 1152.0, "model": 2800.5, "compute": 300.25} and parse_buffers("nada") == {}
     # --- S2
     rules = [{"pattern": r"blk\.(0|1|2|3|4|5|6|7|28|29|30|31|32|33|34|35)\.ffn_down", "type": "iq3_xxs"}, {"pattern": r"attn_v\.weight", "type": "q4_k"}]
     cmd = quant_cmd("q", Path("in"), Path("out"), "IQ2_XXS", 8, Path("im.dat"), "q3_k", "q3_k", rules)
@@ -730,6 +734,143 @@ def s2(spec: dict, jobdir: Path, work: Path) -> dict:
 
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------
+# S5: frontera medida (KLD vs REF, 64 chunks de wiki.test) + VRAM a 4K y 32K de las cuantizaciones de S2
+# ---------------------------------------------------------------------------------------------------------------------------------
+BUF_RX = re.compile(r"(\S+)\s+(model|KV|compute|RS|output) buffer size\s*=\s*([0-9.]+) MiB")
+
+
+def parse_buffers(log_text: str, device: str = "CUDA0") -> dict:
+    """Suma, por tipo, los buffers que llama.cpp declara en la GPU (MiB). Un fallo de parseo devuelve {} (no se inventa)."""
+    out: dict = {}
+    for dev, kind, mib in BUF_RX.findall(log_text):
+        if dev == device:
+            out[kind] = round(out.get(kind, 0.0) + float(mib), 2)
+    return out
+
+
+def gpu_used_mib() -> int | None:
+    rc, out = run_out(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], dict(os.environ), 20)
+    try:
+        return int(out.strip().splitlines()[0]) if rc == 0 else None
+    except (ValueError, IndexError):
+        return None
+
+
+def vram_probe(binary: str, model: Path, wiki: Path, ctx: int, env: dict, log: Path) -> dict:
+    """Carga el modelo con contexto `ctx` (KV f16, flash-attn, -b/-ub 512), procesa 1 chunk de ese tamano y devuelve el pico de memoria
+    de la GPU muestreado con nvidia-smi (menos la linea base de antes de arrancar) y los buffers que declara llama.cpp."""
+    import threading, time
+    base_used = gpu_used_mib()
+    peak = [base_used or 0]
+    stop = threading.Event()
+
+    def sampler():
+        while not stop.is_set():
+            u = gpu_used_mib()
+            if u is not None:
+                peak[0] = max(peak[0], u)
+            time.sleep(0.5)
+    th = threading.Thread(target=sampler, daemon=True)
+    th.start()
+    try:
+        rc = C.sh([binary, "-m", str(model), "-f", str(wiki), "-c", str(ctx), "-b", "512", "-ub", "512", "--chunks", "1", "-ngl", "99", "-fa", "on"],
+                  log, 1800, env)
+    finally:
+        stop.set()
+        th.join(timeout=5)
+    text = log.read_text(encoding="utf-8", errors="replace")
+    res = {"ctx": ctx, "rc": rc, "buffers_mib": parse_buffers(text)}
+    if rc == 0 and base_used is not None:
+        res["peak_used_mib"] = peak[0]
+        res["peak_minus_idle_mib"] = peak[0] - base_used
+    else:
+        res["error"] = f"rc={rc} base_used={base_used}"
+    return res
+
+
+def s5(spec: dict, jobdir: Path, work: Path) -> dict:
+    import time
+    vol = Path(os.environ.get("VOL", "/vol")) / "prelude"
+    jobdir.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    man = json.loads((vol / "manifest.json").read_text(encoding="utf-8"))
+    m2 = json.loads((vol / "manifest_s2.json").read_text(encoding="utf-8"))
+    base = vol / man["base_kld"]["file"]
+    if not base.exists() or base.stat().st_size != man["base_kld"]["size"] or fingerprint(base) != man["base_kld"]["fingerprint"]:
+        raise SystemExit("NO SE MIDE: base.kld no coincide con el manifest de S1a")
+    binary = tool_path("llama-perplexity")
+    if not binary:
+        raise SystemExit("NO SE MIDE: falta llama-perplexity")
+    env = C.lib_env(binary)
+    wiki = fetch_wiki(work)
+    base = ensure_local(base, work / base.name)
+    rf = jobdir / "results_s5.json"
+    results = json.loads(rf.read_text(encoding="utf-8")) if rf.exists() else {"models": {}, "vram": {}}
+    t0 = time.time()
+    deadline = t0 + spec["budget_min"] * 60 - 60
+    keys = spec["order"]
+    miss = [k for k in keys if k not in m2["quants"]]
+    if miss:
+        raise SystemExit(f"NO SE MIDE: faltan en manifest_s2: {miss}")
+
+    def local(k: str) -> Path:
+        p = work / m2["quants"][k]["file"]
+        if not p.exists():
+            ensure_local(vol / "quants" / m2["quants"][k]["file"], p)
+        mib = round(p.stat().st_size / 2**20, 1)
+        if abs(mib - m2["quants"][k]["mib"]) > 0.2:
+            raise SystemExit(f"{k}: tamano {mib} MiB distinto del manifest de S2 ({m2['quants'][k]['mib']})")
+        return p
+
+    def measure_one(m: dict) -> dict:
+        t = time.time()
+        k = m["key"]
+        res: dict = {"kind": "own", "type": m2["quants"][k]["type"]}
+        try:
+            path = local(k)
+            res["mib"] = round(path.stat().st_size / 2**20, 1)
+            log = jobdir / f"log_{k}.txt"
+            rc = C.sh(C.perplexity_cmd(binary, path, wiki, base, save_base=False), log, 3 * 3600, env)
+            text = log.read_text(encoding="utf-8", errors="replace")
+            res.update(C.parse_log(text))
+            res["rc"] = rc
+            if vocab_inconsistent(text):
+                for kk in ("kld", "ppl_q", "same_top_pct"):
+                    res.pop(kk, None)
+                res["error"] = "INVALIDA: vocabulario inconsistente con el base.kld"
+        except SystemExit as e:
+            res["error"] = str(e)
+        res["elapsed_s"] = round(time.time() - t)
+        write_json(rf, dict(results, models=dict(results["models"], **{k: res})))
+        return res
+
+    run_s1b([{"key": k} for k in keys], results, deadline, time.time, measure_one, est_per_model_s=spec.get("est_per_model_s", 420.0))
+    write_json(rf, results)
+    # VRAM (obligatoria: sin ella el resultado es clase G); solo de lo ya medido, reanudable
+    for k in keys:
+        for ctx in spec["vram_ctx"]:
+            tag = f"{k}@{ctx}"
+            if tag in results["vram"] and "peak_used_mib" in results["vram"][tag]:
+                continue
+            if time.time() + 120 > deadline + 60:
+                results["vram_stopped_by_time"] = True
+                break
+            try:
+                results["vram"][tag] = vram_probe(binary, local(k), wiki, ctx, env, jobdir / f"vram_{k}_{ctx}.log")
+            except SystemExit as e:
+                results["vram"][tag] = {"error": str(e)}
+            write_json(rf, results)
+    n_ok = sum(1 for v in results["models"].values() if "kld" in v)
+    n_v = sum(1 for v in results["vram"].values() if "peak_used_mib" in v)
+    full = n_ok == len(keys) and n_v == len(keys) * len(spec["vram_ctx"])
+    print(json.dumps({"s5": "OK" if full else "PARCIAL", "kld_medidos": n_ok, "vram_medidos": n_v}))
+    if not full:
+        raise SystemExit("S5 PARCIAL: relanzar con OK para continuar (reanuda sin repetir lo medido)")
+    return results
+
+
+
 def load_spec(job: str) -> dict:
     return json.loads((Path(__file__).resolve().parent / "jobs" / f"{job}.json").read_text(encoding="utf-8"))["sources"]
 
@@ -737,7 +878,7 @@ def load_spec(job: str) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
-    for f in ("selftest", "probe", "s1a", "s1b", "s2", "dry_run"):
+    for f in ("selftest", "probe", "s1a", "s1b", "s2", "s5", "dry_run"):
         g.add_argument("--" + f.replace("_", "-"), action="store_true")
     a = ap.parse_args()
     if a.selftest:
@@ -751,6 +892,8 @@ def main() -> int:
         s1b(load_spec("b5_prelude_s1b"), jobdir, work)
     elif a.s2:
         s2(load_spec("b5_prelude_s2"), jobdir, work)
+    elif a.s5:
+        s5(load_spec("b5_prelude_s5"), jobdir, work)
     else:
         sp = load_spec("b5_prelude_s1b")
         for i, m in enumerate(sp["models"], 1):

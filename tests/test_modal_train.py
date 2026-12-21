@@ -301,3 +301,13 @@ class TestPreludeS2(unittest.TestCase):
         import re
         rx = re.compile(s["candidate"]["tensor_rules"][0]["pattern"])
         self.assertEqual([i for i in range(36) if rx.search(f"blk.{i}.ffn_down.weight")], list(range(8)) + list(range(28, 36)))
+
+
+class TestPreludeS5(unittest.TestCase):
+    def test_s5_job_valid_and_covers_s2_quants(self):
+        j = B.load_job("b5_prelude_s5")
+        self.assertEqual(B.validate_job(j), [])
+        s2 = B.load_job("b5_prelude_s2")["sources"]
+        have = {"cand"} | {"fq_" + t.lower() for t in s2["fq_low_types"]}
+        self.assertEqual(set(j["sources"]["order"]), have)
+        self.assertEqual(j["sources"]["vram_ctx"], [4096, 32768])
