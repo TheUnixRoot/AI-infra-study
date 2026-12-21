@@ -1,0 +1,12 @@
+{
+ "name": "b9_phase4b_lora",
+ "purpose": "B3.9 Fase 4b (G4-LORA-LONG): 1 L4 a --max-model-len 262144 con la configuración congelada; 20 agujas en pajares de 8k/32k/128k/262k, base vs lora_finanzas_sft vs lora_ciencia.",
+ "gpu": "L4",
+ "max_minutes": 50,
+ "max_usd": 0.65,
+ "status": "ready",
+ "trains": false,
+ "env": {"B9_WINDOW": "262144", "B9_KV_DTYPE": "auto", "B9_VARIANT": ""},
+ "note": "1 x 3000 s = 50 min de L4 peor caso; esperado ~25 min (~$0,3-0,5).",
+ "cmd": ["python", "b3_9_long_context/modal_b9_probe.py", "--job", "b9_phase4b_lora", "--mode", "lora"]
+}

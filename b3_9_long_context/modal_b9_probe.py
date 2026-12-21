@@ -1058,6 +1058,94 @@ def run_final(job: dict, launched: str) -> int:
     return rc
 
 
+NIAH_LENS = {"8k": 8192, "32k": 32768, "128k": 131072, "262k": 262144}
+NIAH_ARMS = {"base": "base", "fin": "lora_finanzas_sft", "cie": "lora_ciencia"}
+NIAH_N = 20
+NIAH_NAMES = ("Alcor Brisa Cedro Duna Ebro Faro Gamo Hiedra Iris Jara Kilo Lince Mirto Nube Olmo Pino Quejigo Roble Sauce Tejo").split()
+
+
+def niah_case(r: "Runner", L: int, seed: int) -> dict:
+    """Pajar de L tokens con NIAH_N agujas a profundidades (i+0,5)/N; prefijo común y pregunta distinta al final."""
+    rng = random.Random(seed)
+    codes = [str(rng.randint(1000000, 9999999)) for _ in range(NIAH_N)]
+    head = r.tok.encode("<|im_start|>user\nLee el registro siguiente.\n", add_special_tokens=False)
+    needles = [r.tok.encode(f"\nDato de registro: el código del expediente {n} es {c}.\n", add_special_tokens=False)
+               for n, c in zip(NIAH_NAMES, codes)]
+    qtails = [r.tok.encode(f"\n\nPregunta: ¿cuál es el código del expediente {n}? Responde solo con el número.<|im_end|>\n"
+                           "<|im_start|>assistant\n<think>\n\n</think>\n\n", add_special_tokens=False) for n in NIAH_NAMES]
+    n_fill = L - 64 - len(head) - max(map(len, qtails)) - sum(map(len, needles))
+    fill = r.filler(n_fill, seed)
+    hay, last = list(head), 0
+    for i, nd in enumerate(needles):
+        pos = int(n_fill * (i + 0.5) / NIAH_N)
+        hay += fill[last:pos] + nd
+        last = pos
+    hay += fill[last:]
+    return {"hay": hay, "codes": codes, "qtails": qtails}
+
+
+@app.function(image=image_3i, volumes={MNT: vol}, gpu="L4", timeout=3000, max_containers=1)
+def niah_probe() -> dict:
+    os.environ.update(FINAL_ENV)
+    v = SCHED_VARIANTS["fp8-b4352"]
+    extra = [x for x in v["extra"] if x not in ("--kv-cache-dtype", "fp8")] + CKPT3i + MEASURE_FLAGS
+    out: dict[str, Any] = {}
+    r = Runner()
+    try:
+        out["boot"] = r.start(262144, "fp8", 2176, extra)
+        res: dict[str, Any] = {}
+        for i, (lname, L) in enumerate(NIAH_LENS.items()):
+            case = niah_case(r, L, 960000 + i)
+            for arm, model in NIAH_ARMS.items():
+                rows = []
+                for q, code in zip(case["qtails"], case["codes"]):
+                    ids = case["hay"] + q
+                    assert len(ids) <= L - 32, (lname, len(ids))
+                    t0 = time.perf_counter()
+                    txt = r.complete(ids, model, max_tokens=24)["choices"][0]["text"]
+                    rows.append({"ok": int(code in re.sub(r"\D", "", txt)), "s": round(time.perf_counter() - t0, 2), "text": txt[:60]})
+                res[f"{lname}.{arm}"] = {"prompt_tokens": len(case["hay"]) + len(case["qtails"][0]), "rows": rows,
+                                         "acc": sum(x["ok"] for x in rows) / len(rows)}
+                print(f"[niah] {lname} {arm} acc={res[f'{lname}.{arm}']['acc']:.2f}", flush=True)
+        out["niah"] = res
+        return out
+    finally:
+        r.stop()
+
+
+def niah_measurements(res: dict) -> dict:
+    m: dict[str, Any] = {}
+    for key, v in res.items():
+        m[f"niah_acc.{key}"] = v["acc"]
+    for lname in NIAH_LENS:
+        for arm in ("fin", "cie"):
+            if f"{lname}.{arm}" in res and f"{lname}.base" in res:
+                m[f"niah_margin.{lname}.{arm}"] = round(res[f"{lname}.{arm}"]["acc"] - res[f"{lname}.base"]["acc"] + 0.10, 4)
+    return m
+
+
+def run_niah(job: dict, launched: str) -> int:
+    report: dict[str, Any] = {"job": job["name"], "launched": launched, "app": APP_NAME, "mode": "lora", "env": FINAL_ENV}
+    t_wall, rc = time.perf_counter(), 0
+    try:
+        subprocess.run([sys.executable, "-m", "modal", "deploy", str(Path(__file__).resolve())], check=True)
+        report["raw"] = modal.Function.from_name(APP_NAME, "niah_probe").remote()
+        report["measurements"] = niah_measurements(report["raw"]["niah"])
+    except Exception:
+        import traceback
+
+        report["error"] = traceback.format_exc()
+        rc = 1
+        print(report["error"], flush=True)
+    finally:
+        subprocess.run([sys.executable, "-m", "modal", "app", "stop", APP_NAME, "-y"], check=False)
+        report["client_wall_s"] = round(time.perf_counter() - t_wall, 1)
+        out = HERE / "artifacts" / "probe_lora_long.json"
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"artefacto: {out.relative_to(REPO)}")
+    return rc
+
+
 def ab_measurements(res: dict[str, dict]) -> dict:
     m: dict[str, Any] = {}
     for arm, v in res.items():
@@ -1550,7 +1638,7 @@ def measurements(m: dict, ref: dict, restores: list[dict]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
-    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be", "ab", "3i", "final"], default="window")
+    ap.add_argument("--mode", choices=["window", "cache", "sched", "fp8", "sib", "dec", "acc", "be", "ab", "3i", "final", "lora"], default="window")
     ap.add_argument("--retention", type=int, default=2048)
     ap.add_argument("--only-retention", action="store_true", help="solo el brazo con retention interval (reintento)")
     ap.add_argument("--variants", default="", help="modo sched: variantes separadas por comas")
@@ -1576,6 +1664,8 @@ def main() -> int:
     art.mkdir(exist_ok=True)
     if a.mode == "cache":
         return run_cache(job, launched, a.retention, a.only_retention)
+    if a.mode == "lora":
+        return run_niah(job, launched)
     if a.mode == "final":
         return run_final(job, launched)
     if a.mode == "3i":
