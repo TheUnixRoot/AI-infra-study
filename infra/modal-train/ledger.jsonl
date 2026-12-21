@@ -38,3 +38,10 @@
 {"month": "2026-12", "job": "b5_prelude_probe", "gpu": "L4", "worst_case_usd": 0.12, "launched": "2026-12-21T13:18:09+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
 {"month": "2026-12", "job": "panel_total", "actual_usd": 17.53, "noted": "2026-12-21", "note": "Panel de Modal tras las dos pruebas previas b5_prelude_probe (+0,03 $ sobre 17,50). Sustituye a las filas anteriores."}
 {"month": "2026-12", "job": "b5_prelude_s1a", "gpu": "L4", "worst_case_usd": 1.93, "launched": "2026-12-21T13:34:50+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
+{"month": "2026-12", "job": "b5_prelude_s1a", "gpu": "L4", "worst_case_usd": 1.93, "launched": "2026-12-21T14:01:58+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
+{"month": "2026-12", "job": "b5_prelude_s1b", "gpu": "L4", "worst_case_usd": 2.31, "launched": "2026-12-21T14:17:38+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
+{"month": "2026-12", "job": "panel_total", "actual_usd": 18.08, "noted": "2026-12-21", "note": "Panel de Modal con S1b EN CURSO (lectura parcial; el panel puede ir con retraso). Incluye los dos intentos de S1a y lo consumido de S1b hasta ese momento. Sustituye a 17,53."}
+{"month": "2026-12", "job": "panel_total", "actual_usd": 18.60, "noted": "2026-12-21", "note": "Panel de Modal tras S1b terminado y antes de S2 (lectura del usuario). Sustituye a 18,08."}
+{"month": "2026-12", "job": "b5_prelude_s2", "gpu": "L4", "worst_case_usd": 1.54, "launched": "2026-12-21T14:59:50+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
+{"month": "2026-12", "job": "panel_total", "actual_usd": 19.32, "noted": "2026-12-21", "note": "Panel de Modal tras S2 terminado (lectura del usuario). Sustituye a 18,60."}
+{"month": "2026-12", "job": "b5_prelude_s5", "gpu": "L4", "worst_case_usd": 2.44, "launched": "2026-12-21T15:31:06+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}

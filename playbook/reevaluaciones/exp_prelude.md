@@ -37,6 +37,33 @@ Las 13 cuantizaciones de `mradermacher/prelude-base-GGUF` y `-i1-GGUF` dieron KL
 **Corrección de lo que escribí antes:** la hipótesis del RoPE era errónea (1e5 es lo correcto para *ese* checkpoint; `--rope-freq-base 20000000` lo empeoraría) y mis cifras de PPL (124 595 a 3,2 M) eran una lectura errónea de dos columnas pegadas.
 **Conclusión:** no hay RC válida para este base; B+ no es evaluable con estas cuantizaciones. El único candidato es `mradermacher/prelude-long-GGUF` (cabecera con `freq_base=2e7`, 262145 tokens), cuyos pesos serían los actuales por el nombre del commit, **sin comprobar** (`openeurollm/prelude-long` ya no es accesible). No se mide: decisión del dueño de no gastar en modelos ajenos.
 
+## S2-S5: candidato Exp007 adaptado frente a la FQ propia con imatrix (medido)
+
+Misma REF (BF16, `base.kld` de S1a), mismo arnés, 64 chunks de `wiki.test`. Todas las cuantizaciones de esta tabla llevan **la misma imatrix** (96 chunks de `wiki.train`; 0 ventanas de 32 tokens compartidas con valid y test). El candidato es una sola variante fijada antes de medir: IQ2_XXS base, `token_embd` y `output` en Q3_K (sin atar), `ffn_down` de los 8 bloques de cada extremo en IQ3_XXS, `attn_v` y `attn_output` en Q4_K. Smoke previo en `wiki.valid`: PPL 1,38× de la REF y KLD 0,352 frente a 0,398.
+
+| Modelo | Disco MiB | VRAM 4K MiB | VRAM 32K MiB | KLD | SameTop | PPL |
+| :-- | --: | --: | --: | --: | --: | --: |
+| IQ1_S | 2456 | 3435 | 7467 | 1.0590 ± 0.0080 | 56.51 % | 19.09 |
+| IQ1_M | 2590 | 3685 | 7717 | 0.6873 ± 0.0064 | 64.62 % | 13.15 |
+| IQ2_XXS | 2813 | 3793 | 7825 | 0.3983 ± 0.0041 | 72.64 % | 9.74 |
+| **Candidato (Exp007 adaptado)** | 2924 | 3799 | 7831 | 0.3643 ± 0.0037 | 71.66 % | 9.43 |
+| IQ2_XS | 3009 | 3989 | 8021 | 0.2827 ± 0.0032 | 76.38 % | 8.70 |
+| IQ2_S | 3214 | 4089 | 8121 | 0.2498 ± 0.0029 | 77.68 % | 8.39 |
+| IQ2_M | 3392 | 4267 | 8299 | 0.1868 ± 0.0022 | 80.44 % | 7.85 |
+| IQ3_XXS | 3695 | 4571 | 8603 | 0.1001 ± 0.0013 | 85.17 % | 7.20 |
+
+REF PPL 6,56. VRAM = pico de `nvidia-smi` menos la línea base de la GPU, KV f16, flash-attn, `-b/-ub 512`, offload completo (`-ngl 99`). **Ninguna cabe en 2 GiB** (solo los pesos del candidato son 2,86 GiB).
+
+Pareado (bootstrap de 64 bloques): ΔKLD(cand − IQ2_XXS) = −0,0340 [−0,0417, −0,0262]; ΔKLD(cand − IQ2_XS) = +0,0816 [+0,0734, +0,0896].
+
+**Lectura (el veredicto lo decide el dueño):**
+- Por la letra de §5 (FQ escalón, sin interpolar), a 4K y a 32K el candidato pesa 6 MiB más de VRAM que IQ2_XXS, así que `FQ(VRAM del candidato)` es IQ2_XXS (KLD 0,398), y el candidato queda por debajo con el IC95 completo: **cumple B**.
+- **Salvedad fuerte:** es un B débil. IQ2_XS pesa solo 85 MiB más en disco (190 MiB en VRAM) y su KLD es 0,283, mucho mejor que el 0,364 del candidato; el candidato queda por **encima** de la recta IQ2_XXS–IQ2_XS (interpolada daría ≈ 0,333). La receta de Exp007 mejora a IQ2_XXS uniforme, pero gasta ese espacio peor que el escalón siguiente.
+- SameTop del candidato 71,66 ± 0,35 % frente a 72,64 ± 0,35 % de IQ2_XXS: no mejora (no se calculó el IC pareado; la diferencia, 0,97 pp, está justo bajo δ′ = 1,0 pp).
+- La FQ aquí es **propia** (no hay cuantizaciones oficiales del 9B, A1): las IQ con imatrix las generé yo con la misma receta de `llama-quantize`. No existe RC válida, así que **B+ no es evaluable**.
+
+**Desviaciones de la rúbrica (declaradas):** la memoria se midió con `nvidia-smi` (pico menos línea base), no con el allocator del runtime como pide §2 (el parseo de buffers del log salió vacío). La diferencia entre modelos es consistente (misma sobrecarga constante), pero las cifras absolutas no son las de la rúbrica. Solo inglés (WikiText-2). Una sola variante del candidato. Alcance: este tamaño y esta configuración, sin extrapolar.
+
 ## Datos operativos
 
 - Copia Volume → disco local: BF16 16,94 GiB en 20 s (867 MiB/s) y `base.kld` 7,97 GiB en 7 s; bajar el safetensors de HF tardó 225-243 s.

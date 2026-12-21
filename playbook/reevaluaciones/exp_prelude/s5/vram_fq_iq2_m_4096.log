@@ -1,0 +1,10 @@
+0.01.881.948 I cmn          init: llama threadpool init, n_threads = 24
+0.01.981.222 I 
+0.01.981.357 I system_info: n_threads = 24 (n_threads_batch = 24) / 24 | CUDA : ARCHS = 500,610,700,750,800,860,890,900,1200 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | NATIVE_FP8 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VNNI = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.01.981.375 I perplexity: tokenizing the input ..
+0.03.312.074 I perplexity: tokenization took 1330.69 ms
+0.03.313.024 I perplexity: calculating perplexity over 1 chunks, n_ctx=4096, batch_size=512, n_seq=1
+0.05.976.640 I perplexity: 2.66 seconds per pass - ETA 0.03 minutes
+[1]8.6983,
+0.06.125.694 I Final estimate: PPL = 8.6983 +/- 0.45160
+

@@ -1,0 +1,12 @@
+
+=== intento 2026-12-21T15:31:15 ===
+[copy volume->local] base.kld: 7.97 GiB en 8 s = 967 MiB/s
+[copy volume->local] cand.gguf: 2.86 GiB en 4 s = 655 MiB/s
+[copy volume->local] fq_iq2_xxs.gguf: 2.75 GiB en 5 s = 538 MiB/s
+[copy volume->local] fq_iq2_m.gguf: 3.31 GiB en 4 s = 969 MiB/s
+[copy volume->local] fq_iq1_s.gguf: 2.40 GiB en 3 s = 909 MiB/s
+[copy volume->local] fq_iq1_m.gguf: 2.53 GiB en 4 s = 641 MiB/s
+[copy volume->local] fq_iq2_xs.gguf: 2.94 GiB en 6 s = 522 MiB/s
+[copy volume->local] fq_iq2_s.gguf: 3.14 GiB en 4 s = 813 MiB/s
+[copy volume->local] fq_iq3_xxs.gguf: 3.61 GiB en 4 s = 986 MiB/s
+{"s5": "OK", "kld_medidos": 8, "vram_medidos": 16}
