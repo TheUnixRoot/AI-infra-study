@@ -1,0 +1,64 @@
+{
+ "name": "b5_prelude_s2",
+ "purpose": "exp-prelude S2+S3: imatrix (96 chunks de wiki.train) desde el BF16 de S1a; candidato (receta Exp007 adaptada al modelo sin atar) y cuantizaciones bajas con la MISMA imatrix; smoke en wiki.valid (8 chunks) con puerta declarada. No mide en test (eso es S5). Si el smoke falla, DISCARD.",
+ "gpu": "L4",
+ "variant": "big",
+ "engine": "llamacpp",
+ "max_minutes": 60,
+ "extra_rate_usd_h": 0.8,
+ "max_usd": 1.54,
+ "status": "ready",
+ "trains": false,
+ "note": "Peor caso 60 min x (0,74 + 0,8) $/h = 1,54 $. Esperado 15-25 min. Requiere manifest.json de S1a en /vol/prelude. Puertas escritas antes de lanzar: tamano del candidato 2300-3300 MiB; smoke PPL(cand)/PPL(REF) <= 2,0 y KLD(cand) < KLD(IQ2_XXS con la misma imatrix).",
+ "sources": {
+  "corpus_sha256": {
+   "train": "6707892fa3788b5ab9ed78ab5ff37d9fe825f6011a2ad4fcd6a6d467f0e7da57",
+   "valid": "4cd0f6876d07a413aa911261ff6d363c72d757d47f0fdd6015702014c89cb9c7",
+   "test": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08"
+  },
+  "imatrix_chunks": 96,
+  "smoke_chunks": 8,
+  "candidate": {
+   "base_type": "IQ2_XXS",
+   "token_embedding_type": "q3_k",
+   "output_tensor_type": "q3_k",
+   "tensor_rules": [
+    {
+     "pattern": "blk\\.(0|1|2|3|4|5|6|7|28|29|30|31|32|33|34|35)\\.ffn_down",
+     "type": "iq3_xxs"
+    },
+    {
+     "pattern": "attn_v\\.weight",
+     "type": "q4_k"
+    },
+    {
+     "pattern": "attn_output\\.weight",
+     "type": "q4_k"
+    }
+   ],
+   "note": "Receta Exp007 (b3_3) adaptada: IQ2_XXS base, token_embd y output (aqui SIN atar) en Q3_K, ffn_down de los bloques extremos en IQ3_XXS (Exp007: 14 de 32 = 7 por lado; aqui 16 de 36 = 8 por lado, misma proporcion), attn_v y attn_output en Q4_K. Una sola variante."
+  },
+  "fq_low_types": [
+   "IQ1_S",
+   "IQ1_M",
+   "IQ2_XXS",
+   "IQ2_XS",
+   "IQ2_S",
+   "IQ2_M",
+   "IQ3_XXS"
+  ],
+  "candidate_mib_range": [
+   2300,
+   3300
+  ],
+  "smoke_gates": {
+   "ppl_ratio_max": 2.0,
+   "ref_point": "fq_iq2_xxs"
+  }
+ },
+ "cmd": [
+  "python3",
+  "infra/modal-train/b5_prelude.py",
+  "--s2"
+ ]
+}

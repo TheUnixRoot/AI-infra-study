@@ -287,3 +287,17 @@ class TestPreludeS1(unittest.TestCase):
                 self.assertIn(m["type"], {"Q4_0", "Q4_K_M", "Q3_K_M", "Q2_K"})   # solo tipos que no exigen imatrix
         # el peor caso de ambos pasos junto tiene que caber en el saldo de diciembre
         self.assertLess(B.worst_case_usd(a) + B.worst_case_usd(b), B.experiments_limit_usd("2026-12") - 17.5)
+
+
+class TestPreludeS2(unittest.TestCase):
+    def test_s2_job_valid_and_gates_declared(self):
+        j = B.load_job("b5_prelude_s2")
+        self.assertEqual(B.validate_job(j), [])
+        s = j["sources"]
+        self.assertEqual(s["smoke_gates"]["ref_point"], "fq_" + "iq2_xxs")
+        self.assertIn("IQ2_XXS", s["fq_low_types"])
+        self.assertEqual(len(s["corpus_sha256"]), 3)
+        self.assertLess(s["candidate_mib_range"][0], s["candidate_mib_range"][1])
+        import re
+        rx = re.compile(s["candidate"]["tensor_rules"][0]["pattern"])
+        self.assertEqual([i for i in range(36) if rx.search(f"blk.{i}.ffn_down.weight")], list(range(8)) + list(range(28, 36)))

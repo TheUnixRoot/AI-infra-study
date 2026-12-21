@@ -553,6 +553,17 @@ def selftest() -> int:
         raise AssertionError("debia rechazar claves repetidas")
     except ValueError:
         pass
+    # --- S2
+    rules = [{"pattern": r"blk\.(0|1|2|3|4|5|6|7|28|29|30|31|32|33|34|35)\.ffn_down", "type": "iq3_xxs"}, {"pattern": r"attn_v\.weight", "type": "q4_k"}]
+    cmd = quant_cmd("q", Path("in"), Path("out"), "IQ2_XXS", 8, Path("im.dat"), "q3_k", "q3_k", rules)
+    assert cmd[-4:] == ["in", "out", "IQ2_XXS", "8"] and "--token-embedding-type" in cmd and cmd.count("--tensor-type") == 2
+    assert quant_cmd("q", Path("a"), Path("b"), "Q4_0", 4)[1:] == ["a", "b", "Q4_0", "4"] and quant_cmd("q", Path("a"), Path("b"), "Q4_0", 4, dry_run=True)[1] == "--dry-run"
+    rx = re.compile(rules[0]["pattern"])
+    assert all(rx.search(f"blk.{i}.ffn_down.weight") for i in (0, 7, 28, 35)) and not any(rx.search(f"blk.{i}.ffn_down.weight") for i in (8, 20, 27))
+    assert not rx.search("blk.0.ffn_up.weight") and not rx.search("blk.10.ffn_down.weight") and not rx.search("blk.18.ffn_down.weight")
+    g = {"ppl_ratio_max": 2.0}
+    assert smoke_verdict(1.5, 0.3, 0.5, g)["pass"] and not smoke_verdict(2.5, 0.3, 0.5, g)["pass"] and not smoke_verdict(1.5, 0.6, 0.5, g)["pass"]
+    assert ppl_cmd("b", Path("m"), Path("t"), Path("k"), True, 8)[ppl_cmd("b", Path("m"), Path("t"), Path("k"), True, 8).index("--chunks") + 1] == "8"
     here = Path(__file__).resolve().parent
     job = json.loads((here / "jobs" / "b5_prelude_probe.json").read_text(encoding="utf-8"))["sources"]
     assert re.fullmatch(r"[0-9a-f]{40}", job["revision"]) and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in job["files_sha256"].values())
@@ -562,6 +573,148 @@ def selftest() -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------
+# S2 + S3: imatrix, candidato, cuantizaciones bajas con la misma imatrix y smoke en wiki.valid
+# ---------------------------------------------------------------------------------------------------------------------------------
+def ppl_cmd(binary: str, model: Path, text: Path, base_kld: Path, save_base: bool, chunks: int) -> list[str]:
+    cmd = [binary, "-m", str(model), "-f", str(text), "-c", str(CTX), "-b", str(C.BATCH), "-ub", str(C.BATCH), "--chunks", str(chunks),
+           "-ngl", "99", "-fa", "on", "--kl-divergence-base", str(base_kld)]
+    return cmd if save_base else cmd + ["--kl-divergence"]
+
+
+def quant_cmd(qbin: str, src: Path, dst: Path, qtype: str, threads: int, imatrix: Path | None = None, token_type: str | None = None,
+              output_type: str | None = None, rules: list[dict] | None = None, dry_run: bool = False) -> list[str]:
+    """llama-quantize [opciones] ENTRADA SALIDA TIPO HILOS (las reglas por tensor son `--tensor-type regex=tipo`)."""
+    cmd = [qbin]
+    if dry_run:
+        cmd.append("--dry-run")
+    if imatrix:
+        cmd += ["--imatrix", str(imatrix)]
+    if token_type:
+        cmd += ["--token-embedding-type", token_type]
+    if output_type:
+        cmd += ["--output-tensor-type", output_type]
+    for r in rules or []:
+        cmd += ["--tensor-type", f"{r['pattern']}={r['type']}"]
+    return cmd + [str(src), str(dst), qtype, str(threads)]
+
+
+def smoke_verdict(ppl_ratio: float, kld_cand: float, kld_ref_point: float, gates: dict) -> dict:
+    ok_ppl = ppl_ratio <= gates["ppl_ratio_max"]
+    ok_kld = kld_cand < kld_ref_point
+    return {"ppl_ratio": ppl_ratio, "ppl_ratio_max": gates["ppl_ratio_max"], "kld_cand": kld_cand, "kld_ref_point": kld_ref_point,
+            "pass": ok_ppl and ok_kld, "pass_ppl": ok_ppl, "pass_kld": ok_kld}
+
+
+def fetch_corpus(work: Path, shas: dict) -> dict[str, Path]:
+    z = work / "wikitext.zip"
+    if C.sh(["curl", "-fL", "--retry", "3", "-s", "-o", str(z), C.WIKI_ZIP]) != 0:
+        raise SystemExit("NO SE MIDE: fallo la descarga de wikitext-2")
+    out = {}
+    with zipfile.ZipFile(z) as zf:
+        for part in ("train", "valid", "test"):
+            dst = work / f"wiki.{part}.raw"
+            dst.write_bytes(zf.read(next(n for n in zf.namelist() if n.endswith(f"wiki.{part}.raw"))))
+            if C.sha256_file(dst) != shas[part]:
+                raise SystemExit(f"NO SE MIDE: wiki.{part}.raw no coincide con el SHA256 fijado")
+            out[part] = dst
+    return out
+
+
+def s2(spec: dict, jobdir: Path, work: Path) -> dict:
+    import time
+    vol = Path(os.environ.get("VOL", "/vol")) / "prelude"
+    qdir = vol / "quants"
+    qdir.mkdir(parents=True, exist_ok=True)
+    jobdir.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    mf = vol / "manifest.json"
+    if not mf.exists():
+        raise SystemExit("NO SE MIDE: no hay manifest.json de S1a")
+    man = json.loads(mf.read_text(encoding="utf-8"))
+    src = vol / man["bf16"]["file"]
+    if not src.exists() or src.stat().st_size != man["bf16"]["size"] or fingerprint(src) != man["bf16"]["fingerprint"]:
+        raise SystemExit("NO SE MIDE: el BF16 del Volume no coincide con el manifest de S1a")
+    binary, qbin, ibin = tool_path("llama-perplexity"), tool_path("llama-quantize"), tool_path("llama-imatrix")
+    if not (binary and qbin and ibin):
+        raise SystemExit("NO SE MIDE: faltan llama-perplexity, llama-quantize o llama-imatrix")
+    env = C.lib_env(binary)
+    t0 = time.time()
+    res: dict = {"nproc": ncpu(), "steps": {}}
+
+    def done(step: str, info: dict) -> None:
+        res["steps"][step] = dict(info, elapsed_s=round(time.time() - t0))
+        write_json(jobdir / "results_s2.json", res)
+
+    # 0) fallo temprano: las opciones que voy a usar existen en ESTA version (antes de gastar en la imatrix)
+    qh = run_out([qbin, "--help"], env)[1]
+    ih = run_out([ibin, "--help"], env)[1]
+    (jobdir / "help_quantize.txt").write_text(qh, encoding="utf-8")
+    (jobdir / "help_imatrix.txt").write_text(ih, encoding="utf-8")
+    miss = [f for f in ("--imatrix", "--tensor-type", "--token-embedding-type", "--output-tensor-type") if f not in qh] + \
+           [f for f in ("--chunks", "-o") if f not in ih]
+    if miss:
+        raise SystemExit(f"NO SE MIDE: opciones no encontradas en la ayuda de esta build: {miss} (ver help_*.txt)")
+    corp = fetch_corpus(work, spec["corpus_sha256"])
+    bf16 = ensure_local(src, work / src.name)
+    done("setup", {"copy": "ok"})
+    # 1) imatrix (primeros N chunks de wiki.train: disjuntos de valid y test, comprobado en S0)
+    imat = work / "imatrix.dat"
+    log = jobdir / "imatrix.log"
+    rc = C.sh([ibin, "-m", str(bf16), "-f", str(corp["train"]), "-o", str(imat), "-c", str(CTX), "--chunks", str(spec["imatrix_chunks"]), "-ngl", "99"],
+              log, 3600, env)
+    if rc != 0 or not imat.exists():
+        raise SystemExit(f"NO SE MIDE: llama-imatrix fallo (rc={rc}); ver imatrix.log")
+    persist(imat, vol / "imatrix_prelude.dat")
+    done("imatrix", {"size": imat.stat().st_size, "sha256": C.sha256_file(imat), "chunks": spec["imatrix_chunks"]})
+    # 2) candidato y cuantizaciones bajas con la MISMA imatrix
+    cand = spec["candidate"]
+    plan = [{"key": "cand", "type": cand["base_type"], "rules": cand["tensor_rules"], "token": cand["token_embedding_type"], "output": cand["output_tensor_type"]}]
+    plan += [{"key": f"fq_{t.lower()}", "type": t} for t in spec["fq_low_types"]]
+    dr = C.sh(quant_cmd(qbin, bf16, work / "dry.gguf", cand["base_type"], ncpu(), imat, cand["token_embedding_type"], cand["output_tensor_type"],
+                        cand["tensor_rules"], dry_run=True), jobdir / "dry_run_candidate.log", 600, env)
+    res["dry_run_rc"] = dr                                      # informativo: la puerta real es el tamano del fichero
+    sizes = {}
+    for m in plan:
+        dst = work / f"{m['key']}.gguf"
+        rc = C.sh(quant_cmd(qbin, bf16, dst, m["type"], ncpu(), imat, m.get("token"), m.get("output"), m.get("rules")),
+                  jobdir / f"quantize_{m['key']}.log", 3600, env)
+        if rc != 0 or not dst.exists():
+            raise SystemExit(f"NO SE MIDE: llama-quantize {m['key']} fallo (rc={rc}); ver quantize_{m['key']}.log")
+        sizes[m["key"]] = round(dst.stat().st_size / 2**20, 1)
+        if m["key"] == "cand" and not (spec["candidate_mib_range"][0] <= sizes["cand"] <= spec["candidate_mib_range"][1]):
+            raise SystemExit(f"DISCARD: el candidato pesa {sizes['cand']} MiB, fuera del rango declarado {spec['candidate_mib_range']}")
+    done("quantize", {"mib": sizes})
+    # 3) smoke en wiki.valid (8 chunks): REF en valid y medicion de candidato y del punto de referencia
+    bv = work / "base_valid.kld"
+    log = jobdir / "log_ref_valid.txt"
+    rc = C.sh(ppl_cmd(binary, bf16, corp["valid"], bv, True, spec["smoke_chunks"]), log, 3600, env)
+    refv = C.parse_log(log.read_text(encoding="utf-8", errors="replace"))
+    if rc != 0 or "ppl_final" not in refv:
+        raise SystemExit(f"NO SE MIDE: la REF en valid fallo (rc={rc})")
+    meas = {}
+    for k in ("cand", spec["smoke_gates"]["ref_point"]):
+        lg = jobdir / f"log_smoke_{k}.txt"
+        rc = C.sh(ppl_cmd(binary, work / f"{k}.gguf", corp["valid"], bv, False, spec["smoke_chunks"]), lg, 3600, env)
+        meas[k] = C.parse_log(lg.read_text(encoding="utf-8", errors="replace"))
+        if rc != 0 or "kld" not in meas[k]:
+            raise SystemExit(f"NO SE MIDE: el smoke de {k} fallo (rc={rc})")
+    v = smoke_verdict(meas["cand"]["ppl_q"] / meas["cand"]["ppl_base_scored"], meas["cand"]["kld"], meas[spec["smoke_gates"]["ref_point"]]["kld"], spec["smoke_gates"])
+    res["smoke"] = dict(v, ref_valid=refv, measured=meas)
+    done("smoke", res["smoke"])
+    for m in plan:                                              # persistir para S5 (aunque el smoke falle: sirve de diagnostico)
+        persist(work / f"{m['key']}.gguf", qdir / f"{m['key']}.gguf")
+    manifest = {"quants": {m["key"]: {"file": f"{m['key']}.gguf", "mib": sizes[m["key"]], "type": m["type"]} for m in plan},
+                "imatrix": res["steps"]["imatrix"], "candidate_recipe": cand, "smoke": res["smoke"]}
+    write_json(vol / "manifest_s2.json", manifest)
+    write_json(jobdir / "manifest_s2.json", manifest)
+    print(json.dumps({"s2": "OK" if v["pass"] else "DISCARD", "smoke": {k: v[k] for k in ("ppl_ratio", "kld_cand", "kld_ref_point", "pass")}, "mib": sizes}))
+    if not v["pass"]:
+        raise SystemExit("DISCARD: el candidato no supera el smoke declarado antes de lanzar; no se gasta en S5")
+    return manifest
+
+
+
 def load_spec(job: str) -> dict:
     return json.loads((Path(__file__).resolve().parent / "jobs" / f"{job}.json").read_text(encoding="utf-8"))["sources"]
 
@@ -569,7 +722,7 @@ def load_spec(job: str) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
-    for f in ("selftest", "probe", "s1a", "s1b", "dry_run"):
+    for f in ("selftest", "probe", "s1a", "s1b", "s2", "dry_run"):
         g.add_argument("--" + f.replace("_", "-"), action="store_true")
     a = ap.parse_args()
     if a.selftest:
@@ -581,6 +734,8 @@ def main() -> int:
         s1a(load_spec("b5_prelude_s1a"), jobdir, work)
     elif a.s1b:
         s1b(load_spec("b5_prelude_s1b"), jobdir, work)
+    elif a.s2:
+        s2(load_spec("b5_prelude_s2"), jobdir, work)
     else:
         sp = load_spec("b5_prelude_s1b")
         for i, m in enumerate(sp["models"], 1):
