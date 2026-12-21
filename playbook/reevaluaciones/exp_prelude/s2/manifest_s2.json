@@ -1,0 +1,105 @@
+{
+ "quants": {
+  "cand": {
+   "file": "cand.gguf",
+   "mib": 2924.2,
+   "type": "IQ2_XXS"
+  },
+  "fq_iq1_s": {
+   "file": "fq_iq1_s.gguf",
+   "mib": 2455.7,
+   "type": "IQ1_S"
+  },
+  "fq_iq1_m": {
+   "file": "fq_iq1_m.gguf",
+   "mib": 2589.6,
+   "type": "IQ1_M"
+  },
+  "fq_iq2_xxs": {
+   "file": "fq_iq2_xxs.gguf",
+   "mib": 2812.7,
+   "type": "IQ2_XXS"
+  },
+  "fq_iq2_xs": {
+   "file": "fq_iq2_xs.gguf",
+   "mib": 3009.2,
+   "type": "IQ2_XS"
+  },
+  "fq_iq2_s": {
+   "file": "fq_iq2_s.gguf",
+   "mib": 3213.7,
+   "type": "IQ2_S"
+  },
+  "fq_iq2_m": {
+   "file": "fq_iq2_m.gguf",
+   "mib": 3392.2,
+   "type": "IQ2_M"
+  },
+  "fq_iq3_xxs": {
+   "file": "fq_iq3_xxs.gguf",
+   "mib": 3695.2,
+   "type": "IQ3_XXS"
+  }
+ },
+ "imatrix": {
+  "size": 10726144,
+  "sha256": "9733baf65e7a84b8b898f4355017e648e971dee343900b26fe53f5babd10ecf4",
+  "chunks": 96,
+  "elapsed_s": 152
+ },
+ "candidate_recipe": {
+  "base_type": "IQ2_XXS",
+  "token_embedding_type": "q3_k",
+  "output_tensor_type": "q3_k",
+  "tensor_rules": [
+   {
+    "pattern": "blk\\.(0|1|2|3|4|5|6|7|28|29|30|31|32|33|34|35)\\.ffn_down",
+    "type": "iq3_xxs"
+   },
+   {
+    "pattern": "attn_v\\.weight",
+    "type": "q4_k"
+   },
+   {
+    "pattern": "attn_output\\.weight",
+    "type": "q4_k"
+   }
+  ],
+  "note": "Receta Exp007 (b3_3) adaptada: IQ2_XXS base, token_embd y output (aqui SIN atar) en Q3_K, ffn_down de los bloques extremos en IQ3_XXS (Exp007: 14 de 32 = 7 por lado; aqui 16 de 36 = 8 por lado, misma proporcion), attn_v y attn_output en Q4_K. Una sola variante."
+ },
+ "smoke": {
+  "ppl_ratio": 1.3825689378014097,
+  "ppl_ratio_max": 2.0,
+  "kld_cand": 0.35193,
+  "kld_ref_point": 0.398202,
+  "pass": true,
+  "pass_ppl": true,
+  "pass_kld": true,
+  "ref_valid": {
+   "ppl_final": 4.8546,
+   "ppl_final_se": 0.23666
+  },
+  "measured": {
+   "cand": {
+    "kld": 0.35193,
+    "kld_se": 0.01078,
+    "ppl_q": 6.708501,
+    "ppl_q_se": 0.350678,
+    "ppl_base_scored": 4.8522,
+    "ppl_base_scored_se": 0.236182,
+    "same_top_pct": 74.363,
+    "same_top_pct_se": 0.967
+   },
+   "fq_iq2_xxs": {
+    "kld": 0.398202,
+    "kld_se": 0.01215,
+    "ppl_q": 6.984605,
+    "ppl_q_se": 0.359691,
+    "ppl_base_scored": 4.8522,
+    "ppl_base_scored_se": 0.236182,
+    "same_top_pct": 73.873,
+    "same_top_pct_se": 0.973
+   }
+  }
+ }
+}

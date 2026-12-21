@@ -1,0 +1,13 @@
+
+=== intento 2026-12-21T14:59:58 ===
+[copy volume->local] prelude-base-BF16.gguf: 16.94 GiB en 15 s = 1171 MiB/s
+[copy local->volume] imatrix_prelude.dat.tmp: 0.01 GiB en 0 s = 455 MiB/s
+[copy local->volume] cand.gguf.tmp: 2.86 GiB en 5 s = 546 MiB/s
+[copy local->volume] fq_iq1_s.gguf.tmp: 2.40 GiB en 5 s = 467 MiB/s
+[copy local->volume] fq_iq1_m.gguf.tmp: 2.53 GiB en 5 s = 569 MiB/s
+[copy local->volume] fq_iq2_xxs.gguf.tmp: 2.75 GiB en 4 s = 632 MiB/s
+[copy local->volume] fq_iq2_xs.gguf.tmp: 2.94 GiB en 6 s = 469 MiB/s
+[copy local->volume] fq_iq2_s.gguf.tmp: 3.14 GiB en 6 s = 499 MiB/s
+[copy local->volume] fq_iq2_m.gguf.tmp: 3.31 GiB en 16 s = 217 MiB/s
+[copy local->volume] fq_iq3_xxs.gguf.tmp: 3.61 GiB en 8 s = 469 MiB/s
+{"s2": "OK", "smoke": {"ppl_ratio": 1.3825689378014097, "kld_cand": 0.35193, "kld_ref_point": 0.398202, "pass": true}, "mib": {"cand": 2924.2, "fq_iq1_s": 2455.7, "fq_iq1_m": 2589.6, "fq_iq2_xxs": 2812.7, "fq_iq2_xs": 3009.2, "fq_iq2_s": 3213.7, "fq_iq2_m": 3392.2, "fq_iq3_xxs": 3695.2}}

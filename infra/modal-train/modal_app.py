@@ -188,13 +188,13 @@ def main(job: str):
     errs = B.validate_job(spec) + B.preflight_matches(spec) + B.credit_check(spec, B.month_key())
     if errs:
         raise SystemExit("NO SE LANZA:\n  - " + "\n  - ".join(errs))
-    B.ledger_append({"month": B.month_key(), "job": spec["name"], "gpu": spec["gpu"],
-                     "worst_case_usd": B.worst_case_usd(spec),
-                     "launched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                     "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."})
     if spec.get("engine") and spec["engine"] != ENGINE:
         raise SystemExit(f"NO SE LANZA: el job usa {spec['engine']}; lanza con LADDER_ENGINE={spec['engine']} modal run ...")
     key = spec["gpu"] + (f":{spec['engine']}" if spec.get("engine") else "") + (f":{spec['variant']}" if spec.get("variant") else "")
     if key not in RUNNERS:
         raise SystemExit(f"NO SE LANZA: no hay runner para {key}")
+    B.ledger_append({"month": B.month_key(), "job": spec["name"], "gpu": spec["gpu"],
+                     "worst_case_usd": B.worst_case_usd(spec),
+                     "launched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                     "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."})
     print(RUNNERS[key].remote(spec))

@@ -1,0 +1,100 @@
+{
+ "nproc": 24,
+ "steps": {
+  "setup": {
+   "copy": "ok",
+   "elapsed_s": 16
+  },
+  "imatrix": {
+   "size": 10726144,
+   "sha256": "9733baf65e7a84b8b898f4355017e648e971dee343900b26fe53f5babd10ecf4",
+   "chunks": 96,
+   "elapsed_s": 152
+  },
+  "quantize": {
+   "mib": {
+    "cand": 2924.2,
+    "fq_iq1_s": 2455.7,
+    "fq_iq1_m": 2589.6,
+    "fq_iq2_xxs": 2812.7,
+    "fq_iq2_xs": 3009.2,
+    "fq_iq2_s": 3213.7,
+    "fq_iq2_m": 3392.2,
+    "fq_iq3_xxs": 3695.2
+   },
+   "elapsed_s": 1148
+  },
+  "smoke": {
+   "ppl_ratio": 1.3825689378014097,
+   "ppl_ratio_max": 2.0,
+   "kld_cand": 0.35193,
+   "kld_ref_point": 0.398202,
+   "pass": true,
+   "pass_ppl": true,
+   "pass_kld": true,
+   "ref_valid": {
+    "ppl_final": 4.8546,
+    "ppl_final_se": 0.23666
+   },
+   "measured": {
+    "cand": {
+     "kld": 0.35193,
+     "kld_se": 0.01078,
+     "ppl_q": 6.708501,
+     "ppl_q_se": 0.350678,
+     "ppl_base_scored": 4.8522,
+     "ppl_base_scored_se": 0.236182,
+     "same_top_pct": 74.363,
+     "same_top_pct_se": 0.967
+    },
+    "fq_iq2_xxs": {
+     "kld": 0.398202,
+     "kld_se": 0.01215,
+     "ppl_q": 6.984605,
+     "ppl_q_se": 0.359691,
+     "ppl_base_scored": 4.8522,
+     "ppl_base_scored_se": 0.236182,
+     "same_top_pct": 73.873,
+     "same_top_pct_se": 0.973
+    }
+   },
+   "elapsed_s": 1174
+  }
+ },
+ "dry_run_rc": 0,
+ "smoke": {
+  "ppl_ratio": 1.3825689378014097,
+  "ppl_ratio_max": 2.0,
+  "kld_cand": 0.35193,
+  "kld_ref_point": 0.398202,
+  "pass": true,
+  "pass_ppl": true,
+  "pass_kld": true,
+  "ref_valid": {
+   "ppl_final": 4.8546,
+   "ppl_final_se": 0.23666
+  },
+  "measured": {
+   "cand": {
+    "kld": 0.35193,
+    "kld_se": 0.01078,
+    "ppl_q": 6.708501,
+    "ppl_q_se": 0.350678,
+    "ppl_base_scored": 4.8522,
+    "ppl_base_scored_se": 0.236182,
+    "same_top_pct": 74.363,
+    "same_top_pct_se": 0.967
+   },
+   "fq_iq2_xxs": {
+    "kld": 0.398202,
+    "kld_se": 0.01215,
+    "ppl_q": 6.984605,
+    "ppl_q_se": 0.359691,
+    "ppl_base_scored": 4.8522,
+    "ppl_base_scored_se": 0.236182,
+    "same_top_pct": 73.873,
+    "same_top_pct_se": 0.973
+   }
+  }
+ }
+}
