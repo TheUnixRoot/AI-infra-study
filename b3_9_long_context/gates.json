@@ -55,7 +55,9 @@
     "metric.be": "Métrica del brazo elegido por choose_be (fp8-triton o fp8-patch), mismas definiciones que sin sufijo.",
     "metric.best": "Brazo fp8-pmu o fp8-pmu-patch con menor ttft_p95_s.prefix_hit.80k entre los que cumplen paridad; ttft_sib1_s = TTFT de la 1.ª hermana tras la petición que puebla la caché.",
     "turn_margin_s.L.arm": "SLO(L) − mediana de TTFT de 5 turnos que extienden el prompt anterior con 2.048 tokens nuevos (SLO(L)=0,4+0,6·L/100k).",
-    "sib1_margin_s.L.arm": "2·SLO(L) − TTFT de la 1.ª hermana (rama nueva sobre un prefijo cargado justo antes)."
+    "sib1_margin_s.L.arm": "2·SLO(L) − TTFT de la 1.ª hermana (rama nueva sobre un prefijo cargado justo antes).",
+    "niah_acc.L.arm": "Fracción de 20 agujas (códigos de 7 dígitos a profundidades 2,5..97,5 %) recuperadas con exactitud (greedy, sin thinking) en un pajar de L tokens; arm ∈ {base, fin, cie} (fin=lora_finanzas_sft, cie=lora_ciencia). Configuración congelada de Fase 4.",
+    "niah_margin.L.arm": "niah_acc.L.arm - niah_acc.L.base + 0,10 (tolerancia: 2 agujas de 20)."
   },
   "gates": {
     "G1-PARITY": {
@@ -1271,6 +1273,63 @@
       ],
       "on_pass": "window_262k",
       "on_fail": "max_window_64k (o 128k si pasan todos los checks de 80k/128k: decisión del operador)"
+    },
+    "G4-LORA-LONG": {
+      "when": "Fase 4b (L4, ventana 262144, configuración congelada; definido el 2026-12-21 ANTES de medir)",
+      "type": "check",
+      "requires": [
+        "G4-262K"
+      ],
+      "rule": "Calidad de los LoRA en contexto largo: en cada L ∈ {8k,32k,128k,262k} y para cada LoRA, la exactitud de recuperación no cae más de 0,10 por debajo de la del base; el base recupera >= 0,9 a 8k (validez de la prueba).",
+      "checks": [
+        {
+          "lhs": "niah_acc.8k.base",
+          "op": ">=",
+          "rhs": 0.9
+        },
+        {
+          "lhs": "niah_margin.8k.fin",
+          "op": ">=",
+          "rhs": 0
+        },
+        {
+          "lhs": "niah_margin.8k.cie",
+          "op": ">=",
+          "rhs": 0
+        },
+        {
+          "lhs": "niah_margin.32k.fin",
+          "op": ">=",
+          "rhs": 0
+        },
+        {
+          "lhs": "niah_margin.32k.cie",
+          "op": ">=",
+          "rhs": 0
+        },
+        {
+          "lhs": "niah_margin.128k.fin",
+          "op": ">=",
+          "rhs": 0
+        },
+        {
+          "lhs": "niah_margin.128k.cie",
+          "op": ">=",
+          "rhs": 0
+        },
+        {
+          "lhs": "niah_margin.262k.fin",
+          "op": ">=",
+          "rhs": 0
+        },
+        {
+          "lhs": "niah_margin.262k.cie",
+          "op": ">=",
+          "rhs": 0
+        }
+      ],
+      "on_pass": "lora_full_window",
+      "on_fail": "por LoRA: el gateway lo enruta al base por encima de la mayor L que pase todos sus checks (mínimo 8k; si falla a 8k, decisión del operador)"
     }
   }
 }
