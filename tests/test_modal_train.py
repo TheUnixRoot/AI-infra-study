@@ -212,3 +212,30 @@ class TestNewModalHarnesses(unittest.TestCase):
             self.assertTrue(torch.equal(dn_got, dn_exp))
             self.assertTrue(torch.equal(gu_got, gu_exp))
             self.assertTrue(torch.equal(g_got, g_exp))
+
+
+class TestControl4B(unittest.TestCase):
+    def test_selftest_and_job_spec(self):
+        import subprocess
+        r = subprocess.run([sys.executable, str(MT / "b4_ctl_4b.py"), "--selftest"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        j = B.load_job("b4_ctl_4b")
+        self.assertEqual((j["gpu"], j["engine"], j["trains"]), ("L4", "llamacpp", False))
+        for rev in j["sources"]["revisions"].values():
+            self.assertRegex(rev, r"^[0-9a-f]{40}$")                       # revisión completa, nunca un prefijo
+        for sha in j["sources"]["sha256"].values():
+            self.assertRegex(sha, r"^[0-9a-f]{64}$")
+        self.assertEqual(len(j["sources"]["sha256"]), 8)
+
+
+class TestPanelTotal(unittest.TestCase):
+    def test_panel_total_replaces_pending_entries(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a.jsonl", Path(d) / "b.jsonl"
+            rows = [{"month": "2026-12", "job": "x", "worst_case_usd": 5.0},
+                    {"month": "2026-12", "job": "panel_total", "actual_usd": 10.0, "noted": "2026-12-21"},
+                    {"month": "2026-12", "job": "y", "worst_case_usd": 0.9}]
+            a.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+            b.write_text(json.dumps({"ts_utc": "2026-12-10T00:00:00Z", "est_usd": 3.0}) + "\n" +
+                         json.dumps({"ts_utc": "2026-12-22T00:00:00Z", "est_usd": 0.5}), encoding="utf-8")
+            self.assertEqual(B.committed_all_usd("2026-12", a, b), 11.4)   # 10 (panel) + 0.9 (posterior) + 0.5 (B posterior)

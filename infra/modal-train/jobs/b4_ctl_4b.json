@@ -1,0 +1,32 @@
+{
+ "name": "b4_ctl_4b",
+ "purpose": "Control previo (§3) y frontera FQ de Qwen3.5-4B con llama-perplexity oficial (rúbrica v1.0, Anexo A1): REF BF16 de unsloth, control (c) Q8_0 y KLD de Exp007 y de las cuantizaciones oficiales ≤ Q4_K_M, 64 chunks de wikitext-2 a ctx 512. Un GGUF cada vez, borrado tras medirse. No entrena.",
+ "gpu": "L4",
+ "max_minutes": 75,
+ "max_usd": 0.93,
+ "status": "ready",
+ "trains": false,
+ "note": "Peor caso 75 min de L4 (0,93 $). Esperado ~30-40 min: ~22 GB de descargas y 8 pasadas de 64 chunks.",
+ "engine": "llamacpp",
+ "sources": {
+  "revisions": {
+   "unsloth": "e87f176479d0855a907a41277aca2f8ee7a09523",
+   "exp007": "af835d21fd6d920b31e6bf24d7c69c7b3364a00f"
+  },
+  "sha256": {
+   "Qwen3.5-4B-BF16.gguf": "9e6e2841a75f503ccb330831832fd7861266e187e0dbf149a954219ccb8c197a",
+   "Qwen3.5-4B-Q8_0.gguf": "10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1",
+   "Qwen3.5-4B-UD-IQ2_XXS.gguf": "4c1ba794e8d6098f4fb6482b4db6e880c80b5ee0b4c64d8668afaf9541163677",
+   "Qwen3.5-4B-UD-IQ2_M.gguf": "cb4c45ca42c0d7777667e94e3963f8e59e939b3665098328ce601feb5be129c1",
+   "Qwen3.5-4B-UD-Q2_K_XL.gguf": "79aa0b583c888976013002f66b9f617070d91cf8de6a09dc775983640ac59463",
+   "Qwen3.5-4B-Q4_0.gguf": "298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb",
+   "Qwen3.5-4B-Q4_K_M.gguf": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "Qwen3.5-4B-Exp007-IQ2_XXS-mix.gguf": "2f303f1bcac0cd8421b5bc21836e78d6cc7026d44e5aaaef36e4552d5566eb90"
+  }
+ },
+ "cmd": [
+  "python3",
+  "infra/modal-train/b4_ctl_4b.py",
+  "--run"
+ ]
+}

@@ -213,3 +213,10 @@ Incidentes de Modal: ninguno todavía (no se ha lanzado nada).
 Además, el monitor solo leía el log de `modal run`, que daba `rc=0` aunque el motor muriera: ahora `watch_job.sh` lee los logs del
 motor en el Volume y `s0_probe.py` sale con `rc!=0`. Con `rc!=0`, los `retries` del runner relanzaron la sonda rota: los runners de
 motor pasan a `retries=0`.
+
+## Modal · b4_ctl_4b (2026-12-21): `llama-perplexity` de la imagen oficial no arranca (rc=127)
+
+- **Qué pasó:** el job midió 95 s en L4 y se detuvo en el primer modelo: `error while loading shared libraries: libllama-perplexity-impl.so`. La imagen `ghcr.io/ggml-org/llama.cpp:full-cuda` no define `LD_LIBRARY_PATH` y el binario enlaza `libllama*.so`. Sin descargas útiles perdidas; gasto real en el panel pendiente de anotar (órdenes de céntimos).
+- **Causa raíz mía:** lancé sin haber ejecutado ni una vez el binario de la imagen. El preflight gratuito no cubre "el binario arranca en la imagen".
+- **Corrección:** `lib_env()` añade al `LD_LIBRARY_PATH` los directorios con `libllama*.so`, y `--version` se ejecuta antes de bajar nada y detiene el job si falla.
+- **Regla:** antes de un `modal run` con una imagen de terceros, comprobar que el ejecutable arranca (a ser posible en local o en CPU de bajo coste); no suponer que la imagen oficial trae su entorno listo.

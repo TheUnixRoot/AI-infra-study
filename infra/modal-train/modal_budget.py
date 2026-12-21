@@ -100,7 +100,23 @@ def experiments_limit_usd() -> float:
 
 
 def committed_all_usd(month: str, path: Path = LEDGER, path_b: Path = LEDGER_B) -> float:
-    return round(committed_usd(month, path) + committed_b_usd(month, path_b), 2)
+    """Gasto comprometido del mes. Si hay una fila `panel_total` (gasto del workspace leído del panel de Modal, que ya incluye los
+    jobs pendientes y B3.6), vale ese total más lo lanzado DESPUÉS de esa fila (orden del fichero; en el ledger B, por fecha)."""
+    rows = [e for e in ledger_entries(path) if e.get("month") == month]
+    idx = max((i for i, e in enumerate(rows) if e.get("job") == "panel_total"), default=None)
+    if idx is None:
+        return round(committed_usd(month, path) + committed_b_usd(month, path_b), 2)
+    noted = str(rows[idx].get("noted", ""))
+    tot = float(rows[idx]["actual_usd"])
+    for e in rows[idx + 1:]:
+        tot += float(e.get("actual_usd", e.get("worst_case_usd", 0.0)))
+    if path_b.exists():
+        for x in path_b.read_text(encoding="utf-8").splitlines():
+            if x.strip():
+                e = json.loads(x)
+                if str(e.get("ts_utc", ""))[:10] > noted and str(e.get("ts_utc", ""))[:7] == month:
+                    tot += float(e.get("est_usd", 0.0))
+    return round(tot, 2)
 
 
 def credit_check(job: dict, month: str, path: Path = LEDGER, path_b: Path = LEDGER_B) -> list[str]:

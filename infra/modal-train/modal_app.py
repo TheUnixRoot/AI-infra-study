@@ -49,6 +49,8 @@ image = (
 # Motores de servido (S0-probe, B2.2, carril generativo): imágenes oficiales con soporte Qwen4, fijadas por digest (x86_64).
 VLLM_IMAGE = "vllm/vllm-openai@sha256:5db74326d369be645e368454e81e0fd46e5bc0b383996254838bd776ebcd88ae"   # tag qwen4-x86_64-cu132
 SGLANG_IMAGE = "lmsysorg/sglang@sha256:1a2931d9cb1e2815cc08b05b9c92a83a0e319ccf9519514dc31ccb2affc8165f"  # tag qwen4-amd64
+# llama.cpp oficial con CUDA (llama-perplexity en /app), por digest: control previo y frontera FQ del 4B (b4_ctl_4b).
+LLAMACPP_IMAGE = "ghcr.io/ggml-org/llama.cpp@sha256:67f2d234d7efed074cd924128366795463cd83febb77fee9722108e9bc04b978"   # tag full-cuda, 2026-12-21
 _ENGINE_ENV = {"PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", "HF_HOME": f"{MNT}/hf", "PIP_BREAK_SYSTEM_PACKAGES": "1"}
 
 
@@ -150,6 +152,13 @@ if ENGINE == "vllm":
 
     RUNNERS["L40S:vllm"] = run_l40s_vllm
     RUNNERS["H200:vllm"] = run_h200_vllm
+elif ENGINE == "llamacpp":
+    @app.function(gpu="L4", image=_engine_image(LLAMACPP_IMAGE, "llamacpp"), volumes={MNT: vol}, timeout=2 * 3600, memory=32768,
+                  retries=0, max_containers=1)         # medición sin estado: un fallo no se repite a ciegas
+    def run_l4_llamacpp(job: dict) -> dict:
+        return _run_job(job)
+
+    RUNNERS["L4:llamacpp"] = run_l4_llamacpp
 elif ENGINE == "sglang":
     @app.function(gpu="L40S", image=_engine_image(SGLANG_IMAGE, "sglang"), **ENGINE_COMMON)
     def run_l40s_sglang(job: dict) -> dict:
