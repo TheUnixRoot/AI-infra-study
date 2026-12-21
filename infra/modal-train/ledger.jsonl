@@ -30,3 +30,4 @@
 {"month": "2026-12", "job": "b9_phase3i", "gpu": "L4", "worst_case_usd": 1.73, "launched": "2026-12-20T19:33:10+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
 {"month": "2026-12", "job": "b9_phase4_262k", "gpu": "L4", "worst_case_usd": 1.23, "launched": "2026-12-20T21:09:30+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
 {"month": "2026-12", "job": "b9_phase4b_lora", "gpu": "L4", "worst_case_usd": 0.62, "launched": "2026-12-21T06:05:26+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "panel_total", "actual_usd": 17.29, "noted": "2026-12-21", "note": "Gasto acumulado del mes en el panel de Modal tras B3.9 (fases 2b-4b) y el despliegue de producción; los jobs individuales con actual_usd pendiente quedan cubiertos por este total."}
