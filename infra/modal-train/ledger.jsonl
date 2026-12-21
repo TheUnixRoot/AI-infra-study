@@ -45,3 +45,4 @@
 {"month": "2026-12", "job": "b5_prelude_s2", "gpu": "L4", "worst_case_usd": 1.54, "launched": "2026-12-21T14:59:50+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
 {"month": "2026-12", "job": "panel_total", "actual_usd": 19.32, "noted": "2026-12-21", "note": "Panel de Modal tras S2 terminado (lectura del usuario). Sustituye a 18,60."}
 {"month": "2026-12", "job": "b5_prelude_s5", "gpu": "L4", "worst_case_usd": 2.44, "launched": "2026-12-21T15:31:06+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
+{"month": "2026-12", "job": "b5_prelude_own", "gpu": "L4", "worst_case_usd": 0.51, "launched": "2026-12-21T18:01:10+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}

@@ -1,0 +1,9 @@
+
+=== intento 2026-12-21T18:01:18 ===
+[copy volume->local] prelude-base-BF16.gguf: 16.94 GiB en 14 s = 1279 MiB/s
+[copy volume->local] base.kld: 7.97 GiB en 10 s = 841 MiB/s
+[copy local->volume] own_q4_k_m.gguf.tmp: 5.26 GiB en 9 s = 601 MiB/s
+[copy local->volume] own_q4_0.gguf.tmp: 5.03 GiB en 8 s = 624 MiB/s
+[copy local->volume] own_q3_k_m.gguf.tmp: 4.37 GiB en 7 s = 624 MiB/s
+[copy local->volume] own_q2_k.gguf.tmp: 3.54 GiB en 6 s = 577 MiB/s
+{"own": "OK", "identical": {"own_q4_k_m": true, "own_q4_0": true, "own_q3_k_m": true, "own_q2_k": true}}
