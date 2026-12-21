@@ -11,6 +11,44 @@ SKIP_FILES = {"CLAUDE.md", "GEMINI.md", "mkdocs.yml", ".gitattributes", ".gitign
 # 99_solutions_locked/ no se publica como ficheros sueltos: el Coding Gym web sirve pistas/solución desde
 # un JSON generado por tools/gym_web.py y solo cuando se desbloquean tras varios intentos fallidos.
 SKIP_PREFIX = ("tools/", ".github/", "ai_infra_bootcamp/99_solutions_locked/")
+# Documentos internos del laboratorio: no están en `nav` y no se publican en el campus.
+# Son los .md fuera de `nav` que ninguna página publicada enlaza; los que sí se enlazan (README, AGENTS, etc.) deben seguir copiándose
+# o `--strict` falla por enlaces rotos. Si uno entra en `nav` o lo enlaza una página publicada, quítalo de aquí.
+NOT_IN_NAV = {
+    "b2_2_vllm_vs_sglang/TEARDOWN_CHECKLIST.md",
+    "b3_1_hadamard_bonsai/AUDIT_HANDOFF.md",
+    "b3_1_hadamard_bonsai/N3A1_NOTES.md",
+    "b3_1_hadamard_bonsai/RUN_N3A1_2B_4B.md",
+    "b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/A1_REPORT.md",
+    "b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/A2_REPORT.md",
+    "b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/AUDIT_HANDOFF.md",
+    "b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/ORCHESTRATOR_PASS_A1.md",
+    "b3_1_hadamard_bonsai/artifacts/qat_handoff_2b_4b/RUN_ON_SCALEWAY.md",
+    "b3_2_gemma4_edge/KLQAT_DESIGN.md",
+    "b3_3_qwen35_4b_mix/program_qwen35_4b_mix.md",
+    "b3_4_qwen4_9b_surgery/bench/artifacts/reddit_post_draft.md",
+    "b3_5_qwen4_ladder/HANDOVER.md",
+    "b3_7_gemma4_moe_prune/DESIGN.md",
+    "b3_8_gemma4_26b_moe_prune/ops/informe_para_validador_t0.md",
+    "biblio/README.md",
+    "docs/launch_pack/hf_cards/Qwen3.5-2B-KLQAT-PQ2_0.README.md",
+    "docs/launch_pack/hf_cards/Qwen3.5-4B-Exp007-GTX1050-GGUF.README.md",
+    "docs/launch_pack/hf_cards/Qwen4-9B-A3B.README.md",
+    "docs/pdf/sections/ext/BRIEF.md",
+    "playbook/RUBRICA.md",
+    "playbook/RUBRICA_ANEXO_A.md",
+    "playbook/reevaluaciones/calibracion_kld_qwen35_2b.md",
+    "playbook/reevaluaciones/grados_de_uso.md",
+    "research_chatroom/OFFLINE_PROGRAM.md",
+    "research_chatroom/program.md",
+    "research_chatroom/room_state/fable_worker/fix4b_r2_spec.md",
+    "research_chatroom/room_state/fable_worker/fix4b_r3_spec.md",
+    "research_chatroom/room_state/fable_worker/fix4b_r4_spec.md",
+    "research_chatroom/room_state/fable_worker/fix4b_spec.md",
+    "research_chatroom/room_state/fable_worker/review2_spec.md",
+    "research_chatroom/room_state/fable_worker/review_spec.md",
+}
+
 
 DISPLAY = re.compile(r"^(\s*)\$\$(.+?)\$\$\s*$")
 
@@ -39,7 +77,7 @@ files = subprocess.check_output(
 ).splitlines()
 n = 0
 for rel in files:
-    if rel in SKIP_FILES or rel.startswith(SKIP_PREFIX) or not (ROOT / rel).is_file():
+    if rel in SKIP_FILES or rel in NOT_IN_NAV or rel.startswith(SKIP_PREFIX) or not (ROOT / rel).is_file():
         continue
     dst = SRC / rel
     dst.parent.mkdir(parents=True, exist_ok=True)
