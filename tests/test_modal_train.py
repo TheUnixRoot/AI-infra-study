@@ -58,6 +58,21 @@ class TestBudget(unittest.TestCase):
             self.assertEqual(B.credit_check(job, "2027-02", led), [])      # el crédito es mensual
 
 
+class TestReserveAndLedgerB(unittest.TestCase):
+    def test_experiments_limit_reserves_serving(self):
+        self.assertEqual(B.experiments_limit_usd(), B.effective_limit_usd() - B.SERVING_RESERVE_USD)
+
+    def test_credit_check_sums_both_ledgers(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a.jsonl", Path(d) / "b.jsonl"
+            B.ledger_append({"month": "2027-01", "actual_usd": 5.0}, a)
+            b.write_text(json.dumps({"ts_utc": "2027-01-03T10:00:00+00:00", "est_usd": 6.0}) + "\n", encoding="utf-8")
+            self.assertAlmostEqual(B.committed_all_usd("2027-01", a, b), 11.0)
+            job = {"gpu": "H200", "max_minutes": 120}                       # 9,98 $: 11 + 9,98 > 20
+            self.assertFalse(B.credit_check(job, "2027-01", a, b) == [])
+            self.assertEqual(B.credit_check(job, "2027-02", a, b), [])      # otro mes
+
+
 class TestPreflight(unittest.TestCase):
     def test_bundle_sha_and_match(self):
         sha = B.bundle_sha()

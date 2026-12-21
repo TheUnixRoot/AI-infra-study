@@ -1,0 +1,19 @@
+{
+ "id": "expNNN-nombre-corto",
+ "status": "template",
+ "hypothesis": "Una frase falsable: qué esperas que pase y con qué métrica se sabría que NO pasó.",
+ "base_model": "org/modelo (revisión fijada)",
+ "method": "p. ej. poda MoE | PTQ mixto | KL-QAT | LoRA healing",
+ "budget_cap_usd": 8.0,
+ "stages": [
+  {"stage": "S0_prep_local", "where": "local", "job": null, "gate": "tests + Gate 0 en la GTX 1050 + prueba de reanudación; 0 $"},
+  {"stage": "S1_baseline", "where": "modal", "job": "nombre_en_jobs/", "gate": "baseline guardado en artifacts/ (PPL/KLD/suite) antes de tocar el modelo"},
+  {"stage": "S2_candidate", "where": "modal", "job": "nombre_en_jobs/", "gate": "el candidato se genera y carga"},
+  {"stage": "S3_smoke", "where": "modal L4, <= 5 min", "job": "nombre_en_jobs/",
+   "gate": {"metric": "ppl_ratio_vs_baseline", "op": "<=", "value": 1.5, "on_fail": "DISCARD"}},
+  {"stage": "S4_heal", "where": "modal", "job": "nombre_en_jobs/", "gate": "solo si S3 pasó; checkpoints en el Volume"},
+  {"stage": "S5_full_and_edge", "where": "modal + GTX 1050", "job": "nombre_en_jobs/", "gate": "eval completo + tok/s y VRAM reales en sm_61"}
+ ],
+ "decision": {"file": "decision.md", "values": ["PUBLISH", "DISCARD"], "rule": "decide una persona, con las cifras de artifacts/ delante"},
+ "outputs": ["artifacts/<id>_metrics.json", "decision.md", "borrador de artículo (esqueleto; el análisis lo escribe una persona)"]
+}
