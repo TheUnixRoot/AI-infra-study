@@ -39,6 +39,7 @@ NOT_IN_NAV = {
     "playbook/RUBRICA_ANEXO_A.md",
     "playbook/reevaluaciones/baseline_qwen35_2b_unsloth.md",
     "playbook/reevaluaciones/control_4b_unsloth.md",
+    "playbook/reevaluaciones/exp_prelude.md",
     "playbook/reevaluaciones/reranking_retro_v1_0.md",
     "playbook/reevaluaciones/calibracion_kld_qwen35_2b.md",
     "playbook/reevaluaciones/control_c_q8_0_qwen35_2b.md",

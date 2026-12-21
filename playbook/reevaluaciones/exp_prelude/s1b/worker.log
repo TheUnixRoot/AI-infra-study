@@ -1,0 +1,5 @@
+
+=== intento 2026-12-21T14:17:49 ===
+[copy volume->local] prelude-base-BF16.gguf: 16.94 GiB en 20 s = 867 MiB/s
+[copy volume->local] base.kld: 7.97 GiB en 7 s = 1127 MiB/s
+{"s1b": "OK", "medidos": 17, "pendientes": []}
