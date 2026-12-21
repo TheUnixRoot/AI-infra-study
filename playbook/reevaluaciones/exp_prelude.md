@@ -64,6 +64,11 @@ Pareado (bootstrap de 64 bloques): ΔKLD(cand − IQ2_XXS) = −0,0340 [−0,041
 
 **Desviaciones de la rúbrica (declaradas):** la memoria se midió con `nvidia-smi` (pico menos línea base), no con el allocator del runtime como pide §2 (el parseo de buffers del log salió vacío). La diferencia entre modelos es consistente (misma sobrecarga constante), pero las cifras absolutas no son las de la rúbrica. Solo inglés (WikiText-2). Una sola variante del candidato. Alcance: este tamaño y esta configuración, sin extrapolar.
 
+## Publicación (2026-12-21)
+
+**Clase asignada por el dueño: B** (la rúbrica no tiene rangos; el margen débil queda dicho arriba y en la ficha). Publicado en [`Theunixroot/prelude-base-GGUF`](https://huggingface.co/Theunixroot/prelude-base-GGUF) (revisión `f61d7e1d55`, público, Apache-2.0): 8 GGUF (candidato + 7 FQ con imatrix), `imatrix_prelude.dat`, `recipe.json`, `SHA256SUMS` y una ficha en inglés con todas las cifras medidas y el aviso de solo inglés. Cada GGUF se subió de uno en uno y su SHA256 se verificó contra el que registra HF. No se subieron Q2_K/Q3_K_M/Q4_0/Q4_K_M propios (medidos, borrados tras medir); constan en la ficha como puntos de referencia.
+La mejora de la receta se hará en un **experimento separado** (declarado antes de medir).
+
 ## Datos operativos
 
 - Copia Volume → disco local: BF16 16,94 GiB en 20 s (867 MiB/s) y `base.kld` 7,97 GiB en 7 s; bajar el safetensors de HF tardó 225-243 s.
