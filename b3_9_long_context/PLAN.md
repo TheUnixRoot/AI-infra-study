@@ -961,3 +961,18 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
   - flags y parches de la configuración congelada (sha256 en `serving/patches/MANIFEST.json`);
   - TTFB del gateway escalado con el prompt (65 s + 0,6 ms/token), porque la carga sin caché a 262k (112-122 s) superaba los 65 s fijos y habría hecho failover.
 - Abierto: calidad de los LoRA en contexto largo (punto 4 del plan, sin medir).
+
+## Fase 4b — calidad de los LoRA en contexto largo (G4-LORA-LONG, 2026-12-21)
+
+20 agujas (códigos de 7 dígitos) por pajar, configuración congelada de la Fase 4, un L4, 756 s de reloj. Artefacto: `artifacts/probe_lora_long.json`.
+
+| L | base | finanzas | ciencia |
+|---|---|---|---|
+| 8k | 1,00 | 1,00 | 1,00 |
+| 32k | 1,00 | 1,00 | 1,00 |
+| 128k | 1,00 | 1,00 | 1,00 |
+| 262k | 0,90 | 0,75 | 0,80 |
+
+- Veredicto: **FAIL** por `niah_margin.262k.fin = -0,05` (finanzas: 3 agujas menos que el base). Ciencia pasa justo en el límite (0,00).
+- Todos los fallos a 262k, también los del base, son códigos equivocados, no negativas a responder.
+- Regla preregistrada (on_fail): `lora_finanzas_sft` va al base por encima de 128k; `lora_ciencia` sirve la ventana completa.
