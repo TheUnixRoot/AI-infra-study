@@ -66,7 +66,8 @@ def main() -> int:
     from transformers import AutoModelForCausalLM
 
     ids = np.fromfile(a.ids, dtype=np.int32).astype(np.int64)
-    model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.bfloat16, device_map="cuda")
+    # sin device_map: exigiria `accelerate`, que la imagen no trae (incidente 2026-12-21). Se carga en CPU (RAM de sobra) y pasa a la GPU.
+    model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.bfloat16).to("cuda")
     model.eval()
     nll_tot, n_tot, per = 0.0, 0, []
     with torch.no_grad():

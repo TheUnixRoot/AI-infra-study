@@ -229,3 +229,10 @@ motor pasan a `retries=0`.
 - **Falsos negativos de mi script:** `llama-quantize` no admite `--version` (sale con 1 e imprime su ayuda); ya no cuenta como fallo.
 - **Dato para el siguiente paso:** el contenedor de llama.cpp ve `nproc=1`; para convertir y cuantizar un 9B hay que fijar `cpu=` en el runner.
 - **Regla:** una puerta de paridad sin pesos es barata (céntimos) y detecta fallos que invalidarían toda la REF; hacerla siempre antes de S1.
+
+## Modal · b5_prelude_s1a (2026-12-21): el control cruzado de HF falla por `accelerate` (conversion y REF intactas)
+
+- **Qué pasó:** S1a descargó (225 s), convirtio a BF16 (399 tensores, `add_space_prefix=false`, guardado en `/vol/prelude`) y fallo en el control cruzado: `AutoModelForCausalLM.from_pretrained(..., device_map="cuda")` exige `accelerate`, que la imagen no trae. `torch` CUDA si se instalo.
+- **Causa raiz mia:** probe solo comprobo que `transformers` estaba; no ejecute la carga de un modelo con las opciones que iba a usar. El selftest de `b5_hf_ppl.py` es solo numerico.
+- **Correccion:** cargar en CPU y `.to("cuda")`, sin `device_map`. El job reanuda desde `state.json` (conversion hecha) y vuelve a descargar solo el safetensors.
+- **Regla:** una dependencia opcional de una libreria (`device_map` -> `accelerate`) no aparece en `import transformers`; probar la ruta de codigo exacta con un modelo diminuto antes de gastar, o evitar la opcion.

@@ -36,3 +36,5 @@
 {"month": "2026-12", "job": "panel_total", "actual_usd": 17.5, "noted": "2026-12-21", "note": "Panel de Modal tras b4_ctl_4b (intento fallido rc=127 + corrida completa): +0,21 $ sobre 17,29. Sustituye a la fila anterior y a los worst_case de b4_ctl_4b."}
 {"month": "2026-12", "job": "b5_prelude_probe", "gpu": "L4", "worst_case_usd": 0.12, "launched": "2026-12-21T13:05:53+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
 {"month": "2026-12", "job": "b5_prelude_probe", "gpu": "L4", "worst_case_usd": 0.12, "launched": "2026-12-21T13:18:09+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
+{"month": "2026-12", "job": "panel_total", "actual_usd": 17.53, "noted": "2026-12-21", "note": "Panel de Modal tras las dos pruebas previas b5_prelude_probe (+0,03 $ sobre 17,50). Sustituye a las filas anteriores."}
+{"month": "2026-12", "job": "b5_prelude_s1a", "gpu": "L4", "worst_case_usd": 1.93, "launched": "2026-12-21T13:34:50+00:00", "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."}
