@@ -66,7 +66,7 @@ Pareado (bootstrap de 64 bloques): ΔKLD(cand − IQ2_XXS) = −0,0340 [−0,041
 
 ## Publicación (2026-12-21)
 
-**Clase asignada por el dueño: B** (la rúbrica no tiene rangos; el margen débil queda dicho arriba y en la ficha). Publicado en [`Theunixroot/prelude-base-GGUF`](https://huggingface.co/Theunixroot/prelude-base-GGUF) (revisión `f61d7e1d55`, público, Apache-2.0): 8 GGUF (candidato + 7 FQ con imatrix), `imatrix_prelude.dat`, `recipe.json`, `SHA256SUMS` y una ficha en inglés con todas las cifras medidas y el aviso de solo inglés. Cada GGUF se subió de uno en uno y su SHA256 se verificó contra el que registra HF. No se subieron Q2_K/Q3_K_M/Q4_0/Q4_K_M propios (medidos, borrados tras medir); constan en la ficha como puntos de referencia.
+**Clase asignada por el dueño: B** (la rúbrica no tiene rangos; el margen débil queda dicho arriba y en la ficha). Publicado en [`Theunixroot/prelude-base-GGUF`](https://huggingface.co/Theunixroot/prelude-base-GGUF) (revisión `d60d935260`, público, Apache-2.0): **12 GGUF** (candidato, 7 FQ con imatrix y las 4 FQ one-shot Q2_K/Q3_K_M/Q4_0/Q4_K_M), `imatrix_prelude.dat`, `recipe.json`, `SHA256SUMS` y una ficha en inglés con todas las cifras medidas y el aviso de solo inglés. Cada GGUF se subió de uno en uno y su SHA256 se verificó contra el que registra HF. Las 4 one-shot se habían borrado tras medirlas en S1b (error mío, ver `LECCIONES_GPU_DE_PAGO.md`); se recrearon con `b5_prelude_own` y reprodujeron el KLD y el tamaño de S1b exactamente. Su VRAM no se midió (`n/m` en la ficha).
 La mejora de la receta se hará en un **experimento separado** (declarado antes de medir).
 
 ## Datos operativos
