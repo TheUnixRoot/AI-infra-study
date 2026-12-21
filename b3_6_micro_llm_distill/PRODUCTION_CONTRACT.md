@@ -45,3 +45,5 @@ Estado a **2026-12-19**. Si algo de lo siguiente cambia en producción, se actua
 3. **Dos ledgers de Modal, un solo crédito:** `infra/modal-train/ledger.jsonl` (B3.5, `$2,85` reales) y `b3_6_micro_llm_distill/ledger_b.jsonl` (B3.6, `$8,18` acumulados incluido el
    despliegue). El gasto del mes se concilia sumando ambos contra el panel (`$11,03` en diciembre, bajo el tope operativo de `$28` del crédito Starter de `$30`).
 4. **Nada de este repo se despliega con un `git push`.** El despliegue se hace desde `topology-moe-gateway/serving/` y con OK explícito.
+
+- 2026-12-21 (B3.9 Fase 4b, G4-LORA-LONG): exactitud de recuperación a 262k: base 0,90, finanzas 0,75, ciencia 0,80; 1,00 en todos hasta 128k. El operador mantiene los LoRA en toda la ventana, sin enrutado por longitud.

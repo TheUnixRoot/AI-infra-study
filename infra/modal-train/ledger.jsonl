@@ -14,3 +14,19 @@
 {"month": "2026-12", "job": "gen_eval_0_synth", "gpu": "H200", "worst_case_usd": 7.9, "actual_usd": 1.45, "launched": "2026-12-17T16:56:48+00:00", "note": "Conciliado con panel Modal ($2.85 total diciembre: $1.99 17/12 prorrateado)."}
 {"month": "2026-12", "job": "b9_phase2_32k", "gpu": "L4", "worst_case_usd": 1.48, "launched": "2026-12-20T07:18:53+00:00", "note": "Panel Modal 2026-12-20: $12,29 en diciembre. Lo conocido era $11,03 (este ledger $2,85 + ledger_b $8,18); la diferencia de $1,26 incluye esta sonda, la app de producción qwen4-vllm desde el 18-dic y la lectura del código de vLLM (CPU). Se anota entera aquí como cota superior.", "actual_usd": 1.26}
 {"month": "2026-12", "job": "b9_read_vllm_src", "gpu": "CPU", "worst_case_usd": 0.01, "actual_usd": 0.0, "launched": "2026-12-20T00:00:00+00:00", "note": "Función CPU que extrajo el código de vLLM 0.1.dev26393+gf247de72b de la imagen; su coste va dentro de los $1,26 de b9_phase2_32k."}
+{"month": "2026-12", "job": "b9_phase2b_cache", "gpu": "L4", "worst_case_usd": 0.74, "launched": "2026-12-20T08:08:52+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase2c_retention", "gpu": "L4", "worst_case_usd": 0.37, "launched": "2026-12-20T08:56:48+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3pre_sched", "gpu": "L4", "worst_case_usd": 0.74, "launched": "2026-12-20T13:53:21+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3a_64k", "gpu": "L4", "worst_case_usd": 0.93, "launched": "2026-12-20T14:00:45+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3pre2_aligned", "gpu": "L4", "worst_case_usd": 0.55, "launched": "2026-12-20T14:17:25+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3b_128k", "gpu": "L4", "worst_case_usd": 0.93, "launched": "2026-12-20T14:33:43+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3c_fp8", "gpu": "L4", "worst_case_usd": 0.74, "launched": "2026-12-20T15:11:55+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3c2_fp8", "gpu": "L4", "worst_case_usd": 0.37, "launched": "2026-12-20T15:16:45+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3d_b4608", "gpu": "L4", "worst_case_usd": 0.31, "launched": "2026-12-20T15:30:27+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3e_dec", "gpu": "L4", "worst_case_usd": 1.23, "launched": "2026-12-20T15:55:41+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3f_acc", "gpu": "L4", "worst_case_usd": 0.93, "launched": "2026-12-20T16:18:33+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3g_be", "gpu": "L4", "worst_case_usd": 0.93, "launched": "2026-12-20T17:18:42+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3h_ab", "gpu": "L4", "worst_case_usd": 1.48, "launched": "2026-12-20T17:54:15+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase3i", "gpu": "L4", "worst_case_usd": 1.73, "launched": "2026-12-20T19:33:10+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase4_262k", "gpu": "L4", "worst_case_usd": 1.23, "launched": "2026-12-20T21:09:30+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}
+{"month": "2026-12", "job": "b9_phase4b_lora", "gpu": "L4", "worst_case_usd": 0.62, "launched": "2026-12-21T06:05:26+00:00", "note": "B3.9 sonda aislada; actual_usd pendiente del panel"}

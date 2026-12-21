@@ -976,3 +976,4 @@ Peor caso $1,23 (sin margen dentro de los $3,86; queda dentro del crédito mensu
 - Veredicto: **FAIL** por `niah_margin.262k.fin = -0,05` (finanzas: 3 agujas menos que el base). Ciencia pasa justo en el límite (0,00).
 - Todos los fallos a 262k, también los del base, son códigos equivocados, no negativas a responder.
 - Regla preregistrada (on_fail): `lora_finanzas_sft` va al base por encima de 128k; `lora_ciencia` sirve la ventana completa.
+- **Decisión del operador (2026-12-21):** se sigue sirviendo `lora_finanzas_sft` en toda la ventana, sin enrutado por longitud. Se asume la degradación a 262k (0,75 frente a 0,90 del base) a cambio del beneficio en su dominio. El veredicto de G4-LORA-LONG sigue en FAIL. **Experimento y optimización de B3.9 cerrados.**
