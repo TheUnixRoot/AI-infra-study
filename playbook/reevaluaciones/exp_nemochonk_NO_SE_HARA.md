@@ -1,4 +1,8 @@
-# Exp002 · Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview): poda de expertos · ESPECIFICACIÓN (borrador, no lanzado)
+# [CANCELADO · NO SE HARÁ] Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview): poda de expertos
+
+> **Estado: cancelado por decisión del dueño (2026-12-21).** No se ejecuta ninguna fase. Se conserva como registro de lo que se verificó del modelo y de las lecciones incorporadas; **ya no es Exp002** (ese número pasa a [`exp002_prelude_4b_poda_spec.md`](exp002_prelude_4b_poda_spec.md)).
+
+## Especificación original (borrador)
 
 `rubric_version` v1.0 · `annex_version` A1 (+ las enmiendas A2 que se piden abajo). Fecha: 2026-12-21. Nada de pago se ejecuta sin OK explícito y sin preflight.
 
