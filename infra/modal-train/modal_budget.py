@@ -24,6 +24,8 @@ WORKSPACE_CAP_USD = 28.0
 # Reserva para servir en producción (escala a 0 + cold starts): los experimentos no pueden comerse este margen.
 # Mismo valor que demo_serving_budget_usd_mo de b3_6_micro_llm_distill/cost_model.json.
 SERVING_RESERVE_USD = 8.0
+# Excepciones por mes (decididas por el dueño, no se heredan): diciembre 2026 la reserva es orientativa y se baja a 3 $ SOLO ese mes.
+SERVING_RESERVE_OVERRIDES = {"2026-12": 3.0}
 # Catálogo de modal.com/pricing consultado el 2026-12-16 (USD/h; se recalcula por segundo). Revisar antes de cada mes.
 RATE_USD_H = {"L4": 0.74, "L40S": 1.99, "A100-80GB": 2.69, "H100": 4.29, "H200": 4.99, "CPU": 0.10, "CPU-16G": 0.40}
 BUNDLE_DIRS = ["b3_4_qwen4_9b_surgery/train", "b3_5_qwen4_ladder/ladder", "b3_5_qwen4_ladder/train", "infra/modal-train", "b3_9_long_context"]
@@ -45,6 +47,8 @@ def validate_job(job: dict) -> list[str]:
         errs.append(f"job en estado {job['status']!r}: solo se lanzan jobs 'ready'")
     if not (0 < job["max_minutes"] <= 24 * 60):
         errs.append("max_minutes fuera de (0, 1440] (timeout máximo de Modal: 24 h)")
+    if not isinstance(job.get("extra_rate_usd_h", 0.0), (int, float)) or job.get("extra_rate_usd_h", 0.0) < 0:
+        errs.append("extra_rate_usd_h debe ser un número >= 0")
     if job.get("trains") and not job.get("gate0_local"):
         errs.append("un job que entrena necesita 'gate0_local' (Gate 0 en la GTX 1050)")
     if job.get("trains") and not job.get("resume_test_local"):
@@ -55,7 +59,8 @@ def validate_job(job: dict) -> list[str]:
 
 
 def worst_case_usd(job: dict) -> float:
-    return round(RATE_USD_H[job["gpu"]] * job["max_minutes"] / 60.0, 2)
+    """Tarifa de la GPU + `extra_rate_usd_h` (CPU y RAM reservadas del runner, que la GPU del catálogo no incluye)."""
+    return round((RATE_USD_H[job["gpu"]] + float(job.get("extra_rate_usd_h", 0.0))) * job["max_minutes"] / 60.0, 2)
 
 
 def month_key(when: dt.date | None = None) -> str:
@@ -94,9 +99,13 @@ def effective_limit_usd() -> float:
     return min(MONTHLY_CREDIT_USD, WORKSPACE_CAP_USD)
 
 
-def experiments_limit_usd() -> float:
-    """Tope para pasos de experimento: tope efectivo menos la reserva de servido."""
-    return round(effective_limit_usd() - SERVING_RESERVE_USD, 2)
+def serving_reserve_usd(month: str | None = None) -> float:
+    return SERVING_RESERVE_OVERRIDES.get(month or month_key(), SERVING_RESERVE_USD)
+
+
+def experiments_limit_usd(month: str | None = None) -> float:
+    """Tope para pasos de experimento: tope efectivo menos la reserva de servido (la del mes, con su excepción si la hay)."""
+    return round(effective_limit_usd() - serving_reserve_usd(month), 2)
 
 
 def committed_all_usd(month: str, path: Path = LEDGER, path_b: Path = LEDGER_B) -> float:
@@ -121,11 +130,11 @@ def committed_all_usd(month: str, path: Path = LEDGER, path_b: Path = LEDGER_B) 
 
 def credit_check(job: dict, month: str, path: Path = LEDGER, path_b: Path = LEDGER_B) -> list[str]:
     """El peor caso tiene que caber en el tope de experimentos (28 $ - reserva de servido) sumando AMBOS ledgers."""
-    lim = experiments_limit_usd()
+    lim = experiments_limit_usd(month)
     left = round(lim - committed_all_usd(month, path, path_b), 2)
     wc = worst_case_usd(job)
     return [] if wc <= left else [f"peor caso {wc:.2f} $ > saldo de experimentos restante del mes {month} ({left:.2f} $; tope {lim:.2f} $ = "
-                                  f"{effective_limit_usd():.0f} $ - {SERVING_RESERVE_USD:.0f} $ de reserva de servido, ambos ledgers): parar"]
+                                  f"{effective_limit_usd():.0f} $ - {serving_reserve_usd(month):.0f} $ de reserva de servido, ambos ledgers): parar"]
 
 
 def bundle_sha(repo: Path = REPO) -> str:

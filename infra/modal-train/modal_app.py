@@ -159,6 +159,16 @@ elif ENGINE == "llamacpp":
         return _run_job(job)
 
     RUNNERS["L4:llamacpp"] = run_l4_llamacpp
+
+    # Variante grande (exp-prelude S1/S2): el contenedor normal ve nproc=1 y convertir/cuantizar un 9B no acaba en un tiempo razonable.
+    # Coste extra reservado = 8 cores x 0,0472 $/core-h + 48 GiB x 0,0080 $/GiB-h ~= 0,76 $/h (catalogo de Modal, NO verificado hoy;
+    # los jobs declaran extra_rate_usd_h = 0,8 y se calibra con el panel tras S1a).
+    @app.function(gpu="L4", image=_engine_image(LLAMACPP_IMAGE, "llamacpp"), volumes={MNT: vol}, timeout=3 * 3600, cpu=8.0,
+                  memory=49152, retries=0, max_containers=1)
+    def run_l4_llamacpp_big(job: dict) -> dict:
+        return _run_job(job)
+
+    RUNNERS["L4:llamacpp:big"] = run_l4_llamacpp_big
 elif ENGINE == "sglang":
     @app.function(gpu="L40S", image=_engine_image(SGLANG_IMAGE, "sglang"), **ENGINE_COMMON)
     def run_l40s_sglang(job: dict) -> dict:
@@ -184,7 +194,7 @@ def main(job: str):
                      "note": "Anotar actual_usd con el gasto real del panel de Modal al terminar."})
     if spec.get("engine") and spec["engine"] != ENGINE:
         raise SystemExit(f"NO SE LANZA: el job usa {spec['engine']}; lanza con LADDER_ENGINE={spec['engine']} modal run ...")
-    key = spec["gpu"] + (f":{spec['engine']}" if spec.get("engine") else "")
+    key = spec["gpu"] + (f":{spec['engine']}" if spec.get("engine") else "") + (f":{spec['variant']}" if spec.get("variant") else "")
     if key not in RUNNERS:
         raise SystemExit(f"NO SE LANZA: no hay runner para {key}")
     print(RUNNERS[key].remote(spec))

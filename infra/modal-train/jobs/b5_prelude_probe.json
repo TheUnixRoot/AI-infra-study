@@ -1,0 +1,36 @@
+{
+ "name": "b5_prelude_probe",
+ "purpose": "Prueba previa (S0) de exp-prelude, sin pesos: los binarios y el conversor de la imagen llama.cpp arrancan, que librerias trae, conversion --vocab-only del tokenizador de prelude-base y paridad 100 % de ids entre llama-tokenize y HF sobre wiki.test.raw.",
+ "gpu": "L4",
+ "max_minutes": 10,
+ "max_usd": 0.13,
+ "status": "ready",
+ "trains": false,
+ "engine": "llamacpp",
+ "note": "Peor caso 10 min de L4 (0,12 $). Esperado 2-4 min. No descarga pesos.",
+ "sources": {
+  "repo": "openeurollm/prelude-base",
+  "revision": "39a614cf71b5a8e92d3ffb533d103739e8106124",
+  "files_sha256": {
+   "config.json": "8034c19d0d08ea68d6baae9d40601bca07f742f0c31d1082fcfd722aeaae24f5",
+   "generation_config.json": "97be60573e22285cba6a3150e9bf22df82f9d976e95d773ffece51122d554d2b",
+   "tokenizer.json": "7bed2e96a75b62c8bc3b19129fa1089941200aa685b5a9f38ca29d781d6c89c5",
+   "tokenizer_config.json": "d285643d1f369d0b2596d8eddd18f7d32c83089194250855fcbf7aadbb417109",
+   "tokenizer.model": "ac214401227404105817141c21c6693e3b17c878465a42765d2c345310e003ce",
+   "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+   "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+   "added_tokens.json": "8301006588f1bee825ad0e2ea54a3dadf08f80dceb1804e5c6a177bf0812d08c",
+   "special_tokens_map.json": "59b876c3a95fce9f20e67128ed76700fbd1b80f8e613147d4fcd4c2716c71d1c"
+  },
+  "ref_ids": {
+   "file": "infra/modal-train/data/prelude_hf_ids_wiki_test.int32",
+   "n_tokens": 301741,
+   "sha256": "051c7a13516deab0dffd116b868ba34464d086a1f1a60bf8a89efc54495836db"
+  }
+ },
+ "cmd": [
+  "python3",
+  "infra/modal-train/b5_prelude.py",
+  "--probe"
+ ]
+}

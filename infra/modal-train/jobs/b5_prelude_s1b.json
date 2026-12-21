@@ -1,0 +1,164 @@
+{
+ "name": "b5_prelude_s1b",
+ "purpose": "exp-prelude S1b: frontera de cuantizaciones medida contra la REF de S1a (mismo base.kld, 64 chunks): FQ propia one-shot desde el BF16 (Q4_0, Q4_K_M, Q3_K_M, Q2_K) y referencia de comunidad (RC) de mradermacher con y sin imatrix (A1: terceros solo como RC, nunca como FQ). Reanudable y con guarda de tiempo. No entrena.",
+ "gpu": "L4",
+ "variant": "big",
+ "engine": "llamacpp",
+ "max_minutes": 90,
+ "extra_rate_usd_h": 0.8,
+ "max_usd": 2.31,
+ "status": "ready",
+ "trains": false,
+ "note": "Peor caso 90 min x (0,74 + 0,8) $/h = 2,31 $. El job deja de empezar modelos 6 min antes de su presupuesto interno (80 min) y sale como PARCIAL; relanzar reanuda sin repetir. Requiere el manifest de S1a en /vol/prelude.",
+ "sources": {
+  "budget_min": 80,
+  "models": [
+   {
+    "key": "own_q4_0",
+    "kind": "own",
+    "type": "Q4_0",
+    "mib": null
+   },
+   {
+    "key": "own_q4_k_m",
+    "kind": "own",
+    "type": "Q4_K_M",
+    "mib": null
+   },
+   {
+    "key": "rc_i1_iq2_xxs",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-IQ2_XXS.gguf",
+    "sha256": "cd285e78336a0c82bbb41eb90758bd4dac5193943cc57c175e47bd56a69c9bfa",
+    "mib": 2813
+   },
+   {
+    "key": "own_q2_k",
+    "kind": "own",
+    "type": "Q2_K",
+    "mib": null
+   },
+   {
+    "key": "rc_i1_iq1_s",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-IQ1_S.gguf",
+    "sha256": "cda7eb645afb6a8401ca9d0901a4319a8750cbf238809b83f209e2998f41e5c0",
+    "mib": 2456
+   },
+   {
+    "key": "rc_i1_iq1_m",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-IQ1_M.gguf",
+    "sha256": "fff9a24338031f4721c8d24a8bd40db2028af241516670b0e1338d33c60e8bba",
+    "mib": 2590
+   },
+   {
+    "key": "rc_i1_iq2_xs",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-IQ2_XS.gguf",
+    "sha256": "8675e37facb72ff36420a8975c5191e9bdf96a1a3c078c07d343b5de5b1ff53d",
+    "mib": 3010
+   },
+   {
+    "key": "rc_i1_iq2_s",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-IQ2_S.gguf",
+    "sha256": "b03fd754a86b92509cd954e3fc10e845ddadbffdb11e887ba18039207f9964f7",
+    "mib": 3214
+   },
+   {
+    "key": "rc_i1_iq2_m",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-IQ2_M.gguf",
+    "sha256": "7679bfcd04208ae861aaf41dcd95290cbe6b8dbce6a8cb30b1a50166d2e8c372",
+    "mib": 3393
+   },
+   {
+    "key": "rc_i1_q2_k_s",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-Q2_K_S.gguf",
+    "sha256": "e22394d4ad29ca28689576ff198c94496a4cc14a74bfc8d48b30ff3dbd525a8f",
+    "mib": 3436
+   },
+   {
+    "key": "own_q3_k_m",
+    "kind": "own",
+    "type": "Q3_K_M",
+    "mib": null
+   },
+   {
+    "key": "rc_i1_iq3_xxs",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-IQ3_XXS.gguf",
+    "sha256": "c0c46ef37c2c8587ca84c441df1710222639667b306b0a4036b8a13a5f28062f",
+    "mib": 3696
+   },
+   {
+    "key": "rc_i1_iq3_xs",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-IQ3_XS.gguf",
+    "sha256": "9437915bd09943c1fe577b91fa31979bf4ca4866fe72486f1a668f57791d1251",
+    "mib": 3998
+   },
+   {
+    "key": "rc_std_q2_k",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-GGUF",
+    "revision": "e47a0910072f71a99bfbfd107a36ae7575240b76",
+    "file": "prelude-base.Q2_K.gguf",
+    "sha256": "6fed1631eccd618dc09019478051c8118f0216f1ea70e48975fd22a6f5b79515",
+    "mib": 3625
+   },
+   {
+    "key": "rc_std_q3_k_m",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-GGUF",
+    "revision": "e47a0910072f71a99bfbfd107a36ae7575240b76",
+    "file": "prelude-base.Q3_K_M.gguf",
+    "sha256": "2060be2096686d9f07303dd2d69edd1a3d32c4236b6b18e87ca67eba0147abeb",
+    "mib": 4473
+   },
+   {
+    "key": "rc_std_q4_k_m",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-GGUF",
+    "revision": "e47a0910072f71a99bfbfd107a36ae7575240b76",
+    "file": "prelude-base.Q4_K_M.gguf",
+    "sha256": "ed2aa479d615307285dd0f35bee69f70d5cc3fef910de995382d3328d08ae50c",
+    "mib": 5392
+   },
+   {
+    "key": "rc_i1_q4_0",
+    "kind": "rc",
+    "repo": "mradermacher/prelude-base-i1-GGUF",
+    "revision": "aa4164812457995b3e214c402af0cb9bfd177cd8",
+    "file": "prelude-base.i1-Q4_0.gguf",
+    "sha256": "a1bc4686b70e50f3ae54b63d11af5d4db6c22bb64a0e8a8e32a214cbb3474214",
+    "mib": 5162
+   }
+  ]
+ },
+ "cmd": [
+  "python3",
+  "infra/modal-train/b5_prelude.py",
+  "--s1b"
+ ]
+}

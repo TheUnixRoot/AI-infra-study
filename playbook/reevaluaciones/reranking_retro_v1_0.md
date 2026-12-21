@@ -56,9 +56,9 @@ La regla del modo retro es: **G solo si falta el control (§3) o una REF medida 
 
 ### Qwen3.5-4B Exp007 (b3_3) · B (confianza media)
 
-- **Evidencia:** [`control_4b_unsloth.md`](control_4b_unsloth.md): controles (b) y (c) superados; Exp007 (1448 MiB) KLD 0,4402 ± 0,0097 (IC95) y SameTop 68,7 % frente a UD-IQ2_XXS oficial (1450 MiB) KLD 0,5340 ± 0,0112 y 67,2 %. Diferencia −0,094, IC95 ±0,015 sin pareo. Cae también por debajo del Q2_K_XL (1851 MiB) en tamaño, aunque pierde en calidad.
+- **Evidencia:** [`control_4b_unsloth.md`](control_4b_unsloth.md): controles (b) y (c) superados; Exp007 (1448 MiB) KLD 0,4402 ± 0,0097 (IC95) y SameTop 68,7 % frente a UD-IQ2_XXS oficial (1450 MiB) KLD 0,5340 ± 0,0112 y 67,2 %. Diferencia pareada ΔKLD = −0,0938, IC95 [−0,1047, −0,0831]; ΔSameTop = +1,47 pp, IC95 [+0,79, +2,14] (`kld_blocks.py`). Cae también por debajo del Q2_K_XL (1851 MiB) en tamaño, aunque pierde en calidad.
 - **Por qué B:** punto nuevo de la frontera: ocupa menos que cualquier punto oficial y mejora al más cercano con el IC95 completo. No es A: el punto de calidad ≥ Q4 (Q4_0, 2464 MiB) está muy por delante (KLD 0,040). Sin B+: no se midió `Ternary-Bonsai-2-4B` en este arnés (necesita el fork).
-- **Falta:** (1) no hay punto oficial ≤ 1448 MiB (solo los ternarios bajan de ahí): la comparación es con el más cercano por arriba, 2 MiB mayor; el dueño confirma que esa es la lectura buscada; (2) tamaño en disco, no VRAM (el dueño indica que suelen ir asociados; no medido); (3) intervalo sin pareo.
+- **Falta:** (1) no hay punto oficial ≤ 1448 MiB (solo los ternarios bajan de ahí): la comparación es con el más cercano por arriba, 2 MiB mayor; el dueño confirma que esa es la lectura buscada; (2) tamaño en disco, no VRAM (el dueño indica que suelen ir asociados; no medido); (3) un único corpus (WikiText-2, inglés).
 
 ### Qwen3-0.6B-Base · Power Retention y Gated DeltaNet (cuatro modelos) · G
 

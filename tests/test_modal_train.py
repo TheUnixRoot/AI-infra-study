@@ -60,7 +60,8 @@ class TestBudget(unittest.TestCase):
 
 class TestReserveAndLedgerB(unittest.TestCase):
     def test_experiments_limit_reserves_serving(self):
-        self.assertEqual(B.experiments_limit_usd(), B.effective_limit_usd() - B.SERVING_RESERVE_USD)
+        self.assertEqual(B.experiments_limit_usd("2027-01"), B.effective_limit_usd() - B.SERVING_RESERVE_USD)   # enero: vuelve a 8 $
+        self.assertEqual(B.experiments_limit_usd("2026-12"), B.effective_limit_usd() - 3.0)               # excepción solo de diciembre
 
     def test_credit_check_sums_both_ledgers(self):
         with tempfile.TemporaryDirectory() as d:
@@ -239,3 +240,50 @@ class TestPanelTotal(unittest.TestCase):
             b.write_text(json.dumps({"ts_utc": "2026-12-10T00:00:00Z", "est_usd": 3.0}) + "\n" +
                          json.dumps({"ts_utc": "2026-12-22T00:00:00Z", "est_usd": 0.5}), encoding="utf-8")
             self.assertEqual(B.committed_all_usd("2026-12", a, b), 11.4)   # 10 (panel) + 0.9 (posterior) + 0.5 (B posterior)
+
+
+class TestExtraRate(unittest.TestCase):
+    def test_extra_rate_included_in_worst_case(self):
+        j = dict(B.load_job("m0_smoke"))
+        base = B.worst_case_usd(j)
+        j2 = dict(j, extra_rate_usd_h=0.8)
+        self.assertAlmostEqual(B.worst_case_usd(j2) - base, 0.8 * j["max_minutes"] / 60.0, places=1)
+        self.assertTrue(any("extra_rate" in e for e in B.validate_job(dict(j, extra_rate_usd_h=-1))))
+
+
+class TestPreludeProbe(unittest.TestCase):
+    def test_selftest_and_job_spec(self):
+        import subprocess
+        r = subprocess.run([sys.executable, str(MT / "b5_prelude.py"), "--selftest"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        j = B.load_job("b5_prelude_probe")
+        self.assertEqual((j["gpu"], j["engine"], j["trains"]), ("L4", "llamacpp", False))
+        self.assertLessEqual(B.worst_case_usd(j), j["max_usd"])
+
+
+class TestPreludeS1(unittest.TestCase):
+    def test_selftests(self):
+        import subprocess
+        for s in ("b5_prelude.py", "b5_hf_ppl.py", "kld_blocks.py"):
+            r = subprocess.run([sys.executable, str(MT / s), "--selftest"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, s + r.stdout + r.stderr)
+
+    def test_jobs_valid_and_pinned(self):
+        for n in ("b5_prelude_s1a", "b5_prelude_s1b"):
+            j = B.load_job(n)
+            self.assertEqual(B.validate_job(j), [], n)
+            self.assertEqual((j["gpu"], j["variant"], j["engine"], j["trains"]), ("L4", "big", "llamacpp", False))
+            self.assertGreater(j["extra_rate_usd_h"], 0)
+        a, b = B.load_job("b5_prelude_s1a"), B.load_job("b5_prelude_s1b")
+        self.assertRegex(a["sources"]["safetensors"]["sha256"], r"^[0-9a-f]{64}$")
+        self.assertRegex(a["sources"]["revision"], r"^[0-9a-f]{40}$")
+        keys = [m["key"] for m in b["sources"]["models"]]
+        self.assertEqual(len(keys), len(set(keys)))
+        for m in b["sources"]["models"]:
+            if m["kind"] == "rc":
+                self.assertRegex(m["sha256"], r"^[0-9a-f]{64}$")
+                self.assertRegex(m["revision"], r"^[0-9a-f]{12,40}$")
+            else:
+                self.assertIn(m["type"], {"Q4_0", "Q4_K_M", "Q3_K_M", "Q2_K"})   # solo tipos que no exigen imatrix
+        # el peor caso de ambos pasos junto tiene que caber en el saldo de diciembre
+        self.assertLess(B.worst_case_usd(a) + B.worst_case_usd(b), B.experiments_limit_usd("2026-12") - 17.5)

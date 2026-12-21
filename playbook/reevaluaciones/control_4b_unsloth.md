@@ -25,11 +25,11 @@ La familia 4B es **evaluable** en este arnés. El control (a) no aplica: hay un 
 | UD-IQ2_XXS (unsloth) | 1450 | 0,5340 | 0,0057 | 67,25 % | 15,252 |
 | **Exp007 IQ2_XXS-mix** | **1448** | **0,4402** | **0,0050** | **68,72 %** | **13,508** |
 
-El IC95 es 1,96 × el error estándar. Exp007 (0,4402 ± 0,0097) frente al punto oficial más pequeño (UD-IQ2_XXS, 0,5340 ± 0,0112): la diferencia es −0,094, con IC95 sin pareo de ±0,015. El pareo bloque a bloque solo puede estrecharlo; no se ha hecho porque los logs no guardan la KLD por bloque. Cruce de validación: el KLD dev de Exp007 medido en su día en otro arnés fue 0,4382; aquí 0,4402.
+El IC95 es 1,96 × el error estándar. Exp007 (0,4402 ± 0,0097) frente al punto oficial más pequeño (UD-IQ2_XXS, 0,5340 ± 0,0112): la diferencia es −0,094 (IC95 sin pareo ±0,015). **Con pareo bloque a bloque** (KLD por bloque reconstruida de las medias acumuladas del log y validada: la media de los bloques coincide con el `Mean KLD` impreso; bootstrap de 20 000 remuestreos sobre 64 bloques de 512 tokens, `infra/modal-train/kld_blocks.py`): ΔKLD(Exp007 − UD-IQ2_XXS) = **−0,0938, IC95 [−0,1047, −0,0831]** y ΔSameTop = **+1,47 pp, IC95 [+0,79, +2,14]**. Ruido pareado Q4_0 − Q4_K_M: +0,0203, IC95 [+0,0183, +0,0224]. Cruce de validación: el KLD dev de Exp007 medido en su día en otro arnés fue 0,4382; aquí 0,4402.
 
 ## Limitaciones
 
 - Tamaño en disco, no VRAM: Exp007 pesa 2 MiB menos que UD-IQ2_XXS; la VRAM no se midió en este job.
 - No hay ningún punto oficial ≤ 1448 MiB (por debajo solo existen modelos ternarios), así que "FQ a la memoria del candidato" es el punto oficial más cercano por arriba. El dueño de la rúbrica confirma (2026-12-21) que es la lectura buscada: ese hueco es el interés de la clase B.
 - `PQ2_0` solo existe en el fork PrismML: `Qwen3.5-4B-KLQAT-PQ2_0` y `Ternary-Bonsai-2-4B` **no** están medidos aquí.
-- Una sola ejecución; sin repetición entre semillas (no hay aleatoriedad en el modelo, solo en el muestreo del bootstrap).
+- Una sola ejecución; el modelo es determinista y la única aleatoriedad es el remuestreo del bootstrap (semilla fija 20261221).

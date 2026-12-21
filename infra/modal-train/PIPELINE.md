@@ -9,8 +9,8 @@ Cada experimento es un `experiments/<id>.json` (plantilla: [`experiments/_templa
 | :-- | --: | :-- |
 | Crédito Starter | 30 | Modal (se renueva cada mes, no se acumula) |
 | Tope de workspace | 28 | `WORKSPACE_CAP_USD` (colchón de 2 $ para desviaciones del panel) |
-| Reserva de servido | 8 | `SERVING_RESERVE_USD` (= `demo_serving_budget_usd_mo` de `b3_6/cost_model.json`): LoRAs en producción, cold starts, evals de humo |
-| **Disponible para experimentos** | **20** | `credit_check` (preflight y `modal_app.py`) suma **ambos ledgers** y se niega si el peor caso no cabe |
+| Reserva de servido | 8 (**3 solo en 2026-12**, decisión del dueño; `SERVING_RESERVE_OVERRIDES`, vuelve a 8 en enero) | `SERVING_RESERVE_USD` (= `demo_serving_budget_usd_mo` de `b3_6/cost_model.json`): LoRAs en producción, cold starts, evals de humo |
+| **Disponible para experimentos** | **20** (**25** en 2026-12) | `credit_check` (preflight y `modal_app.py`) suma **ambos ledgers** y se niega si el peor caso no cabe |
 
 `python infra/modal-train/ledger_report.py` imprime lo gastado y lo que queda. Manda siempre el panel de Modal.
 El tope de workspace de Modal **no está verificado** en el plan Starter (ver README): hasta entonces el único freno real es este.

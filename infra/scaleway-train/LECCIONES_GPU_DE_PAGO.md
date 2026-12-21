@@ -220,3 +220,12 @@ motor pasan a `retries=0`.
 - **Causa raíz mía:** lancé sin haber ejecutado ni una vez el binario de la imagen. El preflight gratuito no cubre "el binario arranca en la imagen".
 - **Corrección:** `lib_env()` añade al `LD_LIBRARY_PATH` los directorios con `libllama*.so`, y `--version` se ejecuta antes de bajar nada y detiene el job si falla.
 - **Regla:** antes de un `modal run` con una imagen de terceros, comprobar que el ejecutable arranca (a ser posible en local o en CPU de bajo coste); no suponer que la imagen oficial trae su entorno listo.
+
+## Modal · b5_prelude_probe (2026-12-21): la prueba previa encontró un defecto del tokenizador (sin gasto relevante)
+
+- **Qué pasó:** la prueba sin pesos (L4, ~3 min) arrancó todas las herramientas y comparó 301 741 ids de `wiki.test.raw` entre `llama-tokenize` y HF: **un solo id distinto, el primero** (HF `▁` 261367; llama.cpp `▁▁` 369). El job terminó con `rc=1` por diseño (puerta de paridad).
+- **Causa:** `prelude-base` usa `LlamaTokenizer` con `prepend_scheme: never`. `convert_hf_to_gguf.py` no escribe `tokenizer.ggml.add_space_prefix` y llama.cpp usa su valor por defecto (verdadero): añade un prefijo de espacio ficticio que el modelo no vio en entrenamiento. Afecta al primer token de cada texto.
+- **Corrección:** envoltorio del conversor que fija `add_space_prefix=false` (como ya hace el conversor con Gemma), probado en local con el conversor ca123ba (clave presente y `False`). Se mide la paridad con el conversor normal y con el envoltorio.
+- **Falsos negativos de mi script:** `llama-quantize` no admite `--version` (sale con 1 e imprime su ayuda); ya no cuenta como fallo.
+- **Dato para el siguiente paso:** el contenedor de llama.cpp ve `nproc=1`; para convertir y cuantizar un 9B hay que fijar `cpu=` en el runner.
+- **Regla:** una puerta de paridad sin pesos es barata (céntimos) y detecta fallos que invalidarían toda la REF; hacerla siempre antes de S1.

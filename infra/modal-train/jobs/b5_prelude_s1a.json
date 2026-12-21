@@ -1,0 +1,42 @@
+{
+ "name": "b5_prelude_s1a",
+ "purpose": "exp-prelude S1a: descarga prelude-base con SHA256, conversion a BF16 GGUF con add_space_prefix=false, control cruzado PPL HF frente a llama.cpp (8 chunks, puerta <=1 %), REF BF16 (base.kld, 64 chunks), control (b) y control (c) con Q8_0 propio. Reanudable (state.json en el Volume). No entrena.",
+ "gpu": "L4",
+ "variant": "big",
+ "engine": "llamacpp",
+ "max_minutes": 75,
+ "extra_rate_usd_h": 0.8,
+ "max_usd": 1.93,
+ "status": "ready",
+ "trains": false,
+ "note": "Peor caso 75 min x (0,74 + 0,8) $/h = 1,93 $. Esperado 35-45 min. Cada puerta (cruzado, (b), (c), meta del GGUF) detiene el job; la conversion queda en /vol/prelude.",
+ "sources": {
+  "repo": "openeurollm/prelude-base",
+  "revision": "39a614cf71b5a8e92d3ffb533d103739e8106124",
+  "files_sha256": {
+   "config.json": "8034c19d0d08ea68d6baae9d40601bca07f742f0c31d1082fcfd722aeaae24f5",
+   "generation_config.json": "97be60573e22285cba6a3150e9bf22df82f9d976e95d773ffece51122d554d2b",
+   "tokenizer.json": "7bed2e96a75b62c8bc3b19129fa1089941200aa685b5a9f38ca29d781d6c89c5",
+   "tokenizer_config.json": "d285643d1f369d0b2596d8eddd18f7d32c83089194250855fcbf7aadbb417109",
+   "tokenizer.model": "ac214401227404105817141c21c6693e3b17c878465a42765d2c345310e003ce",
+   "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+   "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+   "added_tokens.json": "8301006588f1bee825ad0e2ea54a3dadf08f80dceb1804e5c6a177bf0812d08c",
+   "special_tokens_map.json": "59b876c3a95fce9f20e67128ed76700fbd1b80f8e613147d4fcd4c2716c71d1c"
+  },
+  "ref_ids": {
+   "file": "infra/modal-train/data/prelude_hf_ids_wiki_test.int32",
+   "n_tokens": 301741,
+   "sha256": "051c7a13516deab0dffd116b868ba34464d086a1f1a60bf8a89efc54495836db"
+  },
+  "safetensors": {
+   "size": 18187181536,
+   "sha256": "b96c999fd1ec4b314f6c383331fdb76751b90d6ca3702cb4dc609aaec6aeb1b1"
+  }
+ },
+ "cmd": [
+  "python3",
+  "infra/modal-train/b5_prelude.py",
+  "--s1a"
+ ]
+}

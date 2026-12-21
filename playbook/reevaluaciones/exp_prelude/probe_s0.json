@@ -1,0 +1,101 @@
+{
+ "tools": {
+  "llama-perplexity": {
+   "found": true,
+   "path": "/app/llama-perplexity",
+   "rc": 0,
+   "starts": true,
+   "version": [
+    "version: 1.2.0-dev (build 13559, commit 6a72ead81)",
+    "built with GNU 14.2.0 for Linux x86_64"
+   ]
+  },
+  "llama-quantize": {
+   "found": true,
+   "path": "/app/llama-quantize",
+   "rc": 1,
+   "starts": false,
+   "version": [
+    "   0  or  F32     : 26.00G              @ 7B",
+    "          COPY    : only copy tensors, no quantizing"
+   ]
+  },
+  "llama-imatrix": {
+   "found": true,
+   "path": "/app/llama-imatrix",
+   "rc": 0,
+   "starts": true,
+   "version": [
+    "version: 1.2.0-dev (build 13559, commit 6a72ead81)",
+    "built with GNU 14.2.0 for Linux x86_64"
+   ]
+  },
+  "llama-tokenize": {
+   "found": true,
+   "path": "/app/llama-tokenize",
+   "rc": 0,
+   "starts": true,
+   "version": [
+    "version: 1.2.0-dev (build 13559, commit 6a72ead81)",
+    "built with GNU 14.2.0 for Linux x86_64"
+   ]
+  }
+ },
+ "python": {
+  "numpy": "2.2.6",
+  "torch": "2.11.0+cpu",
+  "transformers": "4.57.6",
+  "tokenizers": "0.22.2",
+  "gguf": "ok",
+  "sentencepiece": "0.2.3",
+  "safetensors": "0.8.0",
+  "huggingface_hub": "0.36.2"
+ },
+ "env": {
+  "nvidia_smi": "NVIDIA L4, 8.9, 23034 MiB, 620.70.10",
+  "df_tmp": "Filesystem      Size  Used Avail Use% Mounted on\nnone            512G  5.2M  512G   1% /\n-               382G     0  382G   0% /__modal/volumes/vo-82F1bu5yD9JDoYMPvLKOgi",
+  "free": "total        used        free      shared  buff/cache   available\nMem:             336           0         336           0           0         336\nSwap:              0           0           0",
+  "nproc": "1"
+ },
+ "convert_script": "/app/convert_hf_to_gguf.py",
+ "convert_help_rc": 0,
+ "convert_help_tail": [
+  "                        DFlash) that needs target-model metadata such as",
+  "                        tokenizer, hidden size, and layer count to populate",
+  "                        its GGUF."
+ ],
+ "parity_plain": {
+  "convert_rc": 0,
+  "warnings": [
+   "WARNING:hf-to-gguf:Unknown RoPE type: default"
+  ],
+  "tokenize_rc": 0,
+  "opts": [
+   "--ids",
+   "--no-bos",
+   "--log-disable"
+  ],
+  "n_got": 301741,
+  "n_ref": 301741,
+  "first_mismatch": 0,
+  "match": false,
+  "mismatches": 1
+ },
+ "parity": {
+  "convert_rc": 0,
+  "warnings": [
+   "WARNING:hf-to-gguf:Unknown RoPE type: default"
+  ],
+  "tokenize_rc": 0,
+  "opts": [
+   "--ids",
+   "--no-bos",
+   "--log-disable"
+  ],
+  "n_got": 301741,
+  "n_ref": 301741,
+  "first_mismatch": null,
+  "match": true,
+  "mismatches": 0
+ }
+}

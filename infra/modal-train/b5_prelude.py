@@ -1,0 +1,583 @@
+#!/usr/bin/env python3
+"""exp-prelude (Prelude 9B base): pasos de Modal con la imagen oficial de llama.cpp.
+
+    python3 infra/modal-train/b5_prelude.py --selftest   # offline (lo corre el preflight)
+    python3 infra/modal-train/b5_prelude.py --probe      # S0 de pago, SIN pesos: binarios, conversor, librerias y paridad del tokenizador
+
+La prueba previa existe por la leccion del rc=127 (LECCIONES_GPU_DE_PAGO.md): nada se descarga ni se mide hasta saber que cada
+herramienta arranca en la imagen y que el tokenizador convertido da los mismos ids que HF.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import b4_ctl_4b as C  # noqa: E402  (lib_env, sh, sha256_file, WIKI_ZIP, WIKI_SHA256)
+
+HF = "https://huggingface.co"
+TOOLS = ["llama-perplexity", "llama-quantize", "llama-imatrix", "llama-tokenize"]
+PY_MODULES = ["numpy", "torch", "transformers", "tokenizers", "gguf", "sentencepiece", "safetensors", "huggingface_hub"]
+
+
+def parse_ids(text: str) -> list[int]:
+    """Los enteros de la salida de `llama-tokenize --ids` (`[1, 2, 3]`), ignorando cualquier otro texto."""
+    m = re.search(r"\[([0-9,\s-]*)\]", text)
+    if not m:
+        return []
+    return [int(x) for x in re.findall(r"-?\d+", m.group(1))]
+
+
+def compare_ids(got: list[int], ref: list[int]) -> dict:
+    n = min(len(got), len(ref))
+    first = next((i for i in range(n) if got[i] != ref[i]), None)
+    if first is None and len(got) != len(ref):
+        first = n
+    return {"n_got": len(got), "n_ref": len(ref), "first_mismatch": first,
+            "match": first is None, "mismatches": sum(1 for i in range(n) if got[i] != ref[i]) + abs(len(got) - len(ref))}
+
+
+CONVERT_WRAPPER = """\
+import sys
+sys.path.insert(0, {conv_dir!r})
+import convert_hf_to_gguf as c
+try:
+    from conversion import get_model_class                      # conversor dividido en paquete (llama.cpp reciente)
+    cls = get_model_class("Qwen3ForCausalLM")                   # resuelto por arquitectura: no depende del nombre de la clase
+except ImportError:
+    cls = c.ModelBase.from_model_architecture("Qwen3ForCausalLM")   # conversor monolitico (anterior)
+_orig = cls.set_vocab
+
+
+def set_vocab(self):
+    _orig(self)
+    for kv in getattr(self.gguf_writer, "kv_data", [])[:1]:       # si el conversor ya fijo la clave, se sustituye, no se duplica
+        kv.pop("tokenizer.ggml.add_space_prefix", None)
+    self.gguf_writer.add_add_space_prefix(False)               # prepend_scheme=never del modelo: sin prefijo ficticio
+
+
+cls.set_vocab = set_vocab
+sys.argv = ["convert_hf_to_gguf.py"] + sys.argv[1:]
+c.main()
+"""
+
+
+def write_wrapper(conv: str, dest: Path) -> Path:
+    dest.write_text(CONVERT_WRAPPER.format(conv_dir=str(Path(conv).parent)), encoding="utf-8")
+    return dest
+
+
+def tool_ok(name: str, rc: int, out: str) -> bool:
+    """llama-quantize no tiene --version: imprime su ayuda y sale con 1; eso tambien es 'arranca'."""
+    # observado (probe 2026-12-21): imprime su tabla de tipos ("COPY : only copy tensors", "F32 : ...") y sale con 1
+    return rc == 0 or (name == "llama-quantize" and any(s in out for s in ("COPY", "Allowed quantization", "usage:")))
+
+
+def tool_path(name: str) -> str | None:
+    for c in (shutil.which(name), f"/app/{name}", f"/{name}"):
+        if c and Path(c).exists():
+            return c
+    return None
+
+
+def run_out(cmd: list[str], env: dict, timeout: int = 300) -> tuple[int, str]:
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=timeout, errors="replace")
+        return r.returncode, (r.stdout + r.stderr)
+    except Exception as e:                       # el probe informa de todo, no se detiene en el primer fallo
+        return 99, f"{type(e).__name__}: {e}"
+
+
+def probe(spec: dict, jobdir: Path, work: Path) -> dict:
+    jobdir.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    res: dict = {"tools": {}, "python": {}, "env": {}}
+    base_env = dict(os.environ)
+    first = tool_path("llama-perplexity")
+    env = C.lib_env(first) if first else base_env
+    # 1) cada herramienta arranca
+    for t in TOOLS:
+        p = tool_path(t)
+        if not p:
+            res["tools"][t] = {"found": False}
+            continue
+        rc, out = run_out([p, "--version"], env)
+        res["tools"][t] = {"found": True, "path": p, "rc": rc, "starts": tool_ok(t, rc, out),
+                           "version": out.strip().splitlines()[-2:] if out.strip() else []}
+        if t == "llama-tokenize":
+            (jobdir / "llama_tokenize_help.txt").write_text(run_out([p, "--help"], env)[1], encoding="utf-8")
+    conv = next((str(p) for p in (Path("/app/convert_hf_to_gguf.py"), Path("/convert_hf_to_gguf.py")) if p.exists()), None)
+    res["convert_script"] = conv
+    if conv:
+        rc, out = run_out(["python3", conv, "--help"], env)
+        res["convert_help_rc"] = rc
+        res["convert_help_tail"] = out.strip().splitlines()[-3:]
+    # 2) que trae la imagen (responde a los NO VERIFICADO del plan)
+    for m in PY_MODULES:
+        rc, out = run_out(["python3", "-c", f"import {m}; print(getattr({m}, '__version__', 'ok'))"], env, 120)
+        res["python"][m] = out.strip().splitlines()[-1] if rc == 0 and out.strip() else None
+    for name, cmd in (("nvidia_smi", ["nvidia-smi", "--query-gpu=name,compute_cap,memory.total,driver_version", "--format=csv,noheader"]),
+                      ("df_tmp", ["df", "-h", "/tmp", "/vol"]), ("free", ["free", "-g"]), ("nproc", ["nproc"])):
+        res["env"][name] = run_out(cmd, env, 30)[1].strip()
+    (jobdir / "probe.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    # 3) tokenizador: ficheros fijados por SHA256 -> conversion --vocab-only con el conversor de la imagen
+    hfdir = work / "hf"
+    hfdir.mkdir(exist_ok=True)
+    for f, sha in spec["files_sha256"].items():
+        if C.sh(["curl", "-fL", "--retry", "3", "-s", "-o", str(hfdir / f), f"{HF}/{spec['repo']}/resolve/{spec['revision']}/{f}"]) != 0:
+            raise SystemExit(f"NO SE MIDE: fallo la descarga de {f}")
+        if C.sha256_file(hfdir / f) != sha:
+            raise SystemExit(f"NO SE MIDE: SHA256 de {f} no coincide con el fijado (la revision cambio?)")
+    if not conv:
+        raise SystemExit("NO SE MIDE: la imagen no trae convert_hf_to_gguf.py")
+    z = work / "wiki.zip"
+    if C.sh(["curl", "-fL", "--retry", "3", "-s", "-o", str(z), C.WIKI_ZIP]) != 0:
+        raise SystemExit("NO SE MIDE: fallo la descarga de wikitext-2")
+    with zipfile.ZipFile(z) as zf:
+        wiki = work / "wiki.test.raw"
+        wiki.write_bytes(zf.read(next(n for n in zf.namelist() if n.endswith("wiki.test.raw"))))
+    if C.sha256_file(wiki) != C.WIKI_SHA256:
+        raise SystemExit("NO SE MIDE: wiki.test.raw no coincide con el corpus fijado")
+    tk = tool_path("llama-tokenize")
+    if not tk:
+        raise SystemExit("NO SE MIDE: la imagen no trae llama-tokenize")
+    ref_spec = spec["ref_ids"]
+    ref_bytes = Path(ref_spec["file"]).read_bytes()
+    if hashlib.sha256(ref_bytes).hexdigest() != ref_spec["sha256"]:
+        raise SystemExit("NO SE MIDE: la referencia de ids no coincide con su SHA256")
+    ref = [int.from_bytes(ref_bytes[i:i + 4], "little", signed=True) for i in range(0, len(ref_bytes), 4)]
+
+    def parity_of(tag: str, cmd: list[str]) -> dict:
+        vocab = work / f"prelude_vocab_{tag}.gguf"
+        rc, out = run_out(cmd + [str(hfdir), "--vocab-only", "--outfile", str(vocab)], env, 600)
+        (jobdir / f"convert_vocab_{tag}.log").write_text(out, encoding="utf-8")
+        r = {"convert_rc": rc, "warnings": [l for l in out.splitlines() if "WARNING" in l or "rror" in l][:8]}
+        if rc != 0 or not vocab.exists():
+            return r | {"match": False, "error": "conversion fallida"}
+        for opts in (["--ids", "--no-bos", "--log-disable"], ["--ids", "--no-bos"], ["--ids"]):   # tolera cambios de flags
+            rc, out = run_out([tk, "-m", str(vocab), "-f", str(wiki)] + opts, env, 900)
+            got = parse_ids(out)
+            if rc == 0 and got:
+                break
+        (jobdir / f"llama_tokenize_out_{tag}.txt").write_text(out[:1500] + "\n...\n" + out[-1500:], encoding="utf-8")
+        return r | {"tokenize_rc": rc, "opts": opts} | compare_ids(got, ref)
+
+    wrapper = write_wrapper(conv, work / "convert_wrapper.py")
+    res["parity_plain"] = parity_of("plain", ["python3", conv])            # informativa: lo que da el conversor tal cual
+    res["parity"] = parity_of("fixed", ["python3", str(wrapper)])          # puerta: con add_space_prefix=false
+    (jobdir / "probe.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    tools_ok = all(v.get("found") and v.get("starts") for v in res["tools"].values())
+    ok = tools_ok and res["parity"]["match"]
+    print(json.dumps({"tools_ok": tools_ok, "parity_plain": {k: res["parity_plain"].get(k) for k in ("n_got", "first_mismatch", "mismatches")},
+                      "parity_fixed": {k: res["parity"].get(k) for k in ("n_got", "first_mismatch", "mismatches")}, "ok": ok}))
+    if not ok:
+        raise SystemExit("PRUEBA PREVIA NO SUPERADA: ver probe.json. No se lanza S1.")
+    return res
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# S1a / S1b
+# ---------------------------------------------------------------------------------------------------------------------------------
+CHUNKS, CTX = C.CHUNKS, C.CTX
+GATE_XCHECK = 0.01          # |PPL(HF) - PPL(llama.cpp)| / PPL(llama.cpp) en 8 chunks
+GATE_CONTROL_B = 0.01       # A1: PPL final de la REF frente a la puntuada, <= 1 %
+GATE_CONTROL_C = C.CONTROL_C_MAX_KLD
+EXPECTED_META = {"general.architecture": "qwen3", "tokenizer.ggml.model": "llama", "tokenizer.ggml.add_space_prefix": False,
+                 "qwen3.context_length": 262144, "qwen3.embedding_length": 4096, "qwen3.block_count": 36, "qwen3.rope.freq_base": 20000000.0}
+EXPECTED_TENSORS = 36 * 11 + 3         # 11 por capa (q,k,v,o, q_norm, k_norm, attn_norm, ffn_norm, gate, up, down) + token_embd + output_norm + output
+EXPECTED_VOCAB = 262145
+
+
+def ncpu() -> int:
+    """CPUs realmente asignadas al contenedor (os.cpu_count() devuelve las del host)."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:
+        return os.cpu_count() or 1
+
+
+def fingerprint(path: Path, span: int = 256 << 20) -> str:
+    """Huella rapida de un fichero enorme: tamano + SHA256 de sus primeros y ultimos 256 MiB."""
+    size = path.stat().st_size
+    h = hashlib.sha256(str(size).encode())
+    with open(path, "rb") as f:
+        h.update(f.read(span))
+        if size > span:
+            f.seek(max(span, size - span))
+            h.update(f.read(span))
+    return h.hexdigest()
+
+
+def check_meta(meta: dict, n_tensors: int, n_vocab: int) -> list[str]:
+    errs = [f"{k}: esperado {v!r}, hay {meta.get(k)!r}" for k, v in EXPECTED_META.items()
+            if (abs(float(meta.get(k, -1)) - float(v)) > 1e-6 if isinstance(v, float) else meta.get(k) != v)]
+    if n_tensors != EXPECTED_TENSORS:
+        errs.append(f"tensores: esperado {EXPECTED_TENSORS}, hay {n_tensors}")
+    if n_vocab != EXPECTED_VOCAB:
+        errs.append(f"vocabulario: esperado {EXPECTED_VOCAB}, hay {n_vocab}")
+    return errs
+
+
+def read_gguf_meta(path: Path) -> tuple[dict, int, int]:
+    from gguf import GGUFReader                                    # esta en la imagen (probe 2026-12-21)
+    r = GGUFReader(str(path))
+    meta = {}
+    for k in EXPECTED_META:
+        f = r.fields.get(k)
+        if f is None:
+            continue
+        v = f.contents() if hasattr(f, "contents") else f.parts[f.data[0]][0]
+        meta[k] = v.item() if hasattr(v, "item") else (bytes(v).decode() if isinstance(v, (bytes, bytearray)) else v)
+    toks = r.fields.get("tokenizer.ggml.tokens")
+    return meta, len(r.tensors), len(toks.data) if toks is not None else -1
+
+
+def xcheck_verdict(hf_ppl: float, llama_ppl: float) -> dict:
+    rel = abs(hf_ppl - llama_ppl) / llama_ppl
+    return {"hf_ppl": hf_ppl, "llama_ppl": llama_ppl, "rel_diff": rel, "gate": GATE_XCHECK, "pass": rel <= GATE_XCHECK}
+
+
+def controls_verdict(ppl_final: float, ppl_scored: float, kld_q8: float) -> dict:
+    rb = abs(ppl_final - ppl_scored) / ppl_final
+    return {"b": {"rel_diff": rb, "gate": GATE_CONTROL_B, "pass": rb <= GATE_CONTROL_B},
+            "c": {"kld_q8_0": kld_q8, "gate": GATE_CONTROL_C, "pass": kld_q8 < GATE_CONTROL_C}}
+
+
+def ensure_local(vol_path: Path, local: Path) -> Path:
+    """Trabajar siempre sobre disco local del contenedor (el Volume es de red); copiar desde el Volume solo si hace falta."""
+    if not local.exists():
+        shutil.copyfile(vol_path, local)
+    return local
+
+
+def persist(local: Path, vol_path: Path) -> None:
+    """Copia al Volume con escritura atomica (nunca un fichero a medias en /vol)."""
+    tmp = vol_path.with_name(vol_path.name + ".tmp")
+    tmp.unlink(missing_ok=True)
+    shutil.copyfile(local, tmp)
+    os.replace(tmp, vol_path)
+
+
+def write_json(path: Path, obj) -> None:
+    path.write_text(json.dumps(obj, indent=1), encoding="utf-8")
+
+
+def fetch_wiki(work: Path) -> Path:
+    z, wiki = work / "wiki.zip", work / "wiki.test.raw"
+    if C.sh(["curl", "-fL", "--retry", "3", "-s", "-o", str(z), C.WIKI_ZIP]) != 0:
+        raise SystemExit("NO SE MIDE: fallo la descarga de wikitext-2")
+    with zipfile.ZipFile(z) as zf:
+        wiki.write_bytes(zf.read(next(n for n in zf.namelist() if n.endswith("wiki.test.raw"))))
+    if C.sha256_file(wiki) != C.WIKI_SHA256:
+        raise SystemExit("NO SE MIDE: wiki.test.raw no coincide con el corpus fijado")
+    return wiki
+
+
+def ensure_pip(env: dict, jobdir: Path) -> None:
+    if run_out(["python3", "-m", "pip", "--version"], env)[0] == 0:
+        return
+    for cmd in (["python3", "-m", "ensurepip", "--upgrade"], ["apt-get", "install", "-y", "python3-pip"]):
+        run_out(cmd, env, 600)
+        if run_out(["python3", "-m", "pip", "--version"], env)[0] == 0:
+            return
+    raise SystemExit("NO SE MIDE: no hay pip en la imagen y no se pudo instalar (control cruzado imposible)")
+
+
+def hf_crosscheck(hfdir: Path, ids_file: str, gguf: Path, wiki: Path, binary: str, env: dict, jobdir: Path, n_chunks: int = 8) -> dict:
+    ensure_pip(env, jobdir)
+    rc = C.sh(["python3", "-m", "pip", "install", "--no-cache-dir", "-q", "--target", "/tmp/torchcu", "torch",
+               "--index-url", "https://download.pytorch.org/whl/cu126", "--extra-index-url", "https://pypi.org/simple"],
+              jobdir / "pip_torch.log", 1800, env)
+    if rc != 0:
+        raise SystemExit("NO SE MIDE: no se pudo instalar torch CUDA para el control cruzado (ver pip_torch.log)")
+    henv = dict(env, PYTHONPATH="/tmp/torchcu:" + env.get("PYTHONPATH", ""))
+    out = jobdir / "hf_ppl.json"
+    rc = C.sh(["python3", "infra/modal-train/b5_hf_ppl.py", "--model", str(hfdir), "--ids", ids_file, "--chunks", str(n_chunks), "--out", str(out)],
+              jobdir / "hf_ppl.log", 1800, henv)
+    if rc != 0:
+        raise SystemExit("CONTROL CRUZADO: HF transformers no pudo evaluar el modelo (ver hf_ppl.log)")
+    hf = json.loads(out.read_text(encoding="utf-8"))["ppl"]
+    log = jobdir / "log_xcheck_llama.txt"
+    rc = C.sh([binary, "-m", str(gguf), "-f", str(wiki), "-c", str(CTX), "-b", str(C.BATCH), "-ub", str(C.BATCH), "--chunks", str(n_chunks),
+               "-ngl", "99", "-fa", "on"], log, 1800, env)
+    ll = C.parse_log(log.read_text(encoding="utf-8", errors="replace")).get("ppl_final")
+    if rc != 0 or ll is None:
+        raise SystemExit("CONTROL CRUZADO: llama-perplexity no dio PPL (ver log_xcheck_llama.txt)")
+    return xcheck_verdict(hf, ll)
+
+
+def s1a(spec: dict, jobdir: Path, work: Path) -> dict:
+    import time
+    vol = Path(os.environ.get("VOL", "/vol")) / "prelude"
+    vol.mkdir(parents=True, exist_ok=True)
+    jobdir.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    binary = tool_path("llama-perplexity")
+    qbin = tool_path("llama-quantize")
+    conv = next((str(q) for q in (Path("/app/convert_hf_to_gguf.py"), Path("/convert_hf_to_gguf.py")) if q.exists()), None)
+    if not (binary and qbin and conv):
+        raise SystemExit("NO SE MIDE: faltan llama-perplexity, llama-quantize o convert_hf_to_gguf.py en la imagen")
+    env = C.lib_env(binary)
+    ver = run_out([binary, "--version"], env)
+    if ver[0] != 0:
+        raise SystemExit(f"NO SE MIDE: llama-perplexity --version rc={ver[0]}: {ver[1][-300:]}")
+    t0 = time.time()
+    state_f = vol / "state.json"
+    state = json.loads(state_f.read_text(encoding="utf-8")) if state_f.exists() else {}
+    res: dict = {"llama": ver[1].strip().splitlines()[-2:], "nproc": ncpu(), "steps": {}}
+
+    def done(step: str, info: dict) -> None:
+        res["steps"][step] = dict(info, elapsed_s=round(time.time() - t0))
+        write_json(jobdir / "results_s1a.json", res)
+
+    gguf = vol / "prelude-base-BF16.gguf"
+    gguf_local, base_local = work / "prelude-base-BF16.gguf", work / "base.kld"
+    hfdir = work / "hf"
+    hfdir.mkdir(exist_ok=True)
+    wiki = fetch_wiki(work)
+    # 1) pesos y conversion (con el envoltorio: add_space_prefix=false). Se salta si ya esta hecha y verificada.
+    need_weights = "convert" not in state or "xcheck" not in state
+    if need_weights:
+        for f, sha in spec["files_sha256"].items():
+            C.download(f"{HF}/{spec['repo']}/resolve/{spec['revision']}/{f}", hfdir / f, sha)
+        sf = spec["safetensors"]
+        C.download(f"{HF}/{spec['repo']}/resolve/{spec['revision']}/model.safetensors", hfdir / "model.safetensors", sf["sha256"])
+        if (hfdir / "model.safetensors").stat().st_size != sf["size"]:
+            raise SystemExit("NO SE MIDE: tamano de model.safetensors distinto del fijado")
+        done("download", {"safetensors_gib": round(sf["size"] / 2**30, 2)})
+    if "convert" not in state:
+        wrapper = write_wrapper(conv, work / "convert_wrapper.py")
+        rc, out = run_out(["python3", str(wrapper), str(hfdir), "--outtype", "bf16", "--outfile", str(gguf_local)], env, 3600)
+        (jobdir / "convert.log").write_text(out[-20000:], encoding="utf-8")
+        if rc != 0 or not gguf_local.exists():
+            raise SystemExit(f"NO SE MIDE: la conversion a BF16 fallo (rc={rc}); ver convert.log")
+        meta, nt, nv = read_gguf_meta(gguf_local)
+        errs = check_meta(meta, nt, nv)
+        res["gguf_meta"] = {"meta": meta, "n_tensors": nt, "n_vocab": nv}
+        if errs:
+            raise SystemExit("NO SE MIDE: el GGUF BF16 no es el esperado: " + "; ".join(errs))
+        persist(gguf_local, gguf)                                      # al Volume, para S1b/S2/S5
+        state["convert"] = {"size": gguf.stat().st_size, "sha256": C.sha256_file(gguf_local), "fingerprint": fingerprint(gguf)}
+        write_json(state_f, state)
+        done("convert", state["convert"])
+    # 2) control cruzado HF frente a llama.cpp (8 chunks): puerta antes de gastar en la REF
+    if "xcheck" not in state:
+        xc = hf_crosscheck(hfdir, spec["ref_ids"]["file"], ensure_local(gguf, gguf_local), wiki, binary, env, jobdir)
+        res["xcheck"] = xc
+        done("xcheck", xc)
+        if not xc["pass"]:
+            raise SystemExit(f"CONTROL CRUZADO FALLIDO: PPL HF {xc['hf_ppl']:.4f} frente a llama.cpp {xc['llama_ppl']:.4f} ({xc['rel_diff']:.2%} > 1 %). "
+                             "El GGUF no es fiable; no se mide la REF. La conversion queda en el Volume.")
+        state["xcheck"] = xc
+        write_json(state_f, state)
+    shutil.rmtree(hfdir, ignore_errors=True)                      # 17 GB que ya no hacen falta
+    # 3) REF: base.kld (escritura atomica: nunca un base.kld a medias; incidente del base.kld truncado)
+    base = vol / "base.kld"
+    if "ref" not in state:
+        base_local.unlink(missing_ok=True)
+        base.unlink(missing_ok=True)
+        log = jobdir / "log_ref_bf16.txt"
+        rc = C.sh(C.perplexity_cmd(binary, ensure_local(gguf, gguf_local), wiki, base_local, save_base=True), log, 3 * 3600, env)
+        ref = C.parse_log(log.read_text(encoding="utf-8", errors="replace"))
+        if rc != 0 or "ppl_final" not in ref or not base_local.exists():
+            raise SystemExit(f"NO SE MIDE: la REF fallo (rc={rc}); ver log_ref_bf16.txt")
+        persist(base_local, base)
+        state["ref"] = dict(ref, size=base.stat().st_size, sha256=C.sha256_file(base_local), fingerprint=fingerprint(base))
+        write_json(state_f, state)
+        done("ref", state["ref"])
+    # 4) control (c): Q8_0 propio frente a la REF; (b): PPL final de la REF frente a la puntuada
+    if "controls" not in state:
+        q8 = work / "prelude-base-Q8_0.gguf"
+        rc = C.sh([qbin, str(ensure_local(gguf, gguf_local)), str(q8), "Q8_0", str(ncpu())], jobdir / "quantize_q8_0.log", 3600, env)
+        if rc != 0:
+            raise SystemExit(f"NO SE MIDE: llama-quantize Q8_0 fallo (rc={rc})")
+        log = jobdir / "log_ctl_q8_0.txt"
+        rc = C.sh(C.perplexity_cmd(binary, q8, wiki, ensure_local(base, base_local), save_base=False), log, 3 * 3600, env)
+        r8 = C.parse_log(log.read_text(encoding="utf-8", errors="replace"))
+        q8.unlink(missing_ok=True)
+        if rc != 0 or "kld" not in r8:
+            raise SystemExit(f"NO SE MIDE: la medicion del Q8_0 fallo (rc={rc})")
+        v = controls_verdict(state["ref"]["ppl_final"], r8.get("ppl_base_scored", state["ref"]["ppl_final"]), r8["kld"])
+        v["q8_0"] = r8
+        state["controls"] = v
+        write_json(state_f, state)
+        done("controls", v)
+        if not (v["b"]["pass"] and v["c"]["pass"]):
+            raise SystemExit(f"CONTROL FALLIDO: {json.dumps({k: v[k] for k in ('b', 'c')})}. La familia es no evaluable (G); no se sigue.")
+    manifest = {"bf16": {"file": gguf.name, **state["convert"]}, "base_kld": {"file": base.name, **state["ref"]},
+                "chunks": CHUNKS, "ctx": CTX, "controls": state["controls"], "xcheck": state["xcheck"],
+                "tokenizer": "add_space_prefix=false (envoltorio del conversor); paridad 100 % de ids con HF en el probe"}
+    write_json(vol / "manifest.json", manifest)
+    write_json(jobdir / "manifest.json", manifest)
+    print(json.dumps({"s1a": "OK", "controls": {k: state["controls"][k] for k in ("b", "c")}, "xcheck": state["xcheck"]["pass"]}))
+    return manifest
+
+
+def s1b_plan(models: list[dict]) -> list[dict]:
+    """Orden de medicion: el spec ya viene ordenado por prioridad; solo se valida que no haya claves repetidas."""
+    keys = [m["key"] for m in models]
+    if len(set(keys)) != len(keys):
+        raise ValueError("claves repetidas en el plan de S1b")
+    return models
+
+
+def run_s1b(models: list[dict], results: dict, deadline_s: float, now, measure_one, est_per_model_s: float = 360.0) -> dict:
+    """Mide los modelos pendientes en orden, reanudable (salta los ya medidos con kld) y con guarda de tiempo."""
+    pending = [m for m in s1b_plan(models) if "kld" not in results["models"].get(m["key"], {})]
+    for i, m in enumerate(pending):
+        if now() + est_per_model_s > deadline_s:
+            results["stopped_by_time"] = [x["key"] for x in pending[i:]]
+            break
+        results["models"][m["key"]] = measure_one(m)
+    else:
+        results.pop("stopped_by_time", None)
+    return results
+
+
+def s1b(spec: dict, jobdir: Path, work: Path) -> dict:
+    import time
+    vol = Path(os.environ.get("VOL", "/vol")) / "prelude"
+    jobdir.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    mf = vol / "manifest.json"
+    if not mf.exists():
+        raise SystemExit("NO SE MIDE: no hay manifest.json de S1a en el Volume; ejecuta S1a primero")
+    man = json.loads(mf.read_text(encoding="utf-8"))
+    gguf, base = vol / man["bf16"]["file"], vol / man["base_kld"]["file"]
+    for p, m in ((gguf, man["bf16"]), (base, man["base_kld"])):
+        if not p.exists() or p.stat().st_size != m["size"] or fingerprint(p) != m["fingerprint"]:
+            raise SystemExit(f"NO SE MIDE: {p.name} no coincide con el manifest de S1a (tamano o huella); no se mide contra una REF dudosa")
+    binary, qbin = tool_path("llama-perplexity"), tool_path("llama-quantize")
+    if not (binary and qbin):
+        raise SystemExit("NO SE MIDE: faltan llama-perplexity o llama-quantize")
+    env = C.lib_env(binary)
+    wiki = fetch_wiki(work)
+    gguf, base = ensure_local(gguf, work / gguf.name), ensure_local(base, work / base.name)   # disco local: 17 lecturas de base.kld
+    rf = jobdir / "results_s1b.json"
+    results = json.loads(rf.read_text(encoding="utf-8")) if rf.exists() else {"models": {}}
+    t0 = time.time()
+    deadline = t0 + spec["budget_min"] * 60 - 60
+
+    def measure_one(m: dict) -> dict:
+        t = time.time()
+        path = work / f"{m['key']}.gguf"
+        res: dict = {"kind": m["kind"], "mib_expected": m.get("mib")}
+        try:
+            if m["kind"] == "own":
+                rc = C.sh([qbin, str(gguf), str(path), m["type"], str(ncpu())], jobdir / f"quantize_{m['key']}.log", 3600, env)
+                if rc != 0:
+                    return res | {"error": f"llama-quantize {m['type']} rc={rc}"}
+            else:
+                C.download(f"{HF}/{m['repo']}/resolve/{m['revision']}/{m['file']}", path, m["sha256"])
+            res["mib"] = round(path.stat().st_size / 2**20, 1)
+            log = jobdir / f"log_{m['key']}.txt"
+            rc = C.sh(C.perplexity_cmd(binary, path, wiki, base, save_base=False), log, 3 * 3600, env)
+            res.update(C.parse_log(log.read_text(encoding="utf-8", errors="replace")))
+            res["rc"] = rc
+        except SystemExit as e:                        # un fallo de un modelo (descarga, SHA) no tira los demas
+            res["error"] = str(e)
+        finally:
+            path.unlink(missing_ok=True)
+        res["elapsed_s"] = round(time.time() - t)
+        write_json(rf, dict(results, models=dict(results["models"], **{m["key"]: res})))
+        return res
+
+    run_s1b(spec["models"], results, deadline, time.time, measure_one)
+    write_json(rf, results)
+    n_ok = sum(1 for v in results["models"].values() if "kld" in v)
+    print(json.dumps({"s1b": "OK" if "stopped_by_time" not in results else "PARCIAL", "medidos": n_ok, "pendientes": results.get("stopped_by_time", [])}))
+    if "stopped_by_time" in results:
+        raise SystemExit("S1b PARCIAL: agotado el presupuesto de tiempo; relanzar con OK para continuar (reanuda sin repetir lo medido)")
+    return results
+
+
+
+def selftest() -> int:
+    assert parse_ids("main: tokens\n[1, 2, 3]\n") == [1, 2, 3] and parse_ids("sin ids") == []
+    assert compare_ids([1, 2, 3], [1, 2, 3])["match"]
+    c = compare_ids([1, 9, 3], [1, 2, 3])
+    assert not c["match"] and c["first_mismatch"] == 1 and c["mismatches"] == 1
+    assert compare_ids([1, 2], [1, 2, 3])["first_mismatch"] == 2        # longitud distinta cuenta como fallo
+    assert tool_ok("llama-quantize", 1, "  0  or  F32 : 26.00G\n  COPY : only copy tensors") and not tool_ok("llama-perplexity", 1, "COPY")
+    w = CONVERT_WRAPPER.format(conv_dir="/app")
+    compile(w, "wrapper", "exec")                                       # el envoltorio es Python valido
+    assert "add_add_space_prefix(False)" in w and "/app" in w
+    # --- S1a/S1b
+    assert check_meta(dict(EXPECTED_META), EXPECTED_TENSORS, EXPECTED_VOCAB) == []
+    bad = dict(EXPECTED_META, **{"tokenizer.ggml.add_space_prefix": True})
+    assert any("add_space_prefix" in e for e in check_meta(bad, EXPECTED_TENSORS, EXPECTED_VOCAB))
+    assert any("tensores" in e for e in check_meta(dict(EXPECTED_META), 10, EXPECTED_VOCAB))
+    assert xcheck_verdict(10.0, 10.05)["pass"] and not xcheck_verdict(10.0, 10.2)["pass"]
+    cv = controls_verdict(9.3834, 9.3770, 0.00206)
+    assert cv["b"]["pass"] and cv["c"]["pass"] and not controls_verdict(9.0, 9.5, 0.002)["b"]["pass"] and not controls_verdict(9.0, 9.0, 0.02)["c"]["pass"]
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "x.bin"
+        f.write_bytes(b"a" * 1000)
+        h1 = fingerprint(f, span=100)
+        f.write_bytes(b"a" * 999 + b"b")
+        assert fingerprint(f, span=100) != h1                         # detecta un fichero truncado/alterado en la cola
+    # orden, reanudacion y guarda de tiempo de S1b con un medidor falso
+    models = [{"key": k, "kind": "own"} for k in "abcd"]
+    calls, clock = [], {"t": 0.0}
+
+    def fake(m):
+        calls.append(m["key"])
+        clock["t"] += 300
+        return {"kld": 0.1}
+
+    r = run_s1b(models, {"models": {"a": {"kld": 0.2}}}, 900.0, lambda: clock["t"], fake, est_per_model_s=360.0)
+    assert calls == ["b", "c"] and r["stopped_by_time"] == ["d"] and r["models"]["a"]["kld"] == 0.2   # a ya medido; d no cabe
+    r2 = run_s1b(models, r, 10000.0, lambda: clock["t"], fake)
+    assert calls == ["b", "c", "d"] and "stopped_by_time" not in r2
+    try:
+        s1b_plan([{"key": "a"}, {"key": "a"}])
+        raise AssertionError("debia rechazar claves repetidas")
+    except ValueError:
+        pass
+    here = Path(__file__).resolve().parent
+    job = json.loads((here / "jobs" / "b5_prelude_probe.json").read_text(encoding="utf-8"))["sources"]
+    assert re.fullmatch(r"[0-9a-f]{40}", job["revision"]) and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in job["files_sha256"].values())
+    ref = here / "data" / "prelude_hf_ids_wiki_test.int32"
+    assert hashlib.sha256(ref.read_bytes()).hexdigest() == job["ref_ids"]["sha256"] and ref.stat().st_size == 4 * job["ref_ids"]["n_tokens"]
+    print("selftest OK")
+    return 0
+
+
+def load_spec(job: str) -> dict:
+    return json.loads((Path(__file__).resolve().parent / "jobs" / f"{job}.json").read_text(encoding="utf-8"))["sources"]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group(required=True)
+    for f in ("selftest", "probe", "s1a", "s1b", "dry_run"):
+        g.add_argument("--" + f.replace("_", "-"), action="store_true")
+    a = ap.parse_args()
+    if a.selftest:
+        return selftest()
+    jobdir, work = Path(os.environ.get("JOB_DIR", "out")), Path("/tmp/prelude_work")
+    if a.probe:
+        probe(load_spec("b5_prelude_probe"), jobdir, Path("/tmp/prelude_probe"))
+    elif a.s1a:
+        s1a(load_spec("b5_prelude_s1a"), jobdir, work)
+    elif a.s1b:
+        s1b(load_spec("b5_prelude_s1b"), jobdir, work)
+    else:
+        sp = load_spec("b5_prelude_s1b")
+        for i, m in enumerate(sp["models"], 1):
+            print(f"{i:2d}. {m['key']:22s} {m['kind']:4s} {m.get('type') or m.get('file'):28s} ~{m.get('mib', '?')} MiB")
+        print(f"presupuesto de tiempo de S1b: {sp['budget_min']} min")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
