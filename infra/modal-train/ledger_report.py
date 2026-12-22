@@ -17,7 +17,8 @@ import modal_budget as B
 def rows(month: str) -> list[tuple[str, str, str, float]]:
     out = []
     for e in B.ledger_entries():
-        if e.get("month") == month:
+        # `panel_total` no es un lanzamiento (no tiene GPU): es la lectura del panel que usa committed_all_usd.
+        if e.get("month") == month and e.get("job") != "panel_total":
             out.append(("A", e["job"], e["gpu"], float(e.get("actual_usd", e.get("worst_case_usd", 0.0)))))
     if B.LEDGER_B.exists():
         for x in B.LEDGER_B.read_text(encoding="utf-8").splitlines():
@@ -37,9 +38,13 @@ def main() -> int:
     for _, _, g, usd in rs:
         by_gpu[g] += usd
     spent = B.committed_all_usd(a.month)
-    print(f"Mes {a.month}: {len(rs)} lanzamientos, {spent:.2f} $ comprometidos (ledger A {B.committed_usd(a.month):.2f} + ledger B {B.committed_b_usd(a.month):.2f})")
+    panel = any(e.get("month") == a.month and e.get("job") == "panel_total" for e in B.ledger_entries())
+    detail = "manda panel_total" if panel else f"ledger A {B.committed_usd(a.month):.2f} + ledger B {B.committed_b_usd(a.month):.2f}"
+    print(f"Mes {a.month}: {len(rs)} lanzamientos, {spent:.2f} $ comprometidos ({detail})")
     for g, usd in sorted(by_gpu.items(), key=lambda kv: -kv[1]):
         print(f"  {g:8s} {usd:6.2f} $")
+    if panel:
+        print("  (desglose por lanzamiento: no tiene por qué sumar el total del panel)")
     print(f"Crédito {B.MONTHLY_CREDIT_USD:.0f} $ · tope workspace {B.WORKSPACE_CAP_USD:.0f} $ · reserva de servido {B.SERVING_RESERVE_USD:.0f} $")
     print(f"Disponible para experimentos: {B.experiments_limit_usd() - spent:.2f} $ (de {B.experiments_limit_usd():.2f} $)")
     return 0
