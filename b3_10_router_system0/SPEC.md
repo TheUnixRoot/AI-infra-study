@@ -56,3 +56,19 @@ La latencia medida es la de este contenedor, no la del hardware de Workers.
   sesgos quedan en FP32 (y cuentan en el tamaño). Las señales de palabras clave entran como `log1p`.
 - Añadido **exploratorio**: `diag_ternary.py`, para explicar por qué el ternario supera a FP32.
 - Recomendar `D-C-ter` en vez de `C-ter` usa el held-out, que era secundario: es una elección **posterior a los resultados**.
+
+**2026-12-22, fase 2, escrita antes de ejecutar ningún router sobre prompts reales.**
+
+1. **Held-out real** (320 prompts de OASST2, [`heldout/PROTOCOL.md`](heldout/PROTOCOL.md)): se evalúan la heurística, el router
+   de producción y los modelos de la fase 1 **sin reentrenar** (314 sintéticos, configuración ya elegida). Métrica principal:
+   top-1 en los 164 con dominio. Bootstrap por prompt. Secundario: AUROC del margen top1-top2 para separar `OTRO`.
+2. **Destilación.** Maestro: el top-1 del router de producción sobre el resto de primeros mensajes en español de OASST2 (fuera
+   los 320 y los textos normalizados iguales a alguno de ellos). El maestro no tiene clase `OTRO`: cada prompt recibe uno de los 8.
+   Estudiante: `D-C-ter`, misma configuración, sin reajustar; 314 sintéticos + N reales, N ∈ {250, 500, 1000, 2000, todos},
+   submuestras anidadas (semilla 0) y 5 semillas de inicialización.
+   - **G5:** con todos, top-1 en el held-out real ≥ +5 puntos sobre `D-C-ter` sin destilar y límite inferior del IC95 > 0.
+   - **G6:** en las reservadas sintéticas no baja más de 2 puntos.
+3. **Secundario:** en el held-out real, router de producción con el texto sin normalizar frente al normalizado (en las
+   reservadas, exploratorio, salió +1,7 puntos).
+
+Las predicciones por prompt del router de producción no se publican; solo agregados.
