@@ -440,7 +440,7 @@ def final_hidden(tc: Teacher, ids: np.ndarray, variants: list[dict], plan, log=p
         for vi in forks:
             Hs[vi] = Hs[0].clone()                                        # antes de aplicar la capa l al profesor
         for vi, var in enumerate(variants):
-            if Hs[vi] is None or vi in forks:
+            if Hs[vi] is None or vi in forks or l in var.get("drop", ()):
                 continue
             wv = edit_layer(tc, w, l, var, plan)
             for c in range(N):
@@ -561,6 +561,37 @@ def cached_hidden(tc: Teacher, ids: np.ndarray, variants: list[dict], plan, cach
     return hs
 
 
+def choose_layers(delta_kl: list[float], n: int, protect: int = 2, max_adjacent: int = 2) -> list[int]:
+    """Quita las `n` capas de menor ΔKL individual, sin tocar las `protect` primeras y últimas ni más de `max_adjacent` seguidas."""
+    L, out = len(delta_kl), set()
+    for l in sorted(range(protect, L - protect), key=lambda i: (delta_kl[i], i)):
+        if len(out) == n:
+            break
+        run, i = 1, l - 1
+        while i in out:
+            run, i = run + 1, i - 1
+        i = l + 1
+        while i in out:
+            run, i = run + 1, i + 1
+        if run <= max_adjacent:
+            out.add(l)
+    if len(out) < n:
+        raise SystemExit(f"no se pueden quitar {n} capas con esas protecciones (salen {len(out)})")
+    return sorted(out)
+
+
+def s3_variants(work: Path, drop_a: int, drop_b: int) -> tuple[list[dict], dict]:
+    d = json.loads((work / "s1_layers.json").read_text(encoding="utf-8"))
+    by = {v["name"]: v["all"]["kl"] for v in d["variants"]}
+    kl = [by[f"sin_capa_{l:02d}"] for l in range(len(by) - 1)]
+    a, b = choose_layers(kl, drop_a), choose_layers(kl, drop_b)
+    merge = {"ffn": "merge", "head": "merge", "chan": "merge"}
+    prune = {"ffn": "prune", "head": "prune", "chan": "prune"}
+    return ([{"name": "profesor"}, {"name": "A_fusion", **merge, "drop": a}, {"name": "B_fusion", **merge, "drop": b},
+             {"name": "A_poda", **prune, "drop": a}, {"name": "B_poda", **prune, "drop": b},
+             {"name": "solo_capas_A", "drop": a}, {"name": "solo_capas_B", "drop": b}], {"A": a, "B": b})
+
+
 def targets_of(ids: np.ndarray) -> np.ndarray:
     T = ids.shape[1]
     return ids[:, T // 2 + 1:T].reshape(-1)
@@ -584,7 +615,9 @@ def save_json(path: Path, obj) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["g0", "stats", "s1", "layers"])
+    ap.add_argument("cmd", choices=["g0", "stats", "s1", "layers", "s3"])
+    ap.add_argument("--drop-a", type=int, default=13)
+    ap.add_argument("--drop-b", type=int, default=4)
     ap.add_argument("--teacher", required=True)
     ap.add_argument("--work", required=True)
     ap.add_argument("--corpus", default=str(ROOT / ".tmp/exp002/corpus"))
@@ -619,17 +652,21 @@ def main() -> int:
             ids = np.concatenate([ids_l, wiki_chunks(6)])
             lab = lab + ["wiki"] * 6
             kept = np.array(json.loads(Path(a.keep_ids).read_text(encoding="utf-8")), dtype=np.int64)
+            dropped = None
             if a.cmd == "s1":
                 variants, out_name = VARIANTS, "s1_results.json"
+            elif a.cmd == "s3":
+                variants, dropped = s3_variants(work, a.drop_a, a.drop_b)
+                out_name = "s3_results.json"
             else:
                 sel = list(range(0, len(lab), 3))                          # 1 chunk por idioma y 2 de wiki
                 ids, lab = ids[sel], [lab[i] for i in sel]
                 variants = [{"name": "profesor"}] + [{"name": f"sin_capa_{l:02d}", "skip": (l,)} for l in range(tc.L)]
                 out_name = "s1_layers.json"
-            plan = torch.load(work / "plan.pt", weights_only=False) if a.cmd == "s1" else None
+            plan = torch.load(work / "plan.pt", weights_only=False) if a.cmd in ("s1", "s3") else None
             hs = cached_hidden(tc, ids, variants, plan, work / f"hidden_{a.cmd}.pt")
             res = score(tc, hs, variants, targets_of(ids), kept)
-            save_json(work / out_name, {"chunks": len(lab), "labels": lab, "variants": summarize(res, lab)})
+            save_json(work / out_name, {"chunks": len(lab), "labels": lab, "capas_quitadas": dropped, "variants": summarize(res, lab)})
             for row in summarize(res, lab):
                 x = row["all"]
                 print(f"{row['name']:28s} KL={x['kl']:.4f} SameTop={x['same_top_pct']:.1f}% PPL={x['ppl']:.2f} KL_vocabB={x['kl_kept']:.4f}")

@@ -183,9 +183,34 @@ class Materialize(unittest.TestCase):
     def test_layer_drop(self):
         self.assertEqual(self.check({}, drop=(1,))["layers"], 2)
 
+    def test_layer_drop_with_other_ops(self):
+        from transformers import AutoModelForCausalLM
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            tiny(Path(d) / "t")
+            tc = lab.Teacher(str(Path(d) / "t"), "cpu")
+            ids = np.random.default_rng(6).integers(0, 200, (2, 64)).astype(np.int64)
+            ops = {"ffn": "merge", "head": "merge", "chan": "merge"}
+            with torch.inference_mode():
+                plan, _ = lab.run_stats(tc, np.random.default_rng(5).integers(0, 200, (6, 64)), 64, 48, Path(d), log=lambda *_: None)
+                materialize.build(str(Path(d) / "t"), plan, Path(d) / "s", ops, [1], "none")
+                hs = lab.final_hidden(tc, ids, [{"name": "profesor"}, {"name": "v", **ops, "drop": [1]}], plan, log=lambda *_: None)
+                emu = hs[1] @ tc.t("lm_head.weight").T
+                m = AutoModelForCausalLM.from_pretrained(Path(d) / "s", dtype=torch.float32).eval()
+                phys = m(torch.from_numpy(ids)).logits[:, 32:63].reshape(-1, 200)
+        self.assertLess(float((phys - emu).abs().max()), 0.02 * float(emu.abs().max()))
+
     def test_vocab_subset_and_tie(self):
         info = self.check({}, tie="head", keep=np.arange(0, 200, 2))
         self.assertEqual(info["vocab"], 100)
+
+
+class ChooseLayers(unittest.TestCase):
+    def test_protections_and_order(self):
+        kl = [0.0, 0.0, 0.5, 0.1, 0.1, 0.1, 0.4, 0.2, 0.0, 0.0]
+        out = lab.choose_layers(kl, 3)
+        self.assertEqual(out, [3, 4, 7])                      # 0,1,8,9 protegidas; 5 sería la tercera seguida
+        with self.assertRaises(SystemExit):
+            lab.choose_layers(kl, 6)
 
 
 class Selection(unittest.TestCase):
