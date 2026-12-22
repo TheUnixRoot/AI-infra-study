@@ -1,78 +1,86 @@
-# Exp002 · Poda del modelo denso prelude-base 9B a ~4B en BF16 · ESPECIFICACIÓN (borrador, no lanzado)
+# Exp002 · prelude-base 9B → ~4B en BF16 por **fusión** (y poda como control) · ESPECIFICACIÓN (borrador, no lanzado)
 
-`rubric_version` v1.0 · `annex_version` A1 (+ enmiendas A2 que se piden abajo). Fecha: 2026-12-21. Ninguna fase de pago se ejecuta sin OK explícito y sin preflight. Sustituye al antiguo borrador de NemoChonk, cancelado ([`exp_nemochonk_NO_SE_HARA.md`](exp_nemochonk_NO_SE_HARA.md)).
+`rubric_version` v1.0 · `annex_version` A1 (+ enmiendas A2 de §7). Fecha: 2026-12-22. Ninguna fase de pago se ejecuta sin OK explícito y sin preflight. El antiguo borrador de NemoChonk está cancelado ([`exp_nemochonk_NO_SE_HARA.md`](exp_nemochonk_NO_SE_HARA.md)).
 
-## 0. Punto de partida (todo medido o leído de la config real)
+## 0. Decisiones del dueño (2026-12-22)
 
-- **Profesor:** `openeurollm/prelude-base`, revisión `39a614cf71b5`, Qwen3 denso: 36 capas, hidden 4096, FFN 12288, 32 cabezas, 8 KV, `head_dim` 128, vocabulario 262145, **`token_embd` y `output` sin atar** (1,07 B cada uno).
-- **REF ya validada (S1a de exp-prelude):** BF16 GGUF y `base.kld` (64 × 512 de `wiki.test`) en el Volume `qwen4-ladder`, PPL 6,56, control cruzado HF/llama.cpp al 0,19 %, paridad de tokenizador 0/301 741. **El profesor no hay que volver a validarlo** (lección de Gemma: validar antes de podar; aquí ya está hecho).
-- **Frontera propia del 9B** (publicada en `Theunixroot/prelude-base-GGUF`): p. ej. IQ2_XXS 2813 MiB KLD 0,398; IQ2_M 3392 MiB 0,187; Q4_K_M 5391 MiB 0,020.
+1. **B (vocabulario podado) es el objetivo; A (vocabulario completo) es el control.**
+2. Sí, se cuantizan los derivados del alumno.
+3. *Healing*: **tope 20 € en Scaleway, antes del 30 de diciembre**.
+4. Idiomas: EN, ES, FR, DE, ZH y código.
+5. **«Si podas un experto no puedes recuperarlo; tienes que fusionarlos.»** La operación principal es la **fusión**; podar queda como control. Interpretación para un modelo denso: los «expertos» son las unidades redundantes (neuronas de FFN, cabezas de atención, canales del residual, capas).
 
-**Cuentas de parámetros** (de la config; capa = 192,9 M: atención 41,9 + FFN 151,0; embeddings+output = 2,147 B):
+## 1. Punto de partida
 
-| Brazo | Vocabulario | Capas | Total | BF16 |
-| :-- | --: | --: | --: | --: |
-| A · solo profundidad | 262 145 (completo) | 10 de 36 | 4,08 B | ~7,6 GiB |
-| B · profundidad + vocabulario | 65 536 (25 %) | 18 de 36 | 4,01 B | ~7,5 GiB |
-| (referencia) 9B | 262 145 | 36 | 9,10 B | 16,9 GiB |
+- **Profesor:** `openeurollm/prelude-base`, revisión `39a614cf71b5`, Qwen3 denso: 36 capas, hidden 4096, FFN 12288, 32 cabezas, 8 KV, `head_dim` 128, vocabulario 262145, `token_embd` y `output` **sin atar** (1,07 B cada uno). Total 9,09 B.
+- **REF validada** (S1a de exp-prelude): BF16 GGUF y `base.kld` (64 × 512 de `wiki.test`) en el Volume `qwen4-ladder`, PPL 6,56.
+- **Trabajo previo que se reutiliza:** [`b3_6_prelude_prune_n3a1`](../../b3_6_prelude_prune_n3a1/) ya diseñó poda (estilo Minitron: canales, neuronas y cabezas) de este modelo a 2B y 4B, con scripts de poda en dos pasadas, datos, *healing* y evaluación, y 30 pruebas offline. **Nunca se ejecutó sobre pesos reales.** Sus 4B (candidatos A y B del *blueprint*) mantienen el vocabulario completo y **atan** el embedding, con lo que no hace falta quitar capas en exceso.
 
-**El «4B» es decisivo:** con el vocabulario completo, **más de la mitad del presupuesto son embeddings** y el decoder se queda en 10 capas (28 % de la profundidad). Podar el vocabulario libera 1,6 B parámetros y deja 18 capas, pero cambia el arnés (ver §5).
+## 2. Brazos (iso-parámetros, ~4,0 B; cuentas comprobadas con la fórmula del blueprint)
 
-## 1. Lecciones que se incorporan
+| Brazo | Capas | d / FFN | Cabezas Q/KV | Vocabulario | Total | BF16 |
+| :-- | --: | :-- | :-- | --: | --: | --: |
+| **B (objetivo)** | 36 | 3072 / 9216 | 24/4 | 65 536 (atado) | 4,05 B | 7,55 GiB |
+| **A (control)** | 30 | 3072 / 9216 | 24/4 | 262 145 (atado) | 4,01 B | 7,48 GiB |
 
-| Lección | Origen | Aplicación aquí |
+Misma cantidad de parámetros; lo que cambia es **cómo se gastan**: B mete en cuerpo (36 capas) lo que A gasta en filas de vocabulario. El tamaño exacto del vocabulario de B lo fija S0.2 (con 96 k serían 4,15 B). A usa **262 145 filas sin relleno** (el blueprint proponía 262 272) para que el arnés de llama.cpp sea idéntico al de la REF: con vocabularios distintos la medida es inválida (incidente S1b).
+
+## 3. Fusionar en vez de podar
+
+**Regla:** fusionar solo tiene sentido si las unidades son **redundantes** (no ortogonales); con unidades ortogonales, fusionarlas destruye información como podarlas. Por eso la ortogonalidad es S0.3 y decide, **por clase de unidad**, el operador que entra en S1:
+
+| Unidad | Fusión candidata | Control (poda) |
 | :-- | :-- | :-- |
-| La poda sin entrenar suele fallar; hace falta *healing* | Qwen4-9B v1/v2 (3,0× PPL) frente a v3 con healing (1,49×) | H1: el alumno sin curar **falla**; se diseña el *healing* con KL desde el principio |
-| Los proxies offline no predicen PPL (retención top-k, coseno) | Qwen4 | Las capas/cabezas a quitar se eligen **midiendo ΔKLD con la red real**, no por un proxy |
-| El corpus manda | Qwen v1→v2 (−46 %) | Corpus de healing y de calibración multidominio y multilingüe, con división OOD declarada antes |
-| Cualquier aviso de la herramienta invalida la medida | prelude S1b (`inconsistent vocabulary`) | Guardas `vocab_inconsistent()` y paridad de ids; si cambia el vocabulario, se declara y se regenera `base.kld` |
-| Persistir los entregables, borrar solo al final con OK | prelude (4 cuantizaciones borradas) | Todo checkpoint intermedio y final se persiste en el Volume |
-| Las GPU de Modal son interrumpibles | AGENTS §5.10 | El healing guarda checkpoints y pasa una prueba de reanudación en local |
-| Gates deterministas, sin veredictos de LLM | Qwen4 | Veredicto calculado por código |
-| Medir antes de teorizar | prelude | Se lee el log antes de interpretar números absurdos |
+| Neuronas SwiGLU (12288 → 9216) | agrupar por similitud de filas de `gate`/`up` y columnas de `down`; media ponderada en las filas, suma en las columnas | top-k por contribución (blueprint b.2) |
+| Cabezas Q (32 → 24) | fusionar cabezas similares dentro de su grupo KV | grupos KV enteros (blueprint b.3) |
+| Canales del residual (4096 → 3072) | rotar a una base ortogonal y truncar lo de menor varianza (idea tipo SliceGPT, arXiv 2401.15024, **sin verificar aquí**) | ranking global de canales (blueprint b.1) |
+| Capas (36 → 30, solo brazo A) | promediar capas contiguas similares | quitar la de menor ΔKLD |
 
-## 2. Fase S0 (gratis: CPU local y lecturas por HTTP-Range, sin GPU)
+**Salvedad:** la similitud de pesos es un proxy. En Qwen el coseno mejoraba mientras el PPL empeoraba. La fusión y la poda se comparan **en la red real al mismo tamaño** (S1) y gana la de menor KLD.
 
-- **S0.1 Contabilidad:** reproducir por Range las formas de los tensores del profesor y confirmar la tabla de §0 (capa a capa, sin descargar pesos).
-- **S0.2 Cobertura del vocabulario:** tokenizar corpus abiertos (EN, ES, FR, DE, ZH, código) y medir qué fracción de los 262 145 tokens cubre el 99 % y el 99,9 % de los tokens de cada idioma. Decide si el brazo B es viable y con qué tamaño de vocabulario.
-- **S0.3 Ortogonalidad / redundancia (petición del dueño):** por capa, solapamiento entre las direcciones que cada capa añade al residual y entre cabezas y neuronas de FFN: coseno por pares frente a la línea base aleatoria ≈ 1/√*d*, y rango efectivo. **Regla declarada antes de medir:** si la redundancia entre capas contiguas está en ≤ 3× el azar, se declaran *no redundantes*, y se espera daño alto al quitarlas y por tanto *healing* largo. **Salvedad:** son proxies de pesos y, por la lección de Qwen, **no eligen qué capas se quitan**; solo fijan la prior.
-- **S0.4 Cálculo del coste de *healing*:** tokens/s esperados de alumno 4B + profesor 9B en H100, para fijar el tope antes de gastar. Una estimación, no un resultado.
-- **Salida:** informe con tamaños, cobertura, ortogonalidad y recomendación de brazo (A, B o ambos). Coste: 0 €.
+## 4. Fases
 
-## 3. Fases de pago (cada una con preflight, tope y OK)
+| Fase | Contenido | Dónde y cuándo | Puerta (por código) |
+| :-- | :-- | :-- | :-- |
+| **S0** (0 €) | S0.1 contabilidad; S0.2 cobertura del vocabulario por idioma (99 % y 99,9 % de los tokens) y tamaño para B; S0.3 **ortogonalidad** por clase de unidad (coseno máximo al vecino frente a ≈ 1/√*d*, rango efectivo), leyendo pesos por HTTP-Range capa a capa; S0.4 coste | local, 22-23 dic | Regla declarada: mediana del máximo coseno ≤ 3× el azar ⇒ clase **ortogonal** (la fusión no se espera que ayude) |
+| **S1** | Fusión frente a poda al mismo tamaño, KLD sin entrenar en el arnés de llama.cpp | Modal L4 con lo que queda de diciembre (~2,7 $), 23-25 dic | Operador elegido por KLD pareado |
+| **S2** | Construir los alumnos A y B (BF16); tokenizador de B | local (CPU), 25-26 dic | Identidad: con las 36 capas y todo el vocabulario reproduce la REF (KLD = 0); 30 pruebas offline en verde |
+| **S3** | KLD, SameTop, PPL, VRAM sin entrenar, por idioma | 26 dic | Se anota |
+| **S4** | *Healing* KL con el 9B como profesor | **Scaleway H100, ≤ 20 €**, 27-29 dic | Sonda de tok/s antes de comprometer; checkpoints; reanudación probada; disciplina de §5.9 (destruir primero tras un fallo) |
+| **S5** | Medida final, derivados cuantizados con imatrix, VRAM a 4K y 32K | 29-30 dic | Clase A-G por el dueño; HF solo con OK |
 
-El ledger de diciembre está en ~22,3 de 25 $, **así que las fases de pago se programan para enero 2027** (crédito nuevo) salvo OK expreso.
+## 5. Presupuesto de *healing*: lo que 20 € compran
 
-| Fase | Contenido | Puerta de salida (por código) |
-| :-- | :-- | :-- |
-| **S1 Sensibilidad real** | ΔKLD al quitar cada capa (36 variantes con `llama-quantize --prune-layers` sobre el BF16 o Q8_0) y combinaciones de las mejores; L4 | Ranking por KLD pareado; se elige el conjunto de capas **por la red real** |
-| **S2 Cirugía** | Construir el alumno BF16 (A y/o B) desde las capas elegidas, con identidad comprobada | G1: con 36 capas y vocabulario completo reproduce **exactamente** la REF (PPL y KLD = 0); el alumno carga y genera; `inconsistent vocabulary` = 0 |
-| **S3 Medida sin curar** | KLD, SameTop y PPL frente a REF, por idioma, más la batería de coherencia | Se anota (H1 espera fallo) |
-| **S4 *Healing* KL** | Destilación con el profesor 9B sobre un corpus multilingüe; checkpoints en el Volume; reanudación probada en local | Tope de coste declarado antes; solo con OK aparte |
-| **S5 Medida final y publicación** | Mismo arnés que S3, VRAM a 4K y 32K, y derivados cuantizados (ver §4) | Clase A-G por el dueño; HF solo con OK |
+Tarifa H100 2,8665 €/h; modelo de rendimiento de `HEAL_BUDGET.md` (**supuesto, no medido**). Con ~18 € de cómputo (~6,3 h):
 
-## 4. Qué compara la rúbrica, y por qué importa la cuantización
+| MFU supuesto | tok/s | tokens en total |
+| --: | --: | --: |
+| 15 % | 3 554 | ~80 M |
+| 25 % | 5 923 | ~134 M |
 
-El entregable pedido es **BF16 (~7,5 GiB)**. Pero la rúbrica compara a **igual VRAM** con la frontera del 9B, y ahí el BF16 sale mal parado: el 9B en Q5_K/Q6_K (~6-7 GiB, KLD < 0,01) lo domina con casi seguridad. **Predeclaración honesta: el 4B BF16 por sí solo se clasificará D/E frente a esa FQ.**
-Donde sí puede ganar es **cuantizado**: un 4B curado en ~2,4-3 GiB tiene que batir al **9B IQ1/IQ2 de la misma VRAM** (IQ2_XXS 2813 MiB, KLD 0,398). Esa es la hipótesis que sí vale la pena probar, y enlaza con la petición de entrar en 1,5 GB de VRAM local (un 4B con vocabulario podado a ~1,2 GiB en IQ2 sí cabe, cosa que el 9B no puede). Por eso S5 incluye derivados cuantizados con la misma imatrix.
+Repartidos entre A y B son **~40-70 M por brazo**, por debajo del primer peldaño de la escalera de `HEAL_BUDGET.md` (0,1 B: «señal y abortar») y muy por debajo de lo que citan las recetas públicas de poda y destilación (1e8-1e10, no medido aquí). **20 € no dan un modelo competitivo; dan una curva de recuperación** y dicen si B se cura mejor que A.
 
-## 5. Hipótesis predeclaradas
+## 6. Hipótesis predeclaradas
 
-- **H1:** el alumno sin curar (A y B) **no** pasa la puerta de coherencia (PPL ≤ 2,5× REF, batería ≥ 7/12).
-- **H2:** con *healing* de ≥ N tokens (N a fijar en S0.4) el brazo B llega a PPL ≤ 2,5× REF; el brazo A (10 capas) probablemente no.
-- **H3:** B cuantizado a ≤ 3 GiB bate al 9B IQ2_XXS (KLD 0,398) a igual o menor VRAM. Si se cumple, es un B de verdad; si no, se cierra la línea.
-- **H4 (S0.3):** las capas son poco redundantes entre sí (ortogonales), lo que anticipa *healing* largo.
+- **H1:** sin curar, ningún alumno pasa la puerta de coherencia (PPL ≤ 2,5× REF).
+- **H2:** al mismo tamaño, la fusión da menor KLD que la poda en las clases de unidades **no** ortogonales, y no mejora en las ortogonales.
+- **H3:** con los mismos tokens de *healing*, B (36 capas, vocabulario podado) queda con menor KLD que A.
+- **H4:** con 20 € el alumno **no** bate al 9B IQ2_XXS (KLD 0,398 a 2813 MiB) a igual VRAM. Se espera H4 cierta; si fallara, sería un resultado fuerte.
+- **H5 (S0.3):** la mayoría de las clases de unidades son casi ortogonales.
 
-## 6. Desviaciones y enmiendas que se piden
+## 7. Enmiendas y desviaciones
 
-- **A2-a (solo brazo B):** el brazo con vocabulario podado cambia el espacio de tokens: hay que regenerar `base.kld` y medir la REF restringida a los tokens conservados (renormalizando), y escribir un envoltorio de tokenizador. Hay que decidir la regla **antes** de medir.
-- **Estructura (profundidad frente a anchura):** el plan poda solo por profundidad y vocabulario. Podar anchura (FFN/cabezas) se probaría en otro experimento. Que la poda de anchura retenga más calidad a igual tamaño es una hipótesis que cito sin haberla verificado aquí (Minitron, arXiv 2407.14679).
-- Solo se mide en los idiomas del corpus declarado; WikiText-2 (inglés) se mantiene como arnés común con la frontera publicada.
+- **A2-a (brazo B):** vocabulario podado. La KLD se mide sobre los tokens conservados, renormalizando la REF, y hay que regenerar `base.kld`; los tokens fuera del conjunto se vuelven a tokenizar con subunidades conservadas. Regla fijada antes de medir.
+- El embedding del alumno va **atado** (el del profesor no lo está).
+- Sin medida de calidad fuera de los idiomas del corpus. WikiText-2 (inglés) se mantiene como arnés común con la frontera publicada del 9B.
+- Los supuestos de rendimiento y VRAM del *healing* se sustituyen por la sonda real antes de gastar.
 
-## 7. Decisiones que necesito del dueño
+## 8. Lecciones que se aplican
 
-1. **¿Qué es «4B»?** Total con embeddings (brazo A, 10 capas, vocabulario completo) o con el vocabulario podado (brazo B, 18 capas)? Recomiendo **B como brazo principal** y A como control barato; B exige la enmienda A2-a.
-2. **¿Se cuantizan los derivados (§4)?** Sin ellos la clase esperada es D/E frente al 9B cuantizado.
-3. **Fondos:** ¿enero con crédito Modal o Scaleway en euros? ¿Tope del *healing*?
-4. **Idiomas del corpus** de healing y de evaluación (propongo EN, ES, FR, DE, ZH y código).
-5. ¿Interpreto bien «ortogonales» (S0.3) como redundancia entre capas, cabezas y neuronas?
+Profesor validado antes de tocar nada (Gemma); selección con la red real, no con proxies (Qwen); corpus multilingüe (Qwen); un aviso de la herramienta invalida la medida (prelude S1b); persistir todo entregable y borrar solo al final con OK (prelude); gates por código; leer el log antes de teorizar.
+
+## 9. Abierto
+
+1. Reparto del *healing*: ¿A y B a partes iguales (propuesta: mismos tokens por brazo) o todo a B?
+2. Si S0.2 dice que 65 k tokens no cubren ZH o código, ¿se sube a 96 k?
+3. Riesgo de calendario: la disponibilidad de H100 en Scaleway ha sido escasa; si no hay antes del 30, ¿se pasa a enero con crédito Modal?
