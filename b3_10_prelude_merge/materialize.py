@@ -147,8 +147,7 @@ def build(teacher: str, plan, out: Path, ops: dict, drop: list[int], tie: str, k
         shutil.copy(src_tok, out / "tokenizer.json")
     info = {"ops": ops, "drop": drop, "tie": tie, "vocab": cfg.get("vocab_size"), "layers": len(kept_layers), "hidden": cfg["hidden_size"],
             "ffn": cfg["intermediate_size"], "heads": cfg["num_attention_heads"], "kv": cfg["num_key_value_heads"],
-            "params": int(sum(int(np.prod(lab.safe_open(str(out / fn), framework="pt").get_slice(k).get_shape()))
-                              for k, fn in w.map.items()))}
+            "params": int(sum(int(np.prod(lab.Reader(out / fn).shape(k))) for k, fn in w.map.items()))}
     (out / "materialize.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     return info
 

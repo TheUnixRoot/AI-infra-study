@@ -15,9 +15,11 @@ operación de recorte se EMULA editando los pesos en el espacio original (equiva
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
+import struct
 import time
 from pathlib import Path
 
@@ -25,7 +27,6 @@ os.environ.setdefault("USE_HUB_KERNELS", "NO")
 
 import numpy as np
 import torch
-from safetensors import safe_open
 
 ROOT = Path(__file__).resolve().parent.parent
 LANGS = ("en", "es", "fr", "de", "zh", "code")
@@ -34,12 +35,51 @@ F32 = torch.float32
 
 
 # ----------------------------------------------------------------------------------------------- profesor
+_DTYPES = {"BF16": torch.bfloat16, "F16": torch.float16, "F32": torch.float32}
+
+
+class Reader:
+    """safetensors por lecturas explícitas de rangos: en Windows, mapear 17 GB agota el fichero de paginación (error 1455)."""
+
+    def __init__(self, path: Path):
+        self.path = str(path)
+        with open(self.path, "rb") as fh:
+            (n,) = struct.unpack("<Q", fh.read(8))
+            self.header = json.loads(fh.read(n))
+        self.header.pop("__metadata__", None)
+        self.start = 8 + n
+
+    def keys(self):
+        return list(self.header)
+
+    def shape(self, name: str) -> tuple:
+        return tuple(self.header[name]["shape"])
+
+    def read(self, name: str, r0: int = 0, r1: int | None = None) -> torch.Tensor:
+        """Filas [r0, r1) del tensor (todas si r1 es None)."""
+        h = self.header[name]
+        shape = h["shape"]
+        dtype = _DTYPES[h["dtype"]]
+        row = (h["data_offsets"][1] - h["data_offsets"][0]) // shape[0]
+        r1 = shape[0] if r1 is None else r1
+        buf = bytearray((r1 - r0) * row)
+        with open(self.path, "rb", buffering=0) as fh:
+            fh.seek(self.start + h["data_offsets"][0] + r0 * row)
+            view, got = memoryview(buf), 0
+            while got < len(buf):
+                n = fh.readinto(view[got:])
+                if not n:
+                    raise OSError(f"lectura corta en {name}")
+                got += n
+        return torch.frombuffer(buf, dtype=dtype).reshape([r1 - r0] + list(shape[1:]))
+
+
 class Teacher:
     def __init__(self, path: str, device: str):
         p = Path(path)
         cfg = json.loads((p / "config.json").read_text(encoding="utf-8"))
         self.cfg = cfg
-        self.st = safe_open(str(p / "model.safetensors"), framework="pt", device="cpu")
+        self.st = Reader(p / "model.safetensors")
         self.device = device
         self.L = cfg["num_hidden_layers"]
         self.d = cfg["hidden_size"]
@@ -49,10 +89,10 @@ class Teacher:
         self.ffn = cfg["intermediate_size"]
         self.eps = cfg["rms_norm_eps"]
         self.theta = (cfg.get("rope_parameters") or {}).get("rope_theta") or cfg.get("rope_theta")
-        self.vocab = self.st.get_slice("lm_head.weight").get_shape()[0] if "lm_head.weight" in self.st.keys() else cfg["vocab_size"]
+        self.vocab = self.st.shape("lm_head.weight")[0] if "lm_head.weight" in self.st.keys() else cfg["vocab_size"]
 
     def t(self, name: str) -> torch.Tensor:
-        return self.st.get_tensor(name).to(self.device, F32)
+        return self.st.read(name).to(self.device, F32)
 
     def layer(self, l: int) -> dict:
         pre = f"model.layers.{l}."
@@ -62,15 +102,13 @@ class Teacher:
 
     def rows(self, name: str, ids: np.ndarray) -> torch.Tensor:
         uniq, inv = np.unique(ids, return_inverse=True)
-        sl = self.st.get_slice(name)
-        rows = torch.cat([sl[int(i):int(i) + 1] for i in uniq]).to(F32)
+        rows = torch.cat([self.st.read(name, int(i), int(i) + 1) for i in uniq]).to(F32)
         return rows[torch.from_numpy(inv.reshape(-1))]
 
     def head_chunks(self, name: str, step: int = 32768):
-        sl = self.st.get_slice(name)
-        n = sl.get_shape()[0]
+        n = self.st.shape(name)[0]
         for r in range(0, n, step):
-            yield r, sl[r:min(r + step, n)].to(self.device, F32)
+            yield r, self.st.read(name, r, min(r + step, n)).to(self.device, F32)
 
 
 # ----------------------------------------------------------------------------------------------- forward de Qwen3
@@ -418,6 +456,8 @@ def final_hidden(tc: Teacher, ids: np.ndarray, variants: list[dict], plan, log=p
 def score(tc: Teacher, hs: list[torch.Tensor], variants: list[dict], targets: np.ndarray, kept: np.ndarray | None, log=print) -> list[dict]:
     """hs[0] es el profesor. Dos pasadas sobre las cabezas de salida por bloques: (1) logZ, argmax y logit del objetivo; (2) KL."""
     dev = tc.device
+    if dev != "cpu":
+        torch.cuda.empty_cache()
     n = hs[0].shape[0]
     V = tc.vocab
     mask = torch.ones(V, dtype=torch.bool) if kept is None else torch.zeros(V, dtype=torch.bool)
@@ -426,10 +466,10 @@ def score(tc: Teacher, hs: list[torch.Tensor], variants: list[dict], targets: np
     tgt = torch.from_numpy(targets).to(dev)
     heads = sorted({v.get("head_src", "head") for v in variants})
     names = {"head": "lm_head.weight", "emb": "model.embed_tokens.weight"}
-    B = 1024
+    B = 256                                # posiciones por bloque: la 1050 tiene 2 GB y el KL va en doble precisión
 
     def blocks(src):
-        yield from tc.head_chunks(names[src], 16384)
+        yield from tc.head_chunks(names[src], 8192)
 
     m = len(variants)
     logz = torch.full((m, n), -math.inf, dtype=torch.float64, device=dev)
@@ -506,6 +546,21 @@ def summarize(res: list[dict], labels: list[str]) -> list[dict]:
     return out
 
 
+def cached_hidden(tc: Teacher, ids: np.ndarray, variants: list[dict], plan, cache: Path) -> list[torch.Tensor]:
+    """El forward es lo caro (~30 min en S1): se guarda antes de puntuar y se reutiliza si muestras, variantes y plan coinciden."""
+    stamp = (cache.parent / "plan.pt")
+    key = hashlib.sha256(ids.tobytes() + json.dumps(variants, sort_keys=True).encode()
+                         + (str(stamp.stat().st_mtime_ns) if plan is not None else "").encode()).hexdigest()
+    if cache.exists():
+        d = torch.load(cache, weights_only=False)
+        if d["key"] == key:
+            print(f"[fwd] reutilizo {cache.name}")
+            return d["hs"]
+    hs = final_hidden(tc, ids, variants, plan)
+    torch.save({"key": key, "hs": hs}, cache)
+    return hs
+
+
 def targets_of(ids: np.ndarray) -> np.ndarray:
     T = ids.shape[1]
     return ids[:, T // 2 + 1:T].reshape(-1)
@@ -545,7 +600,7 @@ def main() -> int:
     with torch.inference_mode():
         if a.cmd == "g0":
             ids = wiki_chunks(8)
-            hs = final_hidden(tc, ids, [{"name": "profesor"}], None)
+            hs = cached_hidden(tc, ids, [{"name": "profesor"}], None, work / "hidden_g0.pt")
             r = score(tc, hs, [{"name": "profesor"}], targets_of(ids), None)[0]
             res = {"ppl": float(math.exp(r["nll"].mean())), "ppl_hf_s1a": 6.8532, "chunks": 8}
             res["dif_pct"] = 100 * abs(res["ppl"] / res["ppl_hf_s1a"] - 1)
@@ -572,7 +627,7 @@ def main() -> int:
                 variants = [{"name": "profesor"}] + [{"name": f"sin_capa_{l:02d}", "skip": (l,)} for l in range(tc.L)]
                 out_name = "s1_layers.json"
             plan = torch.load(work / "plan.pt", weights_only=False) if a.cmd == "s1" else None
-            hs = final_hidden(tc, ids, variants, plan)
+            hs = cached_hidden(tc, ids, variants, plan, work / f"hidden_{a.cmd}.pt")
             res = score(tc, hs, variants, targets_of(ids), kept)
             save_json(work / out_name, {"chunks": len(lab), "labels": lab, "variants": summarize(res, lab)})
             for row in summarize(res, lab):
