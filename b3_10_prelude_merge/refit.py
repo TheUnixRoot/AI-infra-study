@@ -85,7 +85,34 @@ class Acc:
         return pick, {"alpha": alpha, "error_val_antes": ev, "error_val_despues": best, "reduccion": 1 - best / max(ev, 1e-30)}
 
 
-def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, device: str, val_every: int = 6, log=print) -> dict:
+def row_weights(target: torch.Tensor, mode: str) -> torch.Tensor:
+    """1/||objetivo|| por token: las capas siguientes normalizan el estado (RMS), así que importa el error RELATIVO. Sin esto, los
+    pocos tokens con activación masiva (norma ~1900 frente a una mediana de 4) se llevan el 92 % de la regresión."""
+    if mode == "none":
+        return torch.ones(target.shape[0], 1, device=target.device)
+    return 1.0 / (target.norm(dim=1, keepdim=True) + 1e-6)
+
+
+def state_errors(HS: torch.Tensor, ty: torch.Tensor) -> dict:
+    """Error relativo por token: mediana (tokens normales) y media en los de activación masiva (norma > 10 x mediana)."""
+    num = tot = 0.0
+    rel, norms = [], []
+    for c in range(HS.shape[0]):
+        t = ty[c].float()
+        e = (HS[c] - t).pow(2).sum(1)
+        n2 = t.pow(2).sum(1)
+        num += float(e.double().sum())
+        tot += float(n2.double().sum())
+        rel.append(e / (n2 + 1e-12))
+        norms.append(n2.sqrt())
+    rel, norms = torch.cat(rel), torch.cat(norms)
+    big = norms > 10 * norms.median()
+    return {"global": num / max(tot, 1e-30), "mediana_por_token": float(rel.median()), "media_en_masivos": float(rel[big].mean()) if bool(big.any()) else None,
+            "tokens_masivos": int(big.sum())}
+
+
+def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, device: str, val_every: int = 6, log=print,
+        weight: str = "norm", layers: int = 0, ckpt_every: int = 4) -> dict:
     tc, st = lab.Teacher(teacher, device), lab.Teacher(student, device)
     info = json.loads((Path(student) / "materialize.json").read_text(encoding="utf-8"))
     keep = keep_of(Path(student))
@@ -104,6 +131,16 @@ def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, de
     report = {"chunks": N, "val": int(sum(val)), "capas": []}
     nt = 0
 
+    out.mkdir(parents=True, exist_ok=True)
+    ckpt = out / "_ckpt.pt"
+    key = f"{student}|{chunks}|{weight}|{info['drop']}|{int(ids.sum())}"
+    start = 0
+    if ckpt.exists():
+        d = torch.load(ckpt, weights_only=False)
+        if d["key"] == key:
+            start, nt, HT, HS, new, report = d["next"], d["nt"], d["HT"], d["HS"], d["new"], d["report"]
+            log(f"[fit] reanudo en la capa {start + 1}")
+
     def advance(upto: int):
         nonlocal nt
         while nt < upto:
@@ -112,7 +149,8 @@ def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, de
                 HT[c] = lab.layer_forward(tc, w, HT[c].to(device), cs).cpu()
             nt += 1
 
-    for s, l in enumerate(kept):
+    stop = min(layers or len(kept), len(kept))
+    for s, l in list(enumerate(kept))[start:stop]:
         t0 = time.time()
         advance(l)
         wt = tc.layer(l)
@@ -135,7 +173,9 @@ def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, de
             x = HS[c].to(device)
             _, z = lab.attention(st, ws, x, css)
             Z[c] = z.cpu()
-            acc.add(z, ta[c].to(device).float() - x - z @ ws["o"].T, val[c])
+            tgt = ta[c].to(device).float()
+            rw = row_weights(tgt, weight)
+            acc.add(z * rw, (tgt - x - z @ ws["o"].T) * rw, val[c])
         D, ra = acc.solve()
         if D is not None:
             ws["o"] = ws["o"] + D.T
@@ -148,7 +188,9 @@ def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, de
         for c in range(N):
             x = HS[c].to(device)
             _, f = lab.ffn(st, ws, x)
-            acc.add(f, ty[c].to(device).float() - x - f @ ws["down"].T, val[c])
+            tgt = ty[c].to(device).float()
+            rw = row_weights(tgt, weight)
+            acc.add(f * rw, (tgt - x - f @ ws["down"].T) * rw, val[c])
         ws = {k: v.cpu() for k, v in ws.items()}          # hueco para la resolución de 9216 x 9216
         if device != "cpu":
             torch.cuda.empty_cache()
@@ -165,11 +207,18 @@ def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, de
             HS[c] = (x + f @ ws["down"].T).cpu()
         new[f"model.layers.{s}.self_attn.o_proj.weight"] = ws["o"].cpu()
         new[f"model.layers.{s}.mlp.down_proj.weight"] = ws["down"].cpu()
-        err = float((HS.double() - ty.double()).pow(2).sum() / ty.double().pow(2).sum())
-        report["capas"].append({"capa": s, "capa_profesor": l, "attn": ra, "ffn": rf, "error_relativo_estado": err})
+        err = state_errors(HS, ty)
+        report["capas"].append({"capa": s, "capa_profesor": l, "attn": ra, "ffn": rf, "error_estado": err})
+        masivos = "" if err["media_en_masivos"] is None else f", masivos {err['media_en_masivos']:.3f} (n={err['tokens_masivos']})"
         log(f"[fit] capa {s + 1}/{st.L} (profesor {l}) {time.time() - t0:.0f}s  attn -{100 * ra['reduccion']:.0f}%  ffn -{100 * rf['reduccion']:.0f}%  "
-            f"error del estado {err:.3f}")
+            f"error por token {err['mediana_por_token']:.4f}{masivos}")
         del ws, ta, ty
+        if ckpt_every and (s + 1) % ckpt_every == 0 and s + 1 < stop:
+            torch.save({"key": key, "next": s + 1, "nt": nt, "HT": HT, "HS": HS, "new": new, "report": report}, str(ckpt) + ".part")
+            Path(str(ckpt) + ".part").replace(ckpt)
+    if layers and layers < len(kept):
+        (out / "refit_report_parcial.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+        return report
     advance(tc.L)
     # matriz de salida: γ_T·n(x_T) ≈ A · (γ_S·n(h_S)); A0 = diag(γ_T) Q es la que ya lleva el alumno
     gt, gs = tc.t("model.norm.weight"), st.t("model.norm.weight")
@@ -191,7 +240,6 @@ def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, de
         new["lm_head.weight"] = head
     log(f"[fit] salida -{100 * rh['reduccion']:.0f}%")
     # escribir el alumno ajustado
-    out.mkdir(parents=True, exist_ok=True)
     writer = materialize.ShardWriter(out)
     for name in st.st.keys():
         writer.add(name, new[name] if name in new else st.st.read(name))
@@ -200,6 +248,7 @@ def fit(teacher: str, student: str, plan, data: Path, out: Path, chunks: int, de
         if (Path(student) / f).exists():
             shutil.copy(Path(student) / f, out / f)
     (out / "refit_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    ckpt.unlink(missing_ok=True)
     return report
 
 
@@ -296,6 +345,8 @@ def main() -> int:
     ap.add_argument("--data")
     ap.add_argument("--out", required=True)
     ap.add_argument("--chunks", type=int, default=96)
+    ap.add_argument("--weight", choices=["norm", "none"], default="norm")
+    ap.add_argument("--layers", type=int, default=0, help="parar tras N capas del alumno (prueba)")
     ap.add_argument("--wiki")
     ap.add_argument("--wiki-chunks", type=int, default=64)
     ap.add_argument("--corpus")
@@ -304,7 +355,8 @@ def main() -> int:
     t0 = time.time()
     with torch.inference_mode():
         if a.cmd == "fit":
-            fit(a.teacher, a.student, torch.load(a.plan, weights_only=False), Path(a.data), Path(a.out), a.chunks, a.device)
+            fit(a.teacher, a.student, torch.load(a.plan, weights_only=False), Path(a.data), Path(a.out), a.chunks, a.device,
+                weight=a.weight, layers=a.layers)
         else:
             students = dict(kv.split("=", 1) for kv in a.students.split(","))
             tc = lab.Teacher(a.teacher, a.device)

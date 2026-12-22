@@ -30,6 +30,42 @@ def run(d: Path, ops: dict, drop: list):
     return rep, res
 
 
+class Resume(unittest.TestCase):
+    def test_resume_from_checkpoint_gives_the_same_weights(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            d = Path(d)
+            tiny(d / "t")
+            keep = np.arange(200)
+            rng = np.random.default_rng(7)
+            with torch.inference_mode():
+                plan, _ = lab.run_stats(lab.Teacher(str(d / "t"), "cpu"), rng.integers(0, 200, (6, 64)), 64, 48, d, log=lambda *_: None)
+                materialize.build(str(d / "t"), plan, d / "s", {"ffn": "merge", "head": "merge", "chan": "merge"}, [1], "none", keep)
+                (d / "s" / "keep_ids.json").write_text(json.dumps(keep.tolist()))
+                ids = rng.integers(0, 200, (24, 64))
+                kw = dict(teacher=str(d / "t"), student=str(d / "s"), plan=plan, data=ids, chunks=24, device="cpu", log=lambda *_: None, ckpt_every=1)
+                refit.fit(out=d / "full", **kw)
+                refit.fit(out=d / "cut", layers=1, **kw)                      # una capa y se para (queda sin checkpoint final)
+                calls = []
+                real = refit.Acc.solve
+
+                def boom(self):
+                    calls.append(1)
+                    if len(calls) == 3:                                       # cae durante la segunda capa
+                        raise KeyboardInterrupt
+                    return real(self)
+                refit.Acc.solve = boom
+                try:
+                    with self.assertRaises(KeyboardInterrupt):
+                        refit.fit(out=d / "res", **kw)
+                finally:
+                    refit.Acc.solve = real
+                self.assertTrue((d / "res" / "_ckpt.pt").exists())
+                refit.fit(out=d / "res", **kw)
+            a, b = lab.Teacher(str(d / "full"), "cpu"), lab.Teacher(str(d / "res"), "cpu")
+            for name in a.st.keys():
+                self.assertLess(float((a.st.read(name).float() - b.st.read(name).float()).abs().max()), 1e-6, name)
+
+
 class Refit(unittest.TestCase):
     def test_exact_student_stays_exact(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
