@@ -1,4 +1,4 @@
-# Exp002 · prelude-base 9B → ~4B en BF16 por **fusión** (y poda como control) · ESPECIFICACIÓN (borrador, no lanzado)
+# Exp002 · prelude-base 9B → ~4B en BF16 por **fusión** (y poda como control) · S0-S3 medidos, S4 (pago) sin lanzar
 
 `rubric_version` v1.0 · `annex_version` A1 (+ enmiendas A2 de §7). Fecha: 2026-12-22. Ninguna fase de pago se ejecuta sin OK explícito y sin preflight. El antiguo borrador de NemoChonk está cancelado ([`exp_nemochonk_NO_SE_HARA.md`](exp_nemochonk_NO_SE_HARA.md)).
 
@@ -14,7 +14,7 @@
 
 - **Profesor:** `openeurollm/prelude-base`, revisión `39a614cf71b5`, Qwen3 denso: 36 capas, hidden 4096, FFN 12288, 32 cabezas, 8 KV, `head_dim` 128, vocabulario 262145, `token_embd` y `output` **sin atar** (1,07 B cada uno). Total 9,09 B.
 - **REF validada** (S1a de exp-prelude): BF16 GGUF y `base.kld` (64 × 512 de `wiki.test`) en el Volume `qwen4-ladder`, PPL 6,56.
-- **Trabajo previo que se reutiliza:** [`b3_6_prelude_prune_n3a1`](../../b3_6_prelude_prune_n3a1/) ya diseñó poda (estilo Minitron: canales, neuronas y cabezas) de este modelo a 2B y 4B, con scripts de poda en dos pasadas, datos, *healing* y evaluación, y 30 pruebas offline. **Nunca se ejecutó sobre pesos reales.** Sus 4B (candidatos A y B del *blueprint*) mantienen el vocabulario completo y **atan** el embedding, con lo que no hace falta quitar capas en exceso.
+- **Trabajo previo que se reutiliza:** [`b3_6_prelude_prune_n3a1`](../../b3_6_prelude_prune_n3a1/PRUNING_BLUEPRINT.md) ya diseñó poda (estilo Minitron: canales, neuronas y cabezas) de este modelo a 2B y 4B, con scripts de poda en dos pasadas, datos, *healing* y evaluación, y 30 pruebas offline. **Nunca se ejecutó sobre pesos reales.** Sus 4B (candidatos A y B del *blueprint*) mantienen el vocabulario completo y **atan** el embedding, con lo que no hace falta quitar capas en exceso.
 
 ## 2. Brazos (iso-parámetros, ~4,1 B; cuentas comprobadas con la fórmula del blueprint)
 
@@ -96,3 +96,52 @@ Profesor validado antes de tocar nada (Gemma); selección con la red real, no co
 1. Reparto del *healing*: ¿A y B a partes iguales (propuesta: mismos tokens por brazo) o todo a B?
 2. (Resuelto) Vocabulario de B: 98 304.
 3. Riesgo de calendario: la disponibilidad de H100 en Scaleway ha sido escasa; si no hay antes del 30, ¿se pasa a enero con crédito Modal?
+
+## 10. Resultados S0-S3 (medidos el 2026-12-22, GTX 1050, 0 €)
+
+Evidencia en [`b3_10_prelude_merge/artifacts/`](../../b3_10_prelude_merge/artifacts/g0.json). **Arnés:** G0 pasa (PPL 6,8410 frente a 6,8532 de HF y 6,8404 de llama.cpp sobre los mismos 8 bloques). Evaluación: 24 bloques de 512 tokens (3 por idioma y 6 de WikiText-2), 255 posiciones puntuadas por bloque; las cifras por idioma salen de solo 3 bloques.
+
+**S0.2 (vocabulario).** Con 98 304 tokens las secuencias se alargan ≤ 1,0 % en EN/ES/FR/DE/ZH y 2,2 % en código, y conservan el 99,2 % de la masa de probabilidad del profesor.
+
+**S0.3 (redundancia, ρ mediana de fusionar):** neuronas FFN 0,94 (**ortogonales**), cabezas Q 0,45 (**fusionables**), PCA retiene 95,5 % de la varianza del residual frente a 89,7 % de la máscara.
+
+**S1 (una operación cada vez, KL frente al profesor, sin entrenar):**
+
+| Operación | Poda | Fusión | Fusión − poda, IC95 pareado |
+| :-- | --: | --: | :-- |
+| Cabezas 32→24 | 0,195 | 0,081 | −0,113 [−0,126, −0,100] |
+| Canales 4096→3072 | 2,17 | 0,84 | −1,33 [−1,48, −1,18] |
+| Neuronas 12288→9216 | 0,276 | 0,260 | −0,016 [−0,026, −0,006] |
+| Las tres | 2,54 | 1,25 | −1,29 [−1,45, −1,13] |
+
+**Atar el embedding destruye el modelo** (KL 11,4 y 20,6, PPL de 10⁵-10⁹). El profesor usa matrices distintas y no se pueden compartir sin entrenar.
+
+**Enmienda tras S1:** ambos brazos van **sin atar** y con las mismas anchuras (d 3072, FFN 9216, 24/8). B: 98 304 tokens y **32 capas** (quita 12, 13, 15 y 16). A: 262 145 tokens y **23 capas** (quita 13). Ambos ~4,13 B.
+
+**S3 (alumnos completos sin entrenar):**
+
+| Alumno | KL | SameTop | PPL (profesor 5,89) |
+| :-- | --: | --: | --: |
+| **B + fusión** | **1,62** | 47,5 % | 28,6 |
+| B + poda | 2,73 | 31,4 % | 86 |
+| A + fusión | 4,60 | 14,2 % | 562 |
+| A + poda | 5,94 | 7,5 % | 2209 |
+
+**S2:** alumno B materializado (4 127 403 008 parámetros, 7,7 GiB) y verificado a escala real contra la emulación (KL 0,0002; mismo token más probable en el 99,2 %). Las capas se eligieron por su ΔKL individual; promediar capas contiguas **no se probó** (S0.3: aportaciones casi ortogonales).
+
+**Hipótesis:** H1 confirmada (ningún alumno sin curar es coherente: B 4,9× la PPL del profesor). H2: confirmada en cabezas y canales; en las neuronas ortogonales la fusión también gana, por poco, en contra de lo predicho. H5: cierta para neuronas y capas, falsa para cabezas. H3 y H4 pendientes de S4.
+
+**Corrección de §5:** llamar insuficientes a 80-134 M tokens fue demasiado pesimista: el *healing* de Qwen4-9B pasó de 3,0× a 1,49× la PPL del profesor con del orden de 13-24 M ([B3.4, §8](../../b3_4_qwen4_9b_surgery/README.md)), aunque entrenaba solo el 7,9 % de los parámetros y partía de una poda menos agresiva. No es extrapolable sin medir.
+
+## 11. Primer gate de pago (S4), pendiente de OK
+
+| Paso | Qué | Peor caso |
+| :-- | :-- | --: |
+| `-Stage` | proyecto y bucket, subir 8,25 GiB (sin GPU) | céntimos de almacenamiento |
+| Tanda 0 (`exp002_t0`) | gate0, bajar profesor, sondas de tok/s y VRAM | 2,15 € |
+| Tanda 1 (`exp002_t1`) | *healing* de B, checkpoints y estado completo en el bucket | 15,77 € |
+
+Total ≤ 17,92 € de los 20 €. *Preflight* de la tanda 0 en verde. La tanda 1 se reajusta con lo que mida la tanda 0 y repite su *preflight*. **No medido:** la VRAM real (estimada ~50 GiB más activaciones) ni los tok/s.
+
+**Propuesta:** gastar todo el *healing* en B. A (KL 4,60 sin entrenar, por quitar 13 capas) queda como control medido sin curar; curarlo con la mitad del presupuesto dejaría a los dos brazos sin señal.
+

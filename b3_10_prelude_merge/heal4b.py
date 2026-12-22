@@ -97,16 +97,14 @@ def save_checkpoint(out: Path, student, opt, step: int, meta: dict):
     tmp = out / "pack_last.safetensors.part"
     save_file(state, str(tmp), metadata={"format": "pt"})
     os.replace(tmp, out / "pack_last.safetensors")
-    torch.save({"step": step, "opt": opt.state_dict(), "meta": meta}, out / "resume.pt.part")
+    torch.save({"step": step, "model": state, "opt": opt.state_dict(), "meta": meta}, out / "resume.pt.part")   # autosuficiente para reanudar
     os.replace(out / "resume.pt.part", out / "resume.pt")
 
 
 def load_checkpoint(folder: Path, student, opt) -> tuple[int, dict]:
-    from safetensors.torch import load_file
-    state = load_file(str(folder / "pack_last.safetensors"))
-    missing, unexpected = student.load_state_dict(state, strict=False)
+    d = torch.load(folder / "resume.pt", weights_only=False, map_location="cpu")
+    missing, unexpected = student.load_state_dict(d["model"], strict=False)
     assert not unexpected and all(m == "lm_head.weight" and student.config.tie_word_embeddings for m in missing), (missing, unexpected)
-    d = torch.load(folder / "resume.pt", weights_only=False)
     opt.load_state_dict(d["opt"])
     return d["step"], d["meta"]
 
@@ -282,7 +280,7 @@ def parser():
     ap.add_argument("--keep-ids")
     ap.add_argument("--data")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--resume", help="carpeta con pack_last.safetensors y resume.pt")
+    ap.add_argument("--resume", help="carpeta con resume.pt (pesos + optimizador)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--seed", type=int, default=1234)
     ap.add_argument("--steps", type=int, default=100000, help="pasos como máximo en ESTA ejecución")

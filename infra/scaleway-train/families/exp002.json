@@ -1,0 +1,20 @@
+{
+  "family": "exp002",
+  "description": "Exp002 S4: healing KL del alumno ~4 B (fusión) de prelude-base 9B. Entrenador: b3_10_prelude_merge/heal4b.py. El profesor se baja de HF en la instancia.",
+  "default_size": "4b",
+  "terraform_workspace": "klqatexp002",
+  "model_stage_dir": "../../.tmp/exp002/student_B",
+  "data_dir": "../../.tmp/exp002/heal_data",
+  "model_files": ["config.json", "model.safetensors.index.json", "model-00001.safetensors", "model-00002.safetensors", "model-00003.safetensors",
+                  "model-00004.safetensors", "keep_ids.json", "materialize.json", "verify_student.json", "tokenizer.json"],
+  "model_pass": {"file": "verify_student.json", "field": "pasa", "equals": true,
+                 "hint": "python b3_10_prelude_merge/lab.py verify (el alumno físico debe coincidir con la emulación)"},
+  "data_files": ["train/train_manifest.json", "heldout/heldout_ids.npy", "heldout/heldout_meta.json", "data_verification.json"],
+  "data_pass": {"file": "data_verification.json", "field": "coincidencias_en_train", "equals": 0,
+                "hint": "python b3_10_prelude_merge/build_data.py (0 ventanas de 32 tokens del heldout en el entrenamiento)"},
+  "bundle_dir": "bundle_exp002",
+  "bundle_builder": "make_bundle_exp002.py",
+  "preflight_file": "preflight_ok_exp002.json",
+  "preflight_cmd": "python preflight_paid_exp002.py --tanda {tanda}",
+  "runner": "exp002/run_exp002.sh"
+}

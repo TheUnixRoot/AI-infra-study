@@ -10,7 +10,7 @@ SKIP_FILES = {"CLAUDE.md", "GEMINI.md", "mkdocs.yml", ".gitattributes", ".gitign
               "ai_infra_bootcamp/.gym_state.json"}
 # 99_solutions_locked/ no se publica como ficheros sueltos: el Coding Gym web sirve pistas/solución desde
 # un JSON generado por tools/gym_web.py y solo cuando se desbloquean tras varios intentos fallidos.
-SKIP_PREFIX = ("tools/", ".github/", "ai_infra_bootcamp/99_solutions_locked/")
+SKIP_PREFIX = ("tools/", ".github/", "ai_infra_bootcamp/99_solutions_locked/", ".tmp/")  # .tmp: pesos y temporales sin versionar
 # Documentos internos del laboratorio: no están en `nav` y no se publican en el campus.
 # Son los .md fuera de `nav` que ninguna página publicada enlaza; los que sí se enlazan (README, AGENTS, etc.) deben seguir copiándose
 # o `--strict` falla por enlaces rotos. Si uno entra en `nav` o lo enlaza una página publicada, quítalo de aquí.
@@ -42,6 +42,7 @@ NOT_IN_NAV = {
     "playbook/reevaluaciones/exp_prelude.md",
     "playbook/reevaluaciones/exp_nemochonk_NO_SE_HARA.md",
     "playbook/reevaluaciones/exp002_prelude_4b_poda_spec.md",
+    "b3_10_prelude_merge/README.md",
     "playbook/reevaluaciones/reranking_retro_v1_0.md",
     "playbook/reevaluaciones/calibracion_kld_qwen35_2b.md",
     "playbook/reevaluaciones/control_c_q8_0_qwen35_2b.md",

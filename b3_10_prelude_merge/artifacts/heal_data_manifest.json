@@ -1,0 +1,134 @@
+{
+ "row_len": 2048,
+ "shards": [
+  {
+   "name": "shard_000.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_001.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_002.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_003.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_004.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_005.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_006.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_007.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_008.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_009.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_010.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_011.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_012.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_013.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_014.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_015.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_016.npy",
+   "rows": 4096
+  },
+  {
+   "name": "shard_017.npy",
+   "rows": 3614
+  }
+ ],
+ "tokens": 150007808,
+ "by_lang": {
+  "en": {
+   "tokens": 52500480,
+   "docs": 53048,
+   "cuota": 52500000
+  },
+  "code": {
+   "tokens": 30001152,
+   "docs": 193036,
+   "cuota": 30000000
+  },
+  "es": {
+   "tokens": 22501376,
+   "docs": 15872,
+   "cuota": 22500000
+  },
+  "fr": {
+   "tokens": 15001600,
+   "docs": 7680,
+   "cuota": 15000000
+  },
+  "de": {
+   "tokens": 15001600,
+   "docs": 11264,
+   "cuota": 15000000
+  },
+  "zh": {
+   "tokens": 15001600,
+   "docs": 10752,
+   "cuota": 15000000
+  }
+ },
+ "vocab": 98304,
+ "eos": 2,
+ "sources": {
+  "en": [
+   "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.en/train-00001-of-00041.parquet"
+  ],
+  "es": [
+   "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.es/train-00001-of-00013.parquet"
+  ],
+  "fr": [
+   "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.fr/train-00001-of-00017.parquet"
+  ],
+  "de": [
+   "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.de/train-00001-of-00020.parquet"
+  ],
+  "zh": [
+   "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.zh/train-00001-of-00006.parquet"
+  ],
+  "code": [
+   "https://huggingface.co/datasets/code-search-net/code_search_net/resolve/main/go/train-00000-of-00001.parquet",
+   "https://huggingface.co/datasets/code-search-net/code_search_net/resolve/main/java/train-00000-of-00001.parquet"
+  ]
+ },
+ "tokenizer_sha256": "59fb96d666e5c05e673c72d8613996ae33c9a6049f7d7a3032b129a792436fc0"
+}
