@@ -387,6 +387,10 @@ def final_hidden(tc: Teacher, ids: np.ndarray, variants: list[dict], plan, log=p
     emb = tc.rows("model.embed_tokens.weight", ids).reshape(N, T, tc.d)
     Hs = []
     for var in variants:
+        if var.get("skip"):                    # idéntica al profesor hasta la capa saltada: se copia al llegar (la [0] es el profesor)
+            assert not any(k in var for k in ("ffn", "head", "chan", "emb"))
+            Hs.append(None)
+            continue
         x = tc.rows("lm_head.weight", ids).reshape(N, T, tc.d) if var.get("emb") == "head" else emb
         if var.get("chan"):
             x = project(x.reshape(-1, tc.d).to(tc.device), plan["chan"][var["chan"]], "right").cpu().reshape(N, T, tc.d)
@@ -394,8 +398,11 @@ def final_hidden(tc: Teacher, ids: np.ndarray, variants: list[dict], plan, log=p
     for l in range(tc.L):
         t0 = time.time()
         w = tc.layer(l)
+        forks = [vi for vi, var in enumerate(variants) if var.get("skip", (None,))[0] == l]
+        for vi in forks:
+            Hs[vi] = Hs[0].clone()                                        # antes de aplicar la capa l al profesor
         for vi, var in enumerate(variants):
-            if l in var.get("skip", ()):
+            if Hs[vi] is None or vi in forks:
                 continue
             wv = edit_layer(tc, w, l, var, plan)
             for c in range(N):
@@ -553,14 +560,14 @@ def main() -> int:
             report["calibracion"] = {"chunks": len(lab), "tokens": int(ids.size), "keep_ffn": a.keep_ffn, "keep_chan": a.keep_chan}
             save_json(work / "s0_3_report.json", report)
         else:
-            ids_l, lab = corpus_chunks(a.teacher, Path(a.corpus), "eval", 4)
-            ids = np.concatenate([ids_l, wiki_chunks(8)])
-            lab = lab + ["wiki"] * 8
+            ids_l, lab = corpus_chunks(a.teacher, Path(a.corpus), "eval", 3)
+            ids = np.concatenate([ids_l, wiki_chunks(6)])
+            lab = lab + ["wiki"] * 6
             kept = np.array(json.loads(Path(a.keep_ids).read_text(encoding="utf-8")), dtype=np.int64)
             if a.cmd == "s1":
                 variants, out_name = VARIANTS, "s1_results.json"
             else:
-                sel = list(range(0, len(lab), 4))                          # 1 chunk por idioma y 2 de wiki
+                sel = list(range(0, len(lab), 3))                          # 1 chunk por idioma y 2 de wiki
                 ids, lab = ids[sel], [lab[i] for i in sel]
                 variants = [{"name": "profesor"}] + [{"name": f"sin_capa_{l:02d}", "skip": (l,)} for l in range(tc.L)]
                 out_name = "s1_layers.json"

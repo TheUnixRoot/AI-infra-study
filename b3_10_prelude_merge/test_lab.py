@@ -119,6 +119,23 @@ class Harness(unittest.TestCase):
         self.assertAlmostEqual(rep["chan"]["varianza_retenida_pca"], 1.0, places=6)
 
 
+class LayerSkip(unittest.TestCase):
+    def test_skip_variant_equals_model_without_that_layer(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = tiny(Path(d))
+            tc = lab.Teacher(d, "cpu")
+            ids = np.random.default_rng(3).integers(0, 200, (2, 64)).astype(np.int64)
+            with torch.inference_mode():
+                hs = lab.final_hidden(tc, ids, [{"name": "profesor"}, {"name": "s1", "skip": (1,)}, {"name": "s0", "skip": (0,)}], None, log=lambda *_: None)
+                for i, drop in ((1, 1), (2, 0)):
+                    m2 = tiny(Path(d))
+                    del m2.model.layers[drop]
+                    for j, layer in enumerate(m2.model.layers):
+                        layer.self_attn.layer_idx = j
+                    ref = m2.model(torch.from_numpy(ids)).last_hidden_state[:, 32:63].reshape(-1, 64)
+                    self.assertLess(float((hs[i] - ref).abs().max()), 1e-4)
+
+
 class Selection(unittest.TestCase):
     def test_never_removes_both_twins(self):
         partners = [[2], [3], [0], [1]]                  # 0-2 y 1-3 son gemelas
