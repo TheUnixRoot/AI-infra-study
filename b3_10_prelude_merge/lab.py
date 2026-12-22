@@ -146,8 +146,8 @@ def rot(x: torch.Tensor) -> torch.Tensor:
     return torch.cat([-b, a], -1)
 
 
-def layer_forward(tc: Teacher, w: dict, x: torch.Tensor, cs, probe: dict | None = None) -> torch.Tensor:
-    """x: [T, d] (una secuencia). `probe` recoge n1, z (salidas por cabeza), n2 y f (activación de las neuronas)."""
+def attention(tc: Teacher, w: dict, x: torch.Tensor, cs) -> tuple[torch.Tensor, torch.Tensor]:
+    """Devuelve (n1, z): la entrada normalizada y las salidas concatenadas de las cabezas (antes de o_proj)."""
     T = x.shape[0]
     cos, sin = cs
     n1 = rms(x, tc.eps)
@@ -163,11 +163,21 @@ def layer_forward(tc: Teacher, w: dict, x: torch.Tensor, cs, probe: dict | None 
     k = k.repeat_interleave(g, 0)
     v = v.repeat_interleave(g, 0)
     z = torch.nn.functional.scaled_dot_product_attention(q[None], k[None], v[None], is_causal=True)[0]
-    z = z.transpose(0, 1).reshape(T, tc.nh * tc.hd)
-    x = x + z @ w["o"].T
+    return n1, z.transpose(0, 1).reshape(T, tc.nh * tc.hd)
+
+
+def ffn(tc: Teacher, w: dict, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Devuelve (n2, f): la entrada normalizada y la activación de las neuronas (antes de down_proj)."""
     n2 = rms(x, tc.eps)
     h = n2 * w["n2"]
-    f = torch.nn.functional.silu(h @ w["gate"].T) * (h @ w["up"].T)
+    return n2, torch.nn.functional.silu(h @ w["gate"].T) * (h @ w["up"].T)
+
+
+def layer_forward(tc: Teacher, w: dict, x: torch.Tensor, cs, probe: dict | None = None) -> torch.Tensor:
+    """x: [T, d] (una secuencia). `probe` recoge n1, z (salidas por cabeza), n2 y f (activación de las neuronas)."""
+    n1, z = attention(tc, w, x, cs)
+    x = x + z @ w["o"].T
+    n2, f = ffn(tc, w, x)
     if probe is not None:
         probe.update(n1=n1, z=z, n2=n2, f=f)
     return x + f @ w["down"].T
