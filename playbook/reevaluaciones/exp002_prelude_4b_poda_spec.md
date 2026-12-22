@@ -16,18 +16,24 @@
 - **REF validada** (S1a de exp-prelude): BF16 GGUF y `base.kld` (64 × 512 de `wiki.test`) en el Volume `qwen4-ladder`, PPL 6,56.
 - **Trabajo previo que se reutiliza:** [`b3_6_prelude_prune_n3a1`](../../b3_6_prelude_prune_n3a1/) ya diseñó poda (estilo Minitron: canales, neuronas y cabezas) de este modelo a 2B y 4B, con scripts de poda en dos pasadas, datos, *healing* y evaluación, y 30 pruebas offline. **Nunca se ejecutó sobre pesos reales.** Sus 4B (candidatos A y B del *blueprint*) mantienen el vocabulario completo y **atan** el embedding, con lo que no hace falta quitar capas en exceso.
 
-## 2. Brazos (iso-parámetros, ~4,0 B; cuentas comprobadas con la fórmula del blueprint)
+## 2. Brazos (iso-parámetros, ~4,1 B; cuentas comprobadas con la fórmula del blueprint)
 
 | Brazo | Capas | d / FFN | Cabezas Q/KV | Vocabulario | Total | BF16 |
 | :-- | --: | :-- | :-- | --: | --: | --: |
-| **B (objetivo)** | 36 | 3072 / 9216 | 24/4 | 65 536 (atado) | 4,05 B | 7,55 GiB |
-| **A (control)** | 30 | 3072 / 9216 | 24/4 | 262 145 (atado) | 4,01 B | 7,48 GiB |
+| **B (objetivo)** | 36 | 3072 / 8704 | 24/8 | 98 304 (atado) | 4.10 B | 7.63 GiB |
+| **A (control)** | 30 | 3072 / 9216 | 24/8 | 262 145 (atado) | 4.11 B | 7.65 GiB |
 
-Misma cantidad de parámetros; lo que cambia es **cómo se gastan**: B mete en cuerpo (36 capas) lo que A gasta en filas de vocabulario. El tamaño exacto del vocabulario de B lo fija S0.2 (con 96 k serían 4,15 B). A usa **262 145 filas sin relleno** (el blueprint proponía 262 272) para que el arnés de llama.cpp sea idéntico al de la REF: con vocabularios distintos la medida es inválida (incidente S1b).
+Misma cantidad de parámetros (0,3 % de diferencia); cambia **cómo se gastan**: B conserva las 36 capas a cambio de vocabulario. A usa 262 145 filas sin relleno para que el arnés sea idéntico al de la REF (incidente S1b).
+
+**Enmienda 2026-12-22 (antes de medir activaciones):**
+- **98 304 tokens** (no 65 536): elegido **después** de ver S0.2 (alargamiento de secuencias ≤ 1 % en EN/ES/FR/DE/ZH y 2,2 % en código, frente a hasta 4,8 % con 65 536). Es una elección informada por datos y se declara así.
+- **24/8 en lugar de 24/4** (el blueprint): con 8 cabezas KV no hay que fusionar KV; se quita exactamente una cabeza Q por grupo. Cuesta ~3 M de parámetros más por capa, por eso B baja el FFN a 8704.
+- **S1 se ejecuta en local (GTX 1050)** capa a capa, no en Modal: coste 0 €. El primer gate de pago pasa a ser S4.
+- El tokenizador de `prelude` tiene ~101 caracteres CJK: el chino entra casi entero como bytes. Se mide, pero no es un idioma que el profesor domine.
 
 ## 3. Fusionar en vez de podar
 
-**Regla:** fusionar solo tiene sentido si las unidades son **redundantes** (no ortogonales); con unidades ortogonales, fusionarlas destruye información como podarlas. Por eso la ortogonalidad es S0.3 y decide, **por clase de unidad**, el operador que entra en S1:
+**Regla:** fusionar solo ayuda si las unidades son **redundantes** (no ortogonales). En S1 se miden **los dos** operadores en todas las clases (así H2 es comprobable); S0.3 es la predicción previa.
 
 | Unidad | Fusión candidata | Control (poda) |
 | :-- | :-- | :-- |
@@ -36,14 +42,20 @@ Misma cantidad de parámetros; lo que cambia es **cómo se gastan**: B mete en c
 | Canales del residual (4096 → 3072) | rotar a una base ortogonal y truncar lo de menor varianza (idea tipo SliceGPT, arXiv 2401.15024, **sin verificar aquí**) | ranking global de canales (blueprint b.1) |
 | Capas (36 → 30, solo brazo A) | promediar capas contiguas similares | quitar la de menor ΔKLD |
 
-**Salvedad:** la similitud de pesos es un proxy. En Qwen el coseno mejoraba mientras el PPL empeoraba. La fusión y la poda se comparan **en la red real al mismo tamaño** (S1) y gana la de menor KLD.
+**Definición de S0.3 (corregida antes de medir).** La regla anterior («coseno máximo al vecino ≤ 3 × 1/√d») era errónea: con 12 288 vecinos hasta vectores aleatorios la superan. Se sustituye por el **error real de fusionar**: para cada unidad `b`, ρ_b = fracción de la energía de su activación que **no** explican sus compañeras conservadas (mínimos cuadrados sobre activaciones del profesor en calibración; neuronas: 8 compañeras de máxima correlación; cabezas: las 3 de su grupo KV). Se informa la mediana de ρ sobre las unidades que hay que eliminar:
+- ρ ≤ 0,5 → clase **fusionable**;
+- ρ ≥ 0,9 → clase **ortogonal** (fusionar no debería ayudar);
+- entre medias → **intermedia**.
+Los canales del residual se informan como fracción de varianza que retienen las 3072 primeras componentes. El coseno de pesos queda como descriptivo, con línea base aleatoria del mismo tamaño.
+
+**Salvedad:** ρ es un criterio local por capa; los errores se acumulan entre capas. La fusión y la poda se comparan **en la red real al mismo tamaño** (S1) y gana la de menor KLD.
 
 ## 4. Fases
 
 | Fase | Contenido | Dónde y cuándo | Puerta (por código) |
 | :-- | :-- | :-- | :-- |
 | **S0** (0 €) | S0.1 contabilidad; S0.2 cobertura del vocabulario por idioma (99 % y 99,9 % de los tokens) y tamaño para B; S0.3 **ortogonalidad** por clase de unidad (coseno máximo al vecino frente a ≈ 1/√*d*, rango efectivo), leyendo pesos por HTTP-Range capa a capa; S0.4 coste | local, 22-23 dic | Regla declarada: mediana del máximo coseno ≤ 3× el azar ⇒ clase **ortogonal** (la fusión no se espera que ayude) |
-| **S1** | Fusión frente a poda al mismo tamaño, KLD sin entrenar en el arnés de llama.cpp | Modal L4 con lo que queda de diciembre (~2,7 $), 23-25 dic | Operador elegido por KLD pareado |
+| **S1** | Fusión frente a poda al mismo tamaño, KLD sin entrenar; capas, atado de embeddings y vocabulario | **local, GTX 1050, capa a capa (0 €)**, 22-23 dic | G0: la identidad reproduce la PPL de HF (6,8532, 8 chunks) al ≤ 1 %. Operador elegido por KLD pareado |
 | **S2** | Construir los alumnos A y B (BF16); tokenizador de B | local (CPU), 25-26 dic | Identidad: con las 36 capas y todo el vocabulario reproduce la REF (KLD = 0); 30 pruebas offline en verde |
 | **S3** | KLD, SameTop, PPL, VRAM sin entrenar, por idioma | 26 dic | Se anota |
 | **S4** | *Healing* KL con el 9B como profesor | **Scaleway H100, ≤ 20 €**, 27-29 dic | Sonda de tok/s antes de comprometer; checkpoints; reanudación probada; disciplina de §5.9 (destruir primero tras un fallo) |
@@ -82,5 +94,5 @@ Profesor validado antes de tocar nada (Gemma); selección con la red real, no co
 ## 9. Abierto
 
 1. Reparto del *healing*: ¿A y B a partes iguales (propuesta: mismos tokens por brazo) o todo a B?
-2. Si S0.2 dice que 65 k tokens no cubren ZH o código, ¿se sube a 96 k?
+2. (Resuelto) Vocabulario de B: 98 304.
 3. Riesgo de calendario: la disponibilidad de H100 en Scaleway ha sido escasa; si no hay antes del 30, ¿se pasa a enero con crédito Modal?
