@@ -14,6 +14,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
+import materialize  # noqa: E402
 
 torch.set_num_threads(4)
 
@@ -40,7 +41,7 @@ def tiny(path: Path, duplicate: bool = False) -> torch.nn.Module:
 
 class Harness(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.dir = Path(self.tmp.name)
         self.ids = np.random.default_rng(1).integers(0, 200, (6, 64)).astype(np.int64)
 
@@ -121,7 +122,7 @@ class Harness(unittest.TestCase):
 
 class LayerSkip(unittest.TestCase):
     def test_skip_variant_equals_model_without_that_layer(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             m = tiny(Path(d))
             tc = lab.Teacher(d, "cpu")
             ids = np.random.default_rng(3).integers(0, 200, (2, 64)).astype(np.int64)
@@ -134,6 +135,57 @@ class LayerSkip(unittest.TestCase):
                         layer.self_attn.layer_idx = j
                     ref = m2.model(torch.from_numpy(ids)).last_hidden_state[:, 32:63].reshape(-1, 64)
                     self.assertLess(float((hs[i] - ref).abs().max()), 1e-4)
+
+
+class Materialize(unittest.TestCase):
+    """El alumno recortado físicamente da los mismos logits que la emulación que se mide en S1."""
+
+    def run_case(self, ops, drop=(), tie="none", keep=None):
+        from transformers import AutoModelForCausalLM
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            tiny(Path(d) / "t")
+            tc = lab.Teacher(str(Path(d) / "t"), "cpu")
+            vocab = np.arange(200) if keep is None else keep
+            ids = np.random.default_rng(4).integers(0, len(vocab), (2, 64)).astype(np.int64)
+            with torch.inference_mode():
+                plan, _ = lab.run_stats(tc, np.random.default_rng(5).integers(0, 200, (6, 64)), 64, 48, Path(d), log=lambda *_: None)
+                info = materialize.build(str(Path(d) / "t"), plan, Path(d) / "s", ops, list(drop), tie, keep)
+                var = {"name": "v", **ops}
+                variants = [{"name": "profesor"}, var]
+                if drop:
+                    self.assertEqual(ops, {})
+                    variants = [{"name": "profesor"}, {"name": "v", "skip": (drop[0],)}]
+                hs = lab.final_hidden(tc, vocab[ids], variants, plan, log=lambda *_: None)
+                head = tc.t("lm_head.weight" if tie != "head" else "model.embed_tokens.weight")[torch.from_numpy(vocab)]
+                emu = hs[1] @ head.T
+                m = AutoModelForCausalLM.from_pretrained(Path(d) / "s", dtype=torch.float32).eval()
+                phys = m(torch.from_numpy(ids)).logits[:, 32:63].reshape(-1, len(vocab))
+        return info, float((phys - emu).abs().max()), float(emu.abs().max())
+
+    def check(self, ops, **kw):
+        info, err, scale = self.run_case(ops, **kw)
+        self.assertLess(err, 0.02 * scale, (ops, kw, info))          # el alumno se guarda en bf16
+        return info
+
+    def test_ffn_and_heads(self):
+        for kind in ("prune", "merge"):
+            info = self.check({"ffn": kind, "head": kind})
+            self.assertEqual((info["ffn"], info["heads"], info["kv"]), (64, 6, 2))
+
+    def test_channels(self):
+        for kind in ("prune", "merge"):
+            info = self.check({"chan": kind})
+            self.assertEqual(info["hidden"], 48)
+
+    def test_everything_together(self):
+        self.check({"ffn": "merge", "head": "merge", "chan": "merge"})
+
+    def test_layer_drop(self):
+        self.assertEqual(self.check({}, drop=(1,))["layers"], 2)
+
+    def test_vocab_subset_and_tie(self):
+        info = self.check({}, tie="head", keep=np.arange(0, 200, 2))
+        self.assertEqual(info["vocab"], 100)
 
 
 class Selection(unittest.TestCase):
