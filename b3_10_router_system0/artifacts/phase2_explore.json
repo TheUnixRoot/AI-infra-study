@@ -1,0 +1,70 @@
+{
+ "exploratory": true,
+ "eval": {
+  "A tfidf distilled": {
+   "top1_real": 0.7134,
+   "reserved_synthetic": 0.6913,
+   "B": null,
+   "C": 10.0
+  },
+  "A tfidf distilled int8": {
+   "top1_real": 0.7134,
+   "reserved_synthetic": 0.687,
+   "int8_weights_gzip_kib": 294
+  },
+  "D-B hash-linear+kw distilled": {
+   "top1_real": 0.7317,
+   "reserved_synthetic": 0.6,
+   "B": 16384,
+   "C": 10.0
+  },
+  "D-B hash-linear+kw distilled int8": {
+   "top1_real": 0.7317,
+   "reserved_synthetic": 0.6,
+   "int8_weights_gzip_kib": 86
+  },
+  "D-C-fp32 distilled": {
+   "top1_real": 0.7159,
+   "reserved_synthetic": 0.6243,
+   "gzip_kib": 1919
+  },
+  "D-C-int8 distilled": {
+   "top1_real": 0.7134,
+   "reserved_synthetic": 0.6235,
+   "gzip_kib": 282
+  },
+  "D-C-ter distilled": {
+   "top1_real": 0.711,
+   "reserved_synthetic": 0.6217,
+   "gzip_kib": 94
+  }
+ },
+ "ter - fp32, real": {
+  "delta": -0.0049,
+  "ci95": [
+   -0.0256,
+   0.0159
+  ]
+ },
+ "D-C-ter - D-C-int8 distilled, real": {
+  "delta": -0.0024,
+  "ci95": [
+   -0.0232,
+   0.0183
+  ]
+ },
+ "D-C-ter - A tfidf distilled int8, real": {
+  "delta": -0.0024,
+  "ci95": [
+   -0.0451,
+   0.0415
+  ]
+ },
+ "D-C-ter - D-B hash-linear+kw distilled int8, real": {
+  "delta": -0.0207,
+  "ci95": [
+   -0.0549,
+   0.0098
+  ]
+ }
+}

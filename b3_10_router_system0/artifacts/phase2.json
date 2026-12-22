@@ -1,0 +1,370 @@
+{
+ "spec": "SPEC.md (phase 2)",
+ "labels": "AI-labelled, pending human review",
+ "n": {
+  "test": 320,
+  "in_domain": 164,
+  "pool": 3910
+ },
+ "in_domain_by_label": {
+  "CIENCIA": 59,
+  "NUTRICION": 5,
+  "DEPORTE": 0,
+  "LONGEVIDAD": 3,
+  "LEGAL": 2,
+  "FINANZAS": 7,
+  "CODIFICACION": 55,
+  "ESCRITURA": 33
+ },
+ "teacher_pool_distribution": {
+  "CIENCIA": 0.188,
+  "NUTRICION": 0.084,
+  "DEPORTE": 0.038,
+  "LONGEVIDAD": 0.106,
+  "LEGAL": 0.065,
+  "FINANZAS": 0.016,
+  "CODIFICACION": 0.181,
+  "ESCRITURA": 0.322
+ },
+ "keywords_without_signal": 0.722,
+ "eval": {
+  "production": {
+   "top1_in_domain": 0.7927,
+   "recall": {
+    "CIENCIA": 0.712,
+    "NUTRICION": 1.0,
+    "LONGEVIDAD": 1.0,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.286,
+    "CODIFICACION": 0.818,
+    "ESCRITURA": 0.97
+   },
+   "vs_ref": {
+    "delta": 0.3232,
+    "ci95": [
+     0.2439,
+     0.4024
+    ]
+   },
+   "vs_production": {
+    "delta": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "agreement_with_production": 1.0,
+   "otro_margin_auroc": 0.729
+  },
+  "production raw query": {
+   "top1_in_domain": 0.7744,
+   "recall": {
+    "CIENCIA": 0.695,
+    "NUTRICION": 1.0,
+    "LONGEVIDAD": 0.667,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.286,
+    "CODIFICACION": 0.8,
+    "ESCRITURA": 0.97
+   },
+   "vs_ref": {
+    "delta": 0.3049,
+    "ci95": [
+     0.2256,
+     0.3841
+    ]
+   },
+   "vs_production": {
+    "delta": -0.0183,
+    "ci95": [
+     -0.0488,
+     0.0061
+    ]
+   },
+   "agreement_with_production": 0.9437,
+   "otro_margin_auroc": 0.74
+  },
+  "REF keywords": {
+   "top1_in_domain": 0.4695,
+   "recall": {
+    "CIENCIA": 0.051,
+    "NUTRICION": 0.2,
+    "LONGEVIDAD": 0.0,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.0,
+    "CODIFICACION": 0.709,
+    "ESCRITURA": 1.0
+   },
+   "vs_ref": {
+    "delta": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "vs_production": {
+    "delta": -0.3232,
+    "ci95": [
+     -0.4024,
+     -0.2439
+    ]
+   },
+   "agreement_with_production": 0.4531,
+   "otro_margin_auroc": 0.67
+  },
+  "A tfidf": {
+   "top1_in_domain": 0.3232,
+   "recall": {
+    "CIENCIA": 0.271,
+    "NUTRICION": 0.8,
+    "LONGEVIDAD": 1.0,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.0,
+    "CODIFICACION": 0.291,
+    "ESCRITURA": 0.394
+   },
+   "vs_ref": {
+    "delta": -0.1463,
+    "ci95": [
+     -0.25,
+     -0.0427
+    ]
+   },
+   "vs_production": {
+    "delta": -0.4695,
+    "ci95": [
+     -0.5549,
+     -0.378
+    ]
+   },
+   "agreement_with_production": 0.3312,
+   "otro_margin_auroc": 0.536
+  },
+  "C-ter": {
+   "top1_in_domain": 0.2671,
+   "recall": {
+    "CIENCIA": 0.203,
+    "NUTRICION": 0.84,
+    "LONGEVIDAD": 0.667,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.057,
+    "CODIFICACION": 0.233,
+    "ESCRITURA": 0.345
+   },
+   "vs_ref": {
+    "delta": -0.2024,
+    "ci95": [
+     -0.2976,
+     -0.1073
+    ]
+   },
+   "vs_production": {
+    "delta": -0.5256,
+    "ci95": [
+     -0.6024,
+     -0.4463
+    ]
+   },
+   "agreement_with_production": 0.2669,
+   "otro_margin_auroc": 0.573,
+   "reserved_synthetic": 0.687
+  },
+  "D-C-ter": {
+   "top1_in_domain": 0.5073,
+   "recall": {
+    "CIENCIA": 0.346,
+    "NUTRICION": 0.96,
+    "LONGEVIDAD": 0.667,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.0,
+    "CODIFICACION": 0.535,
+    "ESCRITURA": 0.776
+   },
+   "vs_ref": {
+    "delta": 0.0378,
+    "ci95": [
+     -0.0415,
+     0.1183
+    ]
+   },
+   "vs_production": {
+    "delta": -0.2854,
+    "ci95": [
+     -0.3634,
+     -0.2061
+    ]
+   },
+   "agreement_with_production": 0.4012,
+   "otro_margin_auroc": 0.659,
+   "reserved_synthetic": 0.6922
+  },
+  "D-C-ter distilled 250": {
+   "top1_in_domain": 0.6061,
+   "recall": {
+    "CIENCIA": 0.414,
+    "NUTRICION": 0.4,
+    "LONGEVIDAD": 0.6,
+    "LEGAL": 0.0,
+    "FINANZAS": 0.0,
+    "CODIFICACION": 0.698,
+    "ESCRITURA": 0.994
+   },
+   "vs_ref": {
+    "delta": 0.1366,
+    "ci95": [
+     0.0744,
+     0.2
+    ]
+   },
+   "vs_production": {
+    "delta": -0.1866,
+    "ci95": [
+     -0.261,
+     -0.111
+    ]
+   },
+   "agreement_with_production": 0.5194,
+   "otro_margin_auroc": 0.65,
+   "reserved_synthetic": 0.6548
+  },
+  "D-C-ter distilled 500": {
+   "top1_in_domain": 0.6988,
+   "recall": {
+    "CIENCIA": 0.59,
+    "NUTRICION": 0.56,
+    "LONGEVIDAD": 0.533,
+    "LEGAL": 0.3,
+    "FINANZAS": 0.0,
+    "CODIFICACION": 0.764,
+    "ESCRITURA": 0.994
+   },
+   "vs_ref": {
+    "delta": 0.2293,
+    "ci95": [
+     0.1598,
+     0.3
+    ]
+   },
+   "vs_production": {
+    "delta": -0.0939,
+    "ci95": [
+     -0.1646,
+     -0.0244
+    ]
+   },
+   "agreement_with_production": 0.5744,
+   "otro_margin_auroc": 0.666,
+   "reserved_synthetic": 0.6365
+  },
+  "D-C-ter distilled 1000": {
+   "top1_in_domain": 0.7256,
+   "recall": {
+    "CIENCIA": 0.647,
+    "NUTRICION": 0.52,
+    "LONGEVIDAD": 0.667,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.0,
+    "CODIFICACION": 0.775,
+    "ESCRITURA": 0.988
+   },
+   "vs_ref": {
+    "delta": 0.2561,
+    "ci95": [
+     0.1866,
+     0.3256
+    ]
+   },
+   "vs_production": {
+    "delta": -0.0671,
+    "ci95": [
+     -0.133,
+     -0.0024
+    ]
+   },
+   "agreement_with_production": 0.6081,
+   "otro_margin_auroc": 0.658,
+   "reserved_synthetic": 0.6322
+  },
+  "D-C-ter distilled 2000": {
+   "top1_in_domain": 0.7134,
+   "recall": {
+    "CIENCIA": 0.617,
+    "NUTRICION": 0.72,
+    "LONGEVIDAD": 0.667,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.0,
+    "CODIFICACION": 0.76,
+    "ESCRITURA": 0.976
+   },
+   "vs_ref": {
+    "delta": 0.2439,
+    "ci95": [
+     0.1768,
+     0.3134
+    ]
+   },
+   "vs_production": {
+    "delta": -0.0793,
+    "ci95": [
+     -0.1451,
+     -0.0134
+    ]
+   },
+   "agreement_with_production": 0.6281,
+   "otro_margin_auroc": 0.648,
+   "reserved_synthetic": 0.647
+  },
+  "D-C-ter distilled 3910": {
+   "top1_in_domain": 0.711,
+   "recall": {
+    "CIENCIA": 0.624,
+    "NUTRICION": 1.0,
+    "LONGEVIDAD": 0.933,
+    "LEGAL": 0.5,
+    "FINANZAS": 0.0,
+    "CODIFICACION": 0.735,
+    "ESCRITURA": 0.927
+   },
+   "vs_ref": {
+    "delta": 0.2415,
+    "ci95": [
+     0.172,
+     0.311
+    ]
+   },
+   "vs_production": {
+    "delta": -0.0817,
+    "ci95": [
+     -0.1427,
+     -0.0232
+    ]
+   },
+   "agreement_with_production": 0.6531,
+   "otro_margin_auroc": 0.659,
+   "reserved_synthetic": 0.6217
+  }
+ },
+ "G5 distilled - plain, real held-out": {
+  "delta": 0.2037,
+  "ci95": [
+   0.1293,
+   0.2793
+  ],
+  "pass": true
+ },
+ "G6 distilled - plain, reserved": {
+  "delta": -0.0704,
+  "ci95": [
+   -0.1397,
+   -0.0026
+  ],
+  "pass": false
+ },
+ "raw - normalized, production": {
+  "delta": -0.0183,
+  "ci95": [
+   -0.0488,
+   0.0061
+  ]
+ }
+}
