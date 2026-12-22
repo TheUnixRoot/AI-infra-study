@@ -235,8 +235,10 @@ def edit_layer(tc: Teacher, w: dict, l: int, var: dict, plan) -> dict:
         down = out["down"].clone()
         if "A" in r:                                                     # fusión: repartir en las compañeras
             A, C = r["A"].to(tc.device), r["C"].to(tc.device)
-            add = down[:, b].T[:, None, :] * C[:, :, None]               # [M, k, d]
-            down.index_add_(1, A.reshape(-1), add.reshape(-1, tc.d).T)
+            src = out["down"][:, b]
+            for i in range(0, len(b), 1024):                             # por partes: [M, k, d] entero no cabe en 2 GB
+                add = src[:, i:i + 1024].T[:, None, :] * C[i:i + 1024, :, None]
+                down.index_add_(1, A[i:i + 1024].reshape(-1), add.reshape(-1, tc.d).T)
         down[:, b] = 0
         out = dict(out, down=down)
     if var.get("head"):
@@ -255,8 +257,9 @@ def edit_layer(tc: Teacher, w: dict, l: int, var: dict, plan) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------- estadísticas (S0.3)
-def pick_removals(order: list[int], partners: list[list[int]], M: int) -> list[int]:
+def pick_removals(order: list[int], partners: list[list[int]], M: int, protect: set = frozenset()) -> list[int]:
     """Voraz por coste creciente: quitar `b` protege a su mejor compañera aún viva, para no eliminar las dos de una pareja gemela."""
+    order = [b for b in order if b not in protect]
     removed, protected, out = set(), set(), []
     for b in order:
         if len(out) == M:
@@ -272,7 +275,7 @@ def pick_removals(order: list[int], partners: list[list[int]], M: int) -> list[i
     return out
 
 
-def ffn_plans(G: torch.Tensor, down_norm2: torch.Tensor, keep: int, k_multi: int = 8) -> tuple[dict, dict]:
+def ffn_plans(G: torch.Tensor, down_norm2: torch.Tensor, keep: int, k_multi: int = 8, protect: list | None = None) -> tuple[dict, dict]:
     """G = F^T F (ffn x ffn) en GPU. Devuelve planes {prune, merge1, mergek} y métricas de redundancia."""
     n = G.shape[0]
     M = n - keep
@@ -303,7 +306,10 @@ def ffn_plans(G: torch.Tensor, down_norm2: torch.Tensor, keep: int, k_multi: int
 
     all_rows = torch.arange(n, device=G.device)
     plans, metrics = {}, {}
-    prune_b = energy.argsort()[:M]
+    guard = set(protect or ())                                   # neuronas que ni se eliminan ni reciben columnas de otras
+    guard_t = torch.tensor(sorted(guard), dtype=torch.long, device=G.device)
+    ranked = energy.argsort()
+    prune_b = ranked[~torch.isin(ranked, guard_t)][:M]
     plans["prune"] = {"b": prune_b.cpu()}
     total_e = energy.sum()
     metrics["prune_energia_perdida"] = float(energy[prune_b].sum() / total_e)
@@ -311,8 +317,8 @@ def ffn_plans(G: torch.Tensor, down_norm2: torch.Tensor, keep: int, k_multi: int
         A0 = topk_partners(all_rows, k, None)
         rho0 = torch.cat([solve(all_rows[i:i + 2048], A0[i:i + 2048])[1] for i in range(0, n, 2048)])
         order = (rho0 * energy).argsort().cpu().tolist()                  # las que menos se perderían si se fusionan
-        b = torch.tensor(pick_removals(order, A0.cpu().tolist(), M), dtype=torch.long, device=G.device)
-        A = topk_partners(b, k, b)                                        # compañeras SOLO entre las conservadas
+        b = torch.tensor(pick_removals(order, A0.cpu().tolist(), M, guard), dtype=torch.long, device=G.device)
+        A = topk_partners(b, k, torch.cat([b, guard_t]))                  # compañeras SOLO entre las conservadas y no protegidas
         C, rho = solve(b, A)
         plans[name] = {"b": b.cpu(), "A": A.cpu(), "C": C.cpu()}
         metrics[name + "_rho_mediana"] = float(rho.median()) if M else 0.0
@@ -365,7 +371,8 @@ def weight_cos(mat: torch.Tensor, seed: int = 0) -> dict:
     return {"mediana_max_cos": stat(mat), "aleatorio": stat(rand)}
 
 
-def run_stats(tc: Teacher, ids: np.ndarray, keep_ffn: int, keep_chan: int, work: Path, weight_layers=(), log=print) -> tuple[dict, dict]:
+def run_stats(tc: Teacher, ids: np.ndarray, keep_ffn: int, keep_chan: int, work: Path, weight_layers=(), log=print,
+              protect: dict | None = None) -> tuple[dict, dict]:
     N = ids.shape[0]
     T = ids.shape[1]
     cs = rope(T, tc.hd, tc.theta, tc.device)
@@ -410,7 +417,7 @@ def run_stats(tc: Teacher, ids: np.ndarray, keep_ffn: int, keep_chan: int, work:
             fb = F[r:r + 4096].to(tc.device)
             G.addmm_(fb.T, fb)
         del F
-        fp, fm = ffn_plans(G, down_norm2, keep_ffn)
+        fp, fm = ffn_plans(G, down_norm2, keep_ffn, protect=(protect or {}).get(l))
         del G
         torch.cuda.empty_cache() if tc.device != "cpu" else None
         plan["layers"].append({"ffn": fp, "head": hp})

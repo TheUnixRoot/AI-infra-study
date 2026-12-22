@@ -213,6 +213,18 @@ class ChooseLayers(unittest.TestCase):
             lab.choose_layers(kl, 6)
 
 
+class Protected(unittest.TestCase):
+    def test_protected_neurons_are_neither_removed_nor_partners(self):
+        torch.manual_seed(0)
+        F = torch.randn(200, 12)
+        plans, _ = lab.ffn_plans(F.T @ F, torch.ones(12), 6, k_multi=3, protect=[2, 7])
+        for name in ("prune", "merge1", "merge"):
+            self.assertFalse({2, 7} & set(plans[name]["b"].tolist()), name)
+            self.assertEqual(len(plans[name]["b"]), 6)
+        for name in ("merge1", "merge"):
+            self.assertFalse({2, 7} & set(plans[name]["A"].reshape(-1).tolist()), name)
+
+
 class Selection(unittest.TestCase):
     def test_never_removes_both_twins(self):
         partners = [[2], [3], [0], [1]]                  # 0-2 y 1-3 son gemelas
