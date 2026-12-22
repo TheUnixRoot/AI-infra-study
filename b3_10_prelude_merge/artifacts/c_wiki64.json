@@ -1,0 +1,1059 @@
+{
+ "conjunto": "wiki",
+ "bloques": 64,
+ "tokens_pico": {
+  "3": 130,
+  "19": 123
+ },
+ "variantes": {
+  "profesor": {},
+  "C32": {
+   "ffn": "merge",
+   "head": "merge",
+   "plan": "c",
+   "drop": [
+    12,
+    13,
+    15,
+    16
+   ]
+  },
+  "C30": {
+   "ffn": "merge",
+   "head": "merge",
+   "plan": "c",
+   "drop": [
+    6,
+    10,
+    12,
+    13,
+    15,
+    16
+   ]
+  }
+ },
+ "picos": {
+  "profesor": {
+   "3": {
+    "3": {
+     "profesor_abs": 1495.1844482421875,
+     "variante_con_signo": 1495.1844482421875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "4": {
+     "profesor_abs": 1495.17578125,
+     "variante_con_signo": 1495.17578125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "5": {
+     "profesor_abs": 1495.1641845703125,
+     "variante_con_signo": 1495.1641845703125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "6": {
+     "profesor_abs": 1495.156982421875,
+     "variante_con_signo": 1495.156982421875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "7": {
+     "profesor_abs": 1495.1949462890625,
+     "variante_con_signo": 1495.1949462890625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "8": {
+     "profesor_abs": 1495.22119140625,
+     "variante_con_signo": 1495.22119140625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "9": {
+     "profesor_abs": 1495.345458984375,
+     "variante_con_signo": 1495.345458984375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "10": {
+     "profesor_abs": 1495.3819580078125,
+     "variante_con_signo": 1495.3819580078125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "11": {
+     "profesor_abs": 1495.3961181640625,
+     "variante_con_signo": 1495.3961181640625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "12": {
+     "profesor_abs": 1495.429443359375,
+     "variante_con_signo": 1495.429443359375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "13": {
+     "profesor_abs": 1495.4619140625,
+     "variante_con_signo": 1495.4619140625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "14": {
+     "profesor_abs": 1495.719970703125,
+     "variante_con_signo": 1495.719970703125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "15": {
+     "profesor_abs": 1495.7747802734375,
+     "variante_con_signo": 1495.7747802734375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "16": {
+     "profesor_abs": 1495.8319091796875,
+     "variante_con_signo": 1495.8319091796875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "17": {
+     "profesor_abs": 1496.53076171875,
+     "variante_con_signo": 1496.53076171875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "18": {
+     "profesor_abs": 1497.1055908203125,
+     "variante_con_signo": 1497.1055908203125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "19": {
+     "profesor_abs": 1498.24853515625,
+     "variante_con_signo": 1498.24853515625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "20": {
+     "profesor_abs": 1498.6376953125,
+     "variante_con_signo": 1498.6376953125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "21": {
+     "profesor_abs": 1499.046630859375,
+     "variante_con_signo": 1499.046630859375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "22": {
+     "profesor_abs": 1499.400390625,
+     "variante_con_signo": 1499.400390625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "23": {
+     "profesor_abs": 1499.72314453125,
+     "variante_con_signo": 1499.72314453125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "24": {
+     "profesor_abs": 1499.9332275390625,
+     "variante_con_signo": 1499.9332275390625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "25": {
+     "profesor_abs": 1500.102294921875,
+     "variante_con_signo": 1500.102294921875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "26": {
+     "profesor_abs": 1500.2872314453125,
+     "variante_con_signo": 1500.2872314453125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "27": {
+     "profesor_abs": 1500.4559326171875,
+     "variante_con_signo": 1500.4559326171875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "28": {
+     "profesor_abs": 1500.517333984375,
+     "variante_con_signo": 1500.517333984375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "29": {
+     "profesor_abs": 1500.569091796875,
+     "variante_con_signo": 1500.569091796875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "30": {
+     "profesor_abs": 1500.5675048828125,
+     "variante_con_signo": 1500.5675048828125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "31": {
+     "profesor_abs": 1500.50537109375,
+     "variante_con_signo": 1500.50537109375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "32": {
+     "profesor_abs": 1481.806396484375,
+     "variante_con_signo": 1481.806396484375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "33": {
+     "profesor_abs": 874.40283203125,
+     "variante_con_signo": 874.40283203125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "34": {
+     "profesor_abs": 163.55349731445312,
+     "variante_con_signo": 163.55349731445312,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "35": {
+     "profesor_abs": 47.980098724365234,
+     "variante_con_signo": 47.980098724365234,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    }
+   },
+   "19": {
+    "19": {
+     "profesor_abs": 1404.4478759765625,
+     "variante_con_signo": 1404.4478759765625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "20": {
+     "profesor_abs": 1413.5091552734375,
+     "variante_con_signo": 1413.5091552734375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "21": {
+     "profesor_abs": 1425.272216796875,
+     "variante_con_signo": 1425.272216796875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "22": {
+     "profesor_abs": 1433.3658447265625,
+     "variante_con_signo": 1433.3658447265625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "23": {
+     "profesor_abs": 1456.388916015625,
+     "variante_con_signo": 1456.388916015625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "24": {
+     "profesor_abs": 1498.31396484375,
+     "variante_con_signo": 1498.31396484375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "25": {
+     "profesor_abs": 1525.0899658203125,
+     "variante_con_signo": 1525.0899658203125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "26": {
+     "profesor_abs": 1541.2022705078125,
+     "variante_con_signo": 1541.2022705078125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "27": {
+     "profesor_abs": 1573.225830078125,
+     "variante_con_signo": 1573.225830078125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "28": {
+     "profesor_abs": 1590.70458984375,
+     "variante_con_signo": 1590.70458984375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "29": {
+     "profesor_abs": 1598.418212890625,
+     "variante_con_signo": 1598.418212890625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "30": {
+     "profesor_abs": 1612.13134765625,
+     "variante_con_signo": 1612.13134765625,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "31": {
+     "profesor_abs": 1629.18798828125,
+     "variante_con_signo": 1629.18798828125,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "32": {
+     "profesor_abs": 1644.241943359375,
+     "variante_con_signo": 1644.241943359375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "33": {
+     "profesor_abs": 1651.897216796875,
+     "variante_con_signo": 1651.897216796875,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "34": {
+     "profesor_abs": 1639.12255859375,
+     "variante_con_signo": 1639.12255859375,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    },
+    "35": {
+     "profesor_abs": 163.2636260986328,
+     "variante_con_signo": 163.2636260986328,
+     "razon": 1.0,
+     "signo_igual_pct": 100.0
+    }
+   }
+  },
+  "C32": {
+   "3": {
+    "3": {
+     "profesor_abs": 1495.1844482421875,
+     "variante_con_signo": 480.4747619628906,
+     "razon": 0.3213481307029724,
+     "signo_igual_pct": 100.0
+    },
+    "4": {
+     "profesor_abs": 1495.17578125,
+     "variante_con_signo": 480.46533203125,
+     "razon": 0.32134369015693665,
+     "signo_igual_pct": 100.0
+    },
+    "5": {
+     "profesor_abs": 1495.1641845703125,
+     "variante_con_signo": 480.459228515625,
+     "razon": 0.3213421106338501,
+     "signo_igual_pct": 100.0
+    },
+    "6": {
+     "profesor_abs": 1495.156982421875,
+     "variante_con_signo": 480.4443664550781,
+     "razon": 0.32133373618125916,
+     "signo_igual_pct": 100.0
+    },
+    "7": {
+     "profesor_abs": 1495.1949462890625,
+     "variante_con_signo": 480.474853515625,
+     "razon": 0.3213459551334381,
+     "signo_igual_pct": 100.0
+    },
+    "8": {
+     "profesor_abs": 1495.22119140625,
+     "variante_con_signo": 480.4927062988281,
+     "razon": 0.3213522732257843,
+     "signo_igual_pct": 100.0
+    },
+    "9": {
+     "profesor_abs": 1495.345458984375,
+     "variante_con_signo": 480.59429931640625,
+     "razon": 0.3213934898376465,
+     "signo_igual_pct": 100.0
+    },
+    "10": {
+     "profesor_abs": 1495.3819580078125,
+     "variante_con_signo": 480.63824462890625,
+     "razon": 0.3214150369167328,
+     "signo_igual_pct": 100.0
+    },
+    "11": {
+     "profesor_abs": 1495.3961181640625,
+     "variante_con_signo": 480.649658203125,
+     "razon": 0.3214196264743805,
+     "signo_igual_pct": 100.0
+    },
+    "12": {
+     "profesor_abs": 1495.429443359375,
+     "variante_con_signo": 480.649658203125,
+     "razon": 0.32141247391700745,
+     "signo_igual_pct": 100.0
+    },
+    "13": {
+     "profesor_abs": 1495.4619140625,
+     "variante_con_signo": 480.649658203125,
+     "razon": 0.3214055001735687,
+     "signo_igual_pct": 100.0
+    },
+    "14": {
+     "profesor_abs": 1495.719970703125,
+     "variante_con_signo": 481.2591857910156,
+     "razon": 0.32175755500793457,
+     "signo_igual_pct": 100.0
+    },
+    "15": {
+     "profesor_abs": 1495.7747802734375,
+     "variante_con_signo": 481.2591857910156,
+     "razon": 0.32174575328826904,
+     "signo_igual_pct": 100.0
+    },
+    "16": {
+     "profesor_abs": 1495.8319091796875,
+     "variante_con_signo": 481.2591857910156,
+     "razon": 0.3217334747314453,
+     "signo_igual_pct": 100.0
+    },
+    "17": {
+     "profesor_abs": 1496.53076171875,
+     "variante_con_signo": 482.0653381347656,
+     "razon": 0.32212188839912415,
+     "signo_igual_pct": 100.0
+    },
+    "18": {
+     "profesor_abs": 1497.1055908203125,
+     "variante_con_signo": 482.4732971191406,
+     "razon": 0.3222706913948059,
+     "signo_igual_pct": 100.0
+    },
+    "19": {
+     "profesor_abs": 1498.24853515625,
+     "variante_con_signo": 482.8411865234375,
+     "razon": 0.3222704231739044,
+     "signo_igual_pct": 100.0
+    },
+    "20": {
+     "profesor_abs": 1498.6376953125,
+     "variante_con_signo": 482.8185729980469,
+     "razon": 0.3221716284751892,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "21": {
+     "profesor_abs": 1499.046630859375,
+     "variante_con_signo": 482.7267761230469,
+     "razon": 0.32202252745628357,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "22": {
+     "profesor_abs": 1499.400390625,
+     "variante_con_signo": 482.9559631347656,
+     "razon": 0.32209938764572144,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "23": {
+     "profesor_abs": 1499.72314453125,
+     "variante_con_signo": 482.9653625488281,
+     "razon": 0.3220363259315491,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "24": {
+     "profesor_abs": 1499.9332275390625,
+     "variante_con_signo": 482.8388671875,
+     "razon": 0.3219069242477417,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "25": {
+     "profesor_abs": 1500.102294921875,
+     "variante_con_signo": 483.0038757324219,
+     "razon": 0.32198062539100647,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "26": {
+     "profesor_abs": 1500.2872314453125,
+     "variante_con_signo": 483.6096496582031,
+     "razon": 0.32234469056129456,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "27": {
+     "profesor_abs": 1500.4559326171875,
+     "variante_con_signo": 483.8235778808594,
+     "razon": 0.32245105504989624,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "28": {
+     "profesor_abs": 1500.517333984375,
+     "variante_con_signo": 484.07080078125,
+     "razon": 0.32260259985923767,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "29": {
+     "profesor_abs": 1500.569091796875,
+     "variante_con_signo": 484.0464172363281,
+     "razon": 0.32257524132728577,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "30": {
+     "profesor_abs": 1500.5675048828125,
+     "variante_con_signo": 484.1474304199219,
+     "razon": 0.32264286279678345,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "31": {
+     "profesor_abs": 1500.50537109375,
+     "variante_con_signo": 483.8061218261719,
+     "razon": 0.32242879271507263,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "32": {
+     "profesor_abs": 1481.806396484375,
+     "variante_con_signo": 480.6194152832031,
+     "razon": 0.32434695959091187,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "33": {
+     "profesor_abs": 874.40283203125,
+     "variante_con_signo": 467.2134704589844,
+     "razon": 0.5343229174613953,
+     "signo_igual_pct": 96.15384674072266
+    },
+    "34": {
+     "profesor_abs": 163.55349731445312,
+     "variante_con_signo": 16.531633377075195,
+     "razon": 0.10107783228158951,
+     "signo_igual_pct": 59.230770111083984
+    },
+    "35": {
+     "profesor_abs": 47.980098724365234,
+     "variante_con_signo": 1.7656155824661255,
+     "razon": 0.03679891675710678,
+     "signo_igual_pct": 66.15384674072266
+    }
+   },
+   "19": {
+    "19": {
+     "profesor_abs": 1404.4478759765625,
+     "variante_con_signo": 329.5567626953125,
+     "razon": 0.23465217649936676,
+     "signo_igual_pct": 90.65040588378906
+    },
+    "20": {
+     "profesor_abs": 1413.5091552734375,
+     "variante_con_signo": 334.1183776855469,
+     "razon": 0.236375093460083,
+     "signo_igual_pct": 86.99186706542969
+    },
+    "21": {
+     "profesor_abs": 1425.272216796875,
+     "variante_con_signo": 340.84613037109375,
+     "razon": 0.23914457857608795,
+     "signo_igual_pct": 85.7723617553711
+    },
+    "22": {
+     "profesor_abs": 1433.3658447265625,
+     "variante_con_signo": 345.7430419921875,
+     "razon": 0.24121060967445374,
+     "signo_igual_pct": 86.58536529541016
+    },
+    "23": {
+     "profesor_abs": 1456.388916015625,
+     "variante_con_signo": 356.1385192871094,
+     "razon": 0.24453531205654144,
+     "signo_igual_pct": 91.05691528320312
+    },
+    "24": {
+     "profesor_abs": 1498.31396484375,
+     "variante_con_signo": 375.7791442871094,
+     "razon": 0.25080132484436035,
+     "signo_igual_pct": 99.18699645996094
+    },
+    "25": {
+     "profesor_abs": 1525.0899658203125,
+     "variante_con_signo": 389.937255859375,
+     "razon": 0.25568148493766785,
+     "signo_igual_pct": 95.9349594116211
+    },
+    "26": {
+     "profesor_abs": 1541.2022705078125,
+     "variante_con_signo": 403.8668212890625,
+     "razon": 0.26204660534858704,
+     "signo_igual_pct": 93.49593353271484
+    },
+    "27": {
+     "profesor_abs": 1573.225830078125,
+     "variante_con_signo": 427.11175537109375,
+     "razon": 0.27148789167404175,
+     "signo_igual_pct": 97.96748352050781
+    },
+    "28": {
+     "profesor_abs": 1590.70458984375,
+     "variante_con_signo": 442.2051696777344,
+     "razon": 0.27799326181411743,
+     "signo_igual_pct": 96.74796295166016
+    },
+    "29": {
+     "profesor_abs": 1598.418212890625,
+     "variante_con_signo": 453.2240905761719,
+     "razon": 0.2835453748703003,
+     "signo_igual_pct": 93.90243530273438
+    },
+    "30": {
+     "profesor_abs": 1612.13134765625,
+     "variante_con_signo": 463.5809020996094,
+     "razon": 0.2875577509403229,
+     "signo_igual_pct": 93.90243530273438
+    },
+    "31": {
+     "profesor_abs": 1629.18798828125,
+     "variante_con_signo": 473.5648193359375,
+     "razon": 0.2906753718852997,
+     "signo_igual_pct": 92.68292999267578
+    },
+    "32": {
+     "profesor_abs": 1644.241943359375,
+     "variante_con_signo": 482.46624755859375,
+     "razon": 0.2934277653694153,
+     "signo_igual_pct": 90.65040588378906
+    },
+    "33": {
+     "profesor_abs": 1651.897216796875,
+     "variante_con_signo": 501.7108459472656,
+     "razon": 0.3037179410457611,
+     "signo_igual_pct": 92.27642059326172
+    },
+    "34": {
+     "profesor_abs": 1639.12255859375,
+     "variante_con_signo": 532.866943359375,
+     "razon": 0.32509279251098633,
+     "signo_igual_pct": 95.52845001220703
+    },
+    "35": {
+     "profesor_abs": 163.2636260986328,
+     "variante_con_signo": 124.91375732421875,
+     "razon": 0.7651046514511108,
+     "signo_igual_pct": 85.7723617553711
+    }
+   }
+  },
+  "C30": {
+   "3": {
+    "3": {
+     "profesor_abs": 1495.1844482421875,
+     "variante_con_signo": 480.4748229980469,
+     "razon": 0.3213481903076172,
+     "signo_igual_pct": 100.0
+    },
+    "4": {
+     "profesor_abs": 1495.17578125,
+     "variante_con_signo": 480.46539306640625,
+     "razon": 0.32134371995925903,
+     "signo_igual_pct": 100.0
+    },
+    "5": {
+     "profesor_abs": 1495.1641845703125,
+     "variante_con_signo": 480.4593505859375,
+     "razon": 0.32134220004081726,
+     "signo_igual_pct": 100.0
+    },
+    "6": {
+     "profesor_abs": 1495.156982421875,
+     "variante_con_signo": 480.4593505859375,
+     "razon": 0.3213437497615814,
+     "signo_igual_pct": 100.0
+    },
+    "7": {
+     "profesor_abs": 1495.1949462890625,
+     "variante_con_signo": 480.4913024902344,
+     "razon": 0.32135698199272156,
+     "signo_igual_pct": 100.0
+    },
+    "8": {
+     "profesor_abs": 1495.22119140625,
+     "variante_con_signo": 480.5084228515625,
+     "razon": 0.32136276364326477,
+     "signo_igual_pct": 100.0
+    },
+    "9": {
+     "profesor_abs": 1495.345458984375,
+     "variante_con_signo": 480.6011657714844,
+     "razon": 0.3213980793952942,
+     "signo_igual_pct": 100.0
+    },
+    "10": {
+     "profesor_abs": 1495.3819580078125,
+     "variante_con_signo": 480.6011657714844,
+     "razon": 0.3213902413845062,
+     "signo_igual_pct": 100.0
+    },
+    "11": {
+     "profesor_abs": 1495.3961181640625,
+     "variante_con_signo": 480.6123046875,
+     "razon": 0.3213946223258972,
+     "signo_igual_pct": 100.0
+    },
+    "12": {
+     "profesor_abs": 1495.429443359375,
+     "variante_con_signo": 480.6123046875,
+     "razon": 0.32138746976852417,
+     "signo_igual_pct": 100.0
+    },
+    "13": {
+     "profesor_abs": 1495.4619140625,
+     "variante_con_signo": 480.6123046875,
+     "razon": 0.32138049602508545,
+     "signo_igual_pct": 100.0
+    },
+    "14": {
+     "profesor_abs": 1495.719970703125,
+     "variante_con_signo": 481.1383972167969,
+     "razon": 0.3216767907142639,
+     "signo_igual_pct": 100.0
+    },
+    "15": {
+     "profesor_abs": 1495.7747802734375,
+     "variante_con_signo": 481.1383972167969,
+     "razon": 0.3216650187969208,
+     "signo_igual_pct": 100.0
+    },
+    "16": {
+     "profesor_abs": 1495.8319091796875,
+     "variante_con_signo": 481.1383972167969,
+     "razon": 0.32165274024009705,
+     "signo_igual_pct": 100.0
+    },
+    "17": {
+     "profesor_abs": 1496.53076171875,
+     "variante_con_signo": 481.96820068359375,
+     "razon": 0.32205700874328613,
+     "signo_igual_pct": 100.0
+    },
+    "18": {
+     "profesor_abs": 1497.1055908203125,
+     "variante_con_signo": 482.40142822265625,
+     "razon": 0.3222227096557617,
+     "signo_igual_pct": 100.0
+    },
+    "19": {
+     "profesor_abs": 1498.24853515625,
+     "variante_con_signo": 482.88092041015625,
+     "razon": 0.32229694724082947,
+     "signo_igual_pct": 100.0
+    },
+    "20": {
+     "profesor_abs": 1498.6376953125,
+     "variante_con_signo": 482.9833984375,
+     "razon": 0.3222816288471222,
+     "signo_igual_pct": 100.0
+    },
+    "21": {
+     "profesor_abs": 1499.046630859375,
+     "variante_con_signo": 482.9713439941406,
+     "razon": 0.3221856653690338,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "22": {
+     "profesor_abs": 1499.400390625,
+     "variante_con_signo": 483.2443542480469,
+     "razon": 0.3222917318344116,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "23": {
+     "profesor_abs": 1499.72314453125,
+     "variante_con_signo": 483.2567138671875,
+     "razon": 0.32223060727119446,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "24": {
+     "profesor_abs": 1499.9332275390625,
+     "variante_con_signo": 483.1932067871094,
+     "razon": 0.32214316725730896,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "25": {
+     "profesor_abs": 1500.102294921875,
+     "variante_con_signo": 483.34698486328125,
+     "razon": 0.32220935821533203,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "26": {
+     "profesor_abs": 1500.2872314453125,
+     "variante_con_signo": 483.91961669921875,
+     "razon": 0.32255131006240845,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "27": {
+     "profesor_abs": 1500.4559326171875,
+     "variante_con_signo": 484.0999450683594,
+     "razon": 0.3226352334022522,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "28": {
+     "profesor_abs": 1500.517333984375,
+     "variante_con_signo": 484.30560302734375,
+     "razon": 0.32275909185409546,
+     "signo_igual_pct": 100.0
+    },
+    "29": {
+     "profesor_abs": 1500.569091796875,
+     "variante_con_signo": 484.30242919921875,
+     "razon": 0.32274582982063293,
+     "signo_igual_pct": 100.0
+    },
+    "30": {
+     "profesor_abs": 1500.5675048828125,
+     "variante_con_signo": 484.40826416015625,
+     "razon": 0.3228166997432709,
+     "signo_igual_pct": 100.0
+    },
+    "31": {
+     "profesor_abs": 1500.50537109375,
+     "variante_con_signo": 484.05609130859375,
+     "razon": 0.32259535789489746,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "32": {
+     "profesor_abs": 1481.806396484375,
+     "variante_con_signo": 480.8197937011719,
+     "razon": 0.3244822025299072,
+     "signo_igual_pct": 99.23076629638672
+    },
+    "33": {
+     "profesor_abs": 874.40283203125,
+     "variante_con_signo": 466.8992919921875,
+     "razon": 0.5339636206626892,
+     "signo_igual_pct": 98.46154022216797
+    },
+    "34": {
+     "profesor_abs": 163.55349731445312,
+     "variante_con_signo": 11.295832633972168,
+     "razon": 0.06906506419181824,
+     "signo_igual_pct": 57.69230651855469
+    },
+    "35": {
+     "profesor_abs": 47.980098724365234,
+     "variante_con_signo": 0.26660647988319397,
+     "razon": 0.005556605756282806,
+     "signo_igual_pct": 63.846153259277344
+    }
+   },
+   "19": {
+    "19": {
+     "profesor_abs": 1404.4478759765625,
+     "variante_con_signo": 132.36273193359375,
+     "razon": 0.09424538165330887,
+     "signo_igual_pct": 91.05691528320312
+    },
+    "20": {
+     "profesor_abs": 1413.5091552734375,
+     "variante_con_signo": 136.07815551757812,
+     "razon": 0.09626974165439606,
+     "signo_igual_pct": 89.83739471435547
+    },
+    "21": {
+     "profesor_abs": 1425.272216796875,
+     "variante_con_signo": 141.60804748535156,
+     "razon": 0.09935508668422699,
+     "signo_igual_pct": 86.99186706542969
+    },
+    "22": {
+     "profesor_abs": 1433.3658447265625,
+     "variante_con_signo": 146.23672485351562,
+     "razon": 0.10202331095933914,
+     "signo_igual_pct": 86.58536529541016
+    },
+    "23": {
+     "profesor_abs": 1456.388916015625,
+     "variante_con_signo": 154.36244201660156,
+     "razon": 0.10598984360694885,
+     "signo_igual_pct": 90.243896484375
+    },
+    "24": {
+     "profesor_abs": 1498.31396484375,
+     "variante_con_signo": 169.81788635253906,
+     "razon": 0.11333931237459183,
+     "signo_igual_pct": 97.96748352050781
+    },
+    "25": {
+     "profesor_abs": 1525.0899658203125,
+     "variante_con_signo": 181.328857421875,
+     "razon": 0.11889715492725372,
+     "signo_igual_pct": 93.90243530273438
+    },
+    "26": {
+     "profesor_abs": 1541.2022705078125,
+     "variante_con_signo": 194.83531188964844,
+     "razon": 0.12641775608062744,
+     "signo_igual_pct": 89.83739471435547
+    },
+    "27": {
+     "profesor_abs": 1573.225830078125,
+     "variante_con_signo": 216.8034210205078,
+     "razon": 0.1378081887960434,
+     "signo_igual_pct": 97.15447235107422
+    },
+    "28": {
+     "profesor_abs": 1590.70458984375,
+     "variante_con_signo": 231.48057556152344,
+     "razon": 0.14552077651023865,
+     "signo_igual_pct": 93.90243530273438
+    },
+    "29": {
+     "profesor_abs": 1598.418212890625,
+     "variante_con_signo": 243.27120971679688,
+     "razon": 0.15219497680664062,
+     "signo_igual_pct": 89.83739471435547
+    },
+    "30": {
+     "profesor_abs": 1612.13134765625,
+     "variante_con_signo": 254.73728942871094,
+     "razon": 0.1580127477645874,
+     "signo_igual_pct": 92.27642059326172
+    },
+    "31": {
+     "profesor_abs": 1629.18798828125,
+     "variante_con_signo": 263.3400573730469,
+     "razon": 0.16163884103298187,
+     "signo_igual_pct": 90.243896484375
+    },
+    "32": {
+     "profesor_abs": 1644.241943359375,
+     "variante_con_signo": 271.3304443359375,
+     "razon": 0.16501855850219727,
+     "signo_igual_pct": 87.39837646484375
+    },
+    "33": {
+     "profesor_abs": 1651.897216796875,
+     "variante_con_signo": 291.88763427734375,
+     "razon": 0.17669843137264252,
+     "signo_igual_pct": 89.43089294433594
+    },
+    "34": {
+     "profesor_abs": 1639.12255859375,
+     "variante_con_signo": 329.572509765625,
+     "razon": 0.20106641948223114,
+     "signo_igual_pct": 93.90243530273438
+    },
+    "35": {
+     "profesor_abs": 163.2636260986328,
+     "variante_con_signo": 109.057861328125,
+     "razon": 0.667986273765564,
+     "signo_igual_pct": 83.73983764648438
+    }
+   }
+  }
+ },
+ "medidas": {
+  "profesor": {
+   "98304": {
+    "all": {
+     "kl": 0.0,
+     "kl_kept": 0.0,
+     "same_top_pct": 100.0,
+     "ppl": 6.562773947865602,
+     "masa_profesor_en_vocab": 0.994142711744745
+    },
+    "wiki": {
+     "kl": 0.0,
+     "kl_kept": 0.0,
+     "same_top_pct": 100.0,
+     "ppl": 6.562773947865602,
+     "masa_profesor_en_vocab": 0.994142711744745
+    }
+   },
+   "65536": {
+    "all": {
+     "kl": 0.0,
+     "kl_kept": 0.0,
+     "same_top_pct": 100.0,
+     "ppl": 6.562773947865602,
+     "masa_profesor_en_vocab": 0.9687633582955572
+    },
+    "wiki": {
+     "kl": 0.0,
+     "kl_kept": 0.0,
+     "same_top_pct": 100.0,
+     "ppl": 6.562773947865602,
+     "masa_profesor_en_vocab": 0.9687633582955572
+    }
+   }
+  },
+  "C32": {
+   "98304": {
+    "all": {
+     "kl": 1.5707276553717058,
+     "kl_kept": 1.5647962148148749,
+     "same_top_pct": 47.604166666666664,
+     "ppl": 31.773859477848205,
+     "masa_profesor_en_vocab": 0.994142711744745
+    },
+    "wiki": {
+     "kl": 1.5707276553717058,
+     "kl_kept": 1.5647962148148749,
+     "same_top_pct": 47.604166666666664,
+     "ppl": 31.773859477848205,
+     "masa_profesor_en_vocab": 0.994142711744745
+    }
+   },
+   "65536": {
+    "all": {
+     "kl": 1.5707276553717058,
+     "kl_kept": 1.544631606661617,
+     "same_top_pct": 47.604166666666664,
+     "ppl": 31.773859477848205,
+     "masa_profesor_en_vocab": 0.9687633582955572
+    },
+    "wiki": {
+     "kl": 1.5707276553717058,
+     "kl_kept": 1.544631606661617,
+     "same_top_pct": 47.604166666666664,
+     "ppl": 31.773859477848205,
+     "masa_profesor_en_vocab": 0.9687633582955572
+    }
+   }
+  },
+  "C30": {
+   "98304": {
+    "all": {
+     "kl": 1.8163900818197924,
+     "kl_kept": 1.8091333455672804,
+     "same_top_pct": 43.33946078431373,
+     "ppl": 40.73776307368753,
+     "masa_profesor_en_vocab": 0.994142711744745
+    },
+    "wiki": {
+     "kl": 1.8163900818197924,
+     "kl_kept": 1.8091333455672804,
+     "same_top_pct": 43.33946078431373,
+     "ppl": 40.73776307368753,
+     "masa_profesor_en_vocab": 0.994142711744745
+    }
+   },
+   "65536": {
+    "all": {
+     "kl": 1.8163900818197924,
+     "kl_kept": 1.7857504581854273,
+     "same_top_pct": 43.33946078431373,
+     "ppl": 40.73776307368753,
+     "masa_profesor_en_vocab": 0.9687633582955572
+    },
+    "wiki": {
+     "kl": 1.8163900818197924,
+     "kl_kept": 1.7857504581854273,
+     "same_top_pct": 43.33946078431373,
+     "ppl": 40.73776307368753,
+     "masa_profesor_en_vocab": 0.9687633582955572
+    }
+   }
+  }
+ }
+}
