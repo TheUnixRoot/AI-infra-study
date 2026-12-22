@@ -1,9 +1,11 @@
 # B3.10 · Router «System 0» en CPU
 
+> **Cerrado el 2026-12-22: descartado.** No se despliega ni se sigue explorando.
+
 **Pregunta:** ¿puede un modelo local, que quepa en un Worker y decida en menos de 2 ms de CPU, sustituir o respaldar al router
 con embeddings? ¿Aporta algo que sea ternario?
 
-**Conclusión** (prompts reales en español, etiquetados por IA y **pendientes de revisión humana**):
+**Conclusión** (prompts reales en español, etiquetados por IA y **sin revisión humana**):
 
 1. **No sustituye** al router con embeddings: 71,1 % frente a 79,3 % (−8,2 puntos, IC95 [−14,3, −2,3]).
 2. **Como respaldo sí mejora** a la heurística de palabras clave (71,1 % frente a 46,9 %), **pero solo destilando** el router
@@ -77,7 +79,7 @@ señales de palabras clave (el gateway ya las calcula) ni está medida en el har
 
 ## Límites
 
-- Las etiquetas reales las puso un modelo de IA. Falta la revisión humana de 40 elementos:
+- Las etiquetas reales las puso un modelo de IA. La exploración se cerró sin la revisión humana de 40 elementos que pedía el protocolo; la hoja queda en
   [`heldout/revision_humana.csv`](heldout/revision_humana.csv) y `python heldout/review.py score`.
 - `DEPORTE` no tiene ningún ejemplo real; `LEGAL`, `LONGEVIDAD`, `NUTRICION` y `FINANZAS` tienen entre 2 y 7.
 - El maestro no tiene clase «ninguno»: los prompts fuera de dominio del pool entran forzados en uno de los 8.

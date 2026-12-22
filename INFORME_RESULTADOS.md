@@ -446,7 +446,7 @@ Tras cerrar Opción A (`Qwen4-35B-A3B → 20B K=144 [1b]`: **`macro_qa = 34,319 
 
 ## 18. B3.10 — Router «System 0» en CPU frente al router con embeddings (0 €)
 
-Top-1 de 8 dominios sobre 164 prompts reales en español (OASST2), etiquetados por IA y pendientes de revisión humana.
+Top-1 de 8 dominios sobre 164 prompts reales en español (OASST2), etiquetados por IA y sin revisión humana.
 
 | Modelo | Real (164) | 48 familias sintéticas reservadas |
 |---|---:|---:|
@@ -456,6 +456,6 @@ Top-1 de 8 dominios sobre 164 prompts reales en español (OASST2), etiquetados p
 | Lineal n-gramas + palabras clave, destilado (exploratorio) | `73,2 %` | `60,0 %` |
 | Router de producción con embeddings | `79,3 %` | `85,7 %` |
 
-El modelo local no sustituye al router con embeddings. Como respaldo solo mejora a las palabras clave si se destila, y el
+**Cerrado el 2026-12-22: descartado.** El modelo local no sustituye al router con embeddings. Como respaldo solo mejora a las palabras clave si se destila, y el
 ternario no aporta nada frente a un lineal de tamaño parecido. Detalle y límites:
 [`b3_10_router_system0/README.md`](b3_10_router_system0/README.md).
