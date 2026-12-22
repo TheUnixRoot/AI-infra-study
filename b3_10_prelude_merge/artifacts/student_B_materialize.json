@@ -1,0 +1,21 @@
+{
+ "ops": {
+  "ffn": "merge",
+  "head": "merge",
+  "chan": "merge"
+ },
+ "drop": [
+  12,
+  13,
+  15,
+  16
+ ],
+ "tie": "none",
+ "vocab": 98304,
+ "layers": 32,
+ "hidden": 3072,
+ "ffn": 9216,
+ "heads": 24,
+ "kv": 8,
+ "params": 4127403008
+}

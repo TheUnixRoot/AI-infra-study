@@ -1,0 +1,9 @@
+{
+ "posiciones": 510,
+ "vocab": 98304,
+ "kl_emulacion_alumno": 0.00018042767517568824,
+ "top1_igual_pct": 99.21568298339844,
+ "max_dif_logit": 1.020585536956787,
+ "max_logit": 35.006351470947266,
+ "pasa": true
+}

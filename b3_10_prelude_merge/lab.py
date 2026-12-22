@@ -74,12 +74,30 @@ class Reader:
         return torch.frombuffer(buf, dtype=dtype).reshape([r1 - r0] + list(shape[1:]))
 
 
+class Shards:
+    """Varios ficheros safetensors (model.safetensors.index.json) con la misma interfaz que Reader."""
+
+    def __init__(self, folder: Path):
+        wm = json.loads((folder / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
+        readers = {f: Reader(folder / f) for f in sorted(set(wm.values()))}
+        self.map = {k: readers[f] for k, f in wm.items()}
+
+    def keys(self):
+        return list(self.map)
+
+    def shape(self, name: str) -> tuple:
+        return self.map[name].shape(name)
+
+    def read(self, name: str, r0: int = 0, r1: int | None = None) -> torch.Tensor:
+        return self.map[name].read(name, r0, r1)
+
+
 class Teacher:
     def __init__(self, path: str, device: str):
         p = Path(path)
         cfg = json.loads((p / "config.json").read_text(encoding="utf-8"))
         self.cfg = cfg
-        self.st = Reader(p / "model.safetensors")
+        self.st = Reader(p / "model.safetensors") if (p / "model.safetensors").exists() else Shards(p)
         self.device = device
         self.L = cfg["num_hidden_layers"]
         self.d = cfg["hidden_size"]
@@ -592,6 +610,26 @@ def s3_variants(work: Path, drop_a: int, drop_b: int) -> tuple[list[dict], dict]
              {"name": "solo_capas_A", "drop": a}, {"name": "solo_capas_B", "drop": b}], {"A": a, "B": b})
 
 
+def verify_student(tc: Teacher, student: str, plan, ops: dict, drop: list[int], keep: np.ndarray, ids_new: np.ndarray, device: str) -> dict:
+    """Misma secuencia (ids del vocabulario recortado) por la emulación sobre el profesor y por el alumno físico: comparar logits."""
+    st = Teacher(student, device)
+    var = {"name": "v", **ops, "drop": drop}
+    emu = final_hidden(tc, keep[ids_new], [{"name": "profesor"}, var], plan)[1]
+    phy = final_hidden(st, ids_new, [{"name": "profesor"}], None)[0]
+    k = torch.from_numpy(keep)
+    le, lp = [], []
+    for (r0, w) in tc.head_chunks("lm_head.weight", 8192):
+        sel = k[(k >= r0) & (k < r0 + w.shape[0])] - r0
+        le.append((emu.to(tc.device) @ w[sel.to(tc.device)].T).cpu())
+    for (_, w) in st.head_chunks("lm_head.weight", 8192):
+        lp.append((phy.to(st.device) @ w.T).cpu())
+    a, b = torch.cat(le, 1).float(), torch.cat(lp, 1).float()
+    pa, pb = torch.log_softmax(a.double(), 1), torch.log_softmax(b.double(), 1)
+    return {"posiciones": int(a.shape[0]), "vocab": int(a.shape[1]), "kl_emulacion_alumno": float((pa.exp() * (pa - pb)).sum(1).mean()),
+            "top1_igual_pct": float(100 * (a.argmax(1) == b.argmax(1)).float().mean()), "max_dif_logit": float((a - b).abs().max()),
+            "max_logit": float(a.abs().max())}
+
+
 def targets_of(ids: np.ndarray) -> np.ndarray:
     T = ids.shape[1]
     return ids[:, T // 2 + 1:T].reshape(-1)
@@ -615,7 +653,8 @@ def save_json(path: Path, obj) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["g0", "stats", "s1", "layers", "s3"])
+    ap.add_argument("cmd", choices=["g0", "stats", "s1", "layers", "s3", "verify"])
+    ap.add_argument("--student")
     ap.add_argument("--drop-a", type=int, default=13)
     ap.add_argument("--drop-b", type=int, default=4)
     ap.add_argument("--teacher", required=True)
@@ -639,6 +678,18 @@ def main() -> int:
             res["dif_pct"] = 100 * abs(res["ppl"] / res["ppl_hf_s1a"] - 1)
             res["pasa"] = res["dif_pct"] <= 1.0
             save_json(work / "g0.json", res)
+            print(json.dumps(res))
+            return 0 if res["pasa"] else 1
+        if a.cmd == "verify":
+            info = json.loads((Path(a.student) / "materialize.json").read_text(encoding="utf-8"))
+            keep = np.array(json.loads(Path(a.keep_ids).read_text(encoding="utf-8")), dtype=np.int64)
+            keep = keep[:info["vocab"]]
+            new_of = {int(o): n for n, o in enumerate(keep)}
+            flat = [new_of[int(i)] for i in wiki_chunks(8).reshape(-1) if int(i) in new_of][:2 * CTX]
+            res = verify_student(tc, a.student, torch.load(work / "plan.pt", weights_only=False), info["ops"], info["drop"], keep,
+                                 np.array(flat, dtype=np.int64).reshape(2, CTX), a.device)
+            res["pasa"] = res["top1_igual_pct"] >= 98.0 and res["kl_emulacion_alumno"] <= 0.005
+            save_json(work / "verify_student.json", res)
             print(json.dumps(res))
             return 0 if res["pasa"] else 1
         if a.cmd == "stats":
