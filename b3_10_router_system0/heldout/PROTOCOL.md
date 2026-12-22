@@ -10,3 +10,15 @@
 - **Quién etiqueta:** un modelo de IA (declarado). No es verdad de referencia humana: antes de citar cifras, una persona revisa 40
   elementos al azar y se publica el acuerdo.
 - **Métricas:** top-1 sobre los prompts con dominio; aparte, la fracción `OTRO` y si el margen top1-top2 los detecta (AUROC).
+
+## Convenciones fijadas al etiquetar (antes de ejecutar ningún router)
+
+- Recetas y menús sin objetivo dietético: `OTRO`. Comida ligada a salud o dieta: `NUTRICION`.
+- Economía, dinero, mercados, salarios, crear una empresa: `FINANZAS`.
+- Matemáticas, ciencias naturales, síntomas y tratamientos: `CIENCIA`. Prevención y envejecimiento: `LONGEVIDAD`.
+- Programación, sistemas y conceptos de informática: `CODIFICACION`. Recomendar aparatos o aplicaciones: `OTRO`.
+- `ESCRITURA` solo si se pide componer o reescribir una pieza (relato, poema, carta, discurso, guion, ensayo, eslogan).
+  Los resúmenes informativos van por su tema.
+- Trivia deportiva: `OTRO` (`DEPORTE` es fisiología y entrenamiento).
+
+`DEPORTE` quedó sin ejemplos, y `LEGAL` y `LONGEVIDAD` con 2 y 3: esta muestra no permite medir esos dominios.
