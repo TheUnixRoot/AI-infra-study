@@ -1,0 +1,75 @@
+{
+ "exploratory": true,
+ "C": {
+  "buckets_seen_in_train": 0.908,
+  "acc": {
+   "fp32": {
+    "train": 1.0,
+    "reserved": 0.6043,
+    "heldout": 0.4833
+   },
+   "fp32 zero-unseen": {
+    "train": 1.0,
+    "reserved": 0.6043,
+    "heldout": 0.4875
+   },
+   "ter": {
+    "train": 1.0,
+    "reserved": 0.687,
+    "heldout": 0.5708
+   }
+  },
+  "ter_minus_fp32_zero_unseen": {
+   "reserved": {
+    "delta": 0.0826,
+    "ci95": [
+     0.0458,
+     0.1209
+    ]
+   },
+   "heldout": {
+    "delta": 0.0833,
+    "ci95": [
+     0.0125,
+     0.1583
+    ]
+   }
+  }
+ },
+ "D-C": {
+  "buckets_seen_in_train": 0.908,
+  "acc": {
+   "fp32": {
+    "train": 1.0,
+    "reserved": 0.6565,
+    "heldout": 0.8333
+   },
+   "fp32 zero-unseen": {
+    "train": 1.0,
+    "reserved": 0.6583,
+    "heldout": 0.8333
+   },
+   "ter": {
+    "train": 1.0,
+    "reserved": 0.6922,
+    "heldout": 0.875
+   }
+  },
+  "ter_minus_fp32_zero_unseen": {
+   "reserved": {
+    "delta": 0.0339,
+    "ci95": [
+     -0.0009,
+     0.0678
+    ]
+   },
+   "heldout": {
+    "delta": 0.0417,
+    "ci95": [
+     -0.0,
+     0.0917
+    ]
+   }
+  }
+ }
+}

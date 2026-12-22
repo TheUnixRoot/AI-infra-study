@@ -47,3 +47,12 @@ La configuración se elige con FP32 por GroupKFold en entrenamiento y la compart
 | G4 ternario | C-ter − C-fp32 ≥ −1 punto **y** ocupa menos que C-int8 tras gzip |
 
 La latencia medida es la de este contenedor, no la del hardware de Workers.
+
+## Enmiendas
+
+**2026-12-22, tras la primera ejecución.**
+
+- Detalles que la especificación no fijaba: en ternario, la tabla y la capa oculta son ternarias; la cabeza de 8 clases y los
+  sesgos quedan en FP32 (y cuentan en el tamaño). Las señales de palabras clave entran como `log1p`.
+- Añadido **exploratorio**: `diag_ternary.py`, para explicar por qué el ternario supera a FP32.
+- Recomendar `D-C-ter` en vez de `C-ter` usa el held-out, que era secundario: es una elección **posterior a los resultados**.

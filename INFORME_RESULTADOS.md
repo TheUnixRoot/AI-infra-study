@@ -443,3 +443,15 @@ Tras cerrar Opción A (`Qwen4-35B-A3B → 20B K=144 [1b]`: **`macro_qa = 34,319 
 - **Gate `benchmark_v2` (Workers AI `@cf/openai/gpt-oss-120b`):** completados `640/736` juicios antes de la cuota diaria gratuita (`429 code 4006`), cubriendo `100 %` de `gen_0` (`226/226`), `b_virgin` (`226/226`) y `28/28` de `NUTRICION` en `b1_domain_v2`: `lora_nutricion` rindió **`35,71 %` estricto (`10/28`) vs `39,29 %` (`11/28`) de `B-virgin`** (`-3,57 pp`; `core 63,69 %` vs `68,15 %`), activando el **downgrade a `base`** (`2/8` LoRAs activos: `lora_finanzas_sft` y `lora_ciencia`).
 - **Comparativa `Sequence-SFT` vs `Top-64 KL` alineado:** corregir el `sys_prompt` en extracción de logits (`fin_sys_aligned.pt`) llevó a `lora_finanzas_kl_aligned` a `54,67 %` en `FinQA`, pero `lora_finanzas_sft` mantuvo ventaja global (`54,44 %` vs `53,97 %` en `FINANZAS`) y menos caída OOD en `HumanEval` (`81,71 %` vs `76,22 %`).
 - **Producción (`topology-moe-gateway` + `qwen4-vllm` Modal):** `12,69 GiB` KV libres (`218.453` tokens) con `--max-loras 4`; `esc:esc-es-05` pasa a **`rep_4 = 0,0000`**; GPU Memory Snapshot restaura el servidor completo en `20,54 s` medios de sonda (`1,12 s` server-side; `$0,0042`/despertar) y **`14,21 s` TTFT en el *smoke test* final en frío** (`waking_gpu 130 ms`, failover `4 ms`, [`prod_smoke_b1.json`](b3_6_micro_llm_distill/artifacts/prod_smoke_b1.json)). Gasto acumulado final de diciembre: **`$2,85` (Opción A) + `$8,18` (Opción B + deploy) = `$11,03`** (bajo el límite Starter de `$28,00`). Ver [`b3_6_micro_llm_distill/README.md`](b3_6_micro_llm_distill/README.md).
+
+## 18. B3.10 — Router «System 0» en CPU como respaldo del router con embeddings (0 €)
+
+| Modelo (top-1 de 8 dominios) | 48 familias reservadas | held-out (48) | gzip |
+|---|---:|---:|---:|
+| Heurística de palabras clave | `44,8 %` | `83,3 %` | — |
+| `C-ter` (n-gramas con hash + MLP ternario) | `68,7 %` | `57,1 %` | `84 KiB` |
+| **`D-C-ter`** (lo anterior + palabras clave) | **`69,2 %`** | **`87,5 %`** | **`83 KiB`** |
+| Router de producción con embeddings (techo) | `85,7 %` | `95,8 %` | — |
+
+p99 en V8 `< 1 ms` hasta 1500 caracteres. Datos sintéticos y cortos; la ventaja del ternario sobre FP32 no es generalizable
+(modelos sobreajustados). Detalle, puertas y límites: [`b3_10_router_system0/README.md`](b3_10_router_system0/README.md).

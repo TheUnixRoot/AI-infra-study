@@ -1,0 +1,50 @@
+{
+ "node": "v22.24.0",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+ "prompts": 592,
+ "max_chars": 537,
+ "models": {
+  "C-fp32": {
+   "p50_ms": 0.1038,
+   "p99_ms": 0.2508,
+   "chars1500_p99_ms": 0.6895,
+   "first_call_ms": 3.0379,
+   "parity_mismatches": 0
+  },
+  "C-int8": {
+   "p50_ms": 0.1027,
+   "p99_ms": 0.2516,
+   "chars1500_p99_ms": 0.7718,
+   "first_call_ms": 1.1862,
+   "parity_mismatches": 0
+  },
+  "C-ter": {
+   "p50_ms": 0.1028,
+   "p99_ms": 0.2086,
+   "chars1500_p99_ms": 0.7602,
+   "first_call_ms": 0.1579,
+   "parity_mismatches": 0
+  },
+  "D-C-fp32": {
+   "p50_ms": 0.113,
+   "p99_ms": 0.2573,
+   "chars1500_p99_ms": 0.9337,
+   "first_call_ms": 0.285,
+   "parity_mismatches": 0
+  },
+  "D-C-int8": {
+   "p50_ms": 0.1025,
+   "p99_ms": 0.2108,
+   "chars1500_p99_ms": 0.7304,
+   "first_call_ms": 0.1481,
+   "parity_mismatches": 0
+  },
+  "D-C-ter": {
+   "p50_ms": 0.1044,
+   "p99_ms": 0.2141,
+   "chars1500_p99_ms": 0.7447,
+   "first_call_ms": 0.1501,
+   "parity_mismatches": 0
+  }
+ }
+}
