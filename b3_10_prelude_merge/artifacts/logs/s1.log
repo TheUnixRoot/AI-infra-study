@@ -1,0 +1,15 @@
+[score] pasada 1 hecha
+[score] pasada 2 hecha
+profesor                     KL=0.0000 SameTop=100.0% PPL=5.89 KL_vocabB=0.0000
+ffn_poda                     KL=0.2757 SameTop=77.3% PPL=7.52 KL_vocabB=0.2770
+ffn_fusion1                  KL=0.2602 SameTop=78.2% PPL=7.43 KL_vocabB=0.2619
+ffn_fusion8                  KL=0.2597 SameTop=78.1% PPL=7.44 KL_vocabB=0.2608
+cabezas_poda                 KL=0.1946 SameTop=80.9% PPL=6.97 KL_vocabB=0.1938
+cabezas_fusion               KL=0.0814 SameTop=87.4% PPL=6.33 KL_vocabB=0.0815
+canales_poda                 KL=2.1730 SameTop=40.5% PPL=48.77 KL_vocabB=2.1245
+canales_pca                  KL=0.8404 SameTop=61.9% PPL=13.10 KL_vocabB=0.8370
+todo_poda                    KL=2.5426 SameTop=35.6% PPL=71.59 KL_vocabB=2.4783
+todo_fusion                  KL=1.2522 SameTop=54.3% PPL=19.74 KL_vocabB=1.2426
+atar_cabeza_a_embedding      KL=20.6504 SameTop=0.0% PPL=5216875160.85 KL_vocabB=20.1438
+atar_embedding_a_cabeza      KL=11.3668 SameTop=0.0% PPL=508524.37 KL_vocabB=10.6234
+[s1] 2161s

@@ -1,0 +1,40 @@
+[score] pasada 1 hecha
+[score] pasada 2 hecha
+profesor                     KL=0.0000 SameTop=100.0% PPL=5.39 KL_vocabB=0.0000
+sin_capa_00                  KL=3.7545 SameTop=23.7% PPL=224.77 KL_vocabB=3.7061
+sin_capa_01                  KL=0.3484 SameTop=79.6% PPL=7.26 KL_vocabB=0.3469
+sin_capa_02                  KL=0.1603 SameTop=85.7% PPL=6.08 KL_vocabB=0.1612
+sin_capa_03                  KL=0.3638 SameTop=75.8% PPL=6.99 KL_vocabB=0.3668
+sin_capa_04                  KL=0.0500 SameTop=90.4% PPL=5.49 KL_vocabB=0.0505
+sin_capa_05                  KL=0.0504 SameTop=91.3% PPL=5.51 KL_vocabB=0.0513
+sin_capa_06                  KL=0.0447 SameTop=91.3% PPL=5.47 KL_vocabB=0.0449
+sin_capa_07                  KL=0.0523 SameTop=89.7% PPL=5.50 KL_vocabB=0.0524
+sin_capa_08                  KL=0.0481 SameTop=90.5% PPL=5.55 KL_vocabB=0.0483
+sin_capa_09                  KL=0.0911 SameTop=86.1% PPL=5.78 KL_vocabB=0.0919
+sin_capa_10                  KL=0.0409 SameTop=89.9% PPL=5.51 KL_vocabB=0.0410
+sin_capa_11                  KL=0.0389 SameTop=91.8% PPL=5.51 KL_vocabB=0.0390
+sin_capa_12                  KL=0.0296 SameTop=93.7% PPL=5.53 KL_vocabB=0.0296
+sin_capa_13                  KL=0.0313 SameTop=92.9% PPL=5.45 KL_vocabB=0.0316
+sin_capa_14                  KL=0.0329 SameTop=92.2% PPL=5.50 KL_vocabB=0.0332
+sin_capa_15                  KL=0.0313 SameTop=91.6% PPL=5.49 KL_vocabB=0.0315
+sin_capa_16                  KL=0.0375 SameTop=91.3% PPL=5.54 KL_vocabB=0.0377
+sin_capa_17                  KL=0.0420 SameTop=89.8% PPL=5.54 KL_vocabB=0.0420
+sin_capa_18                  KL=0.0648 SameTop=88.5% PPL=5.89 KL_vocabB=0.0653
+sin_capa_19                  KL=0.0672 SameTop=89.2% PPL=5.70 KL_vocabB=0.0674
+sin_capa_20                  KL=0.0630 SameTop=88.8% PPL=5.77 KL_vocabB=0.0633
+sin_capa_21                  KL=0.0690 SameTop=88.9% PPL=5.71 KL_vocabB=0.0693
+sin_capa_22                  KL=0.0760 SameTop=87.9% PPL=5.81 KL_vocabB=0.0762
+sin_capa_23                  KL=0.0873 SameTop=87.5% PPL=5.82 KL_vocabB=0.0880
+sin_capa_24                  KL=0.0979 SameTop=87.7% PPL=5.97 KL_vocabB=0.0981
+sin_capa_25                  KL=0.0919 SameTop=87.5% PPL=5.90 KL_vocabB=0.0919
+sin_capa_26                  KL=0.1015 SameTop=87.5% PPL=6.05 KL_vocabB=0.1023
+sin_capa_27                  KL=0.0900 SameTop=88.1% PPL=5.83 KL_vocabB=0.0905
+sin_capa_28                  KL=0.0637 SameTop=89.7% PPL=5.72 KL_vocabB=0.0641
+sin_capa_29                  KL=0.0642 SameTop=89.0% PPL=5.73 KL_vocabB=0.0645
+sin_capa_30                  KL=0.0587 SameTop=90.1% PPL=5.73 KL_vocabB=0.0598
+sin_capa_31                  KL=0.0634 SameTop=89.8% PPL=5.73 KL_vocabB=0.0639
+sin_capa_32                  KL=0.0790 SameTop=88.9% PPL=5.74 KL_vocabB=0.0793
+sin_capa_33                  KL=0.1093 SameTop=85.3% PPL=5.89 KL_vocabB=0.1099
+sin_capa_34                  KL=0.2453 SameTop=77.4% PPL=7.05 KL_vocabB=0.2422
+sin_capa_35                  KL=0.7530 SameTop=71.8% PPL=11.22 KL_vocabB=0.6791
+[layers] 1302s

@@ -1,0 +1,8 @@
+documentos excluidos (texto exacto): 12000
+en {'tokens': 52500480, 'docs': 53048, 'cuota': 52500000}
+code {'tokens': 30001152, 'docs': 193036, 'cuota': 30000000}
+es {'tokens': 22501376, 'docs': 15872, 'cuota': 22500000}
+fr {'tokens': 15001600, 'docs': 7680, 'cuota': 15000000}
+de {'tokens': 15001600, 'docs': 11264, 'cuota': 15000000}
+zh {'tokens': 15001600, 'docs': 10752, 'cuota': 15000000}
+{"ventanas_de_32_del_heldout": 8546, "coincidencias_en_train": 0, "tokens_train": 150007808, "max_id": 98302, "vocab": 98304}

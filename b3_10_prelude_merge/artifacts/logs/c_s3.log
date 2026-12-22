@@ -1,0 +1,7 @@
+profesor             KL=0.000 PPL=5.89 SameTop=100.0 KL_vocab98k=0.000 KL_vocab65k=0.000
+B                    KL=1.617 PPL=28.63 SameTop=47.5 KL_vocab98k=1.605 KL_vocab65k=1.579
+B_inyeccion_canal    KL=2.254 PPL=53.88 SameTop=39.9 KL_vocab98k=2.236 KL_vocab65k=2.199
+B_inyeccion_estado   KL=1.585 PPL=27.83 SameTop=48.1 KL_vocab98k=1.574 KL_vocab65k=1.548
+C32                  KL=1.168 PPL=18.19 SameTop=55.4 KL_vocab98k=1.163 KL_vocab65k=1.149
+C30                  KL=1.464 PPL=24.15 SameTop=50.6 KL_vocab98k=1.456 KL_vocab65k=1.438
+[eval] 1316s

@@ -1,0 +1,10 @@
+[score] pasada 1 hecha
+[score] pasada 2 hecha
+profesor                     KL=0.0000 SameTop=100.0% PPL=5.89 KL_vocabB=0.0000
+A_fusion                     KL=4.5958 SameTop=14.2% PPL=561.73 KL_vocabB=4.5392
+B_fusion                     KL=1.6174 SameTop=47.5% PPL=28.63 KL_vocabB=1.6048
+A_poda                       KL=5.9388 SameTop=7.5% PPL=2208.71 KL_vocabB=5.9054
+B_poda                       KL=2.7340 SameTop=31.4% PPL=86.34 KL_vocabB=2.6830
+solo_capas_A                 KL=4.2624 SameTop=19.4% PPL=413.48 KL_vocabB=4.2220
+solo_capas_B                 KL=0.1985 SameTop=80.3% PPL=6.97 KL_vocabB=0.1977
+[s3] 1265s

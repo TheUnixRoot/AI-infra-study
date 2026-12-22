@@ -1,0 +1,6 @@
+[fit] capa 1/32 (profesor 0) 85s  attn -43%  ffn -32%  error por token 0.0025
+[fit] capa 2/32 (profesor 1) 83s  attn -10%  ffn -17%  error por token 0.0104
+[fit] capa 3/32 (profesor 2) 84s  attn -4%  ffn -12%  error por token 0.0167
+[fit] capa 4/32 (profesor 3) 85s  attn -9%  ffn -35%  error por token 0.0255, masivos 0.635 (n=195)
+[fit] capa 5/32 (profesor 4) 86s  attn -9%  ffn -7%  error por token 0.0358, masivos 0.635 (n=195)
+[fit] 475s

@@ -1,4 +1,6 @@
-# Exp002 · prelude-base 9B → ~4B en BF16 por **fusión** (y poda como control) · S0-S3 medidos, S4 (pago) sin lanzar
+# Exp002 · prelude-base 9B → ~4B en BF16 por **fusión** (y poda como control) · **CERRADO: `DISCARD`** (2026-12-22)
+
+> Cerrado por el dueño sin lanzar S4. Veredicto, cifras y limitaciones en la [autopsia](exp002_prelude_4b_autopsia.md). Este documento se conserva como especificación; el §11 (gate de pago) **ya no está vigente**.
 
 `rubric_version` v1.0 · `annex_version` A1 (+ enmiendas A2 de §7). Fecha: 2026-12-22. Ninguna fase de pago se ejecuta sin OK explícito y sin preflight. El antiguo borrador de NemoChonk está cancelado ([`exp_nemochonk_NO_SE_HARA.md`](exp_nemochonk_NO_SE_HARA.md)).
 

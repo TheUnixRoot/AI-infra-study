@@ -1,0 +1,4 @@
+profesor             KL=0.000 PPL=6.56 SameTop=100.0 KL_vocab98k=0.000 KL_vocab65k=0.000
+C32                  KL=1.571 PPL=31.77 SameTop=47.6 KL_vocab98k=1.565 KL_vocab65k=1.545
+C30                  KL=1.816 PPL=40.74 SameTop=43.3 KL_vocab98k=1.809 KL_vocab65k=1.786
+[eval] 1638s

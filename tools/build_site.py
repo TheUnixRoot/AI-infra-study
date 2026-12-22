@@ -42,6 +42,7 @@ NOT_IN_NAV = {
     "playbook/reevaluaciones/exp_prelude.md",
     "playbook/reevaluaciones/exp_nemochonk_NO_SE_HARA.md",
     "playbook/reevaluaciones/exp002_prelude_4b_poda_spec.md",
+    "playbook/reevaluaciones/exp002_prelude_4b_autopsia.md",
     "b3_10_prelude_merge/README.md",
     "playbook/reevaluaciones/reranking_retro_v1_0.md",
     "playbook/reevaluaciones/calibracion_kld_qwen35_2b.md",
