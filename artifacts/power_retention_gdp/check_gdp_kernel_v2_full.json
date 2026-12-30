@@ -1,0 +1,56 @@
+{
+  "gpu": "NVIDIA H100 PCIe",
+  "route_a_present": true,
+  "route_b_fp32": {
+    "o_max_abs": 0.003232,
+    "S_max_abs": 0.001787,
+    "finite": true,
+    "returned_state_dtype": "torch.float32",
+    "pass": true,
+    "state_shape": [
+      1,
+      8,
+      128,
+      128
+    ]
+  },
+  "route_b_bf16": {
+    "o_max_abs": 0.01374,
+    "S_max_abs": 0.011307,
+    "finite": true,
+    "returned_state_dtype": "torch.float32",
+    "pass": true,
+    "state_shape": [
+      1,
+      8,
+      128,
+      128
+    ]
+  },
+  "fp32_state_cache_probe": {
+    "direct_fp32_accepted": true,
+    "native_return_dtype": "torch.float32"
+  },
+  "route_a_bf16": {
+    "o_max_abs": 0.01374,
+    "S_max_abs": 0.011307,
+    "finite": true,
+    "bwd_finite": true,
+    "t1_finite": true,
+    "pass": true,
+    "state_shape": [
+      1,
+      8,
+      128,
+      128
+    ]
+  },
+  "layer_autocast_bf16": {
+    "pass": true,
+    "fp32_guard_pass": true,
+    "cache_state_dtype": "torch.float32",
+    "route": "route_a"
+  },
+  "chosen_route": "route_a",
+  "pass": true
+}

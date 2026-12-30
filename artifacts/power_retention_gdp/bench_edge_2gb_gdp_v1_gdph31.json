@@ -1,0 +1,130 @@
+{
+  "gpu": "NVIDIA GeForce GTX 1050",
+  "total_vram_mib": 2047,
+  "budget_mib": 1600,
+  "retention_backend": "pytorch",
+  "inplace_state": "1",
+  "nvidia_smi_start": {
+    "used": 0,
+    "total": 2048,
+    "temp_c": 64
+  },
+  "args": {
+    "lengths": "4096,16384,65536",
+    "models": "gdph31",
+    "budget_mib": 1600,
+    "group": 128,
+    "prefill_step_base": 256,
+    "prefill_step_pr": 512,
+    "decode_tokens": 8,
+    "roofline_L": 4096,
+    "roofline_steps": 8,
+    "gdn_checkpoint": null,
+    "gdp_checkpoint": "infra/scaleway/results/prt3a/pr/gdp_hybrid_3to1/qwen3-0.6b-base-gdp-hybrid-3to1",
+    "out_tag": "gdp_gdph31",
+    "max_temp": 78,
+    "resume_temp": 66,
+    "checkpoint": null,
+    "dry_run_weights": false
+  },
+  "theory": {
+    "kv_fp16_kib_per_token": 112.0,
+    "state_fp32_mib_28_layers": 1015.9,
+    "kv_equals_state_at_L": 9216
+  },
+  "gdph31": {
+    "int4_linears": 238,
+    "weights_mib": {
+      "int4_linear": 238.2,
+      "int8_embedding": 148.7,
+      "other_fp16": 1.1,
+      "total": 388.0
+    },
+    "weights": "checkpoint:infra/scaleway/results/prt3a/pr/gdp_hybrid_3to1/qwen3-0.6b-base-gdp-hybrid-3to1",
+    "load_s": 96.2,
+    "after_load_allocated_mib": 391.2,
+    "roofline": {
+      "ms_per_token": {
+        "total": 213.5929660797119,
+        "a_kernel_state (query+update amortizado / gdn)": 4.130692007020116,
+        "b_atencion_local_y_orquestacion": 25.53254787111655,
+        "c_int4_dequant": 139.14499586448073,
+        "c_matmul_proyecciones": 14.804712064098567,
+        "d_lm_head_int8": 26.344319581985474,
+        "resto (embedding, normas, residuales, python)": 3.635698691010475
+      },
+      "raw_ms": {
+        "c_dequant_attn": 64.86318399384618,
+        "c_matmul_attn": 7.554600119125098,
+        "a_kernel_gdp": 4.130692007020116,
+        "attn_module_total": 102.08102399110794,
+        "c_dequant_mlp": 74.28181187063456,
+        "c_matmul_mlp": 7.250111944973469,
+        "d_lm_head_int8": 26.344319581985474,
+        "total_step": 213.5929660797119
+      },
+      "steps": 8,
+      "tok_per_s_measured": 4.68180211340295,
+      "tok_per_s_if_only_kernel": 242.09018689858718,
+      "at_L": 4112
+    },
+    "thermal_pauses": [
+      {
+        "from_c": 78,
+        "to_c": 66,
+        "seconds": 45.5
+      }
+    ],
+    "oom_message": "CUDA out of memory. Tried to allocate 110.00 MiB. GPU 0 has a total capacity of 2.00 GiB of which 119.77 MiB is free. Process 11296 has 17179869184.00 GiB memory in use. Process 13352 has 17179869184.00 GiB memory in use. Process 6436 has 17179869184.00 GiB memory in use. Process 13824 has 17179869184.00 GiB memory in use. Process 11176 has 17179869184.00 GiB memory in use. Process 1636 has 17179869184.00 GiB memory in use. Process 10308 has 17179869184.00 GiB memory in use. Process 20948 has 17179869184.00 GiB memory in use. Process 4 has 17179869184.00 GiB memory in use. Including non-PyTorch memory, this process has 17179869184.00 GiB memory in use. 1.56 GiB allowed; Of the allocated memory 1.27 GiB is allocated by PyTorch, and 195.03 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+    "status": "OOM en prefill con 27656 tokens en caché (objetivo L=65536, presupuesto 1600 MiB)",
+    "rows": [
+      {
+        "L": 4096,
+        "prefill_cumulative_s": 13.5,
+        "prefill_tok_per_s": 302.9,
+        "decode_tok_per_s": 4.28,
+        "peak_allocated_mib": 620.3,
+        "peak_reserved_mib": 732.0,
+        "cache_mib": 122.7,
+        "nvidia_smi": {
+          "used": 860,
+          "total": 2048,
+          "temp_c": 69
+        },
+        "finite": true
+      },
+      {
+        "L": 16384,
+        "prefill_cumulative_s": 42.2,
+        "prefill_tok_per_s": 388.4,
+        "decode_tok_per_s": 3.92,
+        "peak_allocated_mib": 1024.2,
+        "peak_reserved_mib": 1592.0,
+        "cache_mib": 458.7,
+        "nvidia_smi": {
+          "used": 1547,
+          "total": 2048,
+          "temp_c": 75
+        },
+        "finite": true
+      }
+    ],
+    "peak_rss_process_mib": 3638.7
+  },
+  "nvidia_smi_end": {
+    "used": 111,
+    "total": 2048,
+    "temp_c": 72
+  },
+  "matmul_precision_probe": {
+    "allow_fp16_reduced_precision_reduction": true,
+    "float16": {
+      "us_per_gemv": 81.2,
+      "gbs": 77.5
+    },
+    "float32": {
+      "us_per_gemv": 127.7,
+      "gbs": 98.5
+    }
+  }
+}
