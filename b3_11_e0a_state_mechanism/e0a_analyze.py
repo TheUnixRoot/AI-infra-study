@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E0a: frozen analysis of the mechanism (M1-M5, S) for the hybrid GDN/GDP checkpoints.
+"""E0a: frozen analysis of the mechanism (M1-M5, S) for the hybrid GDN/GDP checkpoints (lab B3.11).
 
 Input  (JSONL, one record per model x filler x length x seq x layer x head; schema in PREREGISTRATION_E0a.md):
     --heads   e0a_heads.jsonl
@@ -33,6 +33,8 @@ PLATEAU_MAX = 1.10            # norm(24K)/norm(16K) <= this: plateau (M2)
 GROWTH_MIN = 1.20             # norm(24K)/norm(16K) >= this: growth (M3)
 RHO_MIN = 0.40
 BETA2_FRAC_MIN = 0.10         # M5: fraction of beta > 1.9
+LATE_FRAC = 0.25             # "late" norm = median of the last 25 % of the trace (a max grows with
+                              # the number of samples even for a stationary process: extreme-value bias)
 N_BOOT = 2000
 SEED = 0
 
@@ -84,6 +86,12 @@ def load_jsonl(path):
         return [json.loads(line) for line in fh if line.strip()]
 
 
+def late_norm(trace) -> float:
+    """Median of the last LATE_FRAC of the norm trace (at least one point)."""
+    n = max(1, int(math.ceil(len(trace) * LATE_FRAC)))
+    return float(np.median(trace[-n:]))
+
+
 def head_table(records):
     """Aggregate by (model, layer, head): median over seqs of each quantity, per filler and length."""
     agg = defaultdict(lambda: defaultdict(list))
@@ -91,6 +99,7 @@ def head_table(records):
         key = (r["model"], r["layer"], r["head"])
         tag = (r["filler"], r["length"])
         agg[key][("maxnorm",) + tag].append(max(r["norm_trace"]))
+        agg[key][("late",) + tag].append(late_norm(r["norm_trace"]))
         agg[key][("A2",)].append(r["max_A2"])
         for f in ("cos12_median", "alpha_mean", "v_norm_mean", "frac_beta_gt_1_9", "delta_bf16"):
             if r.get(f) is not None:
@@ -132,11 +141,13 @@ def analyze(records, margins=None):
     ratio_med = {}
     for m in MODELS:
         rows = [(k, d) for k, d in tab.items() if k[0] == m]
-        ratio_rn = np.array([d[("maxnorm", "R", L_MAX)] / d[("maxnorm", "N", L_MAX)] for _, d in rows])
-        growth = np.array([d[("maxnorm", "R", L_MAX)] / d[("maxnorm", "R", L_MID)] for _, d in rows])
+        ratio_rn = np.array([d[("late", "R", L_MAX)] / d[("late", "N", L_MAX)] for _, d in rows])
+        growth = np.array([d[("late", "R", L_MAX)] / d[("late", "R", L_MID)] for _, d in rows])
+        ratio_rn_max = np.array([d[("maxnorm", "R", L_MAX)] / d[("maxnorm", "N", L_MAX)] for _, d in rows])
         ratio_med[m] = float(np.median(ratio_rn))
         res = {"n_heads": len(rows), "median_ratio_RN_24K": ratio_med[m],
-               "median_growth_16K_24K": float(np.median(growth))}
+               "median_growth_16K_24K": float(np.median(growth)),
+               "median_ratio_RN_24K_max_descriptive": float(np.median(ratio_rn_max))}
         if m in GDP_MODELS:
             def col(name):
                 return np.array([d.get((name, "R", L_MAX), np.nan) for _, d in rows])
@@ -165,7 +176,7 @@ def analyze(records, margins=None):
 
             # S: BF16 rounding loss (local replay at 24K, same inputs)
             dR, dN = col("delta_bf16"), np.array([d.get(("delta_bf16", "N", L_MAX), np.nan) for _, d in rows])
-            norm_R = np.array([d[("maxnorm", "R", L_MAX)] for _, d in rows])
+            norm_R = np.array([d[("late", "R", L_MAX)] for _, d in rows])
             okd = np.isfinite(dR) & np.isfinite(dN)
             if okd.sum() >= 3:
                 diff = dR[okd] - dN[okd]

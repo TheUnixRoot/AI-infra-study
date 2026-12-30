@@ -1,6 +1,6 @@
-"""Tests of the E0a decision logic with SYNTHETIC data (not results: they only exercise every branch).
+"""B3.11 · Tests of the E0a decision logic with SYNTHETIC data (not results: they only exercise every branch).
 
-Run: python -m unittest research_prompts/e0/test_e0a_analyze.py -v
+Run: python3 -m unittest tests/test_b3_11_e0a_analyze.py -v
 """
 import os
 import sys
@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "b3_11_e0a_state_mechanism"))
 import e0a_analyze as E  # noqa: E402
 
 
@@ -79,6 +79,14 @@ class TestE0a(unittest.TestCase):
     def test_missing_cell_is_invalid(self):
         out = E.analyze(synth("M2", drop_cell=("gdp_v1", "N", 16384)))
         self.assertEqual(out["verdict"], "INVALID_INPUT")
+
+    def test_late_norm_ignores_extreme_value_bias(self):
+        # Stationary noise: the max of 48 points beats the max of 32, the late median does not move.
+        rng = np.random.default_rng(0)
+        long = list(100 + rng.normal(0, 5, 48))
+        short = long[:32]
+        self.assertGreaterEqual(max(long), max(short))
+        self.assertLess(abs(E.late_norm(long) / E.late_norm(short) - 1), 0.1)
 
     def test_spearman_ties(self):
         self.assertAlmostEqual(E.spearman([1, 2, 2, 3], [1, 2, 2, 3]), 1.0)

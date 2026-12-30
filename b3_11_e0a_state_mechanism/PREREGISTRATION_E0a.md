@@ -1,13 +1,15 @@
-# Pre-registro E0a · Mecanismo de la norma del estado en híbridos GDN/GDP (GTX 1050, 0 €)
+# Pre-registro E0a · Mecanismo de la norma del estado en híbridos GDN/GDP (CPU FP32, 0 €)
 
-- **Estado:** borrador para congelar. Se congela con un commit y un tag `e0a-prereg` en el repo donde se ejecute
-  (`power-retention-sm61` o `delta-micro-lab`), **antes** de generar cualquier dato.
-- **Ficheros congelados:**
+- **Estado:** borrador para congelar. Lab `B3.11` de `AI-infra-study`. Se congela con un commit y el tag `e0a-prereg`
+  **antes** de generar cualquier dato real; `run.sh --run` y `--analyze` se niegan sin el tag o si los ficheros congelados
+  difieren de él.
+- **Ficheros congelados** (carpeta `b3_11_e0a_state_mechanism/`):
   - este documento;
   - `e0a_analyze.py`, con los umbrales en las constantes de cabecera;
-  - `test_e0a_analyze.py`.
+  - `e0a_math.py`, `e0a_tasks.py` y `e0a_run.py` (medición);
+  - `tests/test_b3_11_e0a_analyze.py` y `tests/test_b3_11_e0a_math.py`.
 
-  Sus SHA-256 se anotan en `STATE.md`.
+  Sus SHA-256, el commit de cada checkpoint en HF y `pip freeze` se anotan en `STATE.md`.
 - **Desviaciones:** solo en `DEVIATIONS.md`, con fecha, motivo y si se decidieron antes o después de ver datos.
 
 ## 1. Qué decide E0a (y qué no)
@@ -23,19 +25,34 @@ Con eso se fijan los brazos de E0b. Los brazos que no tengan apoyo no se pagan.
 
 ## 2. Modelos
 
-Checkpoints de `tanda3b/tanda3c`. La ruta y el SHA-256 de cada `safetensors` van a `STATE.md`.
+Los dos publicados se cargan de Hugging Face con `trust_remote_code` (el código del repo, no el de este lab). La revisión
+(commit de HF) y el SHA-256 de cada `safetensors` van a `STATE.md`.
 
 | Id | Checkpoint | Papel |
 | :-- | :-- | :-- |
-| `gdn` | `gdn_hybrid_3_1` | referencia (sin $k_2$) |
-| `gdp_v1` | `gdp_hybrid_3to1` ($\beta \le 2$) | **control positivo**: su colapso a 32K es real (5/30 frente a 21/30 de `gdn`, Fisher p = 0,0001) |
-| `gdp_v2` | `gdp_hybrid_3to1_v2` ($\beta \le 1{,}5$) | objeto de estudio |
+| `gdn` | `Theunixroot/Qwen3-0.6B-Base-GatedDeltaNet-Hybrid-3to1` | referencia (sin $k_2$) |
+| `gdp_v1` | `gdp_hybrid_3to1` de `tanda3a` ($\beta \le 2$), **no publicado**: ruta local con `--ckpt-gdp-v1` | **control positivo**: su colapso a 32K es real (5/30 frente a 21/30 de `gdn`, Fisher p = 0,0001) |
+| `gdp_v2` | `Theunixroot/Qwen3-0.6B-Base-GatedDeltaProduct-Hybrid-3to1-v2` ($\beta \le 1{,}5$) | objeto de estudio |
+
+Si el checkpoint de `gdp_v1` no aparece, E0a se ejecuta con `gdn` y `gdp_v2` y se anota en `DEVIATIONS.md`: sin control
+positivo, un resultado nulo de M1–M5 en `gdp_v2` no distingue «no hay mecanismo» de «la medición no lo ve».
+
+**Cómputo: CPU FP32 con los pesos BF16 publicados subidos a FP32** (exactos), `RETENTION_GDP_BACKEND=pytorch` y
+`RETENTION_GDN_BACKEND=pytorch` (ruta por bloques en PyTorch puro, sin `fla` ni Triton). No se usa la GTX 1050: con los pesos
+exactos (≈ 2,4 GB en FP32) no cabe en 2 GB y los benchmarks de 2 GB usaban INT4 g128, que confundiría la medición. Precedente:
+la forense de `v1` a 32K ya se hizo en CPU FP32 (`forensics_32k_v1.json`).
 
 ## 3. Entradas
 
-- **Relleno R (repetitivo):** el **mismo generador** del passkey de las tandas (semilla 7), con la clave en `d = 0.0`.
-- **Relleno N (natural):** el *haystack* del generador NIAH (semilla 11), con la misma clave en `d = 0.0`.
-- **Longitudes:** 4K, 16K y 24K. La de 24K queda por debajo del OOM de unos 27,6K.
+- **Desviación declarada:** el generador de las tandas (`eval_suite.py`) no está publicado. `e0a_tasks.py` reconstruye la
+  plantilla estándar de passkey (Mohtashami y Jaggi, 2023, arXiv:2305.16300) con clave de 5 cifras, el formato que muestran
+  los artefactos. Por eso los márgenes de E0a no se comparan con los aciertos de las tandas.
+- **Relleno R (repetitivo):** frase periódica de la plantilla, con la clave en `d = 0.0`.
+- **Relleno N (natural):** un tramo de un texto natural fijo (`--natural-text`; fichero y SHA-256 en `STATE.md`), elegido por
+  semilla, con la clave en `d = 0.0`.
+- **Prefijos:** 4K y 16K se leen como prefijos de la secuencia de 24K (mismo contexto, misma clave); solo la de 24K lleva
+  pregunta y respuesta.
+- **Longitudes:** 4K, 16K y 24K (se mantienen aunque en CPU no haya OOM, para que E0b use la misma rejilla).
   - El mecanismo M2 depende del **número de repeticiones**, no de la longitud: 4K de relleno ya son cientos de periodos.
   - Las tres longitudes separan una meseta (M2) de un crecimiento sostenido (M3).
 - **Secuencias:** 3 por celda (modelo × relleno × longitud). Semillas de clave 0, 1 y 2. La unidad estadística del análisis de
@@ -43,12 +60,17 @@ Checkpoints de `tanda3b/tanda3c`. La ruta y el SHA-256 de cada `safetensors` van
 
 ## 4. Validez previa (si falla algo, no se analiza)
 
-1. `nvidia-smi`: sin otros procesos por encima de 300 MiB. VRAM pico por debajo del límite de la tarjeta.
-2. **Paridad de implementación local:**
-   - en un prompt de 512 tokens, la implementación por tramos coincide con la recurrencia token a token, con logits a
-     `max_abs_diff < 1e-3`;
-   - la PPL de eval a 1K coincide con la registrada en las tandas (±2 %).
+`./run.sh --validate` escribe `artifacts/e0a_validity.json`; `./run.sh --run` se niega si no tiene `ok = true`.
+
+1. **Paridad de implementación**, por modelo, en 1024 tokens:
+   - logits por tramos de 64 con caché frente a una sola pasada: `max_abs_diff < 1e-3`;
+   - logits token a token (camino de decodificación, primeros 96 tokens) frente a una sola pasada: `max_abs_diff < 1e-3`;
+   - la repetición FP32 de `e0a_math.delta_chunk` con las entradas capturadas reproduce el estado del modelo en todas las
+     capas lineales: error relativo `< 1e-4` (valida que los *hooks* ven las entradas reales).
+2. **PPL a 1K:** se registra, pero **no** se compara con las tandas: su conjunto de eval no está publicado (desviación
+   declarada). Solo se exige que sea finita.
 3. **Ningún NaN ni Inf.** El analizador devuelve `INVALID_INPUT` si falta alguna celda.
+4. Los *hooks* en modo medición no cambian las salidas (`max_abs_diff == 0`, test `test_hooks_do_not_change_logits`).
 
 ## 5. Mediciones (todas en FP32; formato del registro en §8)
 
@@ -56,7 +78,7 @@ Por modelo × relleno × longitud × secuencia × capa recurrente × cabeza:
 
 | Campo | Definición |
 | :-- | :-- |
-| `norm_trace` | $\|S\|_F$ en **cada frontera de tramo de 512 tokens** (la misma rejilla se usará en E0b). Es el «máximo en fronteras», no el máximo exacto |
+| `norm_trace` | $\|S\|_F$ en **cada frontera de tramo de 512 tokens** (la misma rejilla se usará en E0b). Las pruebas de meseta y R/N usan la **mediana del último 25 % de la traza** (`late_norm`); el máximo solo se informa: el máximo de más muestras crece aunque el proceso sea estacionario (sesgo de valor extremo) |
 | `max_A2` | $\max_t \|A_t\|_2$ calculada analíticamente con las $k_j$, $\beta_j$ y $\alpha_t$ **reales** (restricción al plano $\mathrm{span}(k_1,k_2)$ vía QR de $[k_1\,k_2]$, más $\alpha_t$ en el complemento) |
 | `cos12_median` | mediana sobre tokens de $\lvert\cos(k_1,k_2)\rvert$ (solo GDP) |
 | `alpha_mean`, `v_norm_mean` | medias sobre tokens de $\alpha_t$ y $\|v_t\|$ |
@@ -64,14 +86,26 @@ Por modelo × relleno × longitud × secuencia × capa recurrente × cabeza:
 | `delta_bf16` | solo a 24K: $\|S^{\mathrm{bf16}}-S^{\mathrm{fp32}}\|_F/\|S^{\mathrm{fp32}}\|_F$ al final, por **repetición local** de la recurrencia de esa capa con **las mismas entradas FP32** (aísla la capa de los cambios aguas arriba) |
 
 Además, a 24K, el **margen de respuesta** de cada modelo, relleno y precisión (`fp32` o `bf16emu`): la suma de log-probs de los
-4 dígitos correctos con *teacher forcing*. Es solo descriptivo: con 3 secuencias no se contrasta.
+tokens de la clave con *teacher forcing*. En `bf16emu` la recurrencia BF16 emulada **sustituye** a la real en todas las capas
+lineales (pasada aparte, `--margins-bf16`). Es solo descriptivo: con 3 secuencias no se contrasta.
 
 **Emulación de BF16** (Pascal no tiene BF16 nativo y aquí no hay `fla`):
 - redondeo **al par más cercano** (RNE), no truncamiento: `S.to(torch.bfloat16).to(torch.float32)` o el truco de bits equivalente;
-- se aplica al estado **en el mismo punto donde lo redondea el kernel real de la tanda**. Antes de congelar, se lee el código de
-  `tanda3a/3b` y se anota aquí cuál es: estado entre tramos de 64, estado por token o entradas.
+- se aplica **en los mismos puntos donde redondea el camino de las tandas en H100**, leídos en el código publicado:
+  - *Entradas* (`modeling_brumby.py` del repo `v2`, L678–682): con `proj_dtype == bf16`, `q`, `k`, `v` y $\beta$ pasan a BF16
+    tras normalizar `q` y `k` en FP32; $\log\alpha$ sigue en FP32.
+  - *Núcleo* (`fla-core 0.6.1`, `ops/gated_delta_product/chunk_fwd_h.py`): el estado se acumula en
+    FP32 dentro y entre bloques de 64 (L77, L187); para la lectura delta $v - w\,S$ el estado se lee en BF16 (L150) y
+    `v_new` se guarda en BF16 (L184); el `h` por bloque que leen las salidas se guarda en `k.dtype` = BF16 (L131, L241);
+    `w` y `u` de la forma WY se guardan en BF16. El estado final sale en FP32 (L242).
+  - *Caché entre llamadas:* `v2` guarda el estado en FP32 (`state_dtype=torch.float32`,
+    `check_gdp_kernel_v2_hybrid.json`: `cache_state_dtype torch.float32`). `v1` (pre-v2) lo guardaba en BF16 (según la
+    documentación de las tandas; su código no está publicado). En la medición de E0a la caché es siempre FP32: `delta_bf16`
+    emula el núcleo, no la caché de `v1`.
 
-  *Punto de redondeo verificado:* `____` (rellenar antes de congelar).
+  *Punto de redondeo verificado:* **entradas `k`, `v`, $\beta$ en BF16 + lectura del estado en BF16 por bloque de 64 + `w`, `u`,
+  `v_new` en BF16, con acumulación FP32** (`e0a_math.delta_chunk(bf16=True)`). La repetición por bloques se valida contra el
+  oráculo token a token en FP64 (`test_delta_chunk_fp32_equals_reference`).
 - Con RNE, una escritura se pierde entera si es menor que media ulp, entre el 0,2 % y el 0,39 % del valor de la entrada.
 
 ## 6. Hipótesis y reglas de decisión (implementadas en `e0a_analyze.py`)
@@ -129,23 +163,20 @@ norma → BF16». Solo valida el banco de medida y, en su caso, S.
   ```
 
   `cos12_median` vale `null` en `gdn`. `delta_bf16` vale `null` en las longitudes distintas de 24K.
-- **`e0a_margins.jsonl`:** `{"model", "filler", "seq", "precision": "fp32"|"bf16emu", "margin"}`.
+- **`e0a_margins.jsonl`:** `{"model", "filler", "seq", "precision": "fp32"|"bf16emu", "margin", "first_token_hit"}`.
 
 Para analizar:
 
 ```bash
-python e0a_analyze.py --heads artifacts/e0a_heads.jsonl --margins artifacts/e0a_margins.jsonl --out artifacts/e0a_verdict.json
+./run.sh --analyze   # = python e0a_analyze.py --heads artifacts/e0a_heads.jsonl --margins artifacts/e0a_margins.jsonl --out artifacts/e0a_verdict.json
 ```
 
-## 9. Coste y tiempo (GTX 1050, prefill de unos 395 tok/s)
+## 9. Coste y tiempo (CPU, 0 €)
 
-| Pasada | Contenido | Tiempo |
-| :-- | :-- | :-- |
-| FP32 | 3 modelos × 2 rellenos × 3 secuencias × (4K + 16K + 24K) | ≈ 1,4 h |
-| Margen BF16 emulado | 3 × 2 × 3 a 24K | ≈ 0,8 h |
-| Total con *hooks* | | **≈ 2,5–3 h, 0 €** |
-
-Más rápido no lo hay: 10–15 secuencias a 16K y 24K son unas 2,6 h solo de FP32.
+Gracias a los prefijos, cada secuencia es **una** pasada de 24K: 3 modelos × 2 rellenos × 3 secuencias = 18 pasadas, más la
+repetición BF16 local de cada capa. La forense de `v1` midió 888 s de prefill a 32K en CPU FP32; a 24K serían unos 11 min por
+pasada, **≈ 3,5–4,5 h** con los *hooks*, más ≈ 3,5 h si se añade `--margins-bf16`. La primera secuencia fija la cifra real
+(`STATE.md`). El runner escribe cada secuencia completa con `fsync` y se reanuda saltando las hechas.
 
 ## 10. Lo que E0a no puede concluir
 
