@@ -244,6 +244,13 @@ class TestHooksAndPipeline(unittest.TestCase):
         self.assertIn("E0b_arms", out)
 
 
+class TestFetchNatural(unittest.TestCase):
+    def test_undo_wikitext_separators(self):
+        import fetch_natural as F
+        got = F.to_text([" = Title = \n", " a 1 @,@ 000 m @-@ long , 3 @.@ 5 km \n"])
+        self.assertEqual(got, " = Title = \n a 1,000 m-long , 3.5 km \n")
+
+
 @unittest.skipIf(torch is None, "PyTorch no instalado")
 class TestTasks(unittest.TestCase):
     def test_lengths_and_prefix(self):

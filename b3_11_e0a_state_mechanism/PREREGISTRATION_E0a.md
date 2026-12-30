@@ -6,7 +6,7 @@
 - **Ficheros congelados** (carpeta `b3_11_e0a_state_mechanism/`):
   - este documento;
   - `e0a_analyze.py`, con los umbrales en las constantes de cabecera;
-  - `e0a_math.py`, `e0a_tasks.py` y `e0a_run.py` (medición);
+  - `e0a_math.py`, `e0a_tasks.py`, `e0a_run.py` y `fetch_natural.py` (medición y entradas);
   - `tests/test_b3_11_e0a_analyze.py` y `tests/test_b3_11_e0a_math.py`.
 
   Sus SHA-256, el commit de cada checkpoint en HF y `pip freeze` se anotan en `STATE.md`.
@@ -30,12 +30,14 @@ Los dos publicados se cargan de Hugging Face con `trust_remote_code` (el código
 
 | Id | Checkpoint | Papel |
 | :-- | :-- | :-- |
-| `gdn` | `Theunixroot/Qwen3-0.6B-Base-GatedDeltaNet-Hybrid-3to1` | referencia (sin $k_2$) |
-| `gdp_v1` | `gdp_hybrid_3to1` de `tanda3a` ($\beta \le 2$), **no publicado**: ruta local con `--ckpt-gdp-v1` | **control positivo**: su colapso a 32K es real (5/30 frente a 21/30 de `gdn`, Fisher p = 0,0001) |
-| `gdp_v2` | `Theunixroot/Qwen3-0.6B-Base-GatedDeltaProduct-Hybrid-3to1-v2` ($\beta \le 1{,}5$) | objeto de estudio |
+| `gdn` | `Theunixroot/Qwen3-0.6B-Base-GatedDeltaNet-Hybrid-3to1@ec4d2b6c` | referencia (sin $k_2$) |
+| `gdp_v1` | `Theunixroot/Qwen3-0.6B-Base-GatedDeltaProduct-Hybrid-3to1-v2@v1` (tag `v1` → `f27da259`; `tanda3a`, $\beta \le 2$) | **control positivo**: es la versión que falla a 32K (5/30 frente a 21/30 de `gdn`, Fisher p = 0,0001) |
+| `gdp_v2` | mismo repo `@v2` (tag `v2` → `b0fe6cfe`; $\beta \le 1{,}5$) | objeto de estudio: la corrección (19/30) |
 
-Si el checkpoint de `gdp_v1` no aparece, E0a se ejecuta con `gdn` y `gdp_v2` y se anota en `DEVIATIONS.md`: sin control
-positivo, un resultado nulo de M1–M5 en `gdp_v2` no distingue «no hay mecanismo» de «la medición no lo ve».
+`gdp_v1` es el control positivo **porque** falla: si los instrumentos no ven nada en `v1`, tampoco se puede creer un nulo en
+`v2`. Cada checkpoint se carga con el código de su propia revisión (`code_revision`); `--validate` comprueba la
+`beta_scale` efectiva (2,0 en `v1`, 1,5 en `v2`) para que no se crucen. `v1` → `v2` cambió tres cosas a la vez (escala de
+$\beta$, LR de `b_proj` y dtype de la caché), así que el rescate por sí solo no dice cuál de las tres arregló el fallo.
 
 **Cómputo: CPU FP32 con los pesos BF16 publicados subidos a FP32** (exactos), `RETENTION_GDP_BACKEND=pytorch` y
 `RETENTION_GDN_BACKEND=pytorch` (ruta por bloques en PyTorch puro, sin `fla` ni Triton). No se usa la GTX 1050: con los pesos
@@ -48,8 +50,10 @@ la forense de `v1` a 32K ya se hizo en CPU FP32 (`forensics_32k_v1.json`).
   plantilla estándar de passkey (Mohtashami y Jaggi, 2023, arXiv:2305.16300) con clave de 5 cifras, el formato que muestran
   los artefactos. Por eso los márgenes de E0a no se comparan con los aciertos de las tandas.
 - **Relleno R (repetitivo):** frase periódica de la plantilla, con la clave en `d = 0.0`.
-- **Relleno N (natural):** un tramo de un texto natural fijo (`--natural-text`; fichero y SHA-256 en `STATE.md`), elegido por
-  semilla, con la clave en `d = 0.0`.
+- **Relleno N (natural):** un tramo de la partición `test` de WikiText-103 *raw* (`Salesforce/wikitext@b08601e0`,
+  `wikitext-103-raw-v1/test-00000-of-00001.parquet`, SHA-256 `5f1bea06…`), elegido por semilla, con la clave en `d = 0.0`.
+  `fetch_natural.py` lo descarga, comprueba el SHA-256 y deshace los separadores ` @-@ `, ` @,@ ` y ` @.@ `. Licencia
+  CC BY-SA (ver README); el texto no se versiona.
 - **Prefijos:** 4K y 16K se leen como prefijos de la secuencia de 24K (mismo contexto, misma clave); solo la de 24K lleva
   pregunta y respuesta.
 - **Longitudes:** 4K, 16K y 24K (se mantienen aunque en CPU no haya OOM, para que E0b use la misma rejilla).

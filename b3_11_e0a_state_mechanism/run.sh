@@ -13,7 +13,7 @@ mode="${1:---smoke-test}"; shift || true
 
 frozen() {
   git rev-parse -q --verify refs/tags/e0a-prereg >/dev/null || { echo "falta el tag e0a-prereg: congela antes de medir" >&2; exit 3; }
-  if ! git diff --quiet e0a-prereg -- PREREGISTRATION_E0a.md e0a_analyze.py e0a_math.py e0a_tasks.py e0a_run.py; then
+  if ! git diff --quiet e0a-prereg -- PREREGISTRATION_E0a.md e0a_analyze.py e0a_math.py e0a_tasks.py e0a_run.py fetch_natural.py; then
     echo "los ficheros congelados difieren del tag e0a-prereg (anota la desviación en DEVIATIONS.md)" >&2; exit 3
   fi
 }

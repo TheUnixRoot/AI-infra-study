@@ -32,11 +32,22 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from e0a_math import HeadStats, delta_chunk  # noqa: E402
 
+# "repo@revisión" (tag o commit de HF) o ruta local. v1 (tanda3a, beta_scale 2,0) vive en el tag `v1` del repo de v2.
+GDP_REPO = "Theunixroot/Qwen3-0.6B-Base-GatedDeltaProduct-Hybrid-3to1-v2"
 DEFAULT_CKPT = {
-    "gdn": "Theunixroot/Qwen3-0.6B-Base-GatedDeltaNet-Hybrid-3to1",
-    "gdp_v2": "Theunixroot/Qwen3-0.6B-Base-GatedDeltaProduct-Hybrid-3to1-v2",
-    "gdp_v1": None,  # tanda3a no está publicado: ruta local obligatoria (--ckpt-gdp-v1)
+    "gdn": "Theunixroot/Qwen3-0.6B-Base-GatedDeltaNet-Hybrid-3to1@ec4d2b6ceae7c33a0e2bc9be7b8796f2ff5d66f8",
+    "gdp_v2": f"{GDP_REPO}@v2",
+    "gdp_v1": f"{GDP_REPO}@v1",
 }
+
+
+def split_ckpt(ckpt: str):
+    """'repo@rev' -> (repo, rev); una ruta local o un repo sin '@' -> (ckpt, None)."""
+    if "@" in ckpt and not Path(ckpt).exists():
+        repo, rev = ckpt.rsplit("@", 1)
+        return repo, rev
+    return ckpt, None
+EXPECTED_BETA_SCALE = {"gdp_v1": 2.0, "gdp_v2": 1.5}
 KINDS = {"GatedDeltaProductAttention": "gdp", "GatedDeltaNetAttention": "gdn"}
 
 
@@ -254,8 +265,9 @@ def load(ckpt: str, device: str, tokenizer: str = "Qwen/Qwen3-0.6B-Base"):
     stub_fla()
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(tokenizer)  # los checkpoints no traen tokenizador: es el de la base
-    model = AutoModelForCausalLM.from_pretrained(ckpt, trust_remote_code=True, dtype=torch.float32,
-                                                 attn_implementation="sdpa").to(device).eval()
+    repo, rev = split_ckpt(ckpt)
+    model = AutoModelForCausalLM.from_pretrained(repo, revision=rev, code_revision=rev, trust_remote_code=True,
+                                                 dtype=torch.float32, attn_implementation="sdpa").to(device).eval()
     pkg = type(model).__module__.rsplit(".", 1)[0]
     modeling = sys.modules[type(model).__module__]
     kernels = {}
@@ -292,7 +304,7 @@ def main(argv=None):
     ap.add_argument("--models", default="gdn,gdp_v1,gdp_v2")
     ap.add_argument("--ckpt-gdn", default=DEFAULT_CKPT["gdn"])
     ap.add_argument("--ckpt-gdp-v2", default=DEFAULT_CKPT["gdp_v2"])
-    ap.add_argument("--ckpt-gdp-v1", default=None, help="ruta local del checkpoint de tanda3a (no publicado)")
+    ap.add_argument("--ckpt-gdp-v1", default=DEFAULT_CKPT["gdp_v1"])
     ap.add_argument("--tokenizer", default="Qwen/Qwen3-0.6B-Base")
     ap.add_argument("--fillers", default="R,N")
     ap.add_argument("--lengths", default="4096,16384,24576")
@@ -327,6 +339,14 @@ def main(argv=None):
             try:
                 ids, *_ = build(tok, "N" if natural else "R", 1024, 0, natural)
                 report[name] = validate(model, make_cache, ids, a.device)
+                scales = sorted({float(m.self_attn.beta_scale) for m in model.model.layers
+                                 if hasattr(m.self_attn, "beta_scale")})
+                report[name]["beta_scale"] = scales
+                report[name]["checkpoint"] = ckpts[name]
+                want = EXPECTED_BETA_SCALE.get(name)
+                if want is not None and scales != [want]:
+                    report[name]["ok"] = False
+                    print(f"{name}: beta_scale {scales} != {want}: ¿checkpoint equivocado?")
             finally:
                 uninstall_hooks(handles, kernels)
             print(name, json.dumps(report[name]))
