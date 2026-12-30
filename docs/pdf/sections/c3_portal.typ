@@ -17,13 +17,12 @@
   - *`B3.8` (`Gemma 4 26B-A4B` poda estructural MoE `128 → 37 / 24`, cerrado tras Tanda 0):* completó `moe_gemma4_t0` en H100 (`rc=0`, `31 min`, `1.141,7 tok/s`), pero el profesor sin podar obtuvo PPL `9.686` (`REJECT` por API) y la verificación offline de `K37 Q4_0` en `llama.cpp b13098` dio **`wiki` PPL `26.226,50 ± 2.241,52` y `mix` PPL `14.485,31 ± 1.624,06`** frente a `Gemma 4 E4B Q4_0` (`27,08` / `20,54`) y `Qwen4-9B-A3B v3 Q4_K_M` (`17,32` / `16,87`). Cerrado antes de gastar GPU en diagnóstico o healing (#repo-link("b3_8_gemma4_26b_moe_prune/README.md")[`b3_8_gemma4_26b_moe_prune/README.md`]).
 ]
 
-#admonicion("success", [Estado: estudio cerrado (Power Retention frente a Gated DeltaNet en `Qwen3-0.6B-Base`, Fases 1 y 2)])[
-  La atención se sustituye por un estado O(1) en las 28 capas o en 21 de ellas (híbridos 3:1), con 40 M de _tokens_ por variante y ~31,3 EUR de H100 en total.
-  - Los modelos 100 % O(1) no recuperan contexto largo.
-  - El *híbrido GDN 3:1* llega a passkey `93 %` (`73 %` a 32K) con el decode más rápido a 128K (`41,4 tok/s`).
-  - `gdn_100` cabe en 2 GB hasta 64K con `489 MiB`.
+#admonicion("success", [Estado: estudio cerrado (PR vs. GDN vs. GDP en `Qwen3-0.6B-Base`, Fases 1–3)])[
+  Ablación controlada 3×2 en las 28 capas o en híbridos 3:1 (21 lineales + 7 softmax), con 40 M de _tokens_ por variante y `~50,9 EUR` de H100 (`~31,3 €` PR/GDN + `~19,6 €` GDP, todo destruido `0/0/0`).
+  - Los modelos 100 % O(1) confirman el límite de capacidad en Passkey/NIAH (`gdn_100` cabe hasta `64K` en `489 MiB` a `5,49 tok/s` nativo; `gdp_100_v2` mejora `−2,92` PPL y lidera *State Tracking* `0,2917` en `544 MiB`).
+  - En híbridos 3:1, `gdp_hybrid_3to1_v2` (`s=1,5`, estado FP32) lidera PPL `1K–32K` y las 4 tareas downstream tras el rescate causal `v1 → v2` (`5/30 → 19/30`, Fisher `p = 0,00048`); `gdn_hybrid_3_1` lidera decode H100 a `128K` (`41,4 tok/s`, empate en `32K`: `21/30` vs `19/30`).
 
-  Detalle en el #web-link("docs/campus/curso3/power-retention-vs-gdn-fase1-informe.md")[informe técnico]. Los cuatro modelos están en Hugging Face (`Theunixroot/Qwen3-0.6B-Base-*`).
+  Detalle en el #web-link("docs/campus/curso3/power-retention-vs-gdn-fase1-informe.md")[informe técnico] y en #repo-link("artifacts/power_retention_gdp/README.md")[`artifacts/power_retention_gdp/`]. Los *6 modelos* están publicados en la #link("https://huggingface.co/collections/Theunixroot/power-retention-vs-gated-deltanet-qwen3-06b-6b2386083ebb56856eb8ebea")[colección de Hugging Face].
 ]
 
 == Grafo de Módulos e Hitos (`edge-ternary-lab`)

@@ -1,0 +1,144 @@
+{
+  "gpu": "NVIDIA GeForce GTX 1050",
+  "total_vram_mib": 2047,
+  "budget_mib": 1600,
+  "retention_backend": "pytorch",
+  "inplace_state": "1",
+  "nvidia_smi_start": {
+    "used": 58,
+    "total": 2048,
+    "temp_c": 60
+  },
+  "args": {
+    "lengths": "4096,16384,65536",
+    "models": "gdp28",
+    "budget_mib": 1600,
+    "group": 128,
+    "prefill_step_base": 256,
+    "prefill_step_pr": 512,
+    "decode_tokens": 8,
+    "roofline_L": 4096,
+    "roofline_steps": 8,
+    "gdn_checkpoint": null,
+    "gdp_checkpoint": "infra/scaleway/results/prt3c2/pr/gdp_100/qwen3-0.6b-base-gdp-100-v2",
+    "out_tag": "gdp_v2_gdp28",
+    "max_temp": 78,
+    "resume_temp": 66,
+    "checkpoint": null,
+    "dry_run_weights": false
+  },
+  "theory": {
+    "kv_fp16_kib_per_token": 112.0,
+    "state_fp32_mib_28_layers": 1015.9,
+    "kv_equals_state_at_L": 9216
+  },
+  "gdp28": {
+    "int4_linears": 252,
+    "weights_mib": {
+      "int4_linear": 245.4,
+      "int8_embedding": 148.7,
+      "other_fp16": 1.4,
+      "total": 395.5
+    },
+    "weights": "checkpoint:infra/scaleway/results/prt3c2/pr/gdp_100/qwen3-0.6b-base-gdp-100-v2",
+    "load_s": 89.7,
+    "after_load_allocated_mib": 398.7,
+    "roofline": {
+      "ms_per_token": {
+        "total": 207.20494270324707,
+        "a_kernel_state (query+update amortizado / gdn)": 5.361023999750614,
+        "b_atencion_local_y_orquestacion": 12.96716788597405,
+        "c_int4_dequant": 143.7806599959731,
+        "c_matmul_proyecciones": 15.125712043605745,
+        "d_lm_head_int8": 26.344832181930542,
+        "resto (embedding, normas, residuales, python)": 3.6255465960130095
+      },
+      "raw_ms": {
+        "c_dequant_attn": 69.69221203029156,
+        "c_matmul_attn": 7.988936131820083,
+        "a_kernel_gdp": 5.361023999750614,
+        "attn_module_total": 96.0093400478363,
+        "c_dequant_mlp": 74.08844796568155,
+        "c_matmul_mlp": 7.136775911785662,
+        "d_lm_head_int8": 26.344832181930542,
+        "total_step": 207.20494270324707
+      },
+      "steps": 8,
+      "tok_per_s_measured": 4.826139699921016,
+      "tok_per_s_if_only_kernel": 186.53152831371736,
+      "at_L": 4112
+    },
+    "thermal_pauses": [
+      {
+        "from_c": 78,
+        "to_c": 66,
+        "seconds": 40.4
+      }
+    ],
+    "status": "ok",
+    "rows": [
+      {
+        "L": 4096,
+        "prefill_cumulative_s": 11.8,
+        "prefill_tok_per_s": 347.2,
+        "decode_tok_per_s": 4.42,
+        "peak_allocated_mib": 518.4,
+        "peak_reserved_mib": 602.0,
+        "cache_mib": 14.0,
+        "nvidia_smi": {
+          "used": 718,
+          "total": 2048,
+          "temp_c": 66
+        },
+        "finite": true
+      },
+      {
+        "L": 16384,
+        "prefill_cumulative_s": 33.5,
+        "prefill_tok_per_s": 489.8,
+        "decode_tok_per_s": 4.87,
+        "peak_allocated_mib": 518.4,
+        "peak_reserved_mib": 604.0,
+        "cache_mib": 14.0,
+        "nvidia_smi": {
+          "used": 720,
+          "total": 2048,
+          "temp_c": 72
+        },
+        "finite": true
+      },
+      {
+        "L": 65536,
+        "prefill_cumulative_s": 120.0,
+        "prefill_tok_per_s": 546.4,
+        "decode_tok_per_s": 4.89,
+        "peak_allocated_mib": 543.6,
+        "peak_reserved_mib": 1390.0,
+        "cache_mib": 14.0,
+        "nvidia_smi": {
+          "used": 1506,
+          "total": 2048,
+          "temp_c": 75
+        },
+        "finite": true
+      }
+    ],
+    "peak_rss_process_mib": 3918.8
+  },
+  "nvidia_smi_end": {
+    "used": 140,
+    "total": 2048,
+    "temp_c": 75
+  },
+  "matmul_precision_probe": {
+    "allow_fp16_reduced_precision_reduction": true,
+    "float16": {
+      "us_per_gemv": 77.4,
+      "gbs": 81.2
+    },
+    "float32": {
+      "us_per_gemv": 127.4,
+      "gbs": 98.8
+    }
+  }
+}

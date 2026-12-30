@@ -49,6 +49,8 @@ Usa solo lo que hayas hecho de verdad; cada bullet enlaza su evidencia.
   auto-remediation controller that cordons and taints nodes on critical XIDs (`b5_4_k8s_gpu_lab/`).
 - Practised live troubleshooting with 8 containerised Linux incidents (cgroup OOM, FD exhaustion, DNS, PID 1 signals, inode
   exhaustion, nginx 502/504, deadlocks), each with automated pass/fail checks (`ai_infra_bootcamp/02_linux_fire_drills/`).
+- Ran a controlled 3×2 linear-attention ablation on `Qwen3-0.6B-Base` (Power Retention, Gated DeltaNet, Gated DeltaProduct `n_h=2`; 100 % and 3:1 hybrid, 40M tokens each, ~50.9 EUR total on Scaleway H100 with Terraform auto-teardown verified `0/0/0`); published 6 Apache-2.0 models and raw JSON metrics in Hugging Face (`Theunixroot/power-retention-vs-gated-deltanet-qwen3-06b`).
+- Root-caused a 32K retrieval collapse in Gated DeltaProduct (`beta_1 > 1` saturation in 29.3 % of activations + BF16 margin erosion) via CPU FP32 causal autopsy, lifting combined 32K Passkey/NIAH from `5/30` to `19/30` (Fisher `p=0.00048`) and leading hybrid PPL (`1K–32K`) and downstream tasks (`beta_scale=1.5`, decoupled `b_proj` LR, FP32 state cache); also isolated `fla-core 0.6.1` chunked `T=1` decode via `nsys` (`357/476` launches) and a `10.7×` Docker/WSL2 orchestration overhead on a 2 GB GTX 1050 (`64K` context in `489–544 MiB` native Windows) (`artifacts/power_retention_gdp/`).
 
 == D. Educación, idiomas y otros
 
