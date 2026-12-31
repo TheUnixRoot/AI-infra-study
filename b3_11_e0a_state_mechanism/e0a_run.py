@@ -229,8 +229,8 @@ def validate(model, make_cache, ids, device, seg=64, n_tok=96):
     return out
 
 
-def records(model_name, filler, seed, lengths, segment, res):
-    """Líneas de e0a_heads.jsonl (esquema de PREREGISTRATION_E0a.md §8)."""
+def records(model_name, filler, seed, lengths, segment, res, depth=None):
+    """Líneas de e0a_heads.jsonl (esquema de PREREGISTRATION_E0a.md §8; con `depth` si la aguja no está en d = 0.0)."""
     out = []
     L_max = max(lengths)
     for L in sorted(lengths):
@@ -249,6 +249,8 @@ def records(model_name, filler, seed, lengths, segment, res):
                     "frac_beta_gt_1_9": float(snap["frac_beta_gt_1_9"][h]),
                     "delta_bf16": (float(res["delta"][i][h]) if (L == L_max and res["delta"] is not None) else None),
                 })
+                if depth is not None:
+                    out[-1]["depth"] = depth
     return out
 
 
@@ -307,7 +309,7 @@ def done_keys(path: Path):
                 r = json.loads(line)
             except json.JSONDecodeError:
                 continue  # línea truncada por una interrupción: se rehace la secuencia
-            keys.add((r["model"], r["filler"], r["seq"]))
+            keys.add((r["model"], r["filler"], r["seq"], r.get("depth")))
     return keys
 
 
@@ -330,6 +332,8 @@ def main(argv=None):
     ap.add_argument("--seqs", type=int, default=3)
     ap.add_argument("--seeds", default=None, help="lista de semillas (p. ej. 3,4,5,6,7); por defecto range(--seqs)")
     ap.add_argument("--margin-all-lengths", action="store_true", help="margen también en cada longitud intermedia")
+    ap.add_argument("--depths", default=None,
+                    help="E0c: profundidades de la aguja (p. ej. 0.25,0.5) con e0a_tasks.build_depth; una sola longitud")
     ap.add_argument("--no-bf16-replay", action="store_true", help="sin repetición BF16 local (sin delta_bf16)")
     ap.add_argument("--segment", type=int, default=512)
     ap.add_argument("--natural-text", default=None, help="fichero de texto natural para el relleno N")
@@ -342,7 +346,7 @@ def main(argv=None):
 
     if a.threads:
         torch.set_num_threads(a.threads)
-    from e0a_tasks import build
+    from e0a_tasks import build, build_depth
     lengths = [int(x) for x in a.lengths.split(",")]
     natural = Path(a.natural_text).read_text(encoding="utf-8") if a.natural_text else None
     out_dir = Path(a.out_dir)
@@ -378,7 +382,10 @@ def main(argv=None):
         sys.exit(0 if report["ok"] else 1)
     for name in a.models.split(","):
         seeds = [int(x) for x in a.seeds.split(",")] if a.seeds else list(range(a.seqs))
-        todo = [(f, s) for f in a.fillers.split(",") for s in seeds if (name, f, s) not in done]
+        depths = [float(x) for x in a.depths.split(",")] if a.depths else [None]
+        if a.depths and len(lengths) != 1:
+            sys.exit("--depths exige una sola longitud (--lengths)")
+        todo = [(f, s, d) for d in depths for f in a.fillers.split(",") for s in seeds if (name, f, s, d) not in done]
         if not todo:
             print(f"[{name}] completo")
             continue
@@ -386,21 +393,27 @@ def main(argv=None):
         model, tok, kernels, make_cache = load(ckpts[name], a.device, a.tokenizer)
         handles = install_hooks(model, kernels)
         try:
-            for filler, seed in todo:
-                ctx, qids, aids, key = build(tok, filler, max(lengths), seed, natural)
-                print(f"  {name} {filler} seq={seed} key={key}")
+            for filler, seed, depth in todo:
+                if depth is None:
+                    ctx, qids, aids, key = build(tok, filler, max(lengths), seed, natural)
+                else:
+                    ctx, qids, aids, key = build_depth(tok, filler, max(lengths), seed, depth, natural)
+                print(f"  {name} {filler} seq={seed} depth={depth} key={key}")
                 res = run_sequence(model, make_cache, ctx, qids, aids, lengths, a.segment, a.device,
                                    bf16_replay=not a.no_bf16_replay,
                                    margin_lengths=tuple(lengths) if a.margin_all_lengths else ())
                 margins = [{"model": name, "filler": filler, "seq": seed, "length": L, "precision": "fp32",
                             "margin": m, "first_token_hit": hit} for L, (m, hit) in sorted(res["margins"].items())]
+                if depth is not None:
+                    for x in margins:
+                        x["depth"] = depth
                 if a.margins_bf16:
                     m, hit = margin_bf16(model, make_cache, ctx, qids, aids, a.segment, a.device)
                     margins.append({"model": name, "filler": filler, "seq": seed, "length": max(lengths),
                                     "precision": "bf16emu",
                                     "margin": m, "first_token_hit": hit})
                 append_lines(margins_path, margins)
-                append_lines(heads_path, records(name, filler, seed, lengths, a.segment, res))
+                append_lines(heads_path, records(name, filler, seed, lengths, a.segment, res, depth))
         finally:
             uninstall_hooks(handles, kernels)
             del model

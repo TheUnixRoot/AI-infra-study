@@ -22,3 +22,8 @@ Formato: fecha · qué cambia respecto a `PREREGISTRATION_E0a.md` · motivo · �
   comprueba `PREREGISTRATION_E0a.md` y `e0a_analyze.py` contra `e0a-prereg`, y `run.sh --run` de E0a queda bloqueado (para
   repetir E0a: `git checkout e0a-prereg -- e0a_run.py`). Pre-registro nuevo y tag propio: `PREREGISTRATION_E0a32.md`,
   `e0a32-prereg` · **Después** de ver E0a (la hipótesis de E0a-32K sale de sus datos; se contrasta con semillas nuevas).
+- **2026-12-31 · E0c** · `e0a_tasks.py` gana `build_depth` y `R_TEXTS` (aditivo: `build` no cambia, test
+  `test_build_unchanged`) y `e0a_run.py` gana `--depths`, con `depth` en registros y claves de reanudación. Por eso
+  `--validate32`/`--run32` de E0a-32K quedan bloqueados (E0a-32K está cerrado) y `--analyze32` pasa a comprobar solo
+  `PREREGISTRATION_E0a32.md` y `e0a32_analyze.py` (regenera el veredicto idéntico). Pre-registro y tag propios:
+  `PREREGISTRATION_E0c.md`, `e0c-prereg` · **Después** de ver E0a-32K (E0c sale de sus huecos).

@@ -17,7 +17,8 @@ congelarlo con el tag `e0a-prereg`**; `run.sh --run` y `--analyze` lo comprueban
 | `e0a_analyze.py` | Análisis congelado (M1–M5, S, brazos de E0b), solo `numpy` |
 | `e0a_analyze_guarded.py` | El mismo análisis sin las cabezas con norma 0 tras el redondeo de E0a, con sensibilidad (desviación en `DEVIATIONS.md`) |
 | `e0a32_analyze.py` | Análisis congelado de E0a-32K (H1, H1b, H2, control C), solo `numpy` |
-| `run.sh` | `--smoke-test` · E0a: `--validate` `--run` `--analyze` `--analyze-guarded` · E0a-32K: `--validate32` `--run32` `--analyze32` |
+| `e0c_analyze.py` | Análisis congelado de E0c (control C' a media profundidad, generalidad H1g, daño H3), solo `numpy` |
+| `run.sh` | `--smoke-test` · E0a: `--validate` `--run` `--analyze` `--analyze-guarded` · E0a-32K: `--validate32` `--run32` `--analyze32` · E0c: `--validatec` `--runc` `--analyzec` |
 
 ## Orden de trabajo
 
@@ -102,5 +103,22 @@ longitud.
 ./run.sh --validate32 --natural-text D:/e0a/wikitext103_test.txt
 ./run.sh --run32      --natural-text D:/e0a/wikitext103_test.txt     # ≈ 5–7 h
 ./run.sh --analyze32                                               # -> artifacts/e0a32/e0a32_verdict.json
+```
+
+## E0c (siguiente paso, CPU, 0 €)
+
+Pre-registro: [`PREREGISTRATION_E0c.md`](PREREGISTRATION_E0c.md). A 32K, con la aguja en `d = 0.25` y `0.5` y tres frases
+periódicas distintas más texto natural (16 prompts emparejados por modelo, 48 pasadas, ≈ 8–9 h):
+- **C':** ¿falla el control positivo `gdp_v1` frente a `gdn`?
+- **H1g:** ¿la huella de la capa 25 de `gdp_v2` aparece con otras repeticiones?
+- **H3:** ¿`gdp_v2` pierde margen con la repetición?
+
+Si C' no se cumple, la línea de mecanismo se cierra.
+
+```bash
+# congelar: commit + git tag e0c-prereg (y git push origin e0c-prereg); luego
+./run.sh --validatec --natural-text D:/e0a/wikitext103_test.txt
+./run.sh --runc      --natural-text D:/e0a/wikitext103_test.txt
+./run.sh --analyzec                                             # -> artifacts/e0c/e0c_verdict.json
 ```
 
