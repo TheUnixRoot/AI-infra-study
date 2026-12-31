@@ -466,3 +466,23 @@ Ablación controlada 3×2 (`40.009.728` tokens `longcrawl64` por variante, `seed
 - **Autopsia `32K` (`v1 → v2`):** `forensics_32k_v1.json` descartó bugs en `route_a` y aisló saturación de `beta_1 > 1` (`29,28 %`), `max ||S_t||_F = 611` y erosión BF16 en márgenes estrechos (`‖A_t‖₂ ≤ 1`). Con `gdp_beta_scale=1,5`, `b_proj` en `lr=3e-4` y estado recurrente `S` en `FP32`, `32K` combinado saltó de **`5/30` a `19/30` (`p = 0,00048`)**. Frente a `gdn_hybrid_3_1` (`21/30`), no hay diferencia estadísticamente significativa (`Passkey p = 0,45`, `NIAH p = 1,00`).
 - **Sistemas y memoria:** en los híbridos 3:1, `3.595,4 MiB` es la **caché total a `128K`** (`3.584,0 MiB` KV BF16 de 7 capas softmax + `10,5 MiB` de estado recurrente FP32 de 21 capas GDP; `5,25 MiB` si fuera BF16). En `nsys 32K`, `fla-core 0.6.1` `route_a` invoca kernels *chunked* en cada paso `T=1` (`357` y `476` llamadas sin ruta `fused_recurrent`). En GTX 1050, la re-medición de GDN en Windows nativo demostró que la brecha de `tok/s` frente a Docker/WSL2 (`0,84 → 4,20` y `3,15 → 5,49 tok/s`) provenía de la orquestación (`230,1 → 21,6 ms`, `10,7×`), con VRAM idéntica al decimal.
 - **Estado:** **línea de atención lineal cerrada definitivamente.** Todos los pesos (6 modelos `Apache-2.0`), código ejecutable y `metrics/` viven en Hugging Face.
+
+## 19. `b3_11_razor_probe`: RAZOR frente a REAP en la poda 48/256 de `Qwen4-35B-A3B`, y PLE frente a expertos (0 €, CPU)
+
+Medido con texto dado (*teacher forcing*), sin entrenar, 40 capas. Held-out: los 16 chunks de `b3_4`; OOD: sus 24; 97 preguntas factuales propias.
+Detalle, límites y reproducción en [`b3_11_razor_probe/README.md`](b3_11_razor_probe/README.md).
+
+| Expertos · regla · tabla PLE | PPL held-out | PPL OOD | KL OOD | Factuales /97 |
+| :--- | ---: | ---: | ---: | ---: |
+| 35B | 7,40 | 6,34 | 0 | 76 |
+| 48 · REAP sumado · exacta | 26,35 | 18,18 | 1,461 | 24 |
+| 48 · RAZOR · exacta | 33,96 | 27,75 | 1,904 | 10 |
+| 256 · compactada (303 MB) | 9,07 | 8,34 | 0,499 | 68 |
+| 256 · sin PLE | 50,92 | 50,09 | 2,482 | 36 |
+| 128 · REAP sumado · compactada | 13,20 | 10,15 | 0,807 | 60 |
+| 48 · `v3` (con healing) · compactada | 16,15 | 14,58 | 1,311 | 15 |
+
+- RAZOR solo mejora en código y razonamiento; en prosa EN/ES queda claramente peor.
+- La reparación ridge en forma cerrada de los expertos conservados reduce el error local un `6–10 %` (capas 4, 16 y 28): no rescata el modelo.
+- No se probó generación: en `b3_5`, `K=144` sin entrenar tenía KL aceptable y dio `0 %` en HumanEval y MBPP.
+

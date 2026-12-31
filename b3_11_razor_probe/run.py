@@ -460,6 +460,8 @@ def main():
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=HERE / "artifacts")
     ap.add_argument("--layers", type=int, default=L, help="stop after this many layers (smoke test)")
+    ap.add_argument("--snap-layers", type=int, nargs="*", default=[],
+                    help="keep the 35B activations entering these layers in WORK/snap (input of refit_test.py)")
     a = ap.parse_args()
     torch.set_num_threads(int(os.environ.get("THREADS", "4")))
     torch.set_grad_enabled(False)
@@ -509,6 +511,10 @@ def main():
             sd35, sd3 = (torch.load(p, mmap=True) for p in paths)
             process_layer(l, cfg, cfg48, rot, repo, v2repo, v3repo, sd35, sd3, store, ple, work)
             store.commit(l + 1)
+            if l + 1 in a.snap_layers:                       # commit() drops them one layer later
+                (work / "snap").mkdir(exist_ok=True)
+                shutil.copy(store.path(l + 1, "calib"), work / "snap" / f"calib_L{l + 1}.pt")
+                shutil.copy(store.path(l + 1, "heldout__teacher"), work / "snap" / f"heldout_L{l + 1}.pt")
             for p in paths:
                 p.unlink()
     finish(cfg, rot, repo, v3repo, store, ple, work, a.out)

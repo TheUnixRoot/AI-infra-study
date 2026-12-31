@@ -12,7 +12,34 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import refit as R  # noqa: E402
 import scoring as S  # noqa: E402
+
+
+def check_refit():
+    """refit.py on a tiny case: routed mixture, normal equations and solution against brute force."""
+    R.M_ = 6
+    n, h_dim, keep = 300, 10, torch.arange(12) * 3
+    gate, x = torch.randn(64, h_dim), torch.randn(n, h_dim)
+    gate_up, down = torch.randn(64, 2 * R.M_, h_dim), torch.randn(64, h_dim, R.M_)
+    slots, w, h = R.routed(x, gate, gate_up, torch.nn.functional.silu, keep, chunk=64)
+    phi = torch.zeros(n, keep.numel() * R.M_)
+    for t in range(n):
+        for k in range(S.K):
+            j = int(slots[t, k])
+            a, u = (x[t] @ gate_up[keep[j]].T).chunk(2)
+            assert torch.allclose(torch.nn.functional.silu(a) * u, h[t, k], atol=1e-5), "hidden"
+            phi[t, j * R.M_:(j + 1) * R.M_] = w[t, k] * h[t, k]
+    kept = down[keep]
+    assert torch.allclose(R.mixture(slots, w, h, kept, chunk=64),
+                          phi @ kept.transpose(1, 2).reshape(-1, h_dim), atol=1e-4), "mixture"
+    resid = torch.randn(n, h_dim)
+    G, B = R.normal_equations(slots, w, h, resid, keep.numel())
+    assert torch.allclose(G, phi.T @ phi, atol=1e-3) and torch.allclose(B, phi.T @ resid, atol=1e-3), "normal equations"
+    delta = R.solve(G, B, 1e-3)
+    lam = 1e-3 * (phi.T @ phi).diagonal().mean()
+    want = torch.linalg.solve(phi.T @ phi + lam * torch.eye(phi.shape[1]), phi.T @ resid)
+    assert torch.allclose(R.mixture(slots, w, h, delta), phi @ want, atol=1e-3), "solution"
 
 
 def main():
@@ -68,7 +95,8 @@ def main():
     _, hh, cc = S.teacher_target(G, pp)
     assert abs(S.local_error(G, pp, hh, cc, torch.ones(S.E, dtype=torch.bool))) < 1e-4, "local error"
     assert S.greedy(G, pp, hh, cc, 8).numel() == 8
-    print("smoke OK: sparse scoring == dense reference")
+    check_refit()
+    print("smoke OK: sparse scoring == dense reference; closed-form refit == brute force")
 
 
 if __name__ == "__main__":
