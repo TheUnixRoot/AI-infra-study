@@ -3,3 +3,7 @@
 Formato: fecha · qué cambia respecto a `PREREGISTRATION_E0a.md` · motivo · ¿antes o después de ver datos reales?
 
 - **2026-12-30** · Ejecución de `run.sh --run` **sin `--margins-bf16`** (solo se registra el margen FP32 en `e0a_margins.jsonl`, omitiendo la pasada descriptiva adicional `bf16emu`) · Seguir la invocación indicada en el plan (`./run.sh --run --natural-text <wikitext103_test.txt>`) y evitar duplicar ~3–4+ h adicionales de CPU; la §5 define `bf16emu` únicamente como dato descriptivo y ninguna regla de decisión (`A`, `M1–M5`, `S`) depende de él (`S` usa `delta_bf16`, que **sí** se mide en todas las secuencias a 24K) · **Antes** de ver ningún dato real (anotado mientras `task-2214` ejecutaba `gdn`, sin inspeccionar JSONL parciales).
+- **2026-12-31** · Fe de erratas de la §2 (no cambia el diseño): `f27da259` y `b0fe6cfe` son los ids de los objetos de los
+  tags `v1` y `v2` en Hugging Face, no sus commits. Los commits resueltos son `8f627e5f` (`v1`) y `97ffa232` (`v2`), como
+  recoge `STATE.md`, y los pesos se identifican por su SHA-256 (`e05e0059…`, `8f43c0a8…`), que coincide con el oid LFS de
+  cada tag · Detectado al revisar `STATE.md` · **Antes** de ver datos reales.

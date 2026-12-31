@@ -2,7 +2,8 @@
 
 - Tag `e0a-prereg`: commit de este fichero (`git rev-parse e0a-prereg`)
 - SHA-256 de los ficheros congelados:
-  - `PREREGISTRATION_E0a.md`: `16432a07d0790bba8e4354cbd88a62ecc31f0839fce5db9f56f5cb619b5e2ea8`
+  - `PREREGISTRATION_E0a.md`: `16432a07d0790bba8e4354cbd88a62ecc31f0839fce5db9f56f5cb619b5e2ea8` (copia de trabajo de Windows con CRLF; el
+    blob del tag, en LF, es `a6975a0e13623b72…`: mismo contenido, `.gitattributes` no fuerza LF en `*.md`)
   - `e0a_analyze.py`: `42a2e7c442ba4e1f9e7ad878dd4c57029731cfc91c45773ed30005bdb535b496`
   - `e0a_math.py`: `23eac40100b2ee0da550a4698346c3afb267fcf346a5ec0617e4129ceed44e8c`
   - `e0a_run.py`: `77db0e9ada2df588c3e33474fe93ae88bb5f5b17c09e5e89c7e114b63f9432a2`
