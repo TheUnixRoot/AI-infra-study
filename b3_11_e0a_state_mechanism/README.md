@@ -46,27 +46,51 @@ python fetch_natural.py --out D:/e0a/wikitext103_test.txt   # texto del relleno 
 - **La GTX 1050 no se usa:** los pesos exactos en FP32 no caben en 2 GB y los INT4 de los benchmarks de 2 GB confundirían la
   medición.
 
-## Estado
+## Estado y resultados
 
-🟡 Preparado, sin datos. Las pruebas de `--smoke-test` usan datos sintéticos y no son resultados.
+✅ **E0a y E0a-32K completados** (CPU FP32, 0 €, Windows con 4 hilos; E0a 18 pasadas de 24K, E0a-32K 30 pasadas de 32K en
+5 h 17 min). Veredictos: [`artifacts/e0a_verdict.json`](artifacts/e0a_verdict.json) (análisis guardado, `robust: true`) y
+[`artifacts/e0a32/e0a32_verdict.json`](artifacts/e0a32/e0a32_verdict.json). Ambos se recalcularon desde los JSONL en otra
+máquina con el mismo resultado (E0a con diferencias de `1e-16` por BLAS; E0a-32K idéntico).
 
-Prueba de ingeniería (2026-12-30, contenedor CPU de 4 núcleos, `torch 2.16.0+cpu`, `transformers 5.27.1`, relleno R,
-1024 tokens; **no** es el `e0a_validity.json` oficial, que se genera en la máquina de la medición):
+**E0a (semillas 0–2, ≤ 24K): ningún mecanismo pre-registrado en la cabeza típica.**
 
-Relleno N (WikiText-103 `test`):
+| Hipótesis | Resultado |
+| :-- | :-- |
+| M1 transición expansiva | ❌ $\max_t\|A_t\|_2 = 1{,}000001$ con las claves reales: nunca expande |
+| M2–M5 (mal condicionamiento, $\alpha \to 1$, escala de $v$, $\beta \approx 2$) | ❌ en `gdp_v1` y `gdp_v2`; R/N de la cabeza mediana `1,02` en `gdp_v2` |
+| S (BF16 pierde más con norma alta) | ❌ y al revés: en `gdp_v2` el error relativo baja con la norma (Spearman `−0,67`) |
+| Control positivo `gdp_v1` | sin señal hasta 24K |
 
-| Modelo | `beta_scale` | tramos de 64 vs una pasada | token a token vs una pasada | repetición FP32 vs estado | PPL 1K |
-| :-- | :-- | :-- | :-- | :-- | :-- |
-| `gdp_v1` | `2,0` | `4,8e-5` | `2,9e-5` | `4,1e-7` | `28,78` |
-| `gdp_v2` | `1,5` | `3,6e-5` | `3,1e-5` | `2,0e-7` | `26,05` |
-| `gdn` | — | `3,3e-5` | `3,4e-5` | `2,6e-7` | `27,61` |
+El registro redondeaba la norma a 5 decimales absolutos y 16 cabezas quedaron en 0: el análisis las excluye y es robusto
+(`DEVIATIONS.md`). Un descriptivo no pre-registrado, el máximo por capa con relleno R frente a N, dio `1,17` en `gdp_v2`
+frente a `0,42` (`gdn`) y `0,39` (`gdp_v1`): esa fue la hipótesis de E0a-32K.
 
-La PPL no se compara con las tandas (otro texto), pero sigue su orden: `27,84 / 26,36 / 27,05` en su eval a 1K.
+**E0a-32K (semillas 3–7, 16K/24K/32K, pre-registro propio):**
 
-La tubería completa (`--run` a 2K con `--margins-bf16`) escribió registros finitos con el esquema de la §8 y se borró sin
-analizar.
+| Regla | Resultado |
+| :-- | :-- |
+| **H1** (32K): $\mathrm{LN}_{\max}$ R/N de `gdp_v2` > 1 en 5/5 semillas y ≥ 2× los otros | ✅ `1,69–2,07` (mediana `1,83`) frente a `0,72` (`gdn`) y `0,68` (`gdp_v1`): **`2,55×`** |
+| H1 réplica (24K) y 16K | ✅ `2,25×` y `2,22×` |
+| **H1b** concentración | ✅ la cabeza mediana sigue en `1,02`; el máximo con R cae siempre en la **capa 25** de `gdp_v2` |
+| **H2** crecimiento 24K → 32K | ❌ `gdp_v2` `1,115`, pero `gdn` crece más (`1,24`) |
+| **C** control positivo (margen R de `gdp_v1` cae ≥ 1 nat) | ❌ cae `0,19` nat; `gdp_v1` acierta el primer token 5/5 a 32K con R y con N |
 
-## E0a-32K (siguiente paso, CPU, 0 €)
+- **Lectura:** con relleno repetitivo, `gdp_v2` acumula en una sola capa (la 25) una norma de estado que supera a la del
+  texto natural; `gdn` y `gdp_v1` hacen lo contrario. Es robusto frente a 5 textos naturales distintos. **No** hay pruebas
+  de que perjudique: `gdp_v2` acierta 5/5 a 32K en las dos condiciones (su margen R es el más bajo, `−3,5` frente a
+  `−2,5` y `−1,7`, solo descriptivo). Quien falla aquí a 32K es `gdn` con texto natural (2/5).
+- **Limitaciones:** (1) **el relleno R es una única frase periódica**: las «semillas» solo cambian la clave y las cinco
+  secuencias R son casi idénticas (variación entre semillas `0,2–0,5 %` frente a `8–13 %` en N). La réplica es real en N,
+  pero el lado R es un solo texto, y no se ha probado otra repetición. (2) La clave solo está en `d = 0.0`, y el control
+  positivo no falla en este montaje: el fallo de `gdp_v1` en las tandas (passkey `20 %`, NIAH `13 %` a 32K) no se reproduce,
+  así que el vínculo entre esta huella y los fallos de las tandas queda sin establecer. (3) La correlación exploratoria entre
+  norma y margen en `gdp_v2` (Spearman `−0,67`, 15 celdas) se confunde con la longitud: el margen cae con la longitud en
+  todos los modelos.
+- **E0b** (automático): exactitud `n = 200` a 32K más el tope de norma en la capa 25 de `gdp_v2`, marcado como exploratorio
+  porque el control no es visible.
+
+## Cómo se ejecutó E0a-32K (CPU, 0 €)
 
 Pre-registro: [`PREREGISTRATION_E0a32.md`](PREREGISTRATION_E0a32.md). Contrasta con semillas nuevas (3–7) y a 32K la huella
 descriptiva de E0a (en `gdp_v2` el máximo por capa de $\|S\|$ con relleno repetitivo supera al del natural) y comprueba si

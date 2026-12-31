@@ -466,3 +466,28 @@ Ablación controlada 3×2 (`40.009.728` tokens `longcrawl64` por variante, `seed
 - **Autopsia `32K` (`v1 → v2`):** `forensics_32k_v1.json` descartó bugs en `route_a` y aisló saturación de `beta_1 > 1` (`29,28 %`), `max ||S_t||_F = 611` y erosión BF16 en márgenes estrechos (`‖A_t‖₂ ≤ 1`). Con `gdp_beta_scale=1,5`, `b_proj` en `lr=3e-4` y estado recurrente `S` en `FP32`, `32K` combinado saltó de **`5/30` a `19/30` (`p = 0,00048`)**. Frente a `gdn_hybrid_3_1` (`21/30`), no hay diferencia estadísticamente significativa (`Passkey p = 0,45`, `NIAH p = 1,00`).
 - **Sistemas y memoria:** en los híbridos 3:1, `3.595,4 MiB` es la **caché total a `128K`** (`3.584,0 MiB` KV BF16 de 7 capas softmax + `10,5 MiB` de estado recurrente FP32 de 21 capas GDP; `5,25 MiB` si fuera BF16). En `nsys 32K`, `fla-core 0.6.1` `route_a` invoca kernels *chunked* en cada paso `T=1` (`357` y `476` llamadas sin ruta `fused_recurrent`). En GTX 1050, la re-medición de GDN en Windows nativo demostró que la brecha de `tok/s` frente a Docker/WSL2 (`0,84 → 4,20` y `3,15 → 5,49 tok/s`) provenía de la orquestación (`230,1 → 21,6 ms`, `10,7×`), con VRAM idéntica al decimal.
 - **Estado:** **línea de atención lineal cerrada definitivamente.** Todos los pesos (6 modelos `Apache-2.0`), código ejecutable y `metrics/` viven en Hugging Face.
+
+## 19. B3.11 — Mecanismo de la norma del estado en los híbridos GDN/GDP (E0a y E0a-32K, CPU FP32, `0 €`)
+
+> Lab: [`b3_11_e0a_state_mechanism/`](b3_11_e0a_state_mechanism/README.md) · Pre-registros congelados con los tags
+> `e0a-prereg` y `e0a32-prereg` · Veredictos: [`e0a_verdict.json`](b3_11_e0a_state_mechanism/artifacts/e0a_verdict.json),
+> [`e0a32_verdict.json`](b3_11_e0a_state_mechanism/artifacts/e0a32/e0a32_verdict.json)
+
+Pregunta: ¿por qué en `gdp_hybrid_3to1_v2` la norma del estado sube con el relleno repetitivo del passkey (sección 18:
+`1.304` a 32K en `d = 0.0`)? Medido en CPU FP32 con los pesos publicados (`gdn` `@ec4d2b6c`, `gdp_v1` tag `v1`, `gdp_v2`
+tag `v2`), *hooks* sobre la recurrencia validados contra el estado del modelo (error relativo `≤ 3,7e-7`) y relleno N de
+WikiText-103 `test`.
+
+| Experimento | Semillas · longitudes | Resultado |
+| :-- | :-- | :-- |
+| E0a | 0–2 · 4K/16K/24K | M1 ❌ (`max ‖A_t‖₂ = 1,000001`), M2–M5 ❌, S ❌ (al revés: Spearman `−0,67`); control `gdp_v1` sin señal; robusto a 16 cabezas con norma 0 por redondeo |
+| E0a-32K | 3–7 · 16K/24K/32K | **H1 ✅**: máximo por capa R/N en `gdp_v2` `1,83` (5/5 semillas > 1) frente a `0,72` (`gdn`) y `0,68` (`gdp_v1`), `2,55×`; réplica a 24K `2,25×`; **H1b ✅** concentrado en la capa 25; H2 ❌ (`gdn` crece más); **C ❌**: `gdp_v1` no falla (5/5 a 32K) |
+
+- **Conclusión:** la huella de `gdp_v2` es real y local (una capa), no un fallo de la transición (que nunca expande) ni del
+  redondeo BF16. No hay pruebas de que cause errores: `gdp_v2` acierta 5/5 a 32K. Como el control positivo no falla en
+  este montaje (clave en `d = 0.0`, plantilla de passkey reconstruida), no se puede atribuir a esta huella el fallo de
+  las tandas.
+- **Limitación principal:** el relleno R es una sola frase periódica; las cinco secuencias R son casi idénticas (variación
+  `0,2–0,5 %`). La réplica es independiente en el lado N, no en el R.
+- **Coste:** `0 €` (CPU local, `5 h 17 min` E0a-32K). E0b (H100, `≤ 3 €`) no se ha lanzado.
+
