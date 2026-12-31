@@ -1,0 +1,602 @@
+[
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La capital de Australia es la ciudad de",
+  "answer": " Canberra"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La capital de Canadá es la ciudad de",
+  "answer": " Ottawa"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La capital de Turquía es la ciudad de",
+  "answer": " Ankara"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La capital de Suiza es la ciudad de",
+  "answer": " Berna"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La capital de Marruecos es la ciudad de",
+  "answer": " Rabat"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La capital de Perú es la ciudad de",
+  "answer": " Lima"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La capital de Japón es la ciudad de",
+  "answer": " Tokio"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La capital de Egipto es la ciudad de",
+  "answer": " El Cairo"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "El río que pasa por Sevilla es el",
+  "answer": " Guadalquivir"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "El río que atraviesa Zaragoza es el",
+  "answer": " Ebro"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "La montaña más alta del mundo es el monte",
+  "answer": " Everest"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "El pico más alto de la España peninsular es el",
+  "answer": " Mulhacén"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "El océano más grande de la Tierra es el océano",
+  "answer": " Pacífico"
+ },
+ {
+  "lang": "es",
+  "cat": "geo",
+  "prompt": "El desierto cálido más grande del mundo es el desierto del",
+  "answer": " Sahara"
+ },
+ {
+  "lang": "es",
+  "cat": "lit",
+  "prompt": "El autor de «Don Quijote de la Mancha» es Miguel de",
+  "answer": " Cervantes"
+ },
+ {
+  "lang": "es",
+  "cat": "lit",
+  "prompt": "La novela «Cien años de soledad» fue escrita por Gabriel García",
+  "answer": " Márquez"
+ },
+ {
+  "lang": "es",
+  "cat": "lit",
+  "prompt": "El autor de «La casa de Bernarda Alba» es Federico García",
+  "answer": " Lorca"
+ },
+ {
+  "lang": "es",
+  "cat": "lit",
+  "prompt": "«Romeo y Julieta» es una obra de William",
+  "answer": " Shakespeare"
+ },
+ {
+  "lang": "es",
+  "cat": "lit",
+  "prompt": "La obra «La Celestina» se atribuye a Fernando de",
+  "answer": " Rojas"
+ },
+ {
+  "lang": "es",
+  "cat": "lit",
+  "prompt": "El autor de «La regenta» es Leopoldo Alas, conocido como",
+  "answer": " Clarín"
+ },
+ {
+  "lang": "es",
+  "cat": "lit",
+  "prompt": "«Crimen y castigo» es una novela de Fiódor",
+  "answer": " Dostoievski"
+ },
+ {
+  "lang": "es",
+  "cat": "lit",
+  "prompt": "El poeta chileno autor de «Veinte poemas de amor y una canción desesperada» es Pablo",
+  "answer": " Neruda"
+ },
+ {
+  "lang": "es",
+  "cat": "art",
+  "prompt": "El cuadro «Las meninas» fue pintado por Diego",
+  "answer": " Velázquez"
+ },
+ {
+  "lang": "es",
+  "cat": "art",
+  "prompt": "El «Guernica» es una obra del pintor Pablo",
+  "answer": " Picasso"
+ },
+ {
+  "lang": "es",
+  "cat": "art",
+  "prompt": "La «Mona Lisa» fue pintada por Leonardo da",
+  "answer": " Vinci"
+ },
+ {
+  "lang": "es",
+  "cat": "art",
+  "prompt": "El arquitecto de la Sagrada Familia de Barcelona es Antoni",
+  "answer": " Gaudí"
+ },
+ {
+  "lang": "es",
+  "cat": "art",
+  "prompt": "Las «Cuatro estaciones» son una obra del compositor Antonio",
+  "answer": " Vivaldi"
+ },
+ {
+  "lang": "es",
+  "cat": "hist",
+  "prompt": "Cristóbal Colón llegó a América en el año",
+  "answer": " 1492"
+ },
+ {
+  "lang": "es",
+  "cat": "hist",
+  "prompt": "La Revolución francesa comenzó en el año",
+  "answer": " 1789"
+ },
+ {
+  "lang": "es",
+  "cat": "hist",
+  "prompt": "La Guerra Civil española comenzó en el año",
+  "answer": " 1936"
+ },
+ {
+  "lang": "es",
+  "cat": "hist",
+  "prompt": "La Segunda Guerra Mundial terminó en el año",
+  "answer": " 1945"
+ },
+ {
+  "lang": "es",
+  "cat": "hist",
+  "prompt": "El muro de Berlín cayó en el año",
+  "answer": " 1989"
+ },
+ {
+  "lang": "es",
+  "cat": "hist",
+  "prompt": "La Constitución española vigente se aprobó en el año",
+  "answer": " 1978"
+ },
+ {
+  "lang": "es",
+  "cat": "hist",
+  "prompt": "El primer presidente de los Estados Unidos fue George",
+  "answer": " Washington"
+ },
+ {
+  "lang": "es",
+  "cat": "hist",
+  "prompt": "El ser humano pisó la Luna por primera vez en el año",
+  "answer": " 1969"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El símbolo químico del oro es",
+  "answer": " Au"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El símbolo químico del hierro es",
+  "answer": " Fe"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El símbolo químico del sodio es",
+  "answer": " Na"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "La fórmula química del agua es",
+  "answer": " H"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El planeta más cercano al Sol es",
+  "answer": " Mercurio"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El planeta más grande del sistema solar es",
+  "answer": " Júpiter"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El orgánulo celular encargado de producir ATP es la",
+  "answer": " mitocondria"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "La teoría de la relatividad general fue formulada por Albert",
+  "answer": " Einstein"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "La penicilina fue descubierta por Alexander",
+  "answer": " Fleming"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El autor de «El origen de las especies» es Charles",
+  "answer": " Darwin"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El gas más abundante en la atmósfera terrestre es el",
+  "answer": " nitrógeno"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "La unidad de fuerza en el Sistema Internacional es el",
+  "answer": " newton"
+ },
+ {
+  "lang": "es",
+  "cat": "sci",
+  "prompt": "El número atómico del carbono es",
+  "answer": " 6"
+ },
+ {
+  "lang": "es",
+  "cat": "tech",
+  "prompt": "El núcleo del sistema operativo Linux fue creado por Linus",
+  "answer": " Torvalds"
+ },
+ {
+  "lang": "es",
+  "cat": "tech",
+  "prompt": "La empresa que desarrolló la plataforma CUDA es",
+  "answer": " NVIDIA"
+ },
+ {
+  "lang": "es",
+  "cat": "tech",
+  "prompt": "El lenguaje de programación Python fue creado por Guido van",
+  "answer": " Rossum"
+ },
+ {
+  "lang": "es",
+  "cat": "tech",
+  "prompt": "La World Wide Web fue inventada por Tim Berners",
+  "answer": " -Lee"
+ },
+ {
+  "lang": "es",
+  "cat": "sport",
+  "prompt": "El Real Madrid juega sus partidos como local en el estadio Santiago",
+  "answer": " Bernabéu"
+ },
+ {
+  "lang": "es",
+  "cat": "cine",
+  "prompt": "La película «Todo sobre mi madre» fue dirigida por Pedro",
+  "answer": " Almodóvar"
+ },
+ {
+  "lang": "en",
+  "cat": "geo",
+  "prompt": "The capital of Australia is the city of",
+  "answer": " Canberra"
+ },
+ {
+  "lang": "en",
+  "cat": "geo",
+  "prompt": "The capital of Brazil is",
+  "answer": " Brasília"
+ },
+ {
+  "lang": "en",
+  "cat": "geo",
+  "prompt": "The capital of New Zealand is",
+  "answer": " Wellington"
+ },
+ {
+  "lang": "en",
+  "cat": "geo",
+  "prompt": "The capital of Kenya is",
+  "answer": " Nairobi"
+ },
+ {
+  "lang": "en",
+  "cat": "geo",
+  "prompt": "The capital of Norway is",
+  "answer": " Oslo"
+ },
+ {
+  "lang": "en",
+  "cat": "geo",
+  "prompt": "The longest river in South America is the",
+  "answer": " Amazon"
+ },
+ {
+  "lang": "en",
+  "cat": "geo",
+  "prompt": "Mount Kilimanjaro is located in the country of",
+  "answer": " Tanzania"
+ },
+ {
+  "lang": "en",
+  "cat": "geo",
+  "prompt": "The Great Barrier Reef lies off the coast of",
+  "answer": " Australia"
+ },
+ {
+  "lang": "en",
+  "cat": "lit",
+  "prompt": "The novel \"Pride and Prejudice\" was written by Jane",
+  "answer": " Austen"
+ },
+ {
+  "lang": "en",
+  "cat": "lit",
+  "prompt": "The novel \"Nineteen Eighty-Four\" was written by George",
+  "answer": " Orwell"
+ },
+ {
+  "lang": "en",
+  "cat": "lit",
+  "prompt": "\"Moby-Dick\" was written by Herman",
+  "answer": " Melville"
+ },
+ {
+  "lang": "en",
+  "cat": "lit",
+  "prompt": "\"The Old Man and the Sea\" is a novel by Ernest",
+  "answer": " Hemingway"
+ },
+ {
+  "lang": "en",
+  "cat": "lit",
+  "prompt": "The Harry Potter books were written by J. K.",
+  "answer": " Rowling"
+ },
+ {
+  "lang": "en",
+  "cat": "lit",
+  "prompt": "\"War and Peace\" was written by Leo",
+  "answer": " Tolstoy"
+ },
+ {
+  "lang": "en",
+  "cat": "art",
+  "prompt": "The painting \"The Starry Night\" was painted by Vincent van",
+  "answer": " Gogh"
+ },
+ {
+  "lang": "en",
+  "cat": "art",
+  "prompt": "The sculpture \"David\" in Florence was carved by",
+  "answer": " Michelangelo"
+ },
+ {
+  "lang": "en",
+  "cat": "art",
+  "prompt": "The composer of \"The Magic Flute\" is Wolfgang Amadeus",
+  "answer": " Mozart"
+ },
+ {
+  "lang": "en",
+  "cat": "art",
+  "prompt": "The Ninth Symphony, with its \"Ode to Joy\", was composed by Ludwig van",
+  "answer": " Beethoven"
+ },
+ {
+  "lang": "en",
+  "cat": "hist",
+  "prompt": "The Magna Carta was sealed in the year",
+  "answer": " 1215"
+ },
+ {
+  "lang": "en",
+  "cat": "hist",
+  "prompt": "The Battle of Hastings was fought in the year",
+  "answer": " 1066"
+ },
+ {
+  "lang": "en",
+  "cat": "hist",
+  "prompt": "The French emperor defeated at Waterloo was",
+  "answer": " Napoleon"
+ },
+ {
+  "lang": "en",
+  "cat": "hist",
+  "prompt": "The first human to travel into space was Yuri",
+  "answer": " Gagarin"
+ },
+ {
+  "lang": "en",
+  "cat": "hist",
+  "prompt": "The ship that carried the Pilgrims to America in 1620 was the",
+  "answer": " Mayflower"
+ },
+ {
+  "lang": "en",
+  "cat": "hist",
+  "prompt": "The Roman general who crossed the Rubicon was Julius",
+  "answer": " Caesar"
+ },
+ {
+  "lang": "en",
+  "cat": "hist",
+  "prompt": "The wall that divided a German city from 1961 to 1989 was in",
+  "answer": " Berlin"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The chemical symbol for potassium is",
+  "answer": " K"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The chemical symbol for silver is",
+  "answer": " Ag"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The hardest naturally occurring mineral is",
+  "answer": " diamond"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The powerhouse of the cell is the",
+  "answer": " mitochondria"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The speed of light in a vacuum is approximately 299,792",
+  "answer": " kilometers"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The scientist who formulated the three laws of motion was Isaac",
+  "answer": " Newton"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The double helix structure of DNA was described by Watson and",
+  "answer": " Crick"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The element with atomic number 1 is",
+  "answer": " hydrogen"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The process by which plants make food from sunlight is called",
+  "answer": " photosynthesis"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "Marie Curie discovered the elements polonium and",
+  "answer": " radium"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The largest organ of the human body is the",
+  "answer": " skin"
+ },
+ {
+  "lang": "en",
+  "cat": "sci",
+  "prompt": "The number of chromosomes in a typical human cell is",
+  "answer": " 46"
+ },
+ {
+  "lang": "en",
+  "cat": "tech",
+  "prompt": "The co-founder of Microsoft alongside Paul Allen was Bill",
+  "answer": " Gates"
+ },
+ {
+  "lang": "en",
+  "cat": "tech",
+  "prompt": "The company that makes the iPhone is",
+  "answer": " Apple"
+ },
+ {
+  "lang": "en",
+  "cat": "tech",
+  "prompt": "The Turing machine is named after the mathematician Alan",
+  "answer": " Turing"
+ },
+ {
+  "lang": "en",
+  "cat": "tech",
+  "prompt": "The C programming language was created by Dennis",
+  "answer": " Ritchie"
+ },
+ {
+  "lang": "en",
+  "cat": "tech",
+  "prompt": "HTTP stands for Hypertext Transfer",
+  "answer": " Protocol"
+ },
+ {
+  "lang": "en",
+  "cat": "tech",
+  "prompt": "The git version control system was originally written by Linus",
+  "answer": " Torvalds"
+ },
+ {
+  "lang": "en",
+  "cat": "cine",
+  "prompt": "The film \"Jaws\" was directed by Steven",
+  "answer": " Spielberg"
+ },
+ {
+  "lang": "en",
+  "cat": "cine",
+  "prompt": "The film \"Psycho\" was directed by Alfred",
+  "answer": " Hitchcock"
+ },
+ {
+  "lang": "en",
+  "cat": "sport",
+  "prompt": "The Olympic Games of 1992 were held in the Spanish city of",
+  "answer": " Barcelona"
+ }
+]

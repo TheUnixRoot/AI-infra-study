@@ -122,3 +122,6 @@ b3_5_qwen4_ladder/artifacts/g0/*.npy
 b3_5_qwen4_ladder/.tmp/
 b3_5_qwen4_ladder/artifacts/pass_a/*.npy
 b3_6_micro_llm_distill/.tmp/
+
+# B3.11 sondeo RAZOR (estado y tensores de trabajo, fuera del repo)
+b3_11_razor_probe/.work/
