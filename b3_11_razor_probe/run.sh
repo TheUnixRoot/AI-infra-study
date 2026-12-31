@@ -11,7 +11,7 @@ for arg in "$@"; do
         --smoke|--smoke-test) exec "$PY" -B "$SCRIPT_DIR/smoke.py" ;;
         -h|--help)
             echo "Uso: $0 [--smoke-test]"
-            echo "  WORK=<directorio de trabajo, ~10 GB libres>  PYTHON_BIN=<python con las dependencias>"
+            echo "  WORK=<directorio de trabajo, ~15 GB libres>  PYTHON_BIN=<python con las dependencias>"
             exit 0 ;;
         *) echo "Opcion desconocida: $arg" >&2; exit 2 ;;
     esac

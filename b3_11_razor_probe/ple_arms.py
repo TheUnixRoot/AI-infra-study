@@ -4,7 +4,8 @@
   python ple_arms.py --work DIR        (after run.py; reuses its data, keep sets and 35B activations)
 
 full_compact      256 experts, published 74k compact table (v2)     -> PLE compaction alone
-full_t600k        256 experts, the 35B rows of 600k frequent n-grams
+full_t600k        256 experts, table with ngram_vocab_size_base=600,000 per head (9.6M rows, ~2.3 GiB),
+                  each slot holding the 35B row of its most frequent n-gram
 full_nople        256 experts, no n-gram vectors at all
 reapsum48_compact recalibrated 48 experts with the published table  -> what a re-sliced 9B would ship
 reapsum128_compact  the same with 128 experts

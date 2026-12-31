@@ -11,9 +11,13 @@ Todo se midió en CPU, sin GPU, sin entrenar y sin guardar el 35B en disco (se d
 
 ## Respuesta
 
-1. **RAZOR es peor que tu REAP sumado** a 48 expertos, en prosa y en preguntas de datos. Solo es mejor en código y razonamiento.
-2. **La pérdida de memoria factual viene sobre todo de la poda de expertos, no de la tabla PLE compactada.**
-3. **Ninguna de las reglas probadas arregla un 9B de 48 expertos sin entrenar.** Lo que más cambia el resultado es el número de expertos.
+1. **Cambiar a RAZOR no compensa.** Con la misma calibración es peor que el REAP sumado en prosa y en preguntas de datos, y
+   mejor en código (y en razonamiento, con solo 2 fragmentos). Frente a tu `v2` tal cual, acierta lo mismo en datos (10 frente
+   a 9), empeora en prosa y mejora en código.
+2. **Con todos los expertos, compactar la PLE cuesta poco** (los aciertos bajan de 76 a 68). Lo que hunde la memoria factual es
+   bajar a 48 expertos, y los dos efectos se acumulan: a 48, compactar quita además la mitad de los aciertos que quedaban.
+3. **Ninguna de las reglas probadas arregla un 9B de 48 expertos sin entrenar.** Lo que más cambia el resultado es el número
+   de expertos.
 
 ## Cómo se midió
 
@@ -22,11 +26,12 @@ Todo se midió en CPU, sin GPU, sin entrenar y sin guardar el 35B en disco (se d
 | Calibración | 128 × 512 tokens (EN, ES, código, razonamiento, chat) | puntuar expertos |
 | Held-out | 16 × 256 tokens, los de `b3_4` | evaluar |
 | OOD | 24 × 256 tokens (EN, ES, código), el de `b3_4/artifacts/ood` | evaluar; nunca se usó para elegir nada |
-| Factuales | 97 preguntas cortas ES/EN ([`factual_probes.json`](artifacts/factual_probes.json)) | acierto exacto de la continuación |
+| Factuales | 97 preguntas cortas ES/EN ([`factual_probes.json`](artifacts/factual_probes.json): 100, menos 3 de continuación rota o ambigua) | acierto exacto de la continuación |
 
 Contraste con lo medido antes: `v2` da PPL 20,78 aquí y 20,77 en `b3_4`; `v3`, 10,30 y 10,30. El 35B en FP32 entre capas
-reproduce tus NLL token a token (diferencia mediana 3·10⁻⁵, [`fp32_check.json`](artifacts/fp32_check.json)). El resto de la
-tabla guarda activaciones en BF16, igual para todas las variantes. La puntuación coincide con el colector oficial de
+reproduce tus PPL por fragmento a menos de un 0,5 % (diferencia por token: mediana 3·10⁻⁵, p99 0,21;
+[`fp32_check.json`](artifacts/fp32_check.json)). Las cifras de las tablas guardan activaciones en BF16, igual para todas las
+variantes. La puntuación coincide con el colector oficial de
 [RAZOR](https://github.com/nick7nlp/Razor) en la capa 0 (`validate.py`).
 
 ## RAZOR frente a REAP (PLE exacta, sin entrenar)
@@ -67,20 +72,25 @@ RAZOR sumado y REAP sumado, otros 46.
 | :--- | ---: | ---: | ---: | ---: |
 | 35B (256 · exacta) | 7,40 | 6,34 | 0 | 76 |
 | 256 · compactada (303 MB) | 9,07 | 8,34 | 0,499 | 68 |
-| 256 · 600k filas (2,3 GB) | 8,83 | 8,18 | 0,471 | 68 |
+| 256 · tabla base 600k por cabeza (9,6 M filas, 2,3 GiB) | 8,83 | 8,18 | 0,471 | 68 |
 | 256 · **sin PLE** | 50,92 | 50,09 | 2,482 | 36 |
 | 128 · exacta | 10,80 | 7,83 | 0,459 | 72 |
 | 128 · compactada | 13,20 | 10,15 | 0,807 | 60 |
-| 48 · `v3` con healing, compactada (tu 9B) | 16,15 | 14,58 | 1,311 | 15 |
+| 48 · `v3` con healing, tabla entrenada (tu 9B) | 16,15 | 14,58 | 1,311 | 15 |
 | 48 · `v3` con healing, exacta | 13,72 | 12,23 | 1,130 | 27 |
 | 48 · `v2` sin healing, compactada | 34,06 | 32,99 | 2,071 | 2 |
 | 48 · REAP de esta calibración, compactada | 35,26 | 26,53 | 1,852 | 12 |
 
 - La PLE es el **36 %** del checkpoint del 35B (40,96 de 113,65 GB), no el 50 %. No se eliminó: se compactó 135 veces.
-- Compactarla, con los 256 expertos, cuesta **8** de las 76 respuestas. Quitarla del todo costaría **40**.
-- Bajar a 48 expertos cuesta mucho más: con la misma tabla compactada se pasa de 68 a 12 (15 con `v3`).
-- Con 128 expertos sin entrenar y la tabla compactada se acierta más que con tu `v3` (60 frente a 15) y hay menos KL en OOD
-  (0,81 frente a 1,31). `v3` sigue ganando en razonamiento (held-out *think*: PPL 2,17 frente a 6,26) y en `base8` (10,30 frente a 10,97).
+- Con los 256 expertos, compactarla baja los aciertos de **76 a 68**; quitar los vectores de n-gramas, a **36**.
+- Bajar a 48 expertos cuesta mucho más: con la tabla compactada de `v2` se pasa de 68 a 12. Tu `v3`, con su propia tabla
+  entrenada en el healing, acierta 15.
+- La fila de 600k se rellenó con un corpus de 3 M tokens. Que apenas mejore **no** demuestra que agrandar la tabla no sirva:
+  `b3_5` midió una ganancia clara con una base de 1,5 M (KL 0,237 → 0,157).
+- Con 128 expertos sin entrenar y la tabla de `v2` se acierta más que con tu `v3` (60 frente a 15) y hay menos KL en OOD (0,81
+  frente a 1,31). `v3` sigue por delante en `base8` (10,30 frente a 10,97) y en las trazas de razonamiento (PPL *think* 2,17
+  frente a 6,26), pero esa ventaja es la que `b3_4` atribuye a adaptación a OpenR1: sin los 2 fragmentos *think*, `base8` es
+  17,31 en `v3` y 13,24 con 128 expertos.
 
 ## Tamaño y coste
 
@@ -88,7 +98,7 @@ Estimación `Q4_K_M` con los bits por peso de tu 9B publicado (4,99), contando l
 
 | Expertos | 48 | 96 | 128 | 192 | 256 |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| GiB | 5,3 | 8,9 | 11,3 | 16,1 | 20,9 |
+| GiB | 5,2 | 8,8 | 11,1 | 15,8 | 20,5 |
 
 - **Explorar RAZOR:** 0 €. Ya está hecho aquí (unas 3 h de 4 núcleos y ~84 GB de descarga en la pasada principal).
 - **Publicar un 9B con otra selección:** cortar es gratis, pero el healing de `v3` (≈ 4,6 €) está entrenado sobre la selección de
@@ -98,7 +108,8 @@ Estimación `Q4_K_M` con los bits por peso de tu 9B publicado (4,99), contando l
 
 Recalcular por mínimos cuadrados (ridge) la salida de los 48 expertos conservados, para imitar la mezcla del 35B, reduce el
 error local de la capa entre un **6 % y un 10 %** (capas 4, 16 y 28, held-out, [`refit_test.json`](artifacts/refit_test.json)).
-Es una prueba local con las entradas del 35B, sin propagar. No rescata el modelo. Difiere del ridge de
+Es una prueba local con las entradas del 35B. No se propagó al modelo completo, así que no se sabe cuánto recupera en PPL; una
+mejora local de ese tamaño no permite esperar un rescate. Difiere del ridge de
 [`b3_5`](../b3_5_qwen4_ladder/README.md), que ajustaba un escalar por experto.
 
 ## Límites
@@ -122,8 +133,9 @@ que un experto sea imprescindible.
 
 ```bash
 ./run.sh --smoke-test                  # offline: prueba del código, no mide nada
-WORK=/ruta/con/10GB ./run.sh           # datos, 40 capas (reanudable) y resumen
+WORK=/ruta/con/15GB ./run.sh           # datos, 40 capas (reanudable) y resumen
 python ple_arms.py --work "$WORK"      # brazos de la tabla PLE (~40 min)
+python analyze.py                      # vuelve a generar el resumen con esos brazos
 python check_fp32.py --work "$WORK"    # contraste con b3_4 (~10 min)
 python run.py --work "$WORK" --snap-layers 4 16 28    # solo en una pasada nueva
 python refit_test.py --work "$WORK"    # reparación en forma cerrada (~25 min)

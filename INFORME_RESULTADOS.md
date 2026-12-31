@@ -480,9 +480,10 @@ Detalle, límites y reproducción en [`b3_11_razor_probe/README.md`](b3_11_razor
 | 256 · compactada (303 MB) | 9,07 | 8,34 | 0,499 | 68 |
 | 256 · sin PLE | 50,92 | 50,09 | 2,482 | 36 |
 | 128 · REAP sumado · compactada | 13,20 | 10,15 | 0,807 | 60 |
-| 48 · `v3` (con healing) · compactada | 16,15 | 14,58 | 1,311 | 15 |
+| 48 · `v3` (con healing) · tabla entrenada | 16,15 | 14,58 | 1,311 | 15 |
 
-- RAZOR solo mejora en código y razonamiento; en prosa EN/ES queda claramente peor.
-- La reparación ridge en forma cerrada de los expertos conservados reduce el error local un `6–10 %` (capas 4, 16 y 28): no rescata el modelo.
+- Con la misma calibración, RAZOR mejora en código (y en razonamiento, 2 fragmentos) y empeora claramente en prosa EN/ES. Frente a `v2` tal cual acierta lo mismo en datos (`10` vs `9`).
+- Con 256 expertos, compactar la PLE baja los aciertos de `76` a `68`; a 48 expertos quita además cerca de la mitad de los que quedaban.
+- La reparación ridge en forma cerrada de los expertos conservados reduce el error local un `6–10 %` (capas 4, 16 y 28). No se propagó al modelo completo.
 - No se probó generación: en `b3_5`, `K=144` sin entrenar tenía KL aceptable y dio `0 %` en HumanEval y MBPP.
 
