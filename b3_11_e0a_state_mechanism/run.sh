@@ -4,6 +4,7 @@
 #   ./run.sh --validate  [args]      §4 del pre-registro: paridad con los checkpoints reales -> artifacts/e0a_validity.json
 #   ./run.sh --run       [args]      medición completa (exige el tag e0a-prereg y e0a_validity.json con ok=true)
 #   ./run.sh --analyze               análisis congelado -> artifacts/e0a_verdict.json
+#   ./run.sh --analyze-guarded       idem excluyendo cabezas con norma 0 tras redondeo (desviación, DEVIATIONS.md)
 set -euo pipefail
 cd "$(dirname "$0")"
 PY="${PYTHON_BIN:-python3}"
@@ -20,7 +21,8 @@ frozen() {
 
 case "$mode" in
   --smoke-test)
-    (cd .. && CUDA_VISIBLE_DEVICES=-1 "$PY" -m unittest tests/test_b3_11_e0a_analyze.py tests/test_b3_11_e0a_math.py) ;;
+    (cd .. && CUDA_VISIBLE_DEVICES=-1 "$PY" -m unittest tests/test_b3_11_e0a_analyze.py tests/test_b3_11_e0a_math.py \
+       tests/test_b3_11_e0a_guarded.py) ;;
   --validate)
     CUDA_VISIBLE_DEVICES=-1 "$PY" e0a_run.py --validate --out-dir "$ART" "$@" ;;
   --run)
@@ -32,5 +34,8 @@ EOF
   --analyze)
     frozen
     "$PY" e0a_analyze.py --heads "$ART/e0a_heads.jsonl" --margins "$ART/e0a_margins.jsonl" --out "$ART/e0a_verdict.json" ;;
-  *) echo "uso: $0 [--smoke-test | --validate | --run | --analyze] [args de e0a_run.py]" >&2; exit 2 ;;
+  --analyze-guarded)   # desviación 2026-12-31 (DEVIATIONS.md): mismo analizador congelado, sin las cabezas con norma 0
+    frozen
+    "$PY" e0a_analyze_guarded.py --heads "$ART/e0a_heads.jsonl" --margins "$ART/e0a_margins.jsonl" --out "$ART/e0a_verdict.json" ;;
+  *) echo "uso: $0 [--smoke-test | --validate | --run | --analyze | --analyze-guarded] [args de e0a_run.py]" >&2; exit 2 ;;
 esac
