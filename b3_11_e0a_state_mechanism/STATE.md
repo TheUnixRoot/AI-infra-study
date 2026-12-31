@@ -22,4 +22,5 @@
   - `gdn`: `seg=4.77e-5`, `tok=2.29e-5`, `replay=2.30e-7`, `ppl=27.6074`, `beta_scale=[]`
   - `gdp_v1`: `seg=5.82e-5`, `tok=2.57e-5`, `replay=3.71e-7`, `ppl=28.7760`, `beta_scale=[2.0]`
   - `gdp_v2`: `seg=6.01e-5`, `tok=2.67e-5`, `replay=1.82e-7`, `ppl=26.0528`, `beta_scale=[1.5]`
-- Tiempo de la primera secuencia a 24K: pendiente (se mide en `--run`)
+- Tiempo de la primera secuencia a 24K (relleno R, `seq=0`): `gdn = 411 s`, `gdp_v1 = 567 s`, `gdp_v2 = 540 s` (total 18/18 secuencias: `2 h 34 m 57 s`)
+- `e0a_verdict.json` (`./run.sh --analyze-guarded`): `verdict = OK`, `excluidas = 16`, `decision_flips = []`, `robust = true`, `anomaly_reproduced_le_24K = false`, `M1..M5 = false`, `S = false`
