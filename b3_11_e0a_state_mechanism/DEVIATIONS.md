@@ -16,3 +16,9 @@ Formato: fecha · qué cambia respecto a `PREREGISTRATION_E0a.md` · motivo · �
   `guard`. Los umbrales no se tocan y `e0a-prereg` no se mueve · El analizador congelado no contempla una norma nula ·
   **Después** de ver datos: el error apareció al analizar y se vio una salida calculada en memoria con división IEEE.
   En una medición futura el registro debe redondear en cifras significativas, no en decimales.
+- **2026-12-31 · E0a-32K** · `e0a_run.py` cambia tras cerrar E0a: norma en 7 cifras significativas (arregla el redondeo
+  absoluto), `--seeds`, margen en cada longitud sobre una copia de la caché (`--margin-all-lengths`) y
+  `--no-bf16-replay`. No afecta a los datos ni al análisis de E0a; su `run.sh --analyze`/`--analyze-guarded` solo
+  comprueba `PREREGISTRATION_E0a.md` y `e0a_analyze.py` contra `e0a-prereg`, y `run.sh --run` de E0a queda bloqueado (para
+  repetir E0a: `git checkout e0a-prereg -- e0a_run.py`). Pre-registro nuevo y tag propio: `PREREGISTRATION_E0a32.md`,
+  `e0a32-prereg` · **Después** de ver E0a (la hipótesis de E0a-32K sale de sus datos; se contrasta con semillas nuevas).

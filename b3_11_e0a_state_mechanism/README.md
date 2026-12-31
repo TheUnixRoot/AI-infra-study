@@ -15,7 +15,9 @@ congelarlo con el tag `e0a-prereg`**; `run.sh --run` y `--analyze` lo comprueban
 | `e0a_tasks.py` | Prompts de passkey con relleno R (periódico) o N (texto natural), clave en `d = 0.0` |
 | `e0a_run.py` | Carga los checkpoints de HF en CPU FP32, envuelve `gdp_forward`/`gdn_forward`, mide por tramos de 512 y escribe JSONL reanudable |
 | `e0a_analyze.py` | Análisis congelado (M1–M5, S, brazos de E0b), solo `numpy` |
-| `run.sh` | `--smoke-test` · `--validate` · `--run` · `--analyze` |
+| `e0a_analyze_guarded.py` | El mismo análisis sin las cabezas con norma 0 tras el redondeo de E0a, con sensibilidad (desviación en `DEVIATIONS.md`) |
+| `e0a32_analyze.py` | Análisis congelado de E0a-32K (H1, H1b, H2, control C), solo `numpy` |
+| `run.sh` | `--smoke-test` · E0a: `--validate` `--run` `--analyze` `--analyze-guarded` · E0a-32K: `--validate32` `--run32` `--analyze32` |
 
 ## Orden de trabajo
 
@@ -63,3 +65,18 @@ La PPL no se compara con las tandas (otro texto), pero sigue su orden: `27,84 / 
 
 La tubería completa (`--run` a 2K con `--margins-bf16`) escribió registros finitos con el esquema de la §8 y se borró sin
 analizar.
+
+## E0a-32K (siguiente paso, CPU, 0 €)
+
+Pre-registro: [`PREREGISTRATION_E0a32.md`](PREREGISTRATION_E0a32.md). Contrasta con semillas nuevas (3–7) y a 32K la huella
+descriptiva de E0a (en `gdp_v2` el máximo por capa de $\|S\|$ con relleno repetitivo supera al del natural) y comprueba si
+el control positivo `gdp_v1` falla a 32K. El runner registra ahora la norma en cifras significativas y el margen en cada
+longitud.
+
+```bash
+# congelar: commit + git tag e0a32-prereg; luego
+./run.sh --validate32 --natural-text D:/e0a/wikitext103_test.txt
+./run.sh --run32      --natural-text D:/e0a/wikitext103_test.txt     # ≈ 5–7 h
+./run.sh --analyze32                                               # -> artifacts/e0a32/e0a32_verdict.json
+```
+

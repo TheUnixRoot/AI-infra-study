@@ -17,6 +17,7 @@ relanzar se saltan las secuencias ya completas.
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib
 import importlib.machinery
 import importlib.util
@@ -131,16 +132,25 @@ def answer_margin(model, cache, question_ids, answer_ids, device) -> tuple[float
     return margin, bool(int(logits[0].argmax()) == answer_ids[0])
 
 
+def sig(x: float, digits: int = 7) -> float:
+    """Redondeo en cifras significativas (FP32 tiene ~7). E0a usaba round(x, 5), que dejaba en 0 normas < 5e-6."""
+    return float(f"{float(x):.{digits}g}")
+
+
 @torch.no_grad()
 def run_sequence(model, make_cache, ctx_ids, question_ids, answer_ids, lengths, segment, device,
-                 bf16_replay=True, log=print):
-    """Prefill por tramos midiendo todo; devuelve dict con trazas, instantáneas, delta_bf16 y margen FP32."""
+                 bf16_replay=True, log=print, margin_lengths=()):
+    """Prefill por tramos midiendo todo; devuelve dict con trazas, instantáneas, delta_bf16 y margen FP32.
+
+    margin_lengths: longitudes intermedias (prefijos) en las que también se mide el margen, sobre una copia de la caché
+    (la pregunta no contamina el estado de la pasada principal)."""
     lin = linear_layers(model)
     L_max = max(lengths)
     assert len(ctx_ids) == L_max and all(L % segment == 0 for L in lengths)
     cache = make_cache()
     CTX.stats, CTX.shadow, CTX.substitute = HeadStats(), ({} if bf16_replay else None), False
     traces = {i: [] for i in lin}
+    margins = {}
     t0 = time.time()
     try:
         for s in range(0, L_max, segment):
@@ -152,6 +162,13 @@ def run_sequence(model, make_cache, ctx_ids, question_ids, answer_ids, lengths, 
             if pos in lengths:
                 CTX.stats.snapshot(pos)
                 log(f"    {pos} tokens  {time.time() - t0:.0f} s")
+            if pos in margin_lengths and pos != L_max:
+                stats, shadow = CTX.stats, CTX.shadow
+                CTX.stats, CTX.shadow = None, None          # la pregunta no entra en las estadísticas
+                try:
+                    margins[pos] = answer_margin(model, copy.deepcopy(cache), question_ids, answer_ids, device)
+                finally:
+                    CTX.stats, CTX.shadow = stats, shadow
         delta = None
         if bf16_replay:
             delta = {}
@@ -163,7 +180,9 @@ def run_sequence(model, make_cache, ctx_ids, question_ids, answer_ids, lengths, 
     finally:
         CTX.stats, CTX.shadow = None, None
     margin, hit = answer_margin(model, cache, question_ids, answer_ids, device)
-    return {"traces": traces, "snaps": snaps, "delta": delta, "margin": margin, "hit": hit, "kinds": lin}
+    margins[L_max] = (margin, hit)
+    return {"traces": traces, "snaps": snaps, "delta": delta, "margin": margin, "hit": hit, "kinds": lin,
+            "margins": margins}
 
 
 @torch.no_grad()
@@ -222,7 +241,7 @@ def records(model_name, filler, seed, lengths, segment, res):
             for h in range(tr.shape[1]):
                 out.append({
                     "model": model_name, "filler": filler, "length": L, "seq": seed, "layer": i, "head": h,
-                    "norm_trace": [round(float(x), 5) for x in tr[:, h]],
+                    "norm_trace": [sig(x) for x in tr[:, h]],
                     "max_A2": float(snap["max_A2"][h]),
                     "cos12_median": None if snap["cos12_median"] is None else float(snap["cos12_median"][h]),
                     "alpha_mean": float(snap["alpha_mean"][h]),
@@ -309,6 +328,9 @@ def main(argv=None):
     ap.add_argument("--fillers", default="R,N")
     ap.add_argument("--lengths", default="4096,16384,24576")
     ap.add_argument("--seqs", type=int, default=3)
+    ap.add_argument("--seeds", default=None, help="lista de semillas (p. ej. 3,4,5,6,7); por defecto range(--seqs)")
+    ap.add_argument("--margin-all-lengths", action="store_true", help="margen también en cada longitud intermedia")
+    ap.add_argument("--no-bf16-replay", action="store_true", help="sin repetición BF16 local (sin delta_bf16)")
     ap.add_argument("--segment", type=int, default=512)
     ap.add_argument("--natural-text", default=None, help="fichero de texto natural para el relleno N")
     ap.add_argument("--device", default="cpu")
@@ -355,7 +377,8 @@ def main(argv=None):
         (out_dir / "e0a_validity.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         sys.exit(0 if report["ok"] else 1)
     for name in a.models.split(","):
-        todo =[(f, s) for f in a.fillers.split(",") for s in range(a.seqs) if (name, f, s) not in done]
+        seeds = [int(x) for x in a.seeds.split(",")] if a.seeds else list(range(a.seqs))
+        todo = [(f, s) for f in a.fillers.split(",") for s in seeds if (name, f, s) not in done]
         if not todo:
             print(f"[{name}] completo")
             continue
@@ -366,12 +389,15 @@ def main(argv=None):
             for filler, seed in todo:
                 ctx, qids, aids, key = build(tok, filler, max(lengths), seed, natural)
                 print(f"  {name} {filler} seq={seed} key={key}")
-                res = run_sequence(model, make_cache, ctx, qids, aids, lengths, a.segment, a.device)
-                margins = [{"model": name, "filler": filler, "seq": seed, "precision": "fp32",
-                            "margin": res["margin"], "first_token_hit": res["hit"]}]
+                res = run_sequence(model, make_cache, ctx, qids, aids, lengths, a.segment, a.device,
+                                   bf16_replay=not a.no_bf16_replay,
+                                   margin_lengths=tuple(lengths) if a.margin_all_lengths else ())
+                margins = [{"model": name, "filler": filler, "seq": seed, "length": L, "precision": "fp32",
+                            "margin": m, "first_token_hit": hit} for L, (m, hit) in sorted(res["margins"].items())]
                 if a.margins_bf16:
                     m, hit = margin_bf16(model, make_cache, ctx, qids, aids, a.segment, a.device)
-                    margins.append({"model": name, "filler": filler, "seq": seed, "precision": "bf16emu",
+                    margins.append({"model": name, "filler": filler, "seq": seed, "length": max(lengths),
+                                    "precision": "bf16emu",
                                     "margin": m, "first_token_hit": hit})
                 append_lines(margins_path, margins)
                 append_lines(heads_path, records(name, filler, seed, lengths, a.segment, res))
