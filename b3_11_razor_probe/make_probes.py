@@ -40,7 +40,6 @@ hist|La Segunda Guerra Mundial terminó en el año| 1945
 hist|El muro de Berlín cayó en el año| 1989
 hist|La Constitución española vigente se aprobó en el año| 1978
 hist|El primer presidente de los Estados Unidos fue George| Washington
-hist|El último emperador de los aztecas en Tenochtitlan antes de la conquista fue Cuauh
 hist|El ser humano pisó la Luna por primera vez en el año| 1969
 sci|El símbolo químico del oro es| Au
 sci|El símbolo químico del hierro es| Fe

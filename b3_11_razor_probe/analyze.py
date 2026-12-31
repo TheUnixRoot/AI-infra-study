@@ -34,6 +34,10 @@ PAIRS = [  # (a, b): differences are a - b
     ("razor128", "reapsum128"), ("razor128", "reapmean128"), ("razor192", "reapsum192"),
     ("v2_plexact", "v2"), ("v2_ple600k", "v2_ple74k"), ("v2_ple74k", "v2"),
     ("v3_plexact", "v3"), ("v3_ple600k", "v3"),                      # table swap on a healed model
+    # arms of ple_arms.py (added after the first results, to separate the table from the experts)
+    ("full_compact", "full_nople"), ("full_t600k", "full_compact"),
+    ("reapsum48_compact", "v2"), ("reapsum48_compact", "v3"), ("reapsum48", "reapsum48_compact"),
+    ("reapsum128_compact", "v3"), ("reapsum128", "reapsum128_compact"),
 ]
 
 
@@ -70,6 +74,9 @@ def main():
     a = ap.parse_args()
     d = json.loads(a.src.read_text(encoding="utf-8"))
     res, layers, meta = d["results"], d["layers"], d["probe_meta"]
+    extra = a.src.with_name("razor_probe_ple.json")
+    if extra.is_file():
+        res.update(json.loads(extra.read_text(encoding="utf-8"))["results"])
 
     keep_p = np.array([i not in BROKEN for i in range(len(meta))])
     strict = np.array([i not in BROKEN | SPELLING for i in range(len(meta))])
@@ -108,7 +115,7 @@ def main():
                        "d_logprob": boot_ci((-col(x, "nll") + col(y, "nll"))[keep_p])}
         pairs[f"{x} - {y}"] = p
 
-    # ---- checks against numbers measured earlier on a GPU (b3_4)
+    # ---- checks against numbers measured earlier by b3_4 (CPU, FP32)
     checks = {"teacher_token_nll": res["teacher"].get("vs_b3_4_token_nll")}
     for key, f in (("v2", "eval_v2_bf16.json"), ("v3", "eval_v3_bf16.json")):
         ref = json.loads((B34 / f).read_text(encoding="utf-8"))
@@ -148,7 +155,7 @@ def main():
 
     f = lambda t: f"{t[0]:+.3f} [{t[1]:+.3f}, {t[2]:+.3f}]"
     md = ["# Resumen del sondeo (generado por `analyze.py`; no editar)", "",
-          "## Contraste con las cifras medidas antes en GPU (b3_4)", "", "```", json.dumps(checks, indent=1), "```", "",
+          "## Contraste con las cifras medidas antes (b3_4, CPU)", "", "```", json.dumps(checks, indent=1), "```", "",
           "## Variantes", "",
           "Held-out: 16×256 tokens (b3_4). OOD: 24×256 tokens nunca usados para elegir nada. Factuales: "
           f"{int(keep_p.sum())} preguntas.", "",
@@ -177,6 +184,17 @@ def main():
     md += ["", f"Estabilidad (expertos comunes de 48 entre dos mitades de la calibración): `{json.dumps(stab)}`", "",
            f"Ortogonalidad de los 256 expertos: `{json.dumps(orth)}`", "",
            f"Expertos comunes por capa entre selecciones: `{json.dumps(overlap)}`", ""]
+    md += ["## PPL por dominio", "",
+           "Los intervalos agregados mezclan dominios en los que el signo de una diferencia cambia; mirar esta tabla.", "",
+           "| variante | " + " | ".join(f"held-out {d}" for d in res["teacher"]["ppl"] if d not in ("all", "base8", "all16"))
+           + " | " + " | ".join(f"OOD {d}" for d in res["teacher"]["ood"]["ppl"] if d != "all") + " |"]
+    md.append("|---|" + "---:|" * (md[-1].count("|") - 2))
+    for s, r in res.items():
+        cells = [f"{r['ppl'][d]:.2f}" for d in r["ppl"] if d not in ("all", "base8", "all16")]
+        cells += [f"{r['ood']['ppl'][d]:.2f}" if "ood" in r else "—" for d in res["teacher"]["ood"]["ppl"] if d != "all"]
+        md.append(f"| {s} | " + " | ".join(cells) + " |")
+    md += ["", f"La columna McNemar usa solo las {int((keep_p & t_ok).sum())} preguntas (de {int(keep_p.sum())}) que el 35B acierta; "
+               "Δ logprob usa todas.", ""]
     (a.out / "razor_summary.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
 

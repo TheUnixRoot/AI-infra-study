@@ -439,7 +439,8 @@ def finish(cfg, rot, repo, v3repo, store, ple, work, out_dir):
                     res[s].update(r)
                 else:
                     res[s]["ood"] = r
-    # the teacher's per-token NLL was also measured (on a GPU) by b3_4: they must agree
+    # b3_4 measured the teacher's per-token NLL on CPU keeping FP32 between layers; here activations are
+    # stored in BF16, so single tokens differ by rounding (check_fp32.py closes the gap)
     known = torch.from_numpy(np.load(D.ART / "eval_nll_teacher_v2.npy"))
     diff = (nll_teacher - known).abs()
     res["teacher"]["vs_b3_4_token_nll"] = {"mean_abs_diff": float(diff.mean()), "p99": float(diff.quantile(0.99))}
