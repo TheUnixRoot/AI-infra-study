@@ -9,6 +9,9 @@ open       a few free-form requests, to be read
 humaneval  b3_5's prompt, sampling and scorer (scripts/build_gen_pack.py, score_gen.py); runs model-written code
            in a subprocess with a timeout, so use a throw-away machine
 
+With --ple, llama.cpp reads the n-gram table from that file, on demand (the model's hash constants must match it:
+ple_swap.py).
+
 Writes artifacts/gen_<tag>.json after every item and resumes from it.
 """
 from __future__ import annotations
@@ -54,11 +57,11 @@ def low_priority() -> None:
 
 
 class Server:
-    def __init__(self, binary: Path, model: Path, threads: int, port: int, log: Path):
+    def __init__(self, binary: Path, model: Path, threads: int, port: int, log: Path, ple: Path | None = None):
         self.url = f"http://127.0.0.1:{port}"
         cmd = [str(binary / "llama-server"), "-m", str(model), "-c", "2048", "-t", str(threads), "-tb", str(threads),
                "--host", "127.0.0.1", "--port", str(port), "--no-repack", "--fit", "off", "-np", "1", "--cache-ram", "0",
-               "-ctxcp", "0", "--jinja", "-rea", "off"]
+               "-ctxcp", "0", "--jinja", "-rea", "off"] + (["--ple", str(ple.resolve())] if ple else [])
         self.log = log.open("w")
         self.proc = subprocess.Popen(cmd, stdout=self.log, stderr=subprocess.STDOUT, preexec_fn=low_priority)
         t0 = time.time()
@@ -109,6 +112,7 @@ def main() -> int:
     ap.add_argument("--threads", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--port", type=int, default=9931)
     ap.add_argument("--logs", type=Path, default=None)
+    ap.add_argument("--ple", type=Path, help="table-only GGUF to use instead of the model's own n-gram table")
     a = ap.parse_args()
     a.model, a.bin = a.model.resolve(), a.bin.resolve()
     logs = (a.logs or a.work).resolve()
@@ -117,6 +121,9 @@ def main() -> int:
     out_file = ART / f"gen_{a.tag}.json"
     out = json.loads(out_file.read_text(encoding="utf-8")) if out_file.is_file() else {"model": a.model.name, "tag": a.tag}
     assert out["model"] == a.model.name, "artifact belongs to another model"
+    if a.ple:
+        out["ple"] = a.ple.name
+        os.environ["LLAMA_ARG_SHARD"] = str(a.ple.resolve())      # the same as --ple, for llama-cli in the battery
 
     def save() -> None:
         out_file.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -138,7 +145,7 @@ def main() -> int:
 
     if not set(sections) & {"probes", "open", "humaneval"}:
         return 0
-    server = Server(a.bin, a.model, a.threads, a.port, logs / f"server_{a.tag}.log")
+    server = Server(a.bin, a.model, a.threads, a.port, logs / f"server_{a.tag}.log", a.ple)
     try:
         if "probes" in sections:
             ids = np.load(a.work / "probe_ids.npy")

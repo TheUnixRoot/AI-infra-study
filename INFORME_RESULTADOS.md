@@ -486,14 +486,23 @@ Detalle, límites y reproducción en [`b3_11_razor_probe/README.md`](b3_11_razor
 - Con 256 expertos, compactar la PLE baja los aciertos de `76` a `68`; a 48 expertos quita además cerca de la mitad de los que quedaban.
 - La reparación ridge en forma cerrada de los expertos conservados reduce el error local un `6–10 %` (capas 4, 16 y 28). No se propagó al modelo completo.
 
-**Generación real** (`llama.cpp` en CPU, `Q4_K_M`, *greedy*): el de 128 expertos sin healing (`10,9 GiB`) frente al `v3` publicado.
+**Generación real** (`llama.cpp` en CPU, `Q4_K_M`): el de 128 expertos sin healing (`10,9 GiB`) frente al `v3` publicado, cada uno con su tabla compacta y con la tabla PLE completa del 35B leída desde disco (`--ple`).
 
-| Modelo | Batería (12) | Datos (97) | HumanEval (41), estricto | HumanEval, aceptando la cerca suelta |
+| Modelo · tabla PLE | Batería (12) | Datos (97) | HumanEval (41), estricto | HumanEval, aceptando la cerca suelta |
 | :--- | ---: | ---: | ---: | ---: |
 | 35B (respuestas de `b3_5`) | — | — | 38 | 38 |
-| 48 · `v3` con healing | 10 | 16 | 24 | 28 |
-| 128 · sin healing | 12 | 56 | 32 | 32 |
+| 48 · `v3` · compacta | 10 | 16 | 24 | 28 |
+| 48 · `v3` · completa | 10 | 25 | 23 | 25 |
+| 128 · sin healing · compacta | 12 | 56 | 32 | 32 |
+| 128 · sin healing · completa | 12 | 69 | 35 | 35 |
 
-- La ventaja en datos es clara; en código no es firme (p = `0,29` al aceptar los bloques sin abrir de `v3`).
-- En 8 peticiones libres, el de 128 falla 4 de las 5 en español (idioma, aritmética, un dato inventado y un bucle).
+| 16 peticiones, corrección a ciegas por 2 agentes (ES · ES muestreo · EN) | Tarea bien | Respuesta rota | Usable |
+| :--- | :---: | :---: | :---: |
+| `v3` · compacta | 6 · 7 · 9 | 2 · 3 · 1 | 5 · 5 · 9 |
+| `v3` · completa | 7 · 5 · 9 | 1 · 4 · 0 | 6 · 2 · 9 |
+| 128 · compacta | 8 · 8 · 8 | 11 · 11 · 8 | 3 · 4 · 5 |
+| 128 · completa | 11 · 11 · 11 | 5 · 10 · 4 | 8 · 3 · 9 |
 
+- El de 128 escribe peor que `v3` (formato roto, palabras inventadas, en español y en inglés). Con la tabla completa hace bien la tarea más veces (11 frente a 5–9 de 16). Con 16 peticiones, ni eso ni las diferencias en «usable» son firmes. Ninguna variante sirve tal cual en español.
+- La tabla completa (`Q8_0`, `20,3 GiB`) sube los datos de `v3` de `16` a `25` (p = `0,004`) y los del 128 de `56` a `69` (p = `0,001`), sin entrenar. En `Q4_0` (`10,7 GiB`), medida solo con el de 128, conserva la ganancia en datos (`72`). Construirla exige descargar `41 GB`.
+- La ventaja en código del 128 con tabla compacta no es firme (p = `0,29` al aceptar los bloques sin abrir de `v3`).

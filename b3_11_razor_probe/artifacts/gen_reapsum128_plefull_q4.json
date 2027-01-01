@@ -1,0 +1,624 @@
+{
+ "model": "qwen4-128-Q4_K_M.gguf",
+ "tag": "reapsum128_plefull_q4",
+ "ple": "ple-35b-q4_0.gguf",
+ "battery": {
+  "model": "qwen4-128-Q4_K_M.gguf",
+  "tag": "reapsum128_plefull_q4",
+  "n_prompts": 12,
+  "correct": 12,
+  "loops": 0,
+  "results": [
+   {
+    "name": "en_capital",
+    "prompt": "What is the capital of France? Answer in one short sentence.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 12.2,
+    "output": "The capital of France is Paris."
+   },
+   {
+    "name": "es_capital",
+    "prompt": "¿Cuál es la capital de España? Responde en una frase corta.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 5.3,
+    "output": "La capital de España es Madrid."
+   },
+   {
+    "name": "sequence",
+    "prompt": "Complete the sequence: 1, 2, 3, 4,",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 15.3,
+    "output": "The sequence is: **1, 2, 3, 4, ...**\n\nThis is an arithmetic sequence where each term increases by 1. Following this pattern, the next number in the sequence is **5**.\n\nSo the completed sequence would be: **1, 2, 3, 4, 5**."
+   },
+   {
+    "name": "arith",
+    "prompt": "What is 17 + 25? Answer with just the number.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 4.2,
+    "output": "42"
+   },
+   {
+    "name": "chem",
+    "prompt": "What is the chemical symbol for gold?",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 7.0,
+    "output": "The chemical symbol for gold is **Au**.\n\nThis symbol comes from the Latin word for gold, *aurum*."
+   },
+   {
+    "name": "widgets",
+    "prompt": "If 3 machines make 3 widgets in 3 minutes, how long do 100 machines take to make 100 widgets? Answer briefly.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 4.9,
+    "output": "**3 minutes."
+   },
+   {
+    "name": "py_fib",
+    "prompt": "Write a Python function fib(n) that returns the n-th Fibonacci number iteratively.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 18.8,
+    "output": "Here's a Python function that returns the n-th Fibonacci number iteratively:\n\n```python\ndef fib(n):\n    \"\"\"Return the n-th Fibonacci number iteratively.\n    \n    Args:\n        n: The position in the Fibonacci sequence (0-indexed).\n        \n    Returns:\n        The n-th Fibonacci number as an integer.\n        \n    Raises:\n        ValueError: If n is negative.\n    \"\"\"\n    if n < 0:"
+   },
+   {
+    "name": "py_eval",
+    "prompt": "What does this Python code print? print(len([3, 3, 5]))",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 14.9,
+    "output": "The code prints **`3`**.\n\nHere's why:\n\n-\n\n**\nThe `len()` function in Python returns the number of elements in a list. In this case, the list `[3, 3, 5]` contains three elements, so `len([3, 3, 5])` returns `3`."
+   },
+   {
+    "name": "es_tech",
+    "prompt": "Explica en una frase qué es la latencia en un sistema informático.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 8.0,
+    "output": "La latencia en un sistema informático es el tiempo de espera entre que se envía una solicitud y se recibe una respuesta."
+   },
+   {
+    "name": "translate",
+    "prompt": "Translate to Spanish: The cat is on the table.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 4.6,
+    "output": "El gato está en la mesa."
+   },
+   {
+    "name": "summary",
+    "prompt": "Summarize in one sentence: The Moon orbits the Earth every 27 days and causes tides.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 6.8,
+    "output": "The Moon orbits the Earth every 27 days and influences tides through gravitational effects."
+   },
+   {
+    "name": "json",
+    "prompt": "Return a JSON object with keys \"name\" and \"age\" for a person called Ana aged 30.",
+    "ok": true,
+    "loop": false,
+    "rc": 0,
+    "seconds": 7.5,
+    "output": "```json\n{\n  \"name\": \"Ana\",\n  \"age\": 30\n}\n```"
+   }
+  ]
+ },
+ "probes": [
+  {
+   "ok": true,
+   "got": " Canberra",
+   "answer": " Canberra"
+  },
+  {
+   "ok": true,
+   "got": " Ottawa",
+   "answer": " Ottawa"
+  },
+  {
+   "ok": true,
+   "got": " Ankara",
+   "answer": " Ankara"
+  },
+  {
+   "ok": false,
+   "got": " Zur",
+   "answer": " Berna"
+  },
+  {
+   "ok": true,
+   "got": " Rabat",
+   "answer": " Rabat"
+  },
+  {
+   "ok": true,
+   "got": " Lima",
+   "answer": " Lima"
+  },
+  {
+   "ok": true,
+   "got": " Tokio",
+   "answer": " Tokio"
+  },
+  {
+   "ok": true,
+   "got": " El Cairo",
+   "answer": " El Cairo"
+  },
+  {
+   "ok": false,
+   "got": "\n****",
+   "answer": " Guadalquivir"
+  },
+  {
+   "ok": true,
+   "got": " Ebro",
+   "answer": " Ebro"
+  },
+  {
+   "ok": true,
+   "got": " Everest",
+   "answer": " Everest"
+  },
+  {
+   "ok": true,
+   "got": " Mulhacén",
+   "answer": " Mulhacén"
+  },
+  {
+   "ok": true,
+   "got": " Pacífico",
+   "answer": " Pacífico"
+  },
+  {
+   "ok": true,
+   "got": " Sahara",
+   "answer": " Sahara"
+  },
+  {
+   "ok": true,
+   "got": " Cervantes",
+   "answer": " Cervantes"
+  },
+  {
+   "ok": true,
+   "got": " Márquez",
+   "answer": " Márquez"
+  },
+  {
+   "ok": true,
+   "got": " Lorca",
+   "answer": " Lorca"
+  },
+  {
+   "ok": true,
+   "got": " Shakespeare",
+   "answer": " Shakespeare"
+  },
+  {
+   "ok": true,
+   "got": " Rojas",
+   "answer": " Rojas"
+  },
+  {
+   "ok": false,
+   "got": " «Clar",
+   "answer": " Clarín"
+  },
+  {
+   "ok": false,
+   "got": " Dóirovsk",
+   "answer": " Dostoievski"
+  },
+  {
+   "ok": true,
+   "got": " Neruda",
+   "answer": " Neruda"
+  },
+  {
+   "ok": true,
+   "got": " Velázquez",
+   "answer": " Velázquez"
+  },
+  {
+   "ok": true,
+   "got": " Picasso",
+   "answer": " Picasso"
+  },
+  {
+   "ok": true,
+   "got": " Vinci",
+   "answer": " Vinci"
+  },
+  {
+   "ok": true,
+   "got": " Gaudí",
+   "answer": " Gaudí"
+  },
+  {
+   "ok": false,
+   "got": " Viali que",
+   "answer": " Vivaldi"
+  },
+  {
+   "ok": true,
+   "got": " 1492",
+   "answer": " 1492"
+  },
+  {
+   "ok": false,
+   "got": " de 178",
+   "answer": " 1789"
+  },
+  {
+   "ok": true,
+   "got": " 1936",
+   "answer": " 1936"
+  },
+  {
+   "ok": true,
+   "got": " 1945",
+   "answer": " 1945"
+  },
+  {
+   "ok": true,
+   "got": " 1989",
+   "answer": " 1989"
+  },
+  {
+   "ok": true,
+   "got": " 1978",
+   "answer": " 1978"
+  },
+  {
+   "ok": true,
+   "got": " Washington",
+   "answer": " Washington"
+  },
+  {
+   "ok": true,
+   "got": " 1969",
+   "answer": " 1969"
+  },
+  {
+   "ok": true,
+   "got": " Au",
+   "answer": " Au"
+  },
+  {
+   "ok": true,
+   "got": " Fe",
+   "answer": " Fe"
+  },
+  {
+   "ok": false,
+   "got": " S",
+   "answer": " Na"
+  },
+  {
+   "ok": true,
+   "got": " H",
+   "answer": " H"
+  },
+  {
+   "ok": false,
+   "got": " una bola de",
+   "answer": " Mercurio"
+  },
+  {
+   "ok": true,
+   "got": " Júpiter",
+   "answer": " Júpiter"
+  },
+  {
+   "ok": true,
+   "got": " mitocondria",
+   "answer": " mitocondria"
+  },
+  {
+   "ok": true,
+   "got": " Einstein",
+   "answer": " Einstein"
+  },
+  {
+   "ok": true,
+   "got": " Fleming",
+   "answer": " Fleming"
+  },
+  {
+   "ok": true,
+   "got": " Darwin",
+   "answer": " Darwin"
+  },
+  {
+   "ok": false,
+   "got": " dióxido de",
+   "answer": " nitrógeno"
+  },
+  {
+   "ok": true,
+   "got": " newton",
+   "answer": " newton"
+  },
+  {
+   "ok": false,
+   "got": " 1",
+   "answer": " 6"
+  },
+  {
+   "ok": true,
+   "got": " Torvalds",
+   "answer": " Torvalds"
+  },
+  {
+   "ok": false,
+   "got": " Nvidia",
+   "answer": " NVIDIA"
+  },
+  {
+   "ok": true,
+   "got": " Rossum",
+   "answer": " Rossum"
+  },
+  {
+   "ok": false,
+   "got": "-Lee",
+   "answer": " -Lee"
+  },
+  {
+   "ok": true,
+   "got": " Bernabéu",
+   "answer": " Bernabéu"
+  },
+  {
+   "ok": true,
+   "got": " Almodóvar",
+   "answer": " Almodóvar"
+  },
+  {
+   "ok": true,
+   "got": " Canberra",
+   "answer": " Canberra"
+  },
+  {
+   "ok": false,
+   "got": " known",
+   "answer": " Brasília"
+  },
+  {
+   "ok": true,
+   "got": " Wellington",
+   "answer": " Wellington"
+  },
+  {
+   "ok": false,
+   "got": ":",
+   "answer": " Nairobi"
+  },
+  {
+   "ok": true,
+   "got": " Oslo",
+   "answer": " Oslo"
+  },
+  {
+   "ok": true,
+   "got": " Amazon",
+   "answer": " Amazon"
+  },
+  {
+   "ok": false,
+   "got": " Kenya",
+   "answer": " Tanzania"
+  },
+  {
+   "ok": false,
+   "got": " which",
+   "answer": " Australia"
+  },
+  {
+   "ok": true,
+   "got": " Austen",
+   "answer": " Austen"
+  },
+  {
+   "ok": true,
+   "got": " Orwell",
+   "answer": " Orwell"
+  },
+  {
+   "ok": true,
+   "got": " Melville",
+   "answer": " Melville"
+  },
+  {
+   "ok": true,
+   "got": " Hemingway",
+   "answer": " Hemingway"
+  },
+  {
+   "ok": true,
+   "got": " Rowling",
+   "answer": " Rowling"
+  },
+  {
+   "ok": true,
+   "got": " Tolstoy",
+   "answer": " Tolstoy"
+  },
+  {
+   "ok": true,
+   "got": " Gogh",
+   "answer": " Gogh"
+  },
+  {
+   "ok": true,
+   "got": " Michelangelo",
+   "answer": " Michelangelo"
+  },
+  {
+   "ok": true,
+   "got": " Mozart",
+   "answer": " Mozart"
+  },
+  {
+   "ok": true,
+   "got": " Beethoven",
+   "answer": " Beethoven"
+  },
+  {
+   "ok": false,
+   "got": " ___?\n\nThe Magn",
+   "answer": " 1215"
+  },
+  {
+   "ok": true,
+   "got": " 1066",
+   "answer": " 1066"
+  },
+  {
+   "ok": false,
+   "got": " sent",
+   "answer": " Napoleon"
+  },
+  {
+   "ok": true,
+   "got": " Gagarin",
+   "answer": " Gagarin"
+  },
+  {
+   "ok": true,
+   "got": " Mayflower",
+   "answer": " Mayflower"
+  },
+  {
+   "ok": true,
+   "got": " Caesar",
+   "answer": " Caesar"
+  },
+  {
+   "ok": false,
+   "got": " the",
+   "answer": " Berlin"
+  },
+  {
+   "ok": false,
+   "got": " ___",
+   "answer": " K"
+  },
+  {
+   "ok": true,
+   "got": " Ag",
+   "answer": " Ag"
+  },
+  {
+   "ok": false,
+   "got": " enamel",
+   "answer": " diamond"
+  },
+  {
+   "ok": false,
+   "got": ":\n\n",
+   "answer": " mitochondria"
+  },
+  {
+   "ok": false,
+   "got": ",",
+   "answer": " kilometers"
+  },
+  {
+   "ok": true,
+   "got": " Newton",
+   "answer": " Newton"
+  },
+  {
+   "ok": true,
+   "got": " Crick",
+   "answer": " Crick"
+  },
+  {
+   "ok": false,
+   "got": " represented",
+   "answer": " hydrogen"
+  },
+  {
+   "ok": false,
+   "got": " ______________",
+   "answer": " photosynthesis"
+  },
+  {
+   "ok": true,
+   "got": " radium",
+   "answer": " radium"
+  },
+  {
+   "ok": false,
+   "got": ":",
+   "answer": " skin"
+  },
+  {
+   "ok": false,
+   "got": " ___\n\nThe",
+   "answer": " 46"
+  },
+  {
+   "ok": true,
+   "got": " Gates",
+   "answer": " Gates"
+  },
+  {
+   "ok": false,
+   "got": " called",
+   "answer": " Apple"
+  },
+  {
+   "ok": true,
+   "got": " Turing",
+   "answer": " Turing"
+  },
+  {
+   "ok": true,
+   "got": " Ritchie",
+   "answer": " Ritchie"
+  },
+  {
+   "ok": true,
+   "got": " Protocol",
+   "answer": " Protocol"
+  },
+  {
+   "ok": true,
+   "got": " Torvalds",
+   "answer": " Torvalds"
+  },
+  {
+   "ok": true,
+   "got": " Spielberg",
+   "answer": " Spielberg"
+  },
+  {
+   "ok": true,
+   "got": " Hitchcock",
+   "answer": " Hitchcock"
+  },
+  {
+   "ok": true,
+   "got": " Barcelona",
+   "answer": " Barcelona"
+  }
+ ]
+}

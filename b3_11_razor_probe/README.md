@@ -18,8 +18,13 @@ Todo se midió en CPU, sin GPU, sin entrenar y sin guardar el 35B en disco (se d
    bajar a 48 expertos, y los dos efectos se acumulan: a 48, compactar quita además la mitad de los aciertos que quedaban.
 3. **Ninguna de las reglas probadas arregla un 9B de 48 expertos sin entrenar.** Lo que más cambia el resultado es el número
    de expertos.
-4. **Con 128 expertos y sin entrenar, el modelo sí genera** ([prueba de generación](#generacion-real-el-de-128-genera-algo-coherente)):
-   acierta 56 de 97 datos (tu `v3`, 16) y 32 de 41 problemas de código (`v3`, 28: sin diferencia firme). En español, en cambio, fallan 4 de las 5 peticiones libres.
+4. **Con 128 expertos y sin entrenar, el modelo entiende y contesta, pero escribe sucio**, en español y en inglés
+   ([prueba de generación](#generacion-real-el-de-128-genera-algo-coherente)): acierta 56 de 97 datos (tu `v3`, 16), pero con
+   la misma clase de tabla sus respuestas valen tal cual menos veces que las de `v3` (3 · 4 · 5 frente a 5 · 5 · 9 de 16; no
+   es una diferencia firme) y ocupa el doble (10,9 GiB).
+5. **La tabla PLE original del 35B, leída desde disco, mejora los datos sin entrenar**, también en tu `v3` publicado (de 16 a
+   25). Con 128 expertos llega a 69 de 97 y a 35 de 41 en código. Esas cifras son con la tabla en `Q8_0` (20,3 GiB de disco);
+   en `Q4_0` (10,7 GiB) solo se midieron datos y batería, y solo con el de 128 (72 y 12). No se ha probado en tu portátil.
 
 ## Cómo se midió
 
@@ -108,39 +113,87 @@ Estimación `Q4_K_M` con los bits por peso de tu 9B publicado (4,99), contando l
 
 ## Generación real: ¿el de 128 genera algo coherente?
 
-Sí en inglés y en código; en español, no de forma fiable. No se hunde como el `K=144` de `b3_5`.
+**Entiende y contesta, pero escribe sucio.** En código funciona. En español sus respuestas suelen ir al tema, pero a menudo
+con `**` sin cerrar, LaTeX roto o palabras que no existen («Júpito»). En inglés también se rompe (8 de 16 con la tabla
+compacta, 4 con la completa). No se hunde como el `K=144` de `b3_5`.
 
 El GGUF de 128 expertos (REAP sumado, tabla compactada de `v2`, **sin healing**) se montó con el convertidor de `llama.cpp`
 (`b12973`, el de `b3_4`) leyendo las piezas desde Hugging Face, sin guardar checkpoints (46 GB descargados, unos 30 min con la
 cuantización), y se cuantizó a `Q4_K_M`: **10,9 GiB**. Se comparó con el `Qwen4-9B-v3-Q4_K_M.gguf` publicado, en la misma
-máquina de 4 núcleos y en *greedy* ([`gen_summary.json`](artifacts/gen_summary.json)).
+máquina de 4 núcleos ([`gen_summary.json`](artifacts/gen_summary.json)). Cada modelo se probó además con la
+[tabla PLE original del 35B](#la-tabla-ple-original-leida-desde-disco).
 
-| Modelo | Batería de `b3_4` (12) | Datos, generando (97) | HumanEval estricto (41) | HumanEval, aceptando la cerca suelta |
+| Modelo · tabla PLE | Batería de `b3_4` (12) | Datos (97) | HumanEval estricto (41) | HumanEval, aceptando la cerca suelta |
 | :--- | ---: | ---: | ---: | ---: |
 | 35B (respuestas guardadas por `b3_5`, FP8)¹ | — | — | 38 | 38 |
-| 48 · `v3` con healing | 10 | 16 | 24 | 28 |
-| 128 · sin healing | **12** | **56** | 32 | 32 |
+| 48 · `v3` con healing · compacta (tu 9B) | 10 | 16 | 24 | 28 |
+| 48 · `v3` con healing · completa en disco | 10 | 25 | 23 | 25 |
+| 128 · sin healing · compacta | 12 | 56 | 32 | 32 |
+| 128 · sin healing · completa en disco | 12 | **69** | **35** | 35 |
 | `K=144` de `b3_5` (sus respuestas) | — | — | 0 | 0 |
 
 ¹ Uno de sus 3 fallos es del corrector (`HumanEval/32`: no conserva la función auxiliar del enunciado); serían 39.
 
-- **Datos:** 56 contra 16 (43 solo los acierta el de 128; 3 solo `v3`). Concuerda con la medición con texto dado: mismo veredicto
-  en 93 y en 96 de las 97 preguntas.
-- **Código: no hay ventaja firme.** Con el corrector de `b3_5` tal cual, 32 contra 24 (McNemar p = 0,04). Pero `v3` a menudo
+- **Datos:** 128 contra `v3`, los dos con tabla compacta: 56 contra 16 (43 solo los acierta el de 128; 3 solo `v3`). La
+  generación concuerda con la medición con texto dado (mismo veredicto en 90 a 96 de las 97 preguntas, según el modelo).
+- **Código, sin tabla completa:** 32 contra 24 con el corrector de `b3_5` tal cual (McNemar p = 0,04), pero `v3` a menudo
   escribe el código sin abrir el bloque ```` ``` ```` y el corrector lo cuenta como error de sintaxis. Aceptándolo, 32 contra 28
-  (p = 0,29).
-- El de 128 deja 5 de 41 respuestas cortadas a 768 tokens: se pone a dudar en prosa y no cierra el código.
+  (p = 0,29): **no hay ventaja firme**. Con la tabla completa en los dos, 35 contra 25 (p = 0,01).
 - **Batería:** `v3` repite aquí su resultado publicado (mismo veredicto en las 12), así que el montaje es comparable.
-- **8 peticiones libres** (léelas en [`gen_reapsum128.json`](artifacts/gen_reapsum128.json) y
-  [`gen_v3.json`](artifacts/gen_v3.json); es mi lectura, no una métrica). El de 128 respondió bien en inglés a dos (TCP y el
-  cuento). De las 5 en español fallan 4: contestó en inglés a un correo, dijo que 36 − 7 son 12, inventó por qué el cielo es
-  azul y una respuesta degeneró en `###` repetidos; la quinta sale con el formato roto. `v3` acertó la cuenta (29) y escribió el
-  correo en español, aunque en dos líneas con huecos sin sentido; no se rompe así, pero inventa más datos. Los dos fallaron el
-  SQL.
 - Velocidad del de 128 aquí: unos 7 tokens/s.
 
-Por qué el `K=144` de `b3_5` dio 0 % y este no, no se sabe: cambian la regla de selección, la tabla PLE y el motor (vLLM FP8
-frente a `llama.cpp` `Q4_K_M`).
+### Peticiones en español e inglés, corregidas a ciegas
+
+16 peticiones corrientes (cuentas, datos, explicaciones, un correo, un cuento), en español y en inglés, en *greedy*; las
+españolas también con el muestreo por defecto del GGUF (temperatura 1,0, una semilla). Hubo dos correcciones independientes
+de las 192 respuestas por agentes de IA (cada una repartida entre dos), sin saber qué modelo escribió cada una. Son una
+segunda opinión, no personas; coincidieron en el 98 % de los veredictos de «usable»
+([`gen_judged.json`](artifacts/gen_judged.json)). Cuenta lo que dieron **los dos**, sobre 16.
+
+- *Rota*: defecto visible (repetición degenerada, palabras inexistentes o deformadas, mezcla de idiomas, markdown roto como
+  `**` sin cerrar). Cortarse en el límite de tokens no cuenta.
+- *Tarea bien*: cumplida sin errores de hecho, de cuenta o de lógica que importen.
+- *Usable*: la aceptaría un usuario normal tal cual.
+
+| Modelo · tabla PLE | Tarea bien (ES · ES muestreo · EN) | Respuesta rota | Usable tal cual |
+| :--- | :---: | :---: | :---: |
+| `v3` · compacta (tu 9B) | 6 · 7 · 9 | 2 · 3 · 1 | 5 · 5 · 9 |
+| `v3` · completa | 7 · 5 · 9 | 1 · 4 · 0 | 6 · 2 · 9 |
+| 128 · compacta | 8 · 8 · 8 | 11 · 11 · 8 | 3 · 4 · 5 |
+| 128 · completa | **11 · 11 · 11** | 5 · 10 · 4 | 8 · 3 · 9 |
+
+- El de 128 con la tabla completa hace bien la tarea en 11 de 16 en las tres condiciones (`v3`, entre 5 y 9). Con 16
+  peticiones no es una diferencia firme: la p pareada más baja es 0,03, sin corregir por las muchas comparaciones.
+- Falla por contenido y por forma: además de las 5 en que no cumple bien la tarea, la forma estropea otras 3 (*greedy*), 8
+  (temperatura 1,0) y 2 (inglés), y quedan usables 8, 3 y 9.
+- En español tiene dos descarrilamientos completos: «el más grande es Japón» (le preguntaban por un planeta) repetido hasta el
+  límite, y una respuesta sobre TCP y UDP que acaba en líneas de asteriscos.
+- Parte de lo roto es solo formato (`**` sin cerrar, LaTeX a medias) y parte son palabras. No se ha probado si pedirle texto
+  plano o bajar la temperatura a un valor intermedio lo arregla.
+- `v3` se rompe menos, pero falla datos con seguridad en el tono: a temperatura 1,0 y con la tabla completa atribuyó el Quijote
+  a un tal «Luis Cervín».
+- En las comparaciones pareadas de «usable» ninguna baja de p = 0,1.
+- Ninguna de las cuatro variantes sirve tal cual en español: la mejor da 8 usables de 16.
+
+### La tabla PLE original, leída desde disco
+
+`llama.cpp` puede tomar la tabla de n-gramas de un GGUF aparte (`--ple`) y leer del disco solo las filas que usa, sin cargarla
+en RAM. Así se recupera la tabla de 20.480 millones de parámetros que `v2` compactó, sin entrenar y sin tocar los expertos.
+
+| Tabla en disco | Tamaño | Datos, 128 expertos (97) | Batería (12) |
+| :--- | ---: | ---: | ---: |
+| `Q8_0` | 20,3 GiB | 69 | 12 |
+| `Q4_0` | **10,7 GiB** | 72 | 12 |
+
+- **Sirve también para tu `v3` publicado:** de 16 a 25 datos (9 ganados, 0 perdidos, p = 0,004). No mejora su código (23 frente a
+  24) ni, que se vea, sus respuestas (a temperatura 1,0, 2 usables de 16 frente a 5).
+- Con 128 expertos: de 56 a 69 datos (14 ganados, 1 perdido, p = 0,001) y de 32 a 35 en código (no firme, p = 0,45).
+- Con `Q4_0` solo se midieron datos y batería, y solo con el de 128. Todo lo de `v3`, el código y las peticiones, con `Q8_0`.
+- **Antes de usar `--ple` hay que reescribir las constantes de hash del GGUF** con [`ple_swap.py`](ple_swap.py), porque
+  `llama.cpp` las toma del modelo principal. Sin ese paso carga sin ningún error y lee filas equivocadas. El GGUF reescrito ya
+  no carga sin `--ple`; `--restore` lo deshace (el `v3` publicado queda idéntico byte a byte, mismo SHA-256).
+- **Coste:** 0 €. Hay que descargar 41 GB (no hace falta guardarlos) y hacen falta unos 31 GiB libres durante la conversión
+  (`Q8_0` y después `Q4_0`). No se ha probado en el portátil ni con la GTX 1050.
 
 ## Reparación sin entrenar (ajuste en forma cerrada)
 
@@ -155,8 +208,8 @@ mejora local de ese tamaño no permite esperar un rescate. Difiere del ridge de
 - **Las tablas de KL y PPL son con texto dado (*teacher forcing*).** La generación solo se probó con 128 expertos y con `v3`, y
   no detecta todo: en `b3_5`, `K=144` tenía KL 0,27 y en preguntas tipo test perdía entre 1 y 2 puntos (MedMCQA, MMLU-ProX) o
   9,5 (HEAD-QA), pero dio 0 % en HumanEval y MBPP.
-- La prueba de generación son 41 problemas de código, 97 datos y 8 peticiones, en *greedy*. No se probó en el portátil: un
-  fichero de 10,9 GiB va justo en 16 GB de RAM.
+- La prueba de generación son 41 problemas de código, 97 datos y 16 peticiones, corregidas por agentes de IA. No se probó en el
+  portátil: un modelo de 10,9 GiB va justo en 16 GB de RAM, y la velocidad con la tabla en un disco lento no está medida.
 - **Una sola calibración por regla.** Tu `v2` y el `reapsum48` de aquí son la misma regla con otro texto y difieren en 0,23 de KL
   en OOD (y el orden se invierte en código y razonamiento). Diferencias menores entre reglas no están establecidas; la de RAZOR
   es el doble. Los intervalos remuestrean fragmentos y preguntas, no calibraciones.
@@ -173,25 +226,66 @@ que un experto sea imprescindible.
 ## Reproducir
 
 ```bash
-./run.sh --smoke-test                  # offline: prueba del código, no mide nada
-WORK=/ruta/con/15GB ./run.sh           # datos, 40 capas (reanudable) y resumen
+export WORK=/ruta/de/trabajo   # 15 GB bastan para el sondeo; los GGUF de generación y PLE piden unos 70 GB más
+
+./run.sh --smoke-test          # offline: prueba del código, no mide nada
+./run.sh                       # datos, 40 capas (reanudable) y resumen
 python ple_arms.py --work "$WORK"      # brazos de la tabla PLE (~40 min)
 python analyze.py                      # vuelve a generar el resumen con esos brazos
 python check_fp32.py --work "$WORK"    # contraste con b3_4 (~10 min)
-python run.py --work "$WORK" --snap-layers 4 16 28    # solo en una pasada nueva
-python refit_test.py --work "$WORK"    # reparación en forma cerrada (~25 min)
-
-# Generación (llama.cpp b12973 compilado aparte; ~35 GB de disco y 13 GB de RAM)
-python build_gguf.py --llama /ruta/llama.cpp --work "$WORK" --out "$WORK/qwen4-128-q8_0.gguf"
-llama-quantize --allow-requantize "$WORK/qwen4-128-q8_0.gguf" "$WORK/qwen4-128-Q4_K_M.gguf" Q4_K_M
-python gen_eval.py --bin /ruta/build/bin --model "$WORK/qwen4-128-Q4_K_M.gguf" --tag reapsum128 --work "$WORK" \
-    --he-step 4 --humaneval /ruta/HumanEval.jsonl.gz      # de github.com/openai/human-eval
-python gen_eval.py --bin /ruta/build/bin --model /ruta/Qwen4-9B-v3-Q4_K_M.gguf --tag v3 --work "$WORK" \
-    --he-step 4 --humaneval /ruta/HumanEval.jsonl.gz
-python gen_report.py --humaneval /ruta/HumanEval.jsonl.gz
+python refit_test.py --work "$WORK"    # reparación en forma cerrada (~25 min); ver la nota
 ```
 
-El GGUF de 128 expertos no se guarda en el repositorio; se reconstruye con esos dos primeros pasos.
+`refit_test.py` necesita las activaciones que solo se guardan en una pasada nueva: en lugar de `./run.sh`, ejecuta
+`python data.py --work "$WORK"`, `python run.py --work "$WORK" --snap-layers 4 16 28` y `python analyze.py`.
+
+### Generación
+
+`llama.cpp` `b12973` compilado aparte, 13 GB de RAM. `gen_eval.py` y `gen_langs.py` reanudan desde `artifacts/`: para volver a
+medir, mueve antes `artifacts/gen_*.json` a otra carpeta (si no, no generan nada). El orden importa.
+
+```bash
+BIN=/ruta/llama.cpp/build/bin
+V3=/ruta/Qwen4-9B-v3-Q4_K_M.gguf
+M128="$WORK/qwen4-128-Q4_K_M.gguf"
+HE=/ruta/HumanEval.jsonl.gz            # de github.com/openai/human-eval
+export PYTHONPATH=/ruta/llama.cpp/gguf-py
+
+# 1. Montar el de 128 (46 GB de descarga)
+python build_gguf.py --llama /ruta/llama.cpp --work "$WORK" --out "$WORK/qwen4-128-q8_0.gguf"
+$BIN/llama-quantize --allow-requantize "$WORK/qwen4-128-q8_0.gguf" "$M128" Q4_K_M
+
+# 2. Con la tabla compacta de cada modelo (GGUF sin reescribir)
+python gen_eval.py  --bin $BIN --model "$M128" --tag reapsum128 --work "$WORK" --he-step 4 --humaneval $HE
+python gen_eval.py  --bin $BIN --model "$V3"   --tag v3         --work "$WORK" --he-step 4 --humaneval $HE
+python gen_langs.py --bin $BIN --model "$M128" --tag reapsum128 --logs "$WORK/logs"
+python gen_langs.py --bin $BIN --model "$V3"   --tag v3         --logs "$WORK/logs"
+
+# 3. Tabla PLE completa del 35B (41 GB de descarga) y constantes de hash
+python build_ple.py --llama /ruta/llama.cpp --out "$WORK/ple-35b-q8_0.gguf"
+python ple_swap.py --model "$M128" --ple "$WORK/ple-35b-q8_0.gguf" --in-place
+python ple_swap.py --model "$V3"   --ple "$WORK/ple-35b-q8_0.gguf" --in-place
+
+# 4. Lo mismo que el paso 2, añadiendo a cada orden --ple "$WORK/ple-35b-q8_0.gguf"
+#    y con --tag reapsum128_plefull y --tag v3_plefull
+
+# 5. Tabla a la mitad (solo datos y batería del de 128)
+$BIN/llama-quantize --allow-requantize --tensor-type per_layer_token_embd=q4_0 \
+    "$WORK/ple-35b-q8_0.gguf" "$WORK/ple-35b-q4_0.gguf" Q4_0
+python gen_eval.py --bin $BIN --model "$M128" --ple "$WORK/ple-35b-q4_0.gguf" --tag reapsum128_plefull_q4 \
+    --work "$WORK" --sections battery,probes
+
+# 6. Corrección a ciegas y tablas
+python gen_judge.py blind --out "$WORK/judge"      # petición y respuesta, sin el modelo
+#    verdicts.json lo escriben los dos correctores (paso manual; criterios en gen_judge.py)
+python gen_judge.py score "$WORK/judge/verdicts.json"
+python gen_report.py --humaneval $HE
+
+# Para usar la tabla (solo con un GGUF pasado antes por ple_swap.py)
+$BIN/llama-server -m "$V3" --ple "$WORK/ple-35b-q8_0.gguf"
+```
+
+Ningún GGUF se guarda en el repositorio; se reconstruyen con esos pasos.
 
 Requisitos: `torch` (CPU), `transformers` ≥ 5.26, `tiktoken`, `pyarrow`, `requests`, `numpy`; unos 8 GB de RAM libre.
 
@@ -208,3 +302,5 @@ Requisitos: `torch` (CPU), `transformers` ≥ 5.26, `tiktoken`, `pyarrow`, `requ
 | `smoke.py` | Prueba de código sin descargas |
 | `build_gguf.py` | Monta el GGUF podado leyendo las piezas desde Hugging Face |
 | `gen_eval.py`, `gen_report.py` | Generación real (batería, datos, libres, HumanEval) y sus tablas |
+| `build_ple.py`, `ple_swap.py` | Tabla PLE completa como GGUF aparte, y constantes de hash del modelo que la usa |
+| `gen_langs.py`, `gen_judge.py` | Peticiones ES/EN y su corrección a ciegas |
