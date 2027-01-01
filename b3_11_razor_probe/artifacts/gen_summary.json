@@ -1,0 +1,74 @@
+{
+ "humaneval_tasks": 41,
+ "humaneval_passed": {
+  "35B": {
+   "strict": 38,
+   "lone_fence": 38
+  },
+  "v3": {
+   "strict": 24,
+   "lone_fence": 28
+  },
+  "128": {
+   "strict": 32,
+   "lone_fence": 32
+  },
+  "K144": {
+   "strict": 0,
+   "lone_fence": 0
+  }
+ },
+ "humaneval_mcnemar_128_vs_v3": {
+  "strict": {
+   "only_first": 10,
+   "only_second": 2,
+   "p_exact": 0.0386
+  },
+  "lone_fence": {
+   "only_first": 6,
+   "only_second": 2,
+   "p_exact": 0.2891
+  }
+ },
+ "humaneval_cut_at_768_tokens": {
+  "v3": 2,
+  "128": 5
+ },
+ "facts": {
+  "v3": 16,
+  "128": 56
+ },
+ "facts_n": 97,
+ "facts_mcnemar_128_vs_v3": {
+  "only_first": 43,
+  "only_second": 3,
+  "p_exact": 0.0
+ },
+ "facts_vs_teacher_forced": {
+  "v3": {
+   "llama_cpp": 16,
+   "torch": 15,
+   "same_verdict": 96,
+   "n": 97
+  },
+  "128": {
+   "llama_cpp": 56,
+   "torch": 60,
+   "same_verdict": 93,
+   "n": 97
+  }
+ },
+ "battery": {
+  "v3": {
+   "correct": 10,
+   "loops": 0
+  },
+  "128": {
+   "correct": 12,
+   "loops": 0
+  }
+ },
+ "battery_v3_published": 10,
+ "battery_v3_same_verdicts": 12,
+ "tokens_per_s_open_128": 7.2
+}

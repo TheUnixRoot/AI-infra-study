@@ -18,6 +18,8 @@ Todo se midió en CPU, sin GPU, sin entrenar y sin guardar el 35B en disco (se d
    bajar a 48 expertos, y los dos efectos se acumulan: a 48, compactar quita además la mitad de los aciertos que quedaban.
 3. **Ninguna de las reglas probadas arregla un 9B de 48 expertos sin entrenar.** Lo que más cambia el resultado es el número
    de expertos.
+4. **Con 128 expertos y sin entrenar, el modelo sí genera** ([prueba de generación](#generacion-real-el-de-128-genera-algo-coherente)):
+   acierta 56 de 97 datos (tu `v3`, 16) y 32 de 41 problemas de código (`v3`, 28: sin diferencia firme). En español falla a ratos.
 
 ## Cómo se midió
 
@@ -104,6 +106,38 @@ Estimación `Q4_K_M` con los bits por peso de tu 9B publicado (4,99), contando l
 - **Publicar un 9B con otra selección:** cortar es gratis, pero el healing de `v3` (≈ 4,6 €) está entrenado sobre la selección de
   `v2` y habría que repetirlo. Sin healing, una selección nueva queda por detrás de `v3` (KL OOD 1,85 frente a 1,31).
 
+## Generación real: ¿el de 128 genera algo coherente?
+
+Sí en inglés y en código; en español falla a ratos. No se hunde como el `K=144` de `b3_5`.
+
+El GGUF de 128 expertos (REAP sumado, tabla compactada de `v2`, **sin healing**) se montó con el convertidor de `llama.cpp`
+(`b12973`, el de `b3_4`) leyendo las piezas desde Hugging Face, sin guardar checkpoints (46 GB descargados, unos 30 min con la
+cuantización), y se cuantizó a `Q4_K_M`: **10,9 GiB**. Se comparó con el `Qwen4-9B-v3-Q4_K_M.gguf` publicado, en la misma
+máquina de 4 núcleos y en *greedy* ([`gen_summary.json`](artifacts/gen_summary.json)).
+
+| Modelo | Batería de `b3_4` (12) | Datos, generando (97) | HumanEval estricto (41) | HumanEval, aceptando la cerca suelta |
+| :--- | ---: | ---: | ---: | ---: |
+| 35B (respuestas guardadas por `b3_5`, FP8) | — | — | 38 | 38 |
+| 48 · `v3` con healing | 10 | 16 | 24 | 28 |
+| 128 · sin healing | **12** | **56** | 32 | 32 |
+| `K=144` de `b3_5` (sus respuestas) | — | — | 0 | 0 |
+
+- **Datos:** 56 contra 16 (43 solo los acierta el de 128; 3 solo `v3`). Concuerda con la medición con texto dado: mismo veredicto
+  en 93 y en 96 de las 97 preguntas.
+- **Código: no hay ventaja firme.** Con el corrector de `b3_5` tal cual, 32 contra 24 (McNemar p = 0,04). Pero `v3` a menudo
+  escribe el código sin abrir el bloque ```` ``` ```` y el corrector lo cuenta como error de sintaxis. Aceptándolo, 32 contra 28
+  (p = 0,29).
+- El de 128 deja 5 de 41 respuestas cortadas a 768 tokens: se pone a dudar en prosa y no cierra el código.
+- **Batería:** `v3` repite aquí su resultado publicado (mismo veredicto en las 12), así que el montaje es comparable.
+- **8 peticiones libres** (léelas en [`gen_reapsum128.json`](artifacts/gen_reapsum128.json) y
+  [`gen_v3.json`](artifacts/gen_v3.json); es mi lectura, no una métrica). El de 128 escribe bien en inglés. En español contestó
+  en inglés a un correo pedido en español, dijo que 36 − 7 son 12, inventó la explicación del color del cielo, rompió el
+  formato y una respuesta degeneró en `###` repetidos. `v3` no se rompe así, pero inventa más datos. Los dos fallaron el SQL.
+- Velocidad del de 128 aquí: unos 7 tokens/s.
+
+Por qué el `K=144` de `b3_5` dio 0 % y este no, no se sabe: cambian la regla de selección, la tabla PLE y el motor (vLLM FP8
+frente a `llama.cpp` `Q4_K_M`).
+
 ## Reparación sin entrenar (ajuste en forma cerrada)
 
 Recalcular por mínimos cuadrados (ridge) la salida de los 48 expertos conservados, para imitar la mezcla del 35B, reduce el
@@ -114,8 +148,10 @@ mejora local de ese tamaño no permite esperar un rescate. Difiere del ridge de
 
 ## Límites
 
-- **Todo es con texto dado (*teacher forcing*), no generación.** En `b3_5`, `K=144` sin entrenar tenía KL 0,27 y aun así dio 0 %
-  en HumanEval y MBPP. Las cifras de 128 expertos **no demuestran que sea usable**.
+- **Las tablas de KL y PPL son con texto dado (*teacher forcing*).** La generación solo se probó con 128 expertos y con `v3`, y
+  no detecta todo: en `b3_5`, `K=144` tenía KL 0,27 y apenas perdía en preguntas tipo test, pero dio 0 % en HumanEval y MBPP.
+- La prueba de generación son 41 problemas de código, 97 datos y 8 peticiones, en *greedy*. No se probó en el portátil: un
+  fichero de 10,9 GiB va justo en 16 GB de RAM.
 - **Una sola calibración por regla.** Tu `v2` y el `reapsum48` de aquí son la misma regla con otro texto y difieren en 0,23 de KL
   en OOD (y el orden se invierte en código y razonamiento). Diferencias menores entre reglas no están establecidas; la de RAZOR
   es el doble. Los intervalos remuestrean fragmentos y preguntas, no calibraciones.
@@ -139,7 +175,18 @@ python analyze.py                      # vuelve a generar el resumen con esos br
 python check_fp32.py --work "$WORK"    # contraste con b3_4 (~10 min)
 python run.py --work "$WORK" --snap-layers 4 16 28    # solo en una pasada nueva
 python refit_test.py --work "$WORK"    # reparación en forma cerrada (~25 min)
+
+# Generación (llama.cpp b12973 compilado aparte; ~35 GB de disco y 13 GB de RAM)
+python build_gguf.py --llama /ruta/llama.cpp --work "$WORK" --out "$WORK/qwen4-128-q8_0.gguf"
+llama-quantize --allow-requantize "$WORK/qwen4-128-q8_0.gguf" "$WORK/qwen4-128-Q4_K_M.gguf" Q4_K_M
+python gen_eval.py --bin /ruta/build/bin --model "$WORK/qwen4-128-Q4_K_M.gguf" --tag reapsum128 --work "$WORK" \
+    --he-step 4 --humaneval /ruta/HumanEval.jsonl.gz      # de github.com/openai/human-eval
+python gen_eval.py --bin /ruta/build/bin --model /ruta/Qwen4-9B-v3-Q4_K_M.gguf --tag v3 --work "$WORK" \
+    --he-step 4 --humaneval /ruta/HumanEval.jsonl.gz
+python gen_report.py --humaneval /ruta/HumanEval.jsonl.gz
 ```
+
+El GGUF de 128 expertos no se guarda en el repositorio; se reconstruye con esos dos primeros pasos.
 
 Requisitos: `torch` (CPU), `transformers` ≥ 5.26, `tiktoken`, `pyarrow`, `requests`, `numpy`; unos 8 GB de RAM libre.
 
@@ -154,3 +201,5 @@ Requisitos: `torch` (CPU), `transformers` ≥ 5.26, `tiktoken`, `pyarrow`, `requ
 | `refit.py`, `refit_test.py` | Reparación ridge de las salidas de los expertos |
 | `validate.py` | Contraste con `transformers` y con el colector oficial de RAZOR |
 | `smoke.py` | Prueba de código sin descargas |
+| `build_gguf.py` | Monta el GGUF podado leyendo las piezas desde Hugging Face |
+| `gen_eval.py`, `gen_report.py` | Generación real (batería, datos, libres, HumanEval) y sus tablas |

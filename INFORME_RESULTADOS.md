@@ -485,5 +485,15 @@ Detalle, límites y reproducción en [`b3_11_razor_probe/README.md`](b3_11_razor
 - Con la misma calibración, RAZOR mejora en código (y en razonamiento, 2 fragmentos) y empeora claramente en prosa EN/ES. Frente a `v2` tal cual acierta lo mismo en datos (`10` vs `9`).
 - Con 256 expertos, compactar la PLE baja los aciertos de `76` a `68`; a 48 expertos quita además cerca de la mitad de los que quedaban.
 - La reparación ridge en forma cerrada de los expertos conservados reduce el error local un `6–10 %` (capas 4, 16 y 28). No se propagó al modelo completo.
-- No se probó generación: en `b3_5`, `K=144` sin entrenar tenía KL aceptable y dio `0 %` en HumanEval y MBPP.
+
+**Generación real** (`llama.cpp` en CPU, `Q4_K_M`, *greedy*): el de 128 expertos sin healing (`10,9 GiB`) frente al `v3` publicado.
+
+| Modelo | Batería (12) | Datos (97) | HumanEval (41), estricto | HumanEval, aceptando la cerca suelta |
+| :--- | ---: | ---: | ---: | ---: |
+| 35B (respuestas de `b3_5`) | — | — | 38 | 38 |
+| 48 · `v3` con healing | 10 | 16 | 24 | 28 |
+| 128 · sin healing | 12 | 56 | 32 | 32 |
+
+- La ventaja en datos es clara; en código no es firme (p = `0,29` al aceptar los bloques sin abrir de `v3`).
+- En 8 peticiones libres, el de 128 falla a ratos en español (idioma, aritmética, formato y un bucle).
 
