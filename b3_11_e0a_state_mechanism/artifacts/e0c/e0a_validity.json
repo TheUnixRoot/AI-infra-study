@@ -1,0 +1,40 @@
+{
+  "gdn": {
+    "tokens": 1024,
+    "segment_vs_full_max_abs": 4.76837158203125e-05,
+    "token_vs_full_max_abs": 2.288818359375e-05,
+    "fp32_replay_vs_model_rel": 2.2981262759458332e-07,
+    "ppl": 27.607364654541016,
+    "finite": true,
+    "ok": true,
+    "beta_scale": [],
+    "checkpoint": "Theunixroot/Qwen3-0.6B-Base-GatedDeltaNet-Hybrid-3to1@ec4d2b6ceae7c33a0e2bc9be7b8796f2ff5d66f8"
+  },
+  "gdp_v1": {
+    "tokens": 1024,
+    "segment_vs_full_max_abs": 5.817413330078125e-05,
+    "token_vs_full_max_abs": 2.574920654296875e-05,
+    "fp32_replay_vs_model_rel": 3.7148433307265805e-07,
+    "ppl": 28.775985717773438,
+    "finite": true,
+    "ok": true,
+    "beta_scale": [
+      2.0
+    ],
+    "checkpoint": "Theunixroot/Qwen3-0.6B-Base-GatedDeltaProduct-Hybrid-3to1-v2@v1"
+  },
+  "gdp_v2": {
+    "tokens": 1024,
+    "segment_vs_full_max_abs": 6.008148193359375e-05,
+    "token_vs_full_max_abs": 2.6702880859375e-05,
+    "fp32_replay_vs_model_rel": 1.818226991190386e-07,
+    "ppl": 26.05282211303711,
+    "finite": true,
+    "ok": true,
+    "beta_scale": [
+      1.5
+    ],
+    "checkpoint": "Theunixroot/Qwen3-0.6B-Base-GatedDeltaProduct-Hybrid-3to1-v2@v2"
+  },
+  "ok": true
+}
