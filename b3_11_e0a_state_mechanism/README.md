@@ -49,7 +49,7 @@ python fetch_natural.py --out D:/e0a/wikitext103_test.txt   # texto del relleno 
 
 ## Estado y resultados
 
-✅ **E0a y E0a-32K completados** (CPU FP32, 0 €, Windows con 4 hilos; E0a 18 pasadas de 24K, E0a-32K 30 pasadas de 32K en
+✅ **E0a, E0a-32K y E0c completados; línea de mecanismo cerrada** (CPU FP32, 0 €, Windows con 4 hilos; E0a 18 pasadas de 24K, E0a-32K 30 pasadas de 32K en
 5 h 17 min). Veredictos: [`artifacts/e0a_verdict.json`](artifacts/e0a_verdict.json) (análisis guardado, `robust: true`) y
 [`artifacts/e0a32/e0a32_verdict.json`](artifacts/e0a32/e0a32_verdict.json). Ambos se recalcularon desde los JSONL en otra
 máquina con el mismo resultado (E0a con diferencias de `1e-16` por BLAS; E0a-32K idéntico).
@@ -88,8 +88,24 @@ frente a `0,42` (`gdn`) y `0,39` (`gdp_v1`): esa fue la hipótesis de E0a-32K.
   así que el vínculo entre esta huella y los fallos de las tandas queda sin establecer. (3) La correlación exploratoria entre
   norma y margen en `gdp_v2` (Spearman `−0,67`, 15 celdas) se confunde con la longitud: el margen cae con la longitud en
   todos los modelos.
-- **E0b** (automático): exactitud `n = 200` a 32K más el tope de norma en la capa 25 de `gdp_v2`, marcado como exploratorio
-  porque el control no es visible.
+
+**E0c (semillas 8–9, 32K, aguja en `d = 0.25` y `0.5`, rellenos R1/R2/R3/N, 16 prompts emparejados por modelo):**
+
+| Regla | Resultado |
+| :-- | :-- |
+| **C'** control positivo (`gdp_v1` − `gdn` ≤ −1 nat y por debajo en ≥ 12/16) | ❌ mediana `+0,60` nat; `gdp_v1` por debajo en 6/16 |
+| **H1g** huella con otras repeticiones (≥ 2 de 3 textos) | ✅ R1 `3,07×`, R2 `2,82×`; R3 ❌ (`1,03×`: `gdp_v1` también sube, en la capa 17) |
+| Localización (descriptivo) | la capa 25 es el máximo en **12/12** celdas R de `gdp_v2`, con los tres textos |
+| **H3** daño (`gdp_v2` − `gdn` con R ≤ −1 nat y ≥ 1 nat peor que con N) | ❌ `−0,86` con R frente a `+1,64` con N |
+
+- **Por qué C' no puede decidir:** el montaje tiene suelo y techo. Con texto natural a media profundidad **ningún**
+  modelo encuentra la clave (0/4 cada uno, márgenes de `−3` a `−13`) y con R1 y R2 aciertan los tres (4/4). Solo R3
+  discrimina, y ahí `gdp_v1` es el peor (0/4, mediana `−7,4` frente a `−3,7` en `gdn`), justo donde tiene su propio pico
+  de norma en la capa 17. Es el patrón del control, pero en un solo texto y visto después: exploratorio. La plantilla
+  reconstruida no reproduce la tarea de las tandas, donde `gdn` acertaba `73 %` a 32K.
+- **Decisión (pre-registrada):** sin C', **se cierra la línea de mecanismo**. Queda establecido que la huella de `gdp_v2`
+  es real, general entre frases periódicas y siempre en la capa 25, y que no se ha podido asociar a ningún daño. E0b no se
+  lanza para el mecanismo.
 
 ## Cómo se ejecutó E0a-32K (CPU, 0 €)
 
@@ -105,20 +121,12 @@ longitud.
 ./run.sh --analyze32                                               # -> artifacts/e0a32/e0a32_verdict.json
 ```
 
-## E0c (siguiente paso, CPU, 0 €)
+## Cómo se ejecutó E0c (CPU, 0 €)
 
-Pre-registro: [`PREREGISTRATION_E0c.md`](PREREGISTRATION_E0c.md). A 32K, con la aguja en `d = 0.25` y `0.5` y tres frases
-periódicas distintas más texto natural (16 prompts emparejados por modelo, 48 pasadas, ≈ 8–9 h):
-- **C':** ¿falla el control positivo `gdp_v1` frente a `gdn`?
-- **H1g:** ¿la huella de la capa 25 de `gdp_v2` aparece con otras repeticiones?
-- **H3:** ¿`gdp_v2` pierde margen con la repetición?
-
-Si C' no se cumple, la línea de mecanismo se cierra.
+Pre-registro: [`PREREGISTRATION_E0c.md`](PREREGISTRATION_E0c.md) (tag `e0c-prereg`). 48 pasadas de 32K en `8 h 20 min`.
 
 ```bash
-# congelar: commit + git tag e0c-prereg (y git push origin e0c-prereg); luego
 ./run.sh --validatec --natural-text D:/e0a/wikitext103_test.txt
 ./run.sh --runc      --natural-text D:/e0a/wikitext103_test.txt
 ./run.sh --analyzec                                             # -> artifacts/e0c/e0c_verdict.json
 ```
-
