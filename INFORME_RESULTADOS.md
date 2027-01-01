@@ -495,5 +495,5 @@ Detalle, límites y reproducción en [`b3_11_razor_probe/README.md`](b3_11_razor
 | 128 · sin healing | 12 | 56 | 32 | 32 |
 
 - La ventaja en datos es clara; en código no es firme (p = `0,29` al aceptar los bloques sin abrir de `v3`).
-- En 8 peticiones libres, el de 128 falla a ratos en español (idioma, aritmética, formato y un bucle).
+- En 8 peticiones libres, el de 128 falla 4 de las 5 en español (idioma, aritmética, un dato inventado y un bucle).
 

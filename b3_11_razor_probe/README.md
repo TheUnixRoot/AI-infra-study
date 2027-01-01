@@ -19,7 +19,7 @@ Todo se midió en CPU, sin GPU, sin entrenar y sin guardar el 35B en disco (se d
 3. **Ninguna de las reglas probadas arregla un 9B de 48 expertos sin entrenar.** Lo que más cambia el resultado es el número
    de expertos.
 4. **Con 128 expertos y sin entrenar, el modelo sí genera** ([prueba de generación](#generacion-real-el-de-128-genera-algo-coherente)):
-   acierta 56 de 97 datos (tu `v3`, 16) y 32 de 41 problemas de código (`v3`, 28: sin diferencia firme). En español falla a ratos.
+   acierta 56 de 97 datos (tu `v3`, 16) y 32 de 41 problemas de código (`v3`, 28: sin diferencia firme). En español, en cambio, fallan 4 de las 5 peticiones libres.
 
 ## Cómo se midió
 
@@ -108,7 +108,7 @@ Estimación `Q4_K_M` con los bits por peso de tu 9B publicado (4,99), contando l
 
 ## Generación real: ¿el de 128 genera algo coherente?
 
-Sí en inglés y en código; en español falla a ratos. No se hunde como el `K=144` de `b3_5`.
+Sí en inglés y en código; en español, no de forma fiable. No se hunde como el `K=144` de `b3_5`.
 
 El GGUF de 128 expertos (REAP sumado, tabla compactada de `v2`, **sin healing**) se montó con el convertidor de `llama.cpp`
 (`b12973`, el de `b3_4`) leyendo las piezas desde Hugging Face, sin guardar checkpoints (46 GB descargados, unos 30 min con la
@@ -117,10 +117,12 @@ máquina de 4 núcleos y en *greedy* ([`gen_summary.json`](artifacts/gen_summary
 
 | Modelo | Batería de `b3_4` (12) | Datos, generando (97) | HumanEval estricto (41) | HumanEval, aceptando la cerca suelta |
 | :--- | ---: | ---: | ---: | ---: |
-| 35B (respuestas guardadas por `b3_5`, FP8) | — | — | 38 | 38 |
+| 35B (respuestas guardadas por `b3_5`, FP8)¹ | — | — | 38 | 38 |
 | 48 · `v3` con healing | 10 | 16 | 24 | 28 |
 | 128 · sin healing | **12** | **56** | 32 | 32 |
 | `K=144` de `b3_5` (sus respuestas) | — | — | 0 | 0 |
+
+¹ Uno de sus 3 fallos es del corrector (`HumanEval/32`: no conserva la función auxiliar del enunciado); serían 39.
 
 - **Datos:** 56 contra 16 (43 solo los acierta el de 128; 3 solo `v3`). Concuerda con la medición con texto dado: mismo veredicto
   en 93 y en 96 de las 97 preguntas.
@@ -130,9 +132,11 @@ máquina de 4 núcleos y en *greedy* ([`gen_summary.json`](artifacts/gen_summary
 - El de 128 deja 5 de 41 respuestas cortadas a 768 tokens: se pone a dudar en prosa y no cierra el código.
 - **Batería:** `v3` repite aquí su resultado publicado (mismo veredicto en las 12), así que el montaje es comparable.
 - **8 peticiones libres** (léelas en [`gen_reapsum128.json`](artifacts/gen_reapsum128.json) y
-  [`gen_v3.json`](artifacts/gen_v3.json); es mi lectura, no una métrica). El de 128 escribe bien en inglés. En español contestó
-  en inglés a un correo pedido en español, dijo que 36 − 7 son 12, inventó la explicación del color del cielo, rompió el
-  formato y una respuesta degeneró en `###` repetidos. `v3` no se rompe así, pero inventa más datos. Los dos fallaron el SQL.
+  [`gen_v3.json`](artifacts/gen_v3.json); es mi lectura, no una métrica). El de 128 respondió bien en inglés a dos (TCP y el
+  cuento). De las 5 en español fallan 4: contestó en inglés a un correo, dijo que 36 − 7 son 12, inventó por qué el cielo es
+  azul y una respuesta degeneró en `###` repetidos; la quinta sale con el formato roto. `v3` acertó la cuenta (29) y escribió el
+  correo en español, aunque en dos líneas con huecos sin sentido; no se rompe así, pero inventa más datos. Los dos fallaron el
+  SQL.
 - Velocidad del de 128 aquí: unos 7 tokens/s.
 
 Por qué el `K=144` de `b3_5` dio 0 % y este no, no se sabe: cambian la regla de selección, la tabla PLE y el motor (vLLM FP8
@@ -149,7 +153,8 @@ mejora local de ese tamaño no permite esperar un rescate. Difiere del ridge de
 ## Límites
 
 - **Las tablas de KL y PPL son con texto dado (*teacher forcing*).** La generación solo se probó con 128 expertos y con `v3`, y
-  no detecta todo: en `b3_5`, `K=144` tenía KL 0,27 y apenas perdía en preguntas tipo test, pero dio 0 % en HumanEval y MBPP.
+  no detecta todo: en `b3_5`, `K=144` tenía KL 0,27 y en preguntas tipo test perdía entre 1 y 2 puntos (MedMCQA, MMLU-ProX) o
+  9,5 (HEAD-QA), pero dio 0 % en HumanEval y MBPP.
 - La prueba de generación son 41 problemas de código, 97 datos y 8 peticiones, en *greedy*. No se probó en el portátil: un
   fichero de 10,9 GiB va justo en 16 GB de RAM.
 - **Una sola calibración por regla.** Tu `v2` y el `reapsum48` de aquí son la misma regla con otro texto y difieren en 0,23 de KL
